@@ -1,0 +1,122 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 사이트 현황</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="logo-nd.png"><link rel="apple-touch-icon" href="logo-nd.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--ndt:#e3e8f3;--jrt:#fbe8de;--jrd:#c2643a;--tab:#e2e6ec;--bg:#eef1f5;--card:#fff;--ink:#17202c;--ink2:#4a5566;--mut:#8a94a3;--line:#e6eaf0;--sub:#f6f8fa;--nd:#2b3a67;--nd2:#b9c3dc;--jr:#f08a5d;--jr2:#ffd7c4}
+@media (prefers-color-scheme:dark){:root{--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px 40px}
+#app{max-width:520px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.top h1{font-size:21px;font-weight:900;letter-spacing:-.4px}.top small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+.rf{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.rf svg{width:15px;height:15px}.rf.ing svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sc{border-radius:20px;padding:14px 12px 12px}.sc.nd{background:var(--ndt)}.sc.jr{background:var(--jrt)}
+.sc .nm{display:flex;align-items:center;gap:7px;font-size:17px;font-weight:900}.sc .nm img{width:22px;height:22px;border-radius:6px;object-fit:contain}
+.sc .hl{font-size:15px;font-weight:900;margin:10px 0 2px}.sc.nd .hl{color:var(--nd)}.sc.jr .hl{color:var(--jrd)}
+.sc .hl b{font-size:26px;letter-spacing:-.5px;margin-left:4px}
+.sc .ln{font-size:12.5px;color:var(--ink2);font-weight:600;margin-bottom:10px}.sc .ln b{color:var(--ink);font-weight:900}
+.sc .mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sc .mini div{background:var(--card);border-radius:12px;padding:8px 9px}.sc .mini small{display:block;white-space:nowrap;font-size:11px;color:var(--mut);font-weight:700}.sc .mini b{font-size:18px;font-weight:900;letter-spacing:-.3px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--tab);border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border:0;border-radius:11px;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink2);cursor:pointer}
+.tabs button img{width:18px;height:18px;border-radius:5px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
+.site{background:var(--card);border-radius:20px;padding:14px 14px 12px}
+.sh{display:flex;align-items:center;gap:8px}.sh small{font-size:12.5px;color:var(--mut);font-weight:700}
+.sh a{margin-left:auto;font-size:12px;font-weight:800;color:var(--ink2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.lab{font-size:12.5px;font-weight:800;color:var(--ink2);margin:12px 2px 6px;display:flex;justify-content:space-between}.lab span{color:var(--mut);font-weight:600}
+.k4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.k{background:var(--sub);border-radius:12px;padding:9px 10px}.k small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.k b{font-size:19px;font-weight:900;letter-spacing:-.3px}
+.chart{background:var(--sub);border-radius:12px;padding:10px 10px 6px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:84px}
+.bars>div{flex:1;border-radius:4px 4px 0 0;position:relative}.bars>div>i{position:absolute;left:20%;right:20%;bottom:0;border-radius:3px 3px 0 0}
+.ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);font-weight:600;margin-top:4px}
+.lgd{display:flex;gap:10px;font-size:11px;color:var(--ink2);font-weight:700;margin-top:4px}.lgd i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.top5{list-style:none;padding:0}.top5 li{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--line)}.top5 li:last-child{border:0}.top5 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top5 b{font-weight:800}
+.err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
+.gate{margin:60px auto;background:var(--card);border-radius:20px;padding:22px;text-align:center}
+.gate input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;margin:12px 0;background:var(--sub);color:var(--ink)}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? '-' : Number(n).toLocaleString();
+let KEY = new URLSearchParams(location.search).get('k') || '';
+try { if (KEY) localStorage.setItem('k', KEY); else KEY = localStorage.getItem('k') || ''; } catch (e) {}
+if (location.search.includes('k=')) history.replaceState(null, '', location.pathname);   // 주소창에 키를 남기지 않음
+
+const NAMES = { '/': '홈', '/major.html': '주요거래', '/hi.html': '최고가', '/weekly.html': '주간변동률', '/act.html': '거래활발도', '/pop.html': '인기단지', '/sub.html': '청약단지', '/rate.html': '금리', '/budget.html': '나의 예산', '/fav.html': '관심단지' };
+const SIDO = { seoul: '서울', busan: '부산', gyeonggi: '경기', incheon: '인천', daegu: '대구', daejeon: '대전', ulsan: '울산', sejong: '세종', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주', 'gwangju-jeonnam': '전남광주' };
+const pname = p => NAMES[p] || p.replace(/^\/([^/]+)\/(.*)$/, (m, s, r) => `${SIDO[s] || s} ${r.startsWith('apt/') ? '단지' : r.startsWith('pre/') ? '분양권' : r ? r.replace('.html', '') : '실거래'}`);
+
+function bars(d, c1, c2, big) {   // d: [[날짜, 앞막대, 뒷막대]]
+  const m = Math.max(1, ...d.map(x => x[2] ?? x[1]));
+  return d.map((x, i) => `<div style="height:${Math.max(3, (x[2] ?? x[1]) / m * 84)}px;background:${x[2] == null ? 'transparent' : c2}${i === d.length - 1 ? ';outline:2px solid var(--ink);outline-offset:1px' : ''}"><i style="height:${Math.max(x[1] ? 3 : 0, x[1] / m * 84)}px;background:${c1}"></i></div>`).join('');
+}
+const ax = d => `<div class="ax"><span>${d[0][0].slice(5).replace('-', '.')}</span><span>${d[7][0].slice(5).replace('-', '.')}</span><span>오늘</span></div>`;
+const web = (w, start) => w && !w.error ? `
+  <div class="lab">방문 <span>Cloudflare 웹 분석</span></div>
+  <div class="k4"><div class="k"><small>오늘 방문자</small><b>${fmt(w.today.v)}</b></div><div class="k"><small>오늘 페이지뷰</small><b>${fmt(w.today.pv)}</b></div>
+  <div class="k"><small>이번 주 방문자</small><b>${fmt(w.week.v)}</b></div><div class="k"><small>이번 달 방문자</small><b>${fmt(w.month.v)}</b></div></div>
+  <div class="k4" style="margin-top:6px"><div class="k"><small>누적 방문자 · ${start}부터</small><b>${fmt(w.total.v)}</b></div><div class="k"><small>누적 페이지뷰</small><b>${fmt(w.total.pv)}</b></div></div>`
+  : `<div class="lab">방문</div><div class="err">${(w && w.error) || '불러오지 못했어요'}</div>`;
+
+let TAB = 'nd';
+try { TAB = localStorage.getItem('tab') || 'nd'; } catch (e) {}
+function render(s) {
+  const nd = s.nd || {}, jr = s.jr || {}, jw = jr.web || {}, u = jr.users || null;
+  const v = (o, k) => o && o[k] ? fmt(o[k].v) : '-';
+  const ndD = nd.error ? `<div class="err">${nd.error}</div>` : web(nd, '11.14') + `
+  <div class="lab">최근 14일 <span>방문자 · 페이지뷰</span></div>
+  <div class="chart"><div class="bars">${bars(nd.d14, 'var(--nd)', 'var(--nd2)')}</div>${ax(nd.d14)}
+  <div class="lgd"><span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span></div></div>
+  <div class="lab">오늘 많이 본 페이지 <span>Top 5</span></div>
+  <ul class="top5">${(nd.top || []).map(([p, n]) => `<li><span>${pname(p)}</span><b>${fmt(n)}</b></li>`).join('') || '<li><span>아직 없어요</span></li>'}</ul>`;
+  const jrD = web(jw, '11.01') + (u ? `<div class="lab">카카오 로그인 가입자 <span>Supabase</span></div>
+  <div class="k4"><div class="k"><small>오늘 신규</small><b>+${fmt(u.today)}</b></div><div class="k"><small>이번 주 신규</small><b>+${fmt(u.week)}</b></div>
+  <div class="k"><small>누적 가입자</small><b>${fmt(u.total)}</b></div><div class="k"><small>가족 공간</small><b>${fmt(jr.families)}</b></div></div>
+  <div class="lab">최근 14일 <span>신규 가입${jw.d14 ? ' · 방문자' : ''}</span></div>
+  <div class="chart"><div class="bars">${bars(u.d14.map((x, i) => [x[0], x[1], jw.d14 ? Math.max(x[1], jw.d14[i][1]) : null]), 'var(--jr)', 'var(--jr2)')}</div>${ax(u.d14)}
+  <div class="lgd"><span><i style="background:var(--jr)"></i>신규 가입</span>${jw.d14 ? '<span><i style="background:var(--jr2)"></i>방문자</span>' : ''}</div></div>
+  <div class="lab">이용 <span>오늘</span></div>
+  <div class="k4"><div class="k"><small>오늘 기록한 가족</small><b>${fmt(jr.familiesToday)}</b></div><div class="k"><small>오늘 기록 수</small><b>${fmt(jr.logsToday)}</b></div></div>`
+  : `<div class="lab">카카오 로그인 가입자</div><div class="err">${jr.error || '불러오지 못했어요'}</div>`);
+  $('#app').innerHTML = `
+<div class="top"><div><h1>내 사이트 현황</h1><small>마지막 갱신 · ${s.at.slice(5).replace('-', '.')}</small></div>
+<button class="rf" id="rf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>새로고침</button></div>
+<div class="two">
+ <div class="sc nd"><div class="nm"><img src="logo-nd.png" alt="">옆집얼마</div>
+  <div class="hl">오늘 방문<b>${v(nd, 'today')}</b></div>
+  <div class="ln">페이지뷰 <b>${nd.today ? fmt(nd.today.pv) : '-'}</b></div>
+  <div class="mini"><div><small>이번 주</small><b>${v(nd, 'week')}</b></div><div><small>이번 달</small><b>${v(nd, 'month')}</b></div></div></div>
+ <div class="sc jr"><div class="nm"><img src="logo-jr.png" alt="">매일자람</div>
+  <div class="hl">오늘 가입<b>${u ? '+' + fmt(u.today) : '-'}</b></div>
+  <div class="ln">오늘 방문 <b>${v(jw, 'today')}</b></div>
+  <div class="mini"><div><small>주간 가입</small><b>${u ? '+' + fmt(u.week) : '-'}</b></div><div><small>누적 가입</small><b>${u ? fmt(u.total) : '-'}</b></div></div></div>
+</div>
+<div class="tabs"><button data-t="nd" class="${TAB === 'nd' ? 'on' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-t="jr" class="${TAB === 'jr' ? 'on' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
+<section class="site">
+  <div class="sh"><small>${TAB === 'nd' ? 'nextdoorprice.com' : 'everydayjaram.com'}</small><a href="${TAB === 'nd' ? 'https://nextdoorprice.com' : 'https://everydayjaram.com'}">사이트 ›</a></div>
+  ${TAB === 'nd' ? ndD : jrD}
+</section>`;
+  $('#rf').onclick = () => load(true);
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; try { localStorage.setItem('tab', TAB); } catch (e) {} render(s); });
+}
+function gate(msg) {
+  $('#app').innerHTML = `<div class="gate"><b>내 사이트 현황</b><p style="font-size:13px;color:var(--mut);margin-top:6px">${msg}</p><input id="kk" type="password" placeholder="접속 키"><button class="rf" id="go">열기</button></div>`;
+  $('#go').onclick = () => { KEY = $('#kk').value.trim(); try { localStorage.setItem('k', KEY); } catch (e) {} load(true); };
+}
+async function load(fresh) {
+  if (!KEY) return gate('처음 한 번만 접속 키를 넣어 주세요');
+  const b = $('#rf'); if (b) b.classList.add('ing');
+  try {
+    const r = await fetch(`/api/stats${fresh ? '?fresh=1' : ''}`, { headers: { 'x-key': KEY } });
+    if (r.status === 401) { try { localStorage.removeItem('k'); } catch (e) {} KEY = ''; return gate('키가 맞지 않아요'); }
+    render(await r.json());
+  } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
+}
+load(false);
+</script></body></html>
