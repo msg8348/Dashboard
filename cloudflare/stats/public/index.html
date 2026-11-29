@@ -95,7 +95,7 @@ const jname = p => JN[p.replace(/^\/?#?/, '').replace(/\/$/, '')] || p;
 // 화면 상태 (그래프 기간·종류, 순위 탭) — 이 기기에만 기억
 let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0, jfR: '30d', ndT: 'page', jrT: 'scr' };
 try { ST = Object.assign(ST, JSON.parse(localStorage.getItem('st') || '{}')); } catch (e) {}
-ST.ndR = ST.jrR = '24h';   // 그래프는 열 때마다 최근 24시간부터
+ST.ndR = ST.jrR = ST.ndQ = ST.jrQ = '24h';   // 그래프·순위는 열 때마다 최근 24시간부터 (서로 따로 움직임)
 const keep = () => { try { localStorage.setItem('st', JSON.stringify(ST)); } catch (e) {} };
 
 // ---- 그래프 데이터: days [[날짜, a, b?]] · h24 [[시, a, b?]] → 기간별 막대 [[라벨, a, b]]
@@ -177,9 +177,9 @@ function ndView(nd) {
   const today = (S.at || '').slice(0, 10);
   let rank;
   if (ST.ndT === 'img') {
-    const list = aggr(nd.imgs, fromOf(ST.ndR, today));
-    rank = `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.ndR)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'ndP', 1, k => ND_IMG[k] || k) : '<div class="err">아직 저장 기록이 없어요</div>'}`;
-  } else rank = `<div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndR]} 페이지뷰</span></div>${ranking((nd.tops || {})[ST.ndR] || nd.top, 'ndP', 3, pname)}`;
+    const list = aggr(nd.imgs, fromOf(ST.ndQ, today));
+    rank = `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.ndQ)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'ndP', 1, k => ND_IMG[k] || k) : '<div class="err">아직 저장 기록이 없어요</div>'}`;
+  } else rank = `<div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndQ]} 페이지뷰</span></div>${ranking((nd.tops || {})[ST.ndQ] || nd.top, 'ndP', 3, pname)}`;
   return `
   <div class="lab">그래프 <span>방문자 · 페이지뷰</span></div>
   ${seg('ndR', RANGES)}
@@ -191,8 +191,8 @@ function ndView(nd) {
   <div class="lab">페이지뷰</div>
   <div class="k4">${kc('오늘', fmt(nd.today.pv), '어제', P(pr.yday, 'pv'), 1)}${kc('이번 주', fmt(nd.week.pv), '지난주', P(pr.lweek, 'pv'))}
   ${kc('이번 달', fmt(nd.month.pv), '지난달', P(pr.lmonth, 'pv'))}${kb('누적 · 11.14부터', fmt(nd.total.pv))}</div>
-  <div class="lab">순위 <span>그래프 기간 기준</span></div>
-  ${seg('ndT', [['page', '많이 본 페이지'], ['img', '많이 저장한 이미지']])}
+  <div class="lab">순위</div>
+  ${seg('ndT', [['page', '많이 본 페이지'], ['img', '많이 저장한 이미지']])}${seg('ndQ', RANGES)}
   ${rank}`;
 }
 // ---- 가입 전환 (미리보기 → 가입): funnel [[날짜, 단계, 횟수]]
@@ -236,19 +236,19 @@ function jrView(jr) {
   if (u) h += `<div class="lab">이용 <span>오늘</span></div>
   <div class="k3">${kb('기록한 가족', fmt(jr.familiesToday), 1)}${kb('기록 수', fmt(jr.logsToday), 1)}${kb('가족당 평균 기록', jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-', 1)}</div>`;
   // 순위: 많이 이용한 화면 | 많이 저장한 이미지 (그래프 기간 기준, 24시간은 오늘)
-  h += `<div class="lab">순위 <span>그래프 기간 기준</span></div>${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '많이 저장한 이미지']])}`;
-  const from = fromOf(ST.jrR, today);
+  h += `<div class="lab">순위</div>${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '많이 저장한 이미지']])}${seg('jrQ', RANGES)}`;
+  const from = fromOf(ST.jrQ, today);
   if (ST.jrT === 'img') {
     const im = jr.imgs;
-    if (Array.isArray(im) && im.length) { const list = aggr(im, from); h += `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.jrR)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'jrP', 2, jname) : '<div class="err">이 기간에는 저장 기록이 없어요</div>'}`; }
+    if (Array.isArray(im) && im.length) { const list = aggr(im, from); h += `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.jrQ)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'jrP', 2, jname) : '<div class="err">이 기간에는 저장 기록이 없어요</div>'}`; }
     else h += `<div class="err" style="text-align:left">${im && im.error ? '이미지 저장 기록(image_saves)을 아직 읽지 못했어요. 매일자람에 기록 기능이 들어가면 여기에 나와요.' : '아직 저장 기록이 없어요'}</div>`;
   } else {
     const scr = jr.screens;
     if (Array.isArray(scr) && scr.length) {
       const list = aggr(scr, from).slice(0, 20);
-      h += `<div class="lab">많이 이용한 화면 <span>Top 20 · ${rlab(ST.jrR)} 열람 수</span></div>${ranking(list, 'jrP', 2, jname)}`;
+      h += `<div class="lab">많이 이용한 화면 <span>Top 20 · ${rlab(ST.jrQ)} 열람 수</span></div>${ranking(list, 'jrP', 2, jname)}`;
     } else {
-      h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · ${RLAB[ST.jrR]} 페이지뷰</span></div>${ranking((jw.tops || {})[ST.jrR] || jw.top, 'jrP', 2, jname)}`;
+      h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · ${RLAB[ST.jrQ]} 페이지뷰</span></div>${ranking((jw.tops || {})[ST.jrQ] || jw.top, 'jrP', 2, jname)}`;
       const why = scr && scr.error ? `화면 기록(screen_views)을 읽지 못했어요 · ${esc(scr.error)}` : Array.isArray(scr) ? '화면 기록(screen_views)은 연결됐고 아직 쌓인 기록이 없어요. 매일자람 새 버전에서 화면을 열면 여기에 화면별 순위가 나와요.' : '매일자람은 한 페이지 안에서 화면만 바뀌어서 웹 분석에는 모두 "홈"으로 잡혀요.';
       h += `<div class="err" style="margin-top:6px;text-align:left">${why}</div>`;
     }
