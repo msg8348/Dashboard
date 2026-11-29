@@ -34,7 +34,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .sh a{margin-left:auto;font-size:12px;font-weight:800;color:var(--ink2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
 .lab{font-size:12.5px;font-weight:800;color:var(--ink2);margin:12px 2px 6px;display:flex;justify-content:space-between}.lab span{color:var(--mut);font-weight:600}
 .k4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.k{background:var(--sub);border-radius:12px;padding:9px 10px}.k small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.k b{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.k{background:var(--sub);border-radius:12px;padding:9px 10px}.k small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.k b{font-size:16px;font-weight:900;letter-spacing:-.3px}
 .chart{background:var(--sub);border-radius:12px;padding:26px 10px 6px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:96px}
 .bars>div{flex:1;min-width:0;border-radius:4px 4px 0 0;position:relative;cursor:pointer}
@@ -50,7 +50,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .seg button{flex:1;height:30px;border:0;border-radius:8px;background:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
 .k3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.k3 .k b{font-size:16px}
+.k3 .k b{font-size:15px}
 .rank{list-style:none;padding:0}.rank li{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--line)}.rank li:last-child{border:0}
 .rank em{flex:none;width:22px;font-style:normal;font-weight:900;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank span small{font-size:11.5px;color:var(--mut);font-weight:600;margin-left:6px}.rank b{font-weight:800;font-variant-numeric:tabular-nums}
@@ -95,6 +95,7 @@ const jname = p => JN[p.replace(/^\/?#?/, '').replace(/\/$/, '')] || p;
 // 화면 상태 (그래프 기간·종류, 순위 탭) — 이 기기에만 기억
 let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0, jfR: '30d', ndT: 'page', jrT: 'scr' };
 try { ST = Object.assign(ST, JSON.parse(localStorage.getItem('st') || '{}')); } catch (e) {}
+ST.ndR = ST.jrR = '24h';   // 그래프는 열 때마다 최근 24시간부터
 const keep = () => { try { localStorage.setItem('st', JSON.stringify(ST)); } catch (e) {} };
 
 // ---- 그래프 데이터: days [[날짜, a, b?]] · h24 [[시, a, b?]] → 기간별 막대 [[라벨, a, b]]
@@ -180,16 +181,16 @@ function ndView(nd) {
     rank = `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.ndR)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'ndP', 1, k => ND_IMG[k] || k) : '<div class="err">아직 저장 기록이 없어요</div>'}`;
   } else rank = `<div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndR]} 페이지뷰</span></div>${ranking((nd.tops || {})[ST.ndR] || nd.top, 'ndP', 3, pname)}`;
   return `
+  <div class="lab">그래프 <span>방문자 · 페이지뷰</span></div>
+  ${seg('ndR', RANGES)}
+  <div class="chart">${bars(d, 'var(--nd)', 'var(--nd2)', 'nd')}${axis(d, ST.ndR)}
+  <div class="lgd"><span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span><em>합계 ${fmt(sum(d, 1))} · ${fmt(sum(d, 2))}</em></div></div>
   <div class="lab">방문자 <span>Cloudflare 웹 분석</span></div>
   <div class="k4">${kc('오늘', fmt(nd.today.v), '어제', P(pr.yday, 'v'), 1)}${kc('이번 주', fmt(nd.week.v), '지난주', P(pr.lweek, 'v'))}
   ${kc('이번 달', fmt(nd.month.v), '지난달', P(pr.lmonth, 'v'))}${kb('누적 · 11.14부터', fmt(nd.total.v))}</div>
   <div class="lab">페이지뷰</div>
   <div class="k4">${kc('오늘', fmt(nd.today.pv), '어제', P(pr.yday, 'pv'), 1)}${kc('이번 주', fmt(nd.week.pv), '지난주', P(pr.lweek, 'pv'))}
   ${kc('이번 달', fmt(nd.month.pv), '지난달', P(pr.lmonth, 'pv'))}${kb('누적 · 11.14부터', fmt(nd.total.pv))}</div>
-  <div class="lab">그래프 <span>방문자 · 페이지뷰</span></div>
-  ${seg('ndR', RANGES)}
-  <div class="chart">${bars(d, 'var(--nd)', 'var(--nd2)', 'nd')}${axis(d, ST.ndR)}
-  <div class="lgd"><span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span><em>합계 ${fmt(sum(d, 1))} · ${fmt(sum(d, 2))}</em></div></div>
   <div class="lab">순위 <span>그래프 기간 기준</span></div>
   ${seg('ndT', [['page', '많이 본 페이지'], ['img', '많이 저장한 이미지']])}
   ${rank}`;
@@ -215,7 +216,15 @@ function funnelView(rows, today) {
 function jrView(jr) {
   const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null);
   const today = jr.today || (S.at || '').slice(0, 10);
-  let h = u ? `<div class="lab">카카오 로그인 가입자 <span>Supabase</span></div>
+  const join = ST.jrM === 'join', ok = join ? u && u.days : jw.days;
+  let h = `<div class="lab">그래프 <span>${join ? '신규 가입' : '방문자'}</span></div>
+  ${seg('jrM', [['join', '신규 가입'], ['visit', '방문자']])}${seg('jrR', RANGES)}`;
+  if (ok) {
+    const d = join ? series(u.days, u.h24 || [], ST.jrR) : series(jw.days.map(x => [x[0], x[1]]), (jw.h24 || []).map(x => [x[0], x[1]]), ST.jrR);
+    h += `<div class="chart">${bars(d, join ? 'var(--jr)' : 'var(--jrd)', null, 'jr')}${axis(d, ST.jrR)}
+    <div class="lgd"><span><i style="background:${join ? 'var(--jr)' : 'var(--jrd)'}"></i>${join ? '신규 가입' : '방문자'}</span><em>합계 ${join ? '+' : ''}${fmt(sum(d, 1))}</em></div></div>`;
+  } else h += '<div class="err">새로고침하면 그래프가 나와요</div>';
+  h += u ? `<div class="lab">카카오 로그인 가입자 <span>Supabase</span></div>
   <div class="k3">${kb('오늘 신규', plus(u.today), 1)}${kb('이번 주 신규', plus(u.week))}${kb('누적 가입', fmt(u.total))}</div>
   <div class="lab">가족 공간</div>
   <div class="k3">${kb('오늘 신규', f ? plus(f.today) : '-', 1)}${kb('이번 주 신규', f ? plus(f.week) : '-')}${kb('누적', f ? fmt(f.total) : '-')}</div>`
@@ -226,14 +235,6 @@ function jrView(jr) {
   <div class="k wide"><small>누적 · 11.01부터</small><b>${fmt(jw.total.v)}</b></div></div>`;
   if (u) h += `<div class="lab">이용 <span>오늘</span></div>
   <div class="k3">${kb('기록한 가족', fmt(jr.familiesToday), 1)}${kb('기록 수', fmt(jr.logsToday), 1)}${kb('가족당 평균 기록', jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-', 1)}</div>`;
-  const join = ST.jrM === 'join', ok = join ? u && u.days : jw.days;
-  h += `<div class="lab">그래프 <span>${join ? '신규 가입' : '방문자'}</span></div>
-  ${seg('jrM', [['join', '신규 가입'], ['visit', '방문자']])}${seg('jrR', RANGES)}`;
-  if (ok) {
-    const d = join ? series(u.days, u.h24 || [], ST.jrR) : series(jw.days.map(x => [x[0], x[1]]), (jw.h24 || []).map(x => [x[0], x[1]]), ST.jrR);
-    h += `<div class="chart">${bars(d, join ? 'var(--jr)' : 'var(--jrd)', null, 'jr')}${axis(d, ST.jrR)}
-    <div class="lgd"><span><i style="background:${join ? 'var(--jr)' : 'var(--jrd)'}"></i>${join ? '신규 가입' : '방문자'}</span><em>합계 ${join ? '+' : ''}${fmt(sum(d, 1))}</em></div></div>`;
-  } else h += '<div class="err">새로고침하면 그래프가 나와요</div>';
   // 순위: 많이 이용한 화면 | 많이 저장한 이미지 (그래프 기간 기준, 24시간은 오늘)
   h += `<div class="lab">순위 <span>그래프 기간 기준</span></div>${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '많이 저장한 이미지']])}`;
   const from = fromOf(ST.jrR, today);
@@ -292,7 +293,6 @@ function render(s) {
 </div>
 <div class="tabs"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
 <section class="site">
-  <div class="sh"><small>${ST.tab === 'nd' ? 'nextdoorprice.com' : 'everydayjaram.com'}</small><a href="${ST.tab === 'nd' ? 'https://nextdoorprice.com' : 'https://everydayjaram.com'}">사이트 ›</a></div>
   ${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
 </section>
 <button class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button>`;
