@@ -165,11 +165,16 @@ async function jaram(env, now) {
   for (const t of users) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
   const since = new Date(R.today).toISOString();
-  const [famRows, logsToday, fams] = await Promise.all([
+  const since30 = kstDay(R.today - 29 * 86400e3);
+  const [famRows, logsToday, fams, scr] = await Promise.all([
     sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
+    // 화면별 이용 (매일자람 앱이 화면을 열 때마다 screen_views 에 하루 단위로 셈) — 아직 없으면 건너뜀
+    sb(env, `/rest/v1/screen_views?select=screen,n&day=gte.${since30}&limit=100000`).then(r => r.json()).catch(() => null),
   ]);
+  let screens = null;
+  if (Array.isArray(scr)) { const m = {}; for (const x of scr) m[x.screen] = (m[x.screen] || 0) + x.n; screens = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20); }
   const days = [];   // 시작일(또는 첫 가입일)부터 오늘까지 날짜별 신규 가입
   const first = Math.min(Date.parse(JR_START + 'T00:00:00+09:00'), ...users);
   for (let t = kstMidnight(first); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
@@ -179,6 +184,6 @@ async function jaram(env, now) {
     web: await web,
     users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
-    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size,
+    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens,
   };
 }

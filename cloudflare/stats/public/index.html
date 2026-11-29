@@ -173,8 +173,11 @@ function jrView(jr) {
   } else h += '<div class="err">새로고침하면 그래프가 나와요</div>';
   if (u) h += `<div class="lab">이용 <span>오늘</span></div>
   <div class="k4"><div class="k"><small>오늘 기록한 가족</small><b>${fmt(jr.familiesToday)}</b></div><div class="k"><small>오늘 기록 수</small><b>${fmt(jr.logsToday)}</b></div></div>`;
-  h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · 최근 30일 페이지뷰</span></div>${ranking(jw.top, 'jrP', 2, jname)}`;
-  if (!jw.top || jw.top.filter(([p]) => !/^\/?$/.test(p)).length === 0) h += '<div class="err" style="margin-top:6px;text-align:left">매일자람은 한 페이지 안에서 화면(#record, #diary …)만 바뀌어서 웹 분석에는 모두 "홈"으로 잡혀요. 화면별 순위는 매일자람 쪽에 화면 기록을 추가하면 볼 수 있어요.</div>';
+  if (jr.screens && jr.screens.length) h += `<div class="lab">많이 이용한 화면 <span>Top 20 · 최근 30일 열람 수</span></div>${ranking(jr.screens, 'jrP', 2, jname)}`;
+  else {
+    h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · 최근 30일 페이지뷰</span></div>${ranking(jw.top, 'jrP', 2, jname)}`;
+    h += '<div class="err" style="margin-top:6px;text-align:left">매일자람은 한 페이지 안에서 화면(#record, #diary …)만 바뀌어서 웹 분석에는 모두 "홈"으로 잡혀요. 매일자람에 화면 기록(screen_views)이 들어가면 여기에 화면별 순위가 나와요.</div>';
+  }
   return h;
 }
 
