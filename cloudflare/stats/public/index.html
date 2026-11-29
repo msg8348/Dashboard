@@ -118,5 +118,5 @@ async function load(fresh) {
     render(await r.json());
   } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
 }
-load(false);
+load(true);   // 열 때마다 최신 숫자
 </script></body></html>
