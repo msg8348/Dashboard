@@ -39,7 +39,7 @@ async function stats(req, env, ctx, url) {
   const key = url.searchParams.get('k') || req.headers.get('x-key') || '';
   if (!env.ACCESS_KEY || key !== env.ACCESS_KEY) return json({ error: 'key' }, 401);
   const fresh = url.searchParams.get('fresh') === '1';
-  const cache = caches.default, ck = new Request('https://stats.cache/v1');
+  const cache = caches.default, ck = new Request('https://stats.cache/v2');
   if (!fresh) {
     const hit = await cache.match(ck);
     if (hit) return json(await hit.json());
@@ -85,11 +85,11 @@ async function totals(env, tag, start, end) {
   }
   return { v, pv };
 }
-async function daily(env, tag, start, end) {
-  const out = {};
-  for (let s = start; s < end; s += 7 * 86400e3) {
-    const a = await gql(env, tag, s, Math.min(s + 7 * 86400e3, end),
-      'h: rumPageloadEventsAdaptiveGroups(limit: 1000, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }');
+async function daily(env, tag, start, end) {   // 한국 날짜별 (시간 단위로 받아 합침 — 한 번에 30일 = 720행)
+  const out = {}, jobs = [];
+  for (let s = start; s < end; s += 30 * 86400e3) jobs.push(gql(env, tag, s, Math.min(s + 30 * 86400e3, end),
+      'h: rumPageloadEventsAdaptiveGroups(limit: 1000, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }'));
+  for (const a of await Promise.all(jobs)) {
     for (const r of a.h) {
       const d = kstDay(Date.parse(r.dimensions.datetimeHour));
       out[d] = out[d] || { v: 0, pv: 0 };
@@ -98,32 +98,32 @@ async function daily(env, tag, start, end) {
   }
   return out;
 }
-async function topPages(env, tag, start, end) {
-  const a = await gql(env, tag, start, end, 'p: rumPageloadEventsAdaptiveGroups(limit: 50, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
+async function topPages(env, tag, start, end, n) {
+  const a = await gql(env, tag, start, end, 'p: rumPageloadEventsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
   const m = {};
   for (const r of a.p) {
     let p = r.dimensions.requestPath || '/';
     if (p.endsWith('/index.html')) p = p.slice(0, -10);
     m[p] = (m[p] || 0) + r.count;
   }
-  return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, n);
 }
-async function site(env, tag, startDay, now) {
+async function site(env, tag, startDay, now, topN = 30) {
   if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요 (사이트 태그·토큰)' };
   const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00');
   const h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3;   // 최근 24시간 (지금 시간대 포함)
   const [today, week, month, total, days, top, hours] = await Promise.all([
     totals(env, tag, R.today, now), totals(env, tag, R.week, now), totals(env, tag, R.month, now),
-    totals(env, tag, start, now), daily(env, tag, R.d14, now), topPages(env, tag, R.today, now),
-    gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { sum { visits } dimensions { datetimeHour } }'),
+    totals(env, tag, start, now), daily(env, tag, start, now), topPages(env, tag, R.today - 29 * 86400e3, now, topN),
+    gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }'),
   ]);
   const hm = {};
-  for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = r.sum.visits;
-  const h24 = [];   // [한국 시(0~23), 방문]
-  for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3; h24.push([new Date(t + KST).getUTCHours(), hm[t] || 0]); }
-  const d14 = [];
-  for (let i = 0; i < 14; i++) { const d = kstDay(R.d14 + i * 86400e3); d14.push([d, (days[d] || {}).v || 0, (days[d] || {}).pv || 0]); }
-  return { today, week, month, total, d14, top, h24 };
+  for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
+  const h24 = [];   // [한국 시(0~23), 방문, 페이지뷰]
+  for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3, x = hm[t] || [0, 0]; h24.push([new Date(t + KST).getUTCHours(), x[0], x[1]]); }
+  const all = [];   // 시작일부터 오늘까지 날짜별 [날짜, 방문, 페이지뷰]
+  for (let t = kstMidnight(start); t <= R.today; t += 86400e3) { const d = kstDay(t); all.push([d, (days[d] || {}).v || 0, (days[d] || {}).pv || 0]); }
+  return { today, week, month, total, d14: all.slice(-14), days: all, top, h24 };
 }
 
 // ---- 매일자람 (Supabase)
@@ -141,7 +141,7 @@ async function sb(env, path, opt = {}) {
 }
 async function jaram(env, now) {
   const R = ranges(now);
-  const web = env.JR_SITE_TAG ? site(env, env.JR_SITE_TAG, JR_START, now).catch(e => ({ error: String(e.message || e) })) : Promise.resolve({ error: '설정 필요 (사이트 태그)' });
+  const web = env.JR_SITE_TAG ? site(env, env.JR_SITE_TAG, JR_START, now, 20).catch(e => ({ error: String(e.message || e) })) : Promise.resolve({ error: '설정 필요 (사이트 태그)' });
   if (!env.JR_SUPABASE_URL || !env.JR_SUPABASE_KEY) return { web: await web, error: '설정 필요 (Supabase)' };
   // 가입자: auth 사용자 목록 (1,000명씩)
   const users = [];
@@ -152,20 +152,24 @@ async function jaram(env, now) {
     if (list.length < 1000) break;
   }
   const cnt = s => users.filter(t => t >= s).length;
-  const join = {};
-  for (const t of users) if (t >= R.d14) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; }
+  const join = {}, h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3, jh = new Array(24).fill(0);
+  for (const t of users) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
   const since = new Date(R.today).toISOString();
-  const [families, logsToday, fams] = await Promise.all([
-    count('/rest/v1/families?select=id'),
+  const [famRows, logsToday, fams] = await Promise.all([
+    sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
   ]);
-  const d14 = [];
-  for (let i = 0; i < 14; i++) { const d = kstDay(R.d14 + i * 86400e3); d14.push([d, join[d] || 0]); }
+  const days = [];   // 시작일(또는 첫 가입일)부터 오늘까지 날짜별 신규 가입
+  const first = Math.min(Date.parse(JR_START + 'T00:00:00+09:00'), ...users);
+  for (let t = kstMidnight(first); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
+  const h24 = jh.map((n, i) => [new Date(h0 + i * 3600e3 + KST).getUTCHours(), n]);
+  const ft = famRows.map(x => Date.parse(x.created_at)), fc = s => ft.filter(t => t >= s).length;
   return {
     web: await web,
-    users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14 },
-    families, logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size,
+    users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
+    families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
+    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size,
   };
 }
