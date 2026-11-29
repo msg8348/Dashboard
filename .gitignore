@@ -7,3 +7,4 @@ SKIP_DEPLOY
 HIST_STATUS
 hist/
 HIST_STATUS_*
+!cloudflare/stats/public/index.html
