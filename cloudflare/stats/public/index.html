@@ -261,12 +261,12 @@ function render(s) {
 <button class="rf" id="rf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>새로고침</button></div>
 <div class="two">
  <div class="sc nd"><div class="nm"><img src="logo-nd.png" alt="">옆집얼마</div>
-  <div class="hl">오늘 방문<b class="td">${v(nd, 'today')}</b></div>
-  <div class="ln">페이지뷰 <b class="td">${nd.today ? fmt(nd.today.pv) : '-'}</b></div>
+  <div class="hl">오늘 방문<b>${v(nd, 'today')}</b></div>
+  <div class="ln">페이지뷰 <b>${nd.today ? fmt(nd.today.pv) : '-'}</b></div>
   <div class="mini"><div><small>이번 주</small><b>${v(nd, 'week')}</b></div><div><small>이번 달</small><b>${v(nd, 'month')}</b></div></div></div>
  <div class="sc jr"><div class="nm"><img src="logo-jr.png" alt="">매일자람</div>
-  <div class="hl">오늘 가입<b class="td">${u ? plus(u.today) : '-'}</b></div>
-  <div class="ln">오늘 방문 <b class="td">${v(jw, 'today')}</b></div>
+  <div class="hl">오늘 가입<b>${u ? plus(u.today) : '-'}</b></div>
+  <div class="ln">오늘 방문 <b>${v(jw, 'today')}</b></div>
   <div class="mini"><div><small>주간 가입</small><b>${u ? plus(u.week) : '-'}</b></div><div><small>누적 가입</small><b>${u ? fmt(u.total) : '-'}</b></div></div></div>
 </div>
 <div class="tabs"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
