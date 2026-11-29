@@ -19,7 +19,13 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/stats') return stats(req, env, ctx, url);
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
+      const h = new Headers(res.headers);
+      h.set('content-type', (url.pathname.endsWith('.js') ? 'text/plain' : 'text/html') + '; charset=utf-8');
+      return new Response(res.body, { status: res.status, headers: h });
+    }
+    return res;
   },
 };
 
