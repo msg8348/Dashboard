@@ -29,6 +29,7 @@ export default {
     try {
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
       if (url.pathname === '/sub' && req.method === 'POST') {
+        if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
         const s = b && b.sub;
         if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ ok: false, error: 'bad subscription' }, 400);
@@ -55,6 +56,7 @@ export default {
         const [ev, page] = String(await req.text()).slice(0, 40).split('|');
         if (ev !== 'img' || !EV_PAGES.includes(page)) return json({ ok: false }, 400);
         await ensureTables(env);
+        if (!(await allow(env, req, 'ev', 100))) return json({ ok: false }, 429);   // 한 IP 하루 100번까지
         await env.HITS.prepare('INSERT INTO events (day, ev, page, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ev, page) DO UPDATE SET n = n + 1').bind(kstDate(), ev, page).run();
         return json({ ok: true });
       }
@@ -64,11 +66,18 @@ export default {
         const p = String(b.p || '');
         if (!/^[a-z-]+\/(apt|pre)\/[\w-]+\.html$/.test(p)) return json({ ok: false }, 400);
         const day = kstDate(), sido = p.split('/')[0];
+        // 단지 이름·구·동 등은 사이트가 보낸 값을 믿지 않고 원본 페이지(R2)에서 읽음 → 없는 주소·가짜 이름은 기록 안 됨
+        const m = await pageMeta(env, p);
+        if (!m) return json({ ok: false }, 404);
         await ensureTables(env);
+        // 같은 IP·같은 단지는 하루 한 번만, 한 IP 하루 300곳까지 (순위 부풀리기 방지)
+        const ip = await ipKey(req, day);
+        const first = (await env.HITS.prepare('INSERT OR IGNORE INTO seen (day, ip, k) VALUES (?1, ?2, ?3)').bind(day, ip, p).run()).meta.changes;
+        if (!first || !(await allow(env, req, 'hit', 300))) return json({ ok: true, dup: true });
         await env.HITS.batch([
           env.HITS.prepare('INSERT INTO hits (day, path, sido, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1').bind(day, p, sido),
           env.HITS.prepare('INSERT INTO meta (path, name, sido, l2, dong, yr, hh, pre) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(path) DO UPDATE SET name = ?2, l2 = ?4, dong = ?5, yr = ?6, hh = ?7, pre = ?8')
-            .bind(p, String(b.n || '').slice(0, 60), sido, String(b.g || '').slice(0, 30), String(b.d || '').slice(0, 20), +b.y || 0, +b.h || 0, b.k ? 1 : 0),
+            .bind(p, String(m.n || '').slice(0, 60), sido, String(m.g || '').slice(0, 30), String(m.d || '').slice(0, 20), +m.y || 0, +m.h || 0, m.k ? 1 : 0),
         ]);
         return json({ ok: true });
       }
@@ -105,6 +114,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(env));
+    ctx.waitUntil(cleanup(env).catch(() => {}));
   },
 };
 
@@ -113,7 +123,7 @@ async function run(env) {
   const st = JSON.parse(await env.SUBS.get('_state') || '{}');
   let data;
   try {
-    const r = await fetch(`${SITE}/push.json?t=${Date.now()}`, { cf: { cacheTtl: 0 } });
+    const r = await fetch(`https://nextdoorprice.pages.dev/push.json?t=${Date.now()}`, { cf: { cacheTtl: 0 } });   // 봇 차단과 무관한 Pages 주소에서 읽음
     if (!r.ok) return;
     data = await r.json();
   } catch (e) { return; }
@@ -177,8 +187,41 @@ async function ensureTables(env) {
     env.HITS.prepare('CREATE INDEX IF NOT EXISTS hits_sido_day ON hits (sido, day)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS meta (path TEXT PRIMARY KEY, name TEXT, sido TEXT, l2 TEXT, dong TEXT, yr INTEGER, hh INTEGER, pre INTEGER)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, ev TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ev, page))'),
+    // 남용 방지 (IP 는 날짜를 섞은 해시로만, 이틀 뒤 지움)
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS seen (day TEXT NOT NULL, ip TEXT NOT NULL, k TEXT NOT NULL, PRIMARY KEY (day, ip, k))'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS lim (day TEXT NOT NULL, ip TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ip, kind))'),
   ]);
   tablesReady = true;
+}
+// ---- 남용 방지
+async function ipKey(req, day) {   // IP 그대로 저장하지 않음: 날짜와 섞어 해시 앞 16자리만
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(day + '|' + ip + '|nextdoorprice'));
+  return [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function allow(env, req, kind, max) {   // 한 IP 가 하루 max 번까지
+  if (!env.HITS) return true;
+  await ensureTables(env);
+  const day = kstDate(), ip = await ipKey(req, day);
+  const r = await env.HITS.prepare('INSERT INTO lim (day, ip, kind, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ip, kind) DO UPDATE SET n = n + 1 RETURNING n').bind(day, ip, kind).first();
+  return !r || r.n <= max;
+}
+const META = new Map();   // 단지 페이지 정보 (메모리 보관)
+async function pageMeta(env, p) {
+  if (META.has(p)) return META.get(p);
+  if (!env.SITE) return null;
+  const obj = await env.SITE.get('pages/' + p);
+  let m = null;
+  if (obj) { const mm = (await obj.text()).match(/window\.PAGE_META = (\{.*?\});<\/script>/); if (mm) try { m = JSON.parse(mm[1]); } catch (e) {} }
+  if (META.size > 5000) META.clear();
+  META.set(p, m);
+  return m;
+}
+async function cleanup(env) {   // 남용 방지 기록은 이틀 지나면 지움 (하루 한 번)
+  if (!env.HITS || kstNow().getUTCMinutes() >= 5 || kstHour() !== 3) return;
+  await ensureTables(env);
+  const old = kstDate(-2);
+  await env.HITS.batch([env.HITS.prepare('DELETE FROM seen WHERE day < ?1').bind(old), env.HITS.prepare('DELETE FROM lim WHERE day < ?1').bind(old)]);
 }
 const kstNow = () => new Date(Date.now() + 9 * 3600e3);
 const kstHour = () => kstNow().getUTCHours();

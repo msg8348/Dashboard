@@ -13,5 +13,10 @@ binding = "HITS"
 database_name = "nextdoorprice-hits"
 database_id = "__D1_ID__"
 
+# 단지·분양권 페이지 원본 (R2) — 조회 기록 때 단지 이름 등을 사이트가 보낸 값이 아닌 원본에서 읽음
+[[r2_buckets]]
+binding = "SITE"
+bucket_name = "nextdoorprice-data"
+
 [triggers]
 crons = ["*/5 * * * *"]

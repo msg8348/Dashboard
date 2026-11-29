@@ -37,7 +37,7 @@ const C = {
 };
 const n = v => v == null ? '-' : Number(v).toLocaleString();
 const sg = v => v == null ? '-' : '+' + Number(v).toLocaleString();
-const PAGE = `${BASE}/?k=${encodeURIComponent(KEY)}`;
+const PAGE = `${BASE}/`;   // 키는 주소에 넣지 않음 (현황 페이지가 이 기기 Safari 에 기억)
 
 function txt(st, s, size, color, weight = 'bold') {
   const t = st.addText(String(s));

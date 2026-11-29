@@ -46,6 +46,16 @@ for s in sidos:
 
 with open(os.path.join(out, "today.txt"), "w") as f:
     f.write(today)
+SEC_HEADERS = {   # 보안 헤더 (정적 파일). 단지·분양권 페이지는 Function 이 같은 값을 붙임
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), payment=(), usb=()",
+    "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+    "Strict-Transport-Security": "max-age=31536000",
+}
+with open(os.path.join(out, "_headers"), "w") as f:
+    f.write("/*\n" + "".join(f"  {k}: {v}\n" for k, v in SEC_HEADERS.items()))
 with open(os.path.join(out, "_routes.json"), "w") as f:   # Function 은 단지·분양권 주소에서만 (시도별 규칙, 100개 한도 안)
     json.dump({"version": 1, "include": [f"/{s}/{k}/*" for s in sidos for k in ("apt", "pre")], "exclude": []}, f)
 cnt = sum(len(fs) for _, _, fs in os.walk(out))

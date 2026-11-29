@@ -35,10 +35,27 @@ function json(o, status = 200) {
   });
 }
 
+function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+async function ipKey(req) {
+  const day = kstDay(Date.now()), ip = req.headers.get('CF-Connecting-IP') || '';
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(day + '|' + ip + '|stats'));
+  return day + ':' + [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function failed(env, k, add) {   // 틀린 횟수 (add 면 1 더함)
+  if (!env.HITS) return 0;
+  try {
+    await env.HITS.prepare('CREATE TABLE IF NOT EXISTS stats_fail (k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)').run();
+    if (add) return (await env.HITS.prepare('INSERT INTO stats_fail (k, n) VALUES (?1, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n').bind(k).first()).n;
+    return ((await env.HITS.prepare('SELECT n FROM stats_fail WHERE k = ?1').bind(k).first()) || {}).n || 0;
+  } catch (e) { return 0; }
+}
 let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
   const key = url.searchParams.get('k') || req.headers.get('x-key') || '';
-  if (!env.ACCESS_KEY || key !== env.ACCESS_KEY) return json({ error: 'key' }, 401);
+  // 접속 키를 하루 20번 넘게 틀린 IP 는 그날 잠금 (D1 에 IP 해시만)
+  const ipk = await ipKey(req);
+  if (await failed(env, ipk) >= 20) return json({ error: 'locked' }, 429);
+  if (!env.ACCESS_KEY || !same(key, env.ACCESS_KEY)) { await failed(env, ipk, true); return json({ error: 'key' }, 401); }
   const fresh = url.searchParams.get('fresh') === '1';
   const cache = caches.default, ck = new Request('https://stats.cache/v2');
   if (!fresh) {
@@ -48,7 +65,7 @@ async function stats(req, env, ctx, url) {
   }
   const now = Date.now();
   const [nd, jr, ndImg] = await Promise.all([
-    site(env, env.ND_SITE_TAG, ND_START, now, 30, aptNames()).catch(e => ({ error: String(e.message || e) })),
+    site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
     env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'img' GROUP BY day, page").all()
@@ -117,17 +134,23 @@ async function pathTop(env, tag, s, e) {   // 기간 하나의 페이지별 페�
   const a = await gql(env, tag, s, e, 'p: rumPageloadEventsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
   return a.p.map(r => [r.dimensions.requestPath, r.count]);
 }
-let NAMES = null;   // 옆집얼마 단지 이름표 (search.json: [이름, 위치, 주소, 거래수]) — 6시간 보관
-async function aptNames() {
-  if (NAMES && Date.now() - NAMES.t < 6 * 3600e3) return NAMES.m;
+const NM = new Map();   // 옆집얼마 단지·분양권 이름표 — 원본 페이지(R2)의 PAGE_META 에서 읽어 메모리에 보관
+async function pageName(env, p) {
+  const m = p.match(/^\/([a-z-]+\/(?:apt|pre)\/[\w-]+?)(?:\.html)?$/);
+  if (!m || !env.SITE) return null;
+  if (NM.has(m[1])) return NM.get(m[1]);
+  let v = null;
   try {
-    const a = await (await fetch('https://nextdoorprice.com/search.json')).json();
-    const m = {}; for (const [n, loc, u] of a) { const k = '/' + u.replace(/^\//, ''), v = [n, loc.split(' ').slice(0, 2).join(' ')]; m[k] = v; m[k.replace(/\.html$/, '')] = v; }   // Pages 는 .html 없는 주소로도 잡힘
-    NAMES = { t: Date.now(), m };
-  } catch (e) { if (!NAMES) NAMES = { t: Date.now() - 5.5 * 3600e3, m: {} }; }
-  return NAMES.m;
+    const obj = await env.SITE.get(`pages/${m[1]}.html`);
+    const mm = obj && (await obj.text()).match(/window\.PAGE_META = (\{.*?\});<\/script>/);
+    if (mm) { const j = JSON.parse(mm[1]); v = [j.n, [SIDO_KO[j.s] || '', j.g].filter(Boolean).join(' ') + (j.k ? ' · 분양권' : '')]; }
+  } catch (e) {}
+  if (NM.size > 3000) NM.clear();
+  NM.set(m[1], v);
+  return v;
 }
-async function site(env, tag, startDay, now, topN = 30, names = null) {
+const SIDO_KO = { seoul: '서울', busan: '부산', gyeonggi: '경기', incheon: '인천', daegu: '대구', daejeon: '대전', ulsan: '울산', sejong: '세종', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주', 'gwangju-jeonnam': '광주전남' };
+async function site(env, tag, startDay, now, topN = 30, names = false) {
   if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요 (사이트 태그·토큰)' };
   const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00'), todayS = kstDay(now);
   const h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3;   // 최근 24시간 (지금 시간대 포함)
@@ -149,15 +172,19 @@ async function site(env, tag, startDay, now, topN = 30, names = null) {
     pathTop(env, tag, h0, now).catch(() => []),
     older.length ? pathTop(env, tag, start, Date.parse(recent[0] + 'T00:00:00+09:00')).catch(() => []) : Promise.resolve([]),
   ]);
-  const nm = names ? await names : {};
   const rank = (...lists) => {
     const m = {}; for (const l of lists) for (const [p0, c] of l) { const p = normP(p0); m[p] = (m[p] || 0) + c; }
-    return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, topN).map(([p, c]) => nm[p] ? [p, c, ...nm[p]] : [p, c]);
+    return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, topN);
   };
   const dayTops = n => dayList.slice(-n).map(d => (st[d] || {}).top || []);
   const y1 = kstDay(R.today - 364 * 86400e3);
   const tops = { '24h': rank(t24), '14d': rank(...dayTops(14)), '30d': rank(...dayTops(30)),
     '1y': rank(...dayTops(30), older.length && older[0] >= y1 ? tOld : []), all: rank(...dayTops(30), tOld) };
+  if (names) {   // 단지·분양권 주소에 이름표 붙이기
+    const ps = [...new Set(Object.values(tops).flat().map(x => x[0]))];
+    const nv = Object.fromEntries(await Promise.all(ps.map(async p => [p, await pageName(env, p)])));
+    for (const k in tops) tops[k] = tops[k].map(([p, c]) => nv[p] ? [p, c, ...nv[p]] : [p, c]);
+  }
   const top = tops['30d'];
   const hm = {};
   for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
@@ -182,45 +209,56 @@ async function sb(env, path, opt = {}) {
   }
   return r;
 }
-async function jaram(env, now) {
-  const R = ranges(now);
-  const web = env.JR_SITE_TAG ? site(env, env.JR_SITE_TAG, JR_START, now, 20).catch(e => ({ error: String(e.message || e) })) : Promise.resolve({ error: '설정 필요 (사이트 태그)' });
-  if (!env.JR_SUPABASE_URL || !env.JR_SUPABASE_KEY) return { web: await web, error: '설정 필요 (Supabase)' };
-  // 가입자: auth 사용자 목록 (1,000명씩)
+// 매일자람 원자료 — 두 가지 방식
+//  ① JR_STATS_TOKEN 이 있으면: 공개(publishable) 키 + 통계 전용 함수 stats_snapshot(토큰) — 이 서버가 뚫려도 통계만 보임 (권장)
+//  ② 없으면: secret(service_role) 키로 직접 읽음 (예전 방식)
+async function jrRaw(env, R) {
+  const since = new Date(R.today).toISOString();
+  if (env.JR_STATS_TOKEN) {
+    const r = await sb(env, '/rest/v1/rpc/stats_snapshot', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ p_token: env.JR_STATS_TOKEN, p_since: JR_START, p_today_start: since }) });
+    const j = await r.json();
+    const rows = (a, f) => Array.isArray(a) ? a.map(f) : null;
+    return { users: (j.users || []).map(t => Date.parse(t)), fam: (j.families || []).map(t => Date.parse(t)), logsToday: j.logs_today || 0, familiesToday: j.families_today || 0,
+      screens: rows(j.screens, x => x), imgs: rows(j.images, x => x), funnel: rows(j.funnel, x => x) };
+  }
   const users = [];
-  for (let p = 1; p < 50; p++) {
+  for (let p = 1; p < 50; p++) {   // auth 사용자 목록 (1,000명씩)
     const j = await (await sb(env, `/auth/v1/admin/users?page=${p}&per_page=1000`)).json();
     const list = j.users || [];
     users.push(...list.map(u => Date.parse(u.created_at)));
     if (list.length < 1000) break;
   }
-  const cnt = s => users.filter(t => t >= s).length;
-  const join = {}, h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3, jh = new Array(24).fill(0);
-  for (const t of users) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
-  const since = new Date(R.today).toISOString();
-  const since30 = kstDay(R.today - 29 * 86400e3);
-  const [famRows, logsToday, fams, scr, img, funnel] = await Promise.all([
+  const tri = (path, f) => sb(env, path).then(r => r.json()).then(a => Array.isArray(a) ? a.map(f) : null).catch(e => ({ error: String(e.message || e) }));
+  const [famRows, logsToday, fams, screens, imgs, funnel] = await Promise.all([
     sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
-    // 화면별 이용 (매일자람 앱이 화면을 열 때마다 screen_views 에 하루 단위로 셈) — 아직 없으면 건너뜀
-    sb(env, `/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).catch(e => ({ error: String(e.message || e) })),
-    // 이미지 저장·공유 (매일자람 image_saves: 날짜·종류·횟수) — 아직 없으면 건너뜀
-    sb(env, `/rest/v1/image_saves?select=day,kind,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.kind, x.n]) : null).catch(e => ({ error: String(e.message || e) })),
-    // 가입 전환 단계 (날짜·단계·횟수) — 페이지에서 기간별로 합산
-    sb(env, `/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.step, x.n]) : null).catch(() => null),
+    tri(`/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.screen, x.n]),
+    tri(`/rest/v1/image_saves?select=day,kind,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.kind, x.n]),
+    tri(`/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.step, x.n]),
   ]);
-  const screens = Array.isArray(scr) ? scr.map(x => [x.day, x.screen, x.n]) : scr;   // [[날짜, 화면, 횟수]] 또는 { error }
+  return { users, fam: famRows.map(x => Date.parse(x.created_at)), logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, imgs,
+    funnel: Array.isArray(funnel) ? funnel : null };
+}
+async function jaram(env, now) {
+  const R = ranges(now);
+  const web = env.JR_SITE_TAG ? site(env, env.JR_SITE_TAG, JR_START, now, 20).catch(e => ({ error: String(e.message || e) })) : Promise.resolve({ error: '설정 필요 (사이트 태그)' });
+  if (!env.JR_SUPABASE_URL || !env.JR_SUPABASE_KEY) return { web: await web, error: '설정 필요 (Supabase)' };
+  const raw = await jrRaw(env, R), users = raw.users;
+  const cnt = s => users.filter(t => t >= s).length;
+  const join = {}, h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3, jh = new Array(24).fill(0);
+  for (const t of users) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
   const days = [];   // 시작일(또는 첫 가입일)부터 오늘까지 날짜별 신규 가입
   const first = Math.min(Date.parse(JR_START + 'T00:00:00+09:00'), ...users);
   for (let t = kstMidnight(first); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
   const h24 = jh.map((n, i) => [new Date(h0 + i * 3600e3 + KST).getUTCHours(), n]);
-  const ft = famRows.map(x => Date.parse(x.created_at)), fc = s => ft.filter(t => t >= s).length;
+  const ft = raw.fam, fc = s => ft.filter(t => t >= s).length;
   return {
     web: await web,
     users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
-    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, imgs: img, funnel, today: kstDay(now),
+    logsToday: raw.logsToday, familiesToday: raw.familiesToday, screens: raw.screens, imgs: raw.imgs, funnel: raw.funnel, today: kstDay(now),
   };
 }

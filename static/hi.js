@@ -129,7 +129,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       return [reg + ' 최고가', cond];
     };
     const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
-      const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+      const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
     });
     const shBtn = $('.h-sh button');
     shBtn.onclick = async () => {

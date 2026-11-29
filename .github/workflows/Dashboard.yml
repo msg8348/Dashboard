@@ -100,6 +100,18 @@ jobs:
           for i in 1 2 3; do $WRANGLER pages deploy --project-name nextdoorprice --branch main --commit-dirty=true && exit 0; sleep 30; done
           exit 1
 
+      - name: 백업 (data — R2 에 날짜별, 최근 5개)
+        if: always() && steps.gen.outputs.skip != 'true'
+        continue-on-error: true   # 백업이 실패해도 저장·배포는 계속
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          [ -n "$R2_ACCESS_KEY_ID" ] || { echo "R2 키 없음 — 건너뜀"; exit 0; }
+          [ -n "$(ls store 2>/dev/null)" ] || exit 0
+          python tools/r2_backup.py store data
+
       - name: 실거래 저장소 저장 (data 브랜치, 매번 한 커밋으로 교체)
         if: always() && steps.gen.outputs.skip != 'true'
         env:

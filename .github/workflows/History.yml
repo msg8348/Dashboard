@@ -69,6 +69,18 @@ jobs:
             echo "매매 과거 수집이 아직 남아 전월세는 다음에"; echo wait > HIST_STATUS_rent
           fi
 
+      - name: 백업 (history — R2 에 날짜별, 최근 5개)
+        if: always()
+        continue-on-error: true   # 백업이 실패해도 저장·배포는 계속
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          [ -n "$R2_ACCESS_KEY_ID" ] || { echo "R2 키 없음 — 건너뜀"; exit 0; }
+          [ -n "$(ls hist 2>/dev/null)" ] || exit 0
+          python tools/r2_backup.py hist history
+
       - name: 저장 (history 브랜치, 매번 한 커밋으로 교체)
         if: always()
         env:
