@@ -35,12 +35,14 @@ function json(o, status = 200) {
   });
 }
 
+let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
   const key = url.searchParams.get('k') || req.headers.get('x-key') || '';
   if (!env.ACCESS_KEY || key !== env.ACCESS_KEY) return json({ error: 'key' }, 401);
   const fresh = url.searchParams.get('fresh') === '1';
   const cache = caches.default, ck = new Request('https://stats.cache/v2');
   if (!fresh) {
+    if (LAST && Date.now() - LAST.t < 60e3) return json(LAST.out);
     const hit = await cache.match(ck);
     if (hit) return json(await hit.json());
   }
@@ -50,6 +52,7 @@ async function stats(req, env, ctx, url) {
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
   ]);
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
+  LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
   return json(out);
 }
@@ -77,15 +80,22 @@ async function gql(env, tag, start, end, body) {
   if (j.errors) throw new Error('Cloudflare 통계: ' + (j.errors[0]?.message || 'error'));
   return j.data.viewer.accounts[0];
 }
-async function totals(env, tag, start, end) {
-  let v = 0, pv = 0;
-  for (let s = start; s < end; s += 30 * 86400e3) {   // 한 번에 30일까지
-    const a = await gql(env, tag, s, Math.min(s + 30 * 86400e3, end), 't: rumPageloadEventsAdaptiveGroups(limit: 1, filter: FILTER) { count sum { visits } }');
-    if (a.t[0]) { v += a.t[0].sum.visits; pv += a.t[0].count; }
+// 하루 단위로 받아야 정확함 — 긴 기간을 한 번에 물으면 Cloudflare 가 표본(약 10%)만 읽고 ×10 해서 10단위 추정치가 나옴
+const MEM = new Map();   // 지난 날 결과 (workers.dev 에서는 Cache API 가 동작하지 않아 메모리에도 보관)
+async function dayStat(env, tag, day, isToday) {   // 하루치 { v 방문, pv 페이지뷰, top 페이지별 } — 지난 날은 바뀌지 않으므로 보관
+  const ck = new Request(`https://stats.cache/day/${tag}/${day}`), mk = tag + day;
+  if (!isToday) {
+    if (MEM.has(mk)) return MEM.get(mk);
+    const hit = await caches.default.match(ck); if (hit) { const j = await hit.json(); MEM.set(mk, j); return j; }
   }
-  return { v, pv };
+  const s = Date.parse(day + 'T00:00:00+09:00'), e = Math.min(s + 86400e3, Date.now());
+  const a = await gql(env, tag, s, e, 't: rumPageloadEventsAdaptiveGroups(limit: 1, filter: FILTER) { count sum { visits } } '
+    + 'p: rumPageloadEventsAdaptiveGroups(limit: 300, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
+  const out = { v: a.t[0]?.sum.visits || 0, pv: a.t[0]?.count || 0, top: a.p.map(r => [r.dimensions.requestPath || '/', r.count]) };
+  if (!isToday) { MEM.set(mk, out); await caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=2592000' } })); }
+  return out;
 }
-async function daily(env, tag, start, end) {   // 한국 날짜별 (시간 단위로 받아 합침 — 한 번에 30일 = 720행)
+async function daily(env, tag, start, end) {   // (30일보다 오래된 날만) 시간 단위로 받아 날짜별로 합침 — 추정치일 수 있음
   const out = {}, jobs = [];
   for (let s = start; s < end; s += 30 * 86400e3) jobs.push(gql(env, tag, s, Math.min(s + 30 * 86400e3, end),
       'h: rumPageloadEventsAdaptiveGroups(limit: 1000, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }'));
@@ -98,32 +108,31 @@ async function daily(env, tag, start, end) {   // 한국 날짜별 (시간 단�
   }
   return out;
 }
-async function topPages(env, tag, start, end, n) {
-  const a = await gql(env, tag, start, end, 'p: rumPageloadEventsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
-  const m = {};
-  for (const r of a.p) {
-    let p = r.dimensions.requestPath || '/';
-    if (p.endsWith('/index.html')) p = p.slice(0, -10);
-    m[p] = (m[p] || 0) + r.count;
-  }
-  return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, n);
-}
 async function site(env, tag, startDay, now, topN = 30) {
   if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요 (사이트 태그·토큰)' };
-  const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00');
+  const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00'), todayS = kstDay(now);
   const h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3;   // 최근 24시간 (지금 시간대 포함)
-  const [today, week, month, total, days, top, hours] = await Promise.all([
-    totals(env, tag, R.today, now), totals(env, tag, R.week, now), totals(env, tag, R.month, now),
-    totals(env, tag, start, now), daily(env, tag, start, now), topPages(env, tag, R.today - 29 * 86400e3, now, topN),
-    gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }'),
-  ]);
+  const dayList = [];
+  for (let t = kstMidnight(start); t <= R.today; t += 86400e3) dayList.push(kstDay(t));
+  const recent = dayList.slice(-30), older = dayList.slice(0, -30);   // 최근 30일은 하루씩 정확히, 그 전은 추정치
+  const hoursP = gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }');
+  const oldP = older.length ? daily(env, tag, start, Date.parse(recent[0] + 'T00:00:00+09:00')) : Promise.resolve({});
+  const st = {};
+  for (let i = 0; i < recent.length; i += 10) {   // 10일씩 나눠서 (한꺼번에 너무 많이 묻지 않게)
+    const part = recent.slice(i, i + 10);
+    (await Promise.all(part.map(d => dayStat(env, tag, d, d === todayS)))).forEach((x, j) => { st[part[j]] = x; });
+  }
+  const old = await oldP, hours = await hoursP;
+  const all = dayList.map(d => { const x = st[d] || old[d] || {}; return [d, x.v || 0, x.pv || 0]; });   // [날짜, 방문, 페이지뷰]
+  const from = ms => { const k = kstDay(ms); return all.filter(x => x[0] >= k).reduce((o, x) => ({ v: o.v + x[1], pv: o.pv + x[2] }), { v: 0, pv: 0 }); };
+  const m = {};   // 인기 페이지: 최근 30일 날짜별 합계
+  for (const d of dayList.slice(-30)) for (const [p0, c] of (st[d] || {}).top || []) { const p = p0.endsWith('/index.html') ? p0.slice(0, -10) : p0; m[p] = (m[p] || 0) + c; }
+  const top = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, topN);
   const hm = {};
   for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
   const h24 = [];   // [한국 시(0~23), 방문, 페이지뷰]
   for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3, x = hm[t] || [0, 0]; h24.push([new Date(t + KST).getUTCHours(), x[0], x[1]]); }
-  const all = [];   // 시작일부터 오늘까지 날짜별 [날짜, 방문, 페이지뷰]
-  for (let t = kstMidnight(start); t <= R.today; t += 86400e3) { const d = kstDay(t); all.push([d, (days[d] || {}).v || 0, (days[d] || {}).pv || 0]); }
-  return { today, week, month, total, d14: all.slice(-14), days: all, top, h24 };
+  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), d14: all.slice(-14), days: all, top, h24 };
 }
 
 // ---- 매일자람 (Supabase)
