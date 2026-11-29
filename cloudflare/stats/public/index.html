@@ -48,7 +48,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .k3 .k b{font-size:18px}
 .rank{list-style:none;padding:0}.rank li{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--line)}.rank li:last-child{border:0}
 .rank em{flex:none;width:22px;font-style:normal;font-weight:900;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
-.rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank b{font-weight:800;font-variant-numeric:tabular-nums}
+.rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank span small{font-size:11.5px;color:var(--mut);font-weight:600;margin-left:6px}.rank b{font-weight:800;font-variant-numeric:tabular-nums}
 .fn{display:flex;flex-direction:column;gap:7px;background:var(--sub);border-radius:12px;padding:10px}
 .fr{display:grid;grid-template-columns:96px 1fr 38px 42px;align-items:center;gap:8px;font-size:12px;font-weight:700}
 .fr span{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -144,8 +144,10 @@ function ranking(list, key, pages, nm) {
   const p = Math.min(ST[key], pages - 1);
   const tabs = Array.from({ length: pages }, (_, i) => [i, `${i * 10 + 1}~${i * 10 + 10}위`]);
   return `<div class="seg">${tabs.map(([v, t]) => `<button data-k="${key}" data-v="${v}" class="${p === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-  <ul class="rank">${list.slice(p * 10, p * 10 + 10).map(([path, n], i) => `<li><em>${p * 10 + i + 1}</em><span title="${path}">${nm(path)}</span><b>${fmt(n)}</b></li>`).join('') || '<li><span>순위가 아직 없어요</span></li>'}</ul>`;
+  <ul class="rank">${list.slice(p * 10, p * 10 + 10).map(([path, n, x2, x3], i) => `<li><em>${p * 10 + i + 1}</em><span title="${esc(path)}">${x2 ? esc(x2) + (x3 ? `<small>${esc(x3)}</small>` : '') : esc(nm(path))}</span><b>${fmt(n)}</b></li>`).join('') || '<li><span>순위가 아직 없어요</span></li>'}</ul>`;
 }
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const RLAB = { '24h': '최근 24시간', '14d': '최근 14일', '30d': '최근 30일', '1y': '최근 1년', all: '전체' };
 const err = (t, m) => `<div class="lab">${t}</div><div class="err">${m || '불러오지 못했어요'}</div>`;
 
 function ndView(nd) {
@@ -162,8 +164,8 @@ function ndView(nd) {
   ${seg('ndR', RANGES)}
   <div class="chart">${bars(d, 'var(--nd)', 'var(--nd2)', 'nd')}${axis(d, ST.ndR)}
   <div class="lgd"><span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span><em>합계 ${fmt(sum(d, 1))} · ${fmt(sum(d, 2))}</em></div></div>
-  <div class="lab">많이 본 페이지 <span>Top 30 · 최근 30일 페이지뷰</span></div>
-  ${ranking(nd.top, 'ndP', 3, pname)}`;
+  <div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndR]} 페이지뷰</span></div>
+  ${ranking((nd.tops || {})[ST.ndR] || nd.top, 'ndP', 3, pname)}`;
 }
 // ---- 가입 전환 (미리보기 → 가입): funnel [[날짜, 단계, 횟수]]
 const FR = [['today', '오늘'], ['7d', '7일'], ['30d', '30일'], ['all', '전체']];
@@ -208,10 +210,16 @@ function jrView(jr) {
   if (u) h += `<div class="lab">이용 <span>오늘</span></div>
   <div class="k4"><div class="k"><small>오늘 기록한 가족</small><b>${fmt(jr.familiesToday)}</b></div><div class="k"><small>오늘 기록 수</small><b>${fmt(jr.logsToday)}</b></div></div>`;
   if (jr.funnel) h += funnelView(jr.funnel, jr.today);
-  if (jr.screens && jr.screens.length) h += `<div class="lab">많이 이용한 화면 <span>Top 20 · 최근 30일 열람 수</span></div>${ranking(jr.screens, 'jrP', 2, jname)}`;
-  else {
-    h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · 최근 30일 페이지뷰</span></div>${ranking(jw.top, 'jrP', 2, jname)}`;
-    h += '<div class="err" style="margin-top:6px;text-align:left">매일자람은 한 페이지 안에서 화면(#record, #diary …)만 바뀌어서 웹 분석에는 모두 "홈"으로 잡혀요. 매일자람에 화면 기록(screen_views)이 들어가면 여기에 화면별 순위가 나와요.</div>';
+  const scr = jr.screens, today = jr.today || (S.at || '').slice(0, 10);
+  if (Array.isArray(scr) && scr.length) {   // 화면별: 그래프 기간에 맞춰 (24시간은 오늘)
+    const from = { '24h': today, '14d': addD(today, -13), '30d': addD(today, -29), '1y': addD(today, -364), all: '' }[ST.jrR];
+    const m = {}; for (const [d, sc, n] of scr) if (d >= from) m[sc] = (m[sc] || 0) + n;
+    const list = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20);
+    h += `<div class="lab">많이 이용한 화면 <span>Top 20 · ${ST.jrR === '24h' ? '오늘' : RLAB[ST.jrR]} 열람 수</span></div>${ranking(list, 'jrP', 2, jname)}`;
+  } else {
+    h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · ${RLAB[ST.jrR]} 페이지뷰</span></div>${ranking((jw.tops || {})[ST.jrR] || jw.top, 'jrP', 2, jname)}`;
+    const why = scr && scr.error ? `화면 기록(screen_views)을 읽지 못했어요 · ${esc(scr.error)}` : Array.isArray(scr) ? '화면 기록(screen_views)은 연결됐고 아직 쌓인 기록이 없어요. 매일자람 새 버전에서 화면을 열면 여기에 화면별 순위가 나와요.' : '매일자람은 한 페이지 안에서 화면만 바뀌어서 웹 분석에는 모두 "홈"으로 잡혀요.';
+    h += `<div class="err" style="margin-top:6px;text-align:left">${why}</div>`;
   }
   return h;
 }
