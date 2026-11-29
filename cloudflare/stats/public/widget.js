@@ -1,0 +1,135 @@
+// 내 사이트 현황 위젯 (Scriptable) — 옆집얼마 · 매일자람
+// 홈 화면: 작은·중간·큰 / 잠금 화면: 직사각형·원형·한 줄
+// 아래 KEY 에 현황 페이지 접속 키를 넣어 주세요 (이 휴대폰 안에만 저장돼요).
+const KEY = '여기에_접속_키';
+const BASE = 'https://nextdoorprice-stats.newreds22.workers.dev';
+
+const fam = config.widgetFamily || 'medium';
+const fm = FileManager.local();
+const dir = fm.joinPath(fm.documentsDirectory(), 'mysites');
+if (!fm.fileExists(dir)) fm.createDirectory(dir);
+
+async function getData() {
+  const cache = fm.joinPath(dir, 'last.json');
+  try {
+    const r = new Request(`${BASE}/api/stats`);
+    r.headers = { 'x-key': KEY };
+    r.timeoutInterval = 20;
+    const j = await r.loadJSON();
+    if (j && j.at) { fm.writeString(cache, JSON.stringify(j)); return j; }
+  } catch (e) {}
+  return fm.fileExists(cache) ? JSON.parse(fm.readString(cache)) : null;   // 인터넷이 안 되면 마지막 값
+}
+async function logo(name) {
+  const p = fm.joinPath(dir, name);
+  if (fm.fileExists(p)) return fm.readImage(p);
+  try { const img = await new Request(`${BASE}/${name}`).loadImage(); fm.writeImage(p, img); return img; } catch (e) { return null; }
+}
+
+const C = {
+  bg: Color.dynamic(new Color('#ffffff'), new Color('#1c2230')),
+  blk: Color.dynamic(new Color('#f4f6f9'), new Color('#2a3142')),
+  ink: Color.dynamic(new Color('#17202c'), new Color('#ffffff')),
+  mut: Color.dynamic(new Color('#8a94a3'), new Color('#9aa4b8')),
+  nd: Color.dynamic(new Color('#2b3a67'), new Color('#7d93d6')),
+  jr: new Color('#f08a5d'), red: new Color('#e0472c'),
+};
+const n = v => v == null ? '-' : Number(v).toLocaleString();
+const sg = v => v == null ? '-' : '+' + Number(v).toLocaleString();
+const RUN = `scriptable:///run/${encodeURIComponent(Script.name())}`;
+const PAGE = `${BASE}/?k=${encodeURIComponent(KEY)}`;
+
+function txt(st, s, size, color, weight = 'bold') {
+  const t = st.addText(String(s));
+  t.font = weight === 'heavy' ? Font.heavySystemFont(size) : weight === 'bold' ? Font.boldSystemFont(size) : Font.mediumSystemFont(size);
+  t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6;
+  return t;
+}
+function header(w, at, small) {
+  const h = w.addStack(); h.centerAlignContent();
+  txt(h, (small ? at.slice(11) : at.slice(5).replace('-', '.')) + ' 갱신', 11, C.mut);
+  h.addSpacer();
+  const b = h.addStack(); b.size = new Size(22, 22); b.cornerRadius = 11; b.backgroundColor = C.blk; b.centerAlignContent();
+  const ic = b.addImage(SFSymbol.named('arrow.clockwise').image); ic.imageSize = new Size(12, 12); ic.tintColor = C.ink;
+  if (!small) b.url = RUN;   // 중간·큰 위젯: 새로고침 (작은 위젯은 부분 터치가 안 돼 전체가 페이지 열기)
+  w.addSpacer(5);
+}
+function title(st, img, name) {
+  const t = st.addStack(); t.centerAlignContent();
+  if (img) { const i = t.addImage(img); i.imageSize = new Size(17, 17); i.cornerRadius = 4; t.addSpacer(5); }
+  txt(t, name, 12.5, C.ink, 'heavy');
+}
+function kv(st, k, v, size = 17) {
+  const r = st.addStack(); r.centerAlignContent();
+  txt(r, k, 11, C.mut, 'medium'); r.addSpacer(); txt(r, v, size, C.ink, 'heavy');
+}
+function block(w) { const b = w.addStack(); b.layoutVertically(); b.backgroundColor = C.blk; b.cornerRadius = 13; b.setPadding(7, 9, 7, 9); return b; }
+function bars(st, vals, color, h = 46) {
+  const m = Math.max(1, ...vals), row = st.addStack(); row.bottomAlignContent(); row.spacing = 3;
+  vals.forEach((v, i) => {
+    const b = row.addStack(); b.size = new Size(0, Math.max(2, Math.round(v / m * h))); b.cornerRadius = 2;
+    b.backgroundColor = i === vals.length - 1 ? C.red : color;
+  });
+}
+
+async function build(d) {
+  const w = new ListWidget(); w.url = PAGE;
+  const nd = d?.nd || {}, jr = d?.jr || {}, jw = jr.web || {}, u = jr.users || {};
+  const [lnd, ljr] = await Promise.all([logo('logo-nd.png'), logo('logo-jr.png')]);
+  const at = d?.at || '----.--.-- --:--';
+
+  // ---- 잠금 화면
+  if (fam === 'accessoryInline') { w.addText(`옆 ${n(nd.today?.v)} · 자람 ${sg(u.today)}`); return w; }
+  if (fam === 'accessoryCircular') {
+    w.addAccessoryWidgetBackground = true;
+    const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
+    const a = s.addText(n(nd.today?.v)); a.font = Font.heavySystemFont(16); a.centerAlignText();
+    const b = s.addText(sg(u.today)); b.font = Font.boldSystemFont(12); b.centerAlignText();
+    return w;
+  }
+  if (fam === 'accessoryRectangular') {
+    const r1 = w.addStack(); txt(r1, '옆집얼마', 12, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, 12, Color.white(), 'heavy');
+    const r2 = w.addStack(); txt(r2, '매일자람', 12, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, 12, Color.white(), 'heavy');
+    const r3 = w.addText(at.slice(11) + ' 갱신'); r3.font = Font.mediumSystemFont(10); r3.textOpacity = 0.7;
+    return w;
+  }
+
+  // ---- 홈 화면
+  w.backgroundColor = C.bg; w.setPadding(10, 11, 10, 11);
+  header(w, at, fam === 'small');
+  if (fam === 'small') {
+    const a = block(w); title(a, lnd, '옆집얼마');
+    const ar = a.addStack(); ar.bottomAlignContent(); txt(ar, n(nd.today?.v), 28, C.ink, 'heavy'); ar.addSpacer(); txt(ar, '오늘 방문', 10.5, C.mut, 'medium');
+    w.addSpacer(5);
+    const b = block(w); title(b, ljr, '매일자람');
+    const br = b.addStack(); br.bottomAlignContent(); txt(br, sg(u.today), 28, C.ink, 'heavy'); br.addSpacer(); txt(br, `신규 · 누적 ${n(u.total)}`, 10.5, C.mut, 'medium');
+  } else if (fam === 'large') {
+    const a = block(w); const at1 = a.addStack(); title(at1, lnd, '옆집얼마'); at1.addSpacer(); txt(at1, `이번 주 ${n(nd.week?.v)} · 누적 ${n(nd.total?.v)}`, 10.5, C.mut, 'medium');
+    a.addSpacer(3); const r = a.addStack(); const c1 = r.addStack(); c1.layoutVertically(); kv(c1, '오늘 방문', n(nd.today?.v));
+    r.addSpacer(14); const c2 = r.addStack(); c2.layoutVertically(); kv(c2, '페이지뷰', n(nd.today?.pv));
+    a.addSpacer(5); bars(a, (nd.d14 || []).map(x => x[1]), C.nd); a.addSpacer(2);
+    const ca = a.addStack(); ca.addSpacer(); txt(ca, '최근 14일 방문자', 9.5, C.mut, 'medium');
+    w.addSpacer(6);
+    const b = block(w); const bt = b.addStack(); title(bt, ljr, '매일자람'); bt.addSpacer(); txt(bt, `가족 공간 ${n(jr.families)}`, 10.5, C.mut, 'medium');
+    b.addSpacer(3);
+    const r2 = b.addStack(); const d1 = r2.addStack(); d1.layoutVertically(); kv(d1, '오늘 방문', n(jw.today?.v)); kv(d1, '이번 주 신규', sg(u.week));
+    r2.addSpacer(14); const d2 = r2.addStack(); d2.layoutVertically(); kv(d2, '신규 가입', sg(u.today)); kv(d2, '누적 가입', n(u.total));
+    b.addSpacer(5); bars(b, (u.d14 || []).map(x => x[1]), C.jr); b.addSpacer(2);
+    const cb = b.addStack(); cb.addSpacer(); txt(cb, '최근 14일 신규 가입', 9.5, C.mut, 'medium');
+  } else {   // medium (네 줄)
+    const row = w.addStack();
+    const a = block(row); title(a, lnd, '옆집얼마'); a.addSpacer(3);
+    kv(a, '오늘 방문', n(nd.today?.v)); kv(a, '페이지뷰', n(nd.today?.pv)); kv(a, '이번 주 방문', n(nd.week?.v)); kv(a, '이번 달 방문', n(nd.month?.v));
+    row.addSpacer(6);
+    const b = block(row); title(b, ljr, '매일자람'); b.addSpacer(3);
+    kv(b, '오늘 방문', n(jw.today?.v)); kv(b, '신규 가입', sg(u.today)); kv(b, '이번 주 가입', sg(u.week)); kv(b, '누적 가입', n(u.total));
+  }
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
+  return w;
+}
+
+const data = await getData();
+const widget = await build(data);
+if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
+else await widget.presentMedium();   // 앱에서 실행(새로고침 버튼 포함): 새 숫자를 받아 미리보기
+Script.complete();
