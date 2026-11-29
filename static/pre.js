@@ -1,3 +1,4 @@
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 // 분양권 페이지: 타입별 분양가·프리미엄 표 · 평형 선택 · 월평균 그래프(분양가 점선) · 거래표
 (function () {
   const D = JSON.parse(document.getElementById('pdata').textContent);
@@ -139,6 +140,7 @@ async function shareSummary(btn) {
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const name = ((document.querySelector('h1') || {}).firstChild || {}).textContent || '단지';
     const file = new File([blob], `${name.trim()}_분양권_${TODAY}.png`, { type: 'image/png' });
+    ndEv('pre');
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); }
       catch (e) { if (e.name !== 'AbortError') window.open(URL.createObjectURL(blob), '_blank'); }

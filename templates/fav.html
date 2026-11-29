@@ -96,7 +96,9 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 let pendingFiles = [];
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function shareFiles(files, fromSheet) {
+  if (!fromSheet) { ndEv(window.EVK || 'fav'); window.EVK = ''; }
   pendingFiles = files;
   if (!(navigator.canShare && navigator.canShare({ files }))) return files.forEach(f => download(f, f.en || f.name));
   try { await navigator.share({ files }); if (fromSheet) closeSheet(); }

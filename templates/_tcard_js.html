@@ -41,7 +41,7 @@ function tCard(r, i) {
 async function shareCard(btn) {   // 카드 1장 이미지 — 실거래 탭·관심단지 공통
   const label = btn.innerHTML;
   btn.disabled = true;
-  try { shareFiles([await cardFile(btn.closest('.tcard'))]); }
+  try { const f = await cardFile(btn.closest('.tcard')); window.EVK = 'card'; shareFiles([f]); }
   catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }
 }
