@@ -106,12 +106,17 @@ async function build(d) {
     const b = s.addText(sg(u.today)); b.font = Font.boldSystemFont(12); b.centerAlignText();
     return w;
   }
-  if (fam === 'accessoryRectangular') {   // 4줄: nextdoor 방문 / 페이지 / jaram 가입 / 갱신 시각
-    const F = 11.5;
-    const r1 = w.addStack(); txt(r1, 'nextdoor', F, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, F, Color.white(), 'heavy');
-    const r1b = w.addStack(); r1b.addSpacer(); txt(r1b, `페이지 ${n(nd.today?.pv)} · 주 ${n(nd.week?.pv)}`, F, Color.white(), 'heavy');
-    const r2 = w.addStack(); txt(r2, 'jaram', F, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, F, Color.white(), 'heavy');
-    const r3 = w.addStack(); r3.addSpacer(); const t3 = r3.addText(at.slice(11) + ' 갱신'); t3.font = Font.mediumSystemFont(9.5); t3.textOpacity = 0.7;   // 오른쪽 정렬
+  if (fam === 'accessoryRectangular') {   // 4줄: 왼쪽 이름 칸 · 오른쪽 숫자 칸(모두 오른쪽 정렬)
+    const F = 11.5, row = w.addStack(); row.size = new Size(Math.round(Device.screenSize().width * 0.4), 0);
+    const L = row.addStack(); L.layoutVertically(); row.addSpacer(6);
+    const R = row.addStack(); R.layoutVertically();
+    const lab = s1 => { const t = L.addText(s1); t.font = Font.boldSystemFont(F); t.lineLimit = 1; };
+    const val = (s1, sz = F, op = 1) => { const st = R.addStack(); st.addSpacer(); const t = st.addText(s1); t.font = op < 1 ? Font.mediumSystemFont(sz) : Font.heavySystemFont(sz); t.textOpacity = op; t.lineLimit = 1; t.minimumScaleFactor = 0.7; };
+    lab('nextdoor'); lab(' '); lab('jaram'); lab(' ');
+    val(`방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`);
+    val(`페이지 ${n(nd.today?.pv)} · 주 ${n(nd.week?.pv)}`);
+    val(`가입 ${sg(u.today)} · ${n(u.total)}`);
+    val(at.slice(11) + ' 갱신', 9.5, 0.7);
     return w;
   }
 
