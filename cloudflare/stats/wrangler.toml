@@ -7,3 +7,4 @@ compatibility_date = "2024-11-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+run_worker_first = true   # 파일도 worker 를 거쳐서 (위젯 스크립트에 utf-8 지정)
