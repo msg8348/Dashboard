@@ -166,12 +166,14 @@ async function jaram(env, now) {
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
   const since = new Date(R.today).toISOString();
   const since30 = kstDay(R.today - 29 * 86400e3);
-  const [famRows, logsToday, fams, scr] = await Promise.all([
+  const [famRows, logsToday, fams, scr, funnel] = await Promise.all([
     sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
     // 화면별 이용 (매일자람 앱이 화면을 열 때마다 screen_views 에 하루 단위로 셈) — 아직 없으면 건너뜀
     sb(env, `/rest/v1/screen_views?select=screen,n&day=gte.${since30}&limit=100000`).then(r => r.json()).catch(() => null),
+    // 가입 전환 단계 (날짜·단계·횟수) — 페이지에서 기간별로 합산
+    sb(env, `/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.step, x.n]) : null).catch(() => null),
   ]);
   let screens = null;
   if (Array.isArray(scr)) { const m = {}; for (const x of scr) m[x.screen] = (m[x.screen] || 0) + x.n; screens = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20); }
@@ -184,6 +186,6 @@ async function jaram(env, now) {
     web: await web,
     users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
-    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens,
+    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, funnel, today: kstDay(now),
   };
 }
