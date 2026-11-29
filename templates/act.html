@@ -144,7 +144,7 @@ function actHelp() {   // 거래활발도 설명 (제목 옆 물음표)
 function closeAH() { document.getElementById('ah').hidden = true; document.getElementById('ahDim').hidden = true; }
 // ── 이미지 공유·저장: 지금 보고 있는 탭 내용을 한 장으로 (맨 위 로고·제목, 맨 아래 사이트 주소) ──
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
-  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
 });
 function capInfo() {
   const tab = (document.querySelector('#atabs button.on') || {}).textContent || '';

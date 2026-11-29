@@ -1,6 +1,11 @@
 // 단지·분양권 페이지(/{시도}/apt/*, /{시도}/pre/*) — R2 의 pages/ 에서 꺼내 날짜 자리표시를 채워 보여줌.
 // 어떤 주소가 여기로 오는지는 cfsite/_routes.json 이 정함 (나머지는 정적 파일).
 let TODAY = '', TODAY_AT = 0;
+const SEC = {   // 보안 헤더 (tools/cf_split.py 의 _headers 와 같은 값)
+  'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), payment=(), usb=()',
+  'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'strict-transport-security': 'max-age=31536000',
+};
 
 async function today(ctx) {
   if (TODAY && Date.now() - TODAY_AT < 300000) return TODAY;   // 5분마다 다시 읽음
@@ -20,5 +25,5 @@ export async function onRequestGet(ctx) {
   const t = await today(ctx);
   let html = await obj.text();
   if (t) html = html.replaceAll('__TODAY__', t).replaceAll('__TODAY_DOT__', `${t.slice(2, 4)}.${t.slice(4, 6)}.${t.slice(6, 8)}`);
-  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...SEC } });
 }

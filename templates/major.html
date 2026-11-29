@@ -170,7 +170,7 @@ async function render() {
 render.n = 0;
 let FILE = null;
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
-  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
 });
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(FILE); a.download = FILE.name; document.body.appendChild(a); a.click(); a.remove(); };

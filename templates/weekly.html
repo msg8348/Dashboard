@@ -179,7 +179,7 @@ document.getElementById('sido').onchange = e => { W.s = e.target.value; render()
 render();
 // ── 이미지 공유·저장 (카드 그대로, 가로 540px) ──
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
-  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
 });
 async function makeImage() {
   await loadH2C();
