@@ -191,11 +191,13 @@ async function makeImage() {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
   return new File([blob], `주간변동률_${KN[W.k]}_${W.t === 'all' ? '전국지도' : W.t === 'map' ? W.s : '순위'}.png`, { type: 'image/png' });
 }
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function act(kind) {
   const btns = [...document.querySelectorAll('.acts .btn')], lb = btns.map(b => b.textContent);
   btns.forEach(b => { b.disabled = true; }); (kind === 'share' ? btns[0] : btns[1]).textContent = '준비 중…';
   try {
     const f = await makeImage();
+    ndEv('weekly');
     const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); };
     if (kind === 'share' && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
     else if (kind === 'share' && navigator.share) await navigator.share({ title: document.title, url: location.href }).catch(() => {});

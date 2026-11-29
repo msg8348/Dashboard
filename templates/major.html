@@ -172,16 +172,18 @@ let FILE = null;
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
   const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
 });
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(FILE); a.download = FILE.name; document.body.appendChild(a); a.click(); a.remove(); };
 document.getElementById('shareBtn').onclick = async () => {   // 공유하기: 이미지 파일로 공유 (카카오톡 등) — 안 되는 브라우저는 페이지 주소 공유
   if (!FILE) return;
+  ndEv('major');
   try {
     if (navigator.canShare && navigator.canShare({ files: [FILE] })) await navigator.share({ files: [FILE] });
     else if (navigator.share) await navigator.share({ title: document.title, url: location.href });
     else download();
   } catch (e) {}
 };
-document.getElementById('saveBtn').onclick = () => { if (FILE) download(); };   // 저장하기: 이미지 파일로 내려받기
+document.getElementById('saveBtn').onclick = () => { if (FILE) { ndEv('major'); download(); } };   // 저장하기: 이미지 파일로 내려받기
 const detSet = () => { document.getElementById('det').href = `${sel.value}/index.html?v=card`; };   // 상세내역: 그 시도 실거래 카드형
 detSet();
 sel.onchange = () => { S.s = sel.value; S.g = ''; detSet(); render(); };

@@ -47,10 +47,14 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr] = await Promise.all([
+  const [nd, jr, ndImg] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, aptNames()).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
+    // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
+    env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'img' GROUP BY day, page").all()
+      .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n])).catch(() => []) : Promise.resolve(null),
   ]);
+  if (nd && !nd.error) nd.imgs = ndImg;
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
@@ -159,7 +163,10 @@ async function site(env, tag, startDay, now, topN = 30, names = null) {
   for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
   const h24 = [];   // [한국 시(0~23), 방문, 페이지뷰]
   for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3, x = hm[t] || [0, 0]; h24.push([new Date(t + KST).getUTCHours(), x[0], x[1]]); }
-  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), d14: all.slice(-14), days: all, top, tops, h24 };
+  const span = (a, b) => { const ka = kstDay(a), kb = kstDay(b); return all.filter(x => x[0] >= ka && x[0] < kb).reduce((o, x) => ({ v: o.v + x[1], pv: o.pv + x[2] }), { v: 0, pv: 0 }); };
+  const md = new Date(R.month + KST), pm = Date.UTC(md.getUTCFullYear(), md.getUTCMonth() - 1, 1) - KST;
+  const prev = { yday: span(R.today - 86400e3, R.today), lweek: span(R.week - 7 * 86400e3, R.week), lmonth: span(pm, R.month) };   // 어제 · 지난주 · 지난달 (전체 기간)
+  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24 };
 }
 
 // ---- 매일자람 (Supabase)
@@ -193,12 +200,14 @@ async function jaram(env, now) {
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
   const since = new Date(R.today).toISOString();
   const since30 = kstDay(R.today - 29 * 86400e3);
-  const [famRows, logsToday, fams, scr, funnel] = await Promise.all([
+  const [famRows, logsToday, fams, scr, img, funnel] = await Promise.all([
     sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
     // 화면별 이용 (매일자람 앱이 화면을 열 때마다 screen_views 에 하루 단위로 셈) — 아직 없으면 건너뜀
     sb(env, `/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).catch(e => ({ error: String(e.message || e) })),
+    // 이미지 저장·공유 (매일자람 image_saves: 날짜·종류·횟수) — 아직 없으면 건너뜀
+    sb(env, `/rest/v1/image_saves?select=day,kind,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.kind, x.n]) : null).catch(e => ({ error: String(e.message || e) })),
     // 가입 전환 단계 (날짜·단계·횟수) — 페이지에서 기간별로 합산
     sb(env, `/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.step, x.n]) : null).catch(() => null),
   ]);
@@ -212,6 +221,6 @@ async function jaram(env, now) {
     web: await web,
     users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
-    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, funnel, today: kstDay(now),
+    logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, imgs: img, funnel, today: kstDay(now),
   };
 }

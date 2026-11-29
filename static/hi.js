@@ -1,3 +1,4 @@
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 // 최고가 (기간·지역·평형별 단지 최고 거래 순위) — 홈 메뉴 페이지(hi.html)와 지역 페이지 '최고가' 탭 공용
 // NDPHi(el, { root, sidos: [[이름, 시도]], s: 고정 시도, g: 고정 구·군, v })
 (function () {
@@ -161,8 +162,8 @@
           const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
           files.push(new File([blob], `${t1.replace(/\s+/g, '_')}_${S.y === 'r1' ? '최근1년' : S.y}${S.m ? '_' + S.m + '월' : ''}${parts.length > 1 ? `_${from + 1}-${to}위` : ''}.png`, { type: 'image/png' }));
         }
-        if (typeof shareFiles === 'function') shareFiles(files);   // 지역 페이지: 공용 공유(미리보기 포함)
-        else if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files }).catch(() => {});
+        if (typeof shareFiles === 'function') { window.EVK = 'hi'; shareFiles(files); }   // 지역 페이지: 공용 공유(미리보기 포함)
+        else if (ndEv('hi'), navigator.canShare && navigator.canShare({ files })) await navigator.share({ files }).catch(() => {});
         else files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
       } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
       finally { shBtn.disabled = false; shBtn.innerHTML = label; }

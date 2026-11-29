@@ -281,7 +281,9 @@ function busy(id, on, text) {
 }
 
 let pendingFiles = [];
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function shareFiles(files, fromSheet) {
+  if (!fromSheet) { ndEv(window.EVK || 'report'); window.EVK = ''; }
   pendingFiles = files;
   if (!(navigator.canShare && navigator.canShare({ files }))) {
     alert('이 브라우저는 이미지 공유를 지원하지 않아 저장으로 대신합니다.');
@@ -409,6 +411,7 @@ async function sharePart(el, btn) {
 
 async function saveReport() {
   const n = currentPage;
+  ndEv('report');
   busy('save-btn', true, '이미지 준비 중…');
   if (n === 2 && TR.v === 'list') {
     try { for (const f of await listFiles()) { download(f, f.name); await new Promise(r => setTimeout(r, 400)); } }

@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: 조회 수 DB(D1) 연결
+        run: |
+          id=$(npx --yes wrangler@3.114.0 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>x.name==="nextdoorprice-hits");process.stdout.write(n?n.uuid:"")})')
+          [ -n "$id" ] || { echo "D1 을 찾지 못했습니다"; exit 1; }
+          sed -i "s/__D1_ID__/$id/" wrangler.toml
       - name: 배포
         run: npx --yes wrangler@3.114.0 deploy --var "ACCOUNT_ID:$CLOUDFLARE_ACCOUNT_ID"
       - name: 확인

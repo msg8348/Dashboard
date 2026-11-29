@@ -1,3 +1,4 @@
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 // 단지 페이지: 평형 선택 · 월평균 그래프(한 손가락=그 달, 두 손가락/끌기=기간 수익률) · 매매/전월세 표 · 거래 활발도
 (async function () {
   let D;
@@ -217,6 +218,7 @@ async function shareSummary(btn) {
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const name = (document.querySelector('h1') || {}).textContent || '단지';
     const file = new File([blob], `${name.trim()}_${TODAY}.png`, { type: 'image/png' });
+    ndEv('apt');
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); }
       catch (e) { if (e.name !== 'AbortError') window.open(URL.createObjectURL(blob), '_blank'); }
