@@ -17,8 +17,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: 'pages'
@@ -26,9 +24,6 @@ concurrency:
 
 jobs:
   run-bot:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -87,9 +82,8 @@ jobs:
           [ -d r2out ] || { echo "R2 사용 안 함"; exit 0; }
           python tools/r2_upload.py r2out store/r2_manifest.json
 
-      - name: Cloudflare Pages 배포 (정적 파일 + 단지·분양권 페이지는 R2)
+      - name: Cloudflare Pages 배포 (nextdoorprice.com · 정적 파일 + 단지·분양권 페이지는 R2)
         if: steps.gen.outputs.skip != 'true'
-        continue-on-error: true   # 옮기는 동안은 GitHub Pages 가 주 배포 — 여기 실패해도 사이트는 그대로
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -98,12 +92,13 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           WRANGLER: npx --yes wrangler@3.114.0
         run: |
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "CF_PAGES_TOKEN 없음 — 건너뜀"; exit 0; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "CF_PAGES_TOKEN 없음"; exit 1; }
           python tools/cf_split.py site cfsite r2pages
           python tools/r2_upload.py r2pages store/r2_pages_manifest.json
           cd cloudflare/pages
           $WRANGLER pages project list 2>/dev/null | grep -q " nextdoorprice " || $WRANGLER pages project create nextdoorprice --production-branch main || true
-          for i in 1 2 3; do $WRANGLER pages deploy --project-name nextdoorprice --branch main --commit-dirty=true && break; sleep 30; done
+          for i in 1 2 3; do $WRANGLER pages deploy --project-name nextdoorprice --branch main --commit-dirty=true && exit 0; sleep 30; done
+          exit 1
 
       - name: 실거래 저장소 저장 (data 브랜치, 매번 한 커밋으로 교체)
         if: always() && steps.gen.outputs.skip != 'true'
@@ -120,29 +115,9 @@ jobs:
           git commit -qm "data: 실거래 저장소 $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
 
-      - name: GitHub Pages 업로드 설정
-        if: steps.gen.outputs.skip != 'true'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: 'site'
-
-      - name: GitHub Pages 배포
-        if: steps.gen.outputs.skip != 'true'
-        id: deployment
-        continue-on-error: true   # 방금 올린 파일을 GitHub 가 못 찾는 일시 오류가 가끔 있어 한 번 더 시도
-        uses: actions/deploy-pages@v4
-
-      - name: GitHub Pages 배포 다시 시도 (첫 시도 실패 시)
-        if: steps.gen.outputs.skip != 'true' && steps.deployment.outcome == 'failure'
-        run: sleep 45
-
-      - name: GitHub Pages 배포 (재시도)
-        if: steps.gen.outputs.skip != 'true' && steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
-
       - name: 알림 서버에 새 데이터 알리기 (관심단지 실거래 알림)
         if: steps.gen.outputs.skip != 'true'
         continue-on-error: true
         run: |
-          sleep 60   # Pages 반영 대기
+          sleep 30   # 반영 대기
           curl -sS -m 20 https://nextdoorprice-push.newreds22.workers.dev/kick || true
