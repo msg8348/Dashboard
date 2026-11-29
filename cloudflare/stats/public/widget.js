@@ -106,10 +106,12 @@ async function build(d) {
     const b = s.addText(sg(u.today)); b.font = Font.boldSystemFont(12); b.centerAlignText();
     return w;
   }
-  if (fam === 'accessoryRectangular') {
-    const r1 = w.addStack(); txt(r1, 'nextdoor', 12, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, 12, Color.white(), 'heavy');
-    const r2 = w.addStack(); txt(r2, 'jaram', 12, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, 12, Color.white(), 'heavy');
-    const r3 = w.addStack(); r3.addSpacer(); const t3 = r3.addText(at.slice(11) + ' 갱신'); t3.font = Font.mediumSystemFont(10); t3.textOpacity = 0.7;   // 오른쪽 정렬
+  if (fam === 'accessoryRectangular') {   // 4줄: nextdoor 방문 / 페이지 / jaram 가입 / 갱신 시각
+    const F = 11.5;
+    const r1 = w.addStack(); txt(r1, 'nextdoor', F, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, F, Color.white(), 'heavy');
+    const r1b = w.addStack(); r1b.addSpacer(); txt(r1b, `페이지 ${n(nd.today?.pv)} · 주 ${n(nd.week?.pv)}`, F, Color.white(), 'heavy');
+    const r2 = w.addStack(); txt(r2, 'jaram', F, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, F, Color.white(), 'heavy');
+    const r3 = w.addStack(); r3.addSpacer(); const t3 = r3.addText(at.slice(11) + ' 갱신'); t3.font = Font.mediumSystemFont(9.5); t3.textOpacity = 0.7;   // 오른쪽 정렬
     return w;
   }
 
