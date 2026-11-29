@@ -34,7 +34,11 @@ except Exception:
     except Exception as e:
         print(f"비공개 백업 버킷을 쓸 수 없어 데이터 버킷의 비밀 경로에 올림 ({type(e).__name__})")
         bucket = os.environ.get("R2_BUCKET", "nextdoorprice-data")
-        prefix = "bk-" + hashlib.sha256(("backup|" + os.environ["R2_SECRET_ACCESS_KEY"]).encode()).hexdigest()[:32] + f"/{name}/"
+        sec = os.environ["R2_SECRET_ACCESS_KEY"]
+        prefix = "bk-" + hashlib.sha256(("backup-v2|" + sec).encode()).hexdigest()[:32] + f"/{name}/"
+        old = "bk-" + hashlib.sha256(("backup|" + sec).encode()).hexdigest()[:32] + "/"   # 예전 경로 (실행 기록에 노출됨) → 지움
+        for o in s3.list_objects_v2(Bucket=bucket, Prefix=old).get("Contents", []):
+            s3.delete_object(Bucket=bucket, Key=o["Key"])
 
 day = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d")
 with tempfile.TemporaryDirectory() as td:
@@ -43,9 +47,9 @@ with tempfile.TemporaryDirectory() as td:
         t.add(src, arcname=name, filter=lambda ti: None if "/.git" in ti.name or ti.name.endswith("/.git") else ti)
     size = os.path.getsize(tp)
     s3.upload_file(tp, bucket, prefix + f"{day}.tar")
-print(f"💾 백업 {name}: {size / 1e6:.0f}MB → {bucket}/{prefix}{day}.tar")
+print(f"💾 백업 {name}: {size / 1e6:.0f}MB · {day}")   # 경로는 기록에 남기지 않음 (실행 기록은 공개될 수 있음)
 
 keys = sorted(o["Key"] for o in s3.list_objects_v2(Bucket=bucket, Prefix=prefix).get("Contents", []))
 for k in keys[:-KEEP]:
     s3.delete_object(Bucket=bucket, Key=k)
-    print(f"🧹 오래된 백업 지움: {k}")
+    print(f"🧹 오래된 백업 지움: {k.rsplit('/', 1)[-1]}")
