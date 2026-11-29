@@ -36,7 +36,6 @@ const C = {
 };
 const n = v => v == null ? '-' : Number(v).toLocaleString();
 const sg = v => v == null ? '-' : '+' + Number(v).toLocaleString();
-const RUN = `scriptable:///run/${encodeURIComponent(Script.name())}`;
 const PAGE = `${BASE}/?k=${encodeURIComponent(KEY)}`;
 
 function txt(st, s, size, color, weight = 'bold') {
@@ -51,7 +50,7 @@ function header(w, at, small) {
   h.addSpacer();
   const b = h.addStack(); b.size = new Size(22, 22); b.cornerRadius = 11; b.backgroundColor = C.blk; b.centerAlignContent();
   const ic = b.addImage(SFSymbol.named('arrow.clockwise').image); ic.imageSize = new Size(12, 12); ic.tintColor = C.ink;
-  if (!small) b.url = RUN;   // 중간·큰 위젯: 새로고침 (작은 위젯은 부분 터치가 안 돼 전체가 페이지 열기)
+  // ↻ 와 위젯 어디를 눌러도 현황 페이지(열 때마다 최신 숫자) — 위젯 자체는 iOS 가 15분 안팎마다 새로 그림
   w.addSpacer(5);
 }
 function title(st, img, name) {
@@ -64,12 +63,16 @@ function kv(st, k, v, size = 17) {
   txt(r, k, 11, C.mut, 'medium'); r.addSpacer(); txt(r, v, size, C.ink, 'heavy');
 }
 function block(w) { const b = w.addStack(); b.layoutVertically(); b.backgroundColor = C.blk; b.cornerRadius = 13; b.setPadding(7, 9, 7, 9); return b; }
-function bars(st, vals, color, h = 46) {
-  const m = Math.max(1, ...vals), row = st.addStack(); row.bottomAlignContent(); row.spacing = 3;
+function bars(st, vals, color, h = 60) {   // 막대그래프를 그림으로 그려 넣음 (위젯 폭에 맞춤)
+  const W = Math.round(Device.screenSize().width * 0.866 - 44), n = Math.max(1, vals.length), m = Math.max(1, ...vals);
+  const dc = new DrawContext(); dc.size = new Size(W * 2, h * 2); dc.opaque = false; dc.respectScreenScale = false;
+  const gap = 6, bw = (W * 2 - gap * (n - 1)) / n;
   vals.forEach((v, i) => {
-    const b = row.addStack(); b.size = new Size(0, Math.max(2, Math.round(v / m * h))); b.cornerRadius = 2;
-    b.backgroundColor = i === vals.length - 1 ? C.red : color;
+    const bh = Math.max(4, Math.round(v / m * (h * 2 - 2)));
+    const p = new Path(); p.addRoundedRect(new Rect(i * (bw + gap), h * 2 - bh, bw, bh), 5, 5);
+    dc.addPath(p); dc.setFillColor(i === n - 1 ? C.red : color); dc.fillPath();
   });
+  const img = st.addImage(dc.getImage()); img.imageSize = new Size(W, h);
 }
 
 async function build(d) {
@@ -107,9 +110,9 @@ async function build(d) {
     const a = block(w); const at1 = a.addStack(); title(at1, lnd, '옆집얼마'); at1.addSpacer(); txt(at1, `이번 주 ${n(nd.week?.v)} · 누적 ${n(nd.total?.v)}`, 10.5, C.mut, 'medium');
     a.addSpacer(3); const r = a.addStack(); const c1 = r.addStack(); c1.layoutVertically(); kv(c1, '오늘 방문', n(nd.today?.v));
     r.addSpacer(14); const c2 = r.addStack(); c2.layoutVertically(); kv(c2, '페이지뷰', n(nd.today?.pv));
-    a.addSpacer(5); bars(a, (nd.d14 || []).map(x => x[1]), C.nd); a.addSpacer(2);
+    a.addSpacer(5); bars(a, (nd.d14 || []).map(x => x[1]), Device.isUsingDarkAppearance() ? new Color('#7d93d6') : new Color('#2b3a67')); a.addSpacer(2);
     const ca = a.addStack(); ca.addSpacer(); txt(ca, '최근 14일 방문자', 9.5, C.mut, 'medium');
-    w.addSpacer(6);
+    w.addSpacer();
     const b = block(w); const bt = b.addStack(); title(bt, ljr, '매일자람'); bt.addSpacer(); txt(bt, `가족 공간 ${n(jr.families)}`, 10.5, C.mut, 'medium');
     b.addSpacer(3);
     const r2 = b.addStack(); const d1 = r2.addStack(); d1.layoutVertically(); kv(d1, '오늘 방문', n(jw.today?.v)); kv(d1, '이번 주 신규', sg(u.week));
@@ -131,5 +134,5 @@ async function build(d) {
 const data = await getData();
 const widget = await build(data);
 if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
-else await widget.presentMedium();   // 앱에서 실행(새로고침 버튼 포함): 새 숫자를 받아 미리보기
+else await widget.presentLarge();   // 앱에서 실행: 미리보기
 Script.complete();
