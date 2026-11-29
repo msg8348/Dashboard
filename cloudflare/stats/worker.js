@@ -117,9 +117,14 @@ async function site(env, tag, startDay, now) {
 // ---- 매일자람 (Supabase)
 async function sb(env, path, opt = {}) {
   const r = await fetch(env.JR_SUPABASE_URL.replace(/\/$/, '') + path, {
-    ...opt, headers: { apikey: env.JR_SUPABASE_KEY, Authorization: `Bearer ${env.JR_SUPABASE_KEY}`, ...(opt.headers || {}) },
+    // 새 형식 키(sb_secret_…)는 apikey 헤더만, 예전 service_role(JWT)은 Authorization 도 같이
+    ...opt, headers: { apikey: env.JR_SUPABASE_KEY, ...(env.JR_SUPABASE_KEY.startsWith('sb_') ? {} : { Authorization: `Bearer ${env.JR_SUPABASE_KEY}` }), ...(opt.headers || {}) },
   });
-  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+  if (!r.ok) {
+    const k = env.JR_SUPABASE_KEY;
+    const kind = k.startsWith('sb_secret_') ? 'secret' : k.startsWith('sb_publishable_') ? 'publishable(공개 키 — secret 키 필요)' : k.startsWith('eyJ') ? 'JWT' : '알 수 없는 형식';
+    throw new Error(`Supabase ${r.status} · 키 종류 ${kind} · ${path.split('?')[0]}`);
+  }
   return r;
 }
 async function jaram(env, now) {
