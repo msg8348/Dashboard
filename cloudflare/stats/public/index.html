@@ -49,6 +49,17 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .rank{list-style:none;padding:0}.rank li{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 2px;border-bottom:1px solid var(--line)}.rank li:last-child{border:0}
 .rank em{flex:none;width:22px;font-style:normal;font-weight:900;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank b{font-weight:800;font-variant-numeric:tabular-nums}
+.fn{display:flex;flex-direction:column;gap:7px;background:var(--sub);border-radius:12px;padding:10px}
+.fr{display:grid;grid-template-columns:96px 1fr 38px 42px;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.fr span{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .tr{height:14px;border-radius:5px;background:var(--line);overflow:hidden}.fr .tr i{display:block;height:100%;border-radius:5px;background:var(--jr)}
+.fr b{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}.fr em{text-align:right;font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
+.k3 .k em{display:block;font-style:normal;font-size:10.5px;color:var(--mut);font-weight:600;margin-top:1px}
+.cb{display:flex;align-items:flex-end;gap:5px;height:90px;background:var(--sub);border-radius:12px;padding:20px 10px 0}
+.cb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.cb div i{width:100%;border-radius:4px 4px 0 0;background:var(--jrd)}.cb div s{text-decoration:none;font-size:10.5px;font-weight:800;color:var(--ink2);margin-bottom:2px}
+.cbx{display:flex;gap:5px;padding:4px 10px 0;font-size:10.5px;color:var(--mut);font-weight:700}.cbx span{flex:1;text-align:center}
+.note{font-size:11px;color:var(--mut);font-weight:600;margin-top:6px;line-height:1.5}
 .save{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
 .save svg{width:17px;height:17px}
 .err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
@@ -71,7 +82,7 @@ const JN = { '': '홈', record: '홈', dashboard: '육아일기 › 요약', 's-
 const jname = p => JN[p.replace(/^\/?#?/, '').replace(/\/$/, '')] || p;
 
 // 화면 상태 (그래프 기간·종류, 순위 탭) — 이 기기에만 기억
-let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0 };
+let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0, jfR: '30d' };
 try { ST = Object.assign(ST, JSON.parse(localStorage.getItem('st') || '{}')); } catch (e) {}
 const keep = () => { try { localStorage.setItem('st', JSON.stringify(ST)); } catch (e) {} };
 
@@ -154,6 +165,29 @@ function ndView(nd) {
   <div class="lab">많이 본 페이지 <span>Top 30 · 최근 30일 페이지뷰</span></div>
   ${ranking(nd.top, 'ndP', 3, pname)}`;
 }
+// ---- 가입 전환 (미리보기 → 가입): funnel [[날짜, 단계, 횟수]]
+const FR = [['today', '오늘'], ['7d', '7일'], ['30d', '30일'], ['all', '전체']];
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+function funnelView(rows, today) {
+  const r = ST.jfR || '30d', from = r === 'today' ? today : r === '7d' ? addD(today, -6) : r === '30d' ? addD(today, -29) : '';
+  const c = {}; for (const [d, st, n] of rows) if (d >= from) c[st] = (c[st] || 0) + n;
+  const g = k => c[k] || 0, kakao = g('kakao_landing') + g('kakao_tour'), sign = g('signup_new') + g('signup_join');
+  const steps = [['첫 화면 방문', g('landing')], ['미리보기 열기', g('tour_open')], ['미리보기 끝까지', g('tour_end')], ['카카오 시작 누름', kakao], ['로그인 완료', g('login')], ['가입 완료', sign]];
+  const top = Math.max(1, ...steps.map(x => x[1]));
+  const close = Array.from({ length: 9 }, (_, i) => g('tour_close_' + (i + 1))), cm = Math.max(1, ...close);
+  return `<div class="lab">가입 전환 <span>미리보기 → 가입 · 휴대폰 기준</span></div>
+  ${seg('jfR', FR)}
+  <div class="fn">${steps.map(([l, n], i) => `<div class="fr"><span>${l}</span><div class="tr"><i style="width:${n / top * 100}%"></i></div><b>${fmt(n)}</b><em>${i ? pct(n, steps[i - 1][1]) : ''}</em></div>`).join('')}</div>
+  <div class="k3" style="margin-top:6px">
+   <div class="k"><small>가입 전환율</small><b>${pct(sign, g('landing'))}</b><em>가입 ÷ 첫 화면</em></div>
+   <div class="k"><small>미리보기 효과</small><b>${pct(g('kakao_tour'), g('tour_end'))}</b><em>끝까지 본 뒤 시작</em></div>
+   <div class="k"><small>바로 시작</small><b>${pct(g('kakao_landing'), g('landing'))}</b><em>첫 화면에서 시작</em></div></div>
+  <div class="note">가입 완료 ${fmt(sign)} = 새 가족 ${fmt(g('signup_new'))} · 초대 합류 ${fmt(g('signup_join'))}</div>
+  <div class="lab">미리보기 이탈 지점 <span>몇 장째에서 닫았나</span></div>
+  <div class="cb">${close.map(n => `<div><s>${n ? fmt(n) : ''}</s><i style="height:${n ? Math.max(4, n / cm * 64) : 2}px${n ? '' : ';background:var(--line)'}"></i></div>`).join('')}</div>
+  <div class="cbx">${close.map((_, i) => `<span>${i + 1}장</span>`).join('')}</div>
+  <div class="note">같은 휴대폰은 단계마다 하루 한 번만 세요. 다른 기기·브라우저는 따로 세는 대략적인 흐름이에요. 초대 링크로 온 가족도 첫 화면부터 세요.</div>`;
+}
 function jrView(jr) {
   const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null);
   let h = u ? `<div class="lab">카카오 로그인 가입자 <span>Supabase</span></div>
@@ -173,6 +207,7 @@ function jrView(jr) {
   } else h += '<div class="err">새로고침하면 그래프가 나와요</div>';
   if (u) h += `<div class="lab">이용 <span>오늘</span></div>
   <div class="k4"><div class="k"><small>오늘 기록한 가족</small><b>${fmt(jr.familiesToday)}</b></div><div class="k"><small>오늘 기록 수</small><b>${fmt(jr.logsToday)}</b></div></div>`;
+  if (jr.funnel) h += funnelView(jr.funnel, jr.today);
   if (jr.screens && jr.screens.length) h += `<div class="lab">많이 이용한 화면 <span>Top 20 · 최근 30일 열람 수</span></div>${ranking(jr.screens, 'jrP', 2, jname)}`;
   else {
     h += `<div class="lab">많이 이용한 페이지 <span>Top 20 · 최근 30일 페이지뷰</span></div>${ranking(jw.top, 'jrP', 2, jname)}`;
