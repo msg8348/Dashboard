@@ -48,7 +48,7 @@ async function stats(req, env, ctx, url) {
   }
   const now = Date.now();
   const [nd, jr] = await Promise.all([
-    site(env, env.ND_SITE_TAG, ND_START, now).catch(e => ({ error: String(e.message || e) })),
+    site(env, env.ND_SITE_TAG, ND_START, now, 30, aptNames()).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
   ]);
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
@@ -108,7 +108,22 @@ async function daily(env, tag, start, end) {   // (30일보다 오래된 날만)
   }
   return out;
 }
-async function site(env, tag, startDay, now, topN = 30) {
+const normP = p0 => { const p = p0 || '/'; return p.endsWith('/index.html') ? p.slice(0, -10) : p; };
+async function pathTop(env, tag, s, e) {   // 기간 하나의 페이지별 페이지뷰 (짧은 기간용)
+  const a = await gql(env, tag, s, e, 'p: rumPageloadEventsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
+  return a.p.map(r => [r.dimensions.requestPath, r.count]);
+}
+let NAMES = null;   // 옆집얼마 단지 이름표 (search.json: [이름, 위치, 주소, 거래수]) — 6시간 보관
+async function aptNames() {
+  if (NAMES && Date.now() - NAMES.t < 6 * 3600e3) return NAMES.m;
+  try {
+    const a = await (await fetch('https://nextdoorprice.com/search.json')).json();
+    const m = {}; for (const [n, loc, u] of a) { const k = '/' + u.replace(/^\//, ''), v = [n, loc.split(' ').slice(0, 2).join(' ')]; m[k] = v; m[k.replace(/\.html$/, '')] = v; }   // Pages 는 .html 없는 주소로도 잡힘
+    NAMES = { t: Date.now(), m };
+  } catch (e) { if (!NAMES) NAMES = { t: Date.now() - 5.5 * 3600e3, m: {} }; }
+  return NAMES.m;
+}
+async function site(env, tag, startDay, now, topN = 30, names = null) {
   if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요 (사이트 태그·토큰)' };
   const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00'), todayS = kstDay(now);
   const h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3;   // 최근 24시간 (지금 시간대 포함)
@@ -125,14 +140,26 @@ async function site(env, tag, startDay, now, topN = 30) {
   const old = await oldP, hours = await hoursP;
   const all = dayList.map(d => { const x = st[d] || old[d] || {}; return [d, x.v || 0, x.pv || 0]; });   // [날짜, 방문, 페이지뷰]
   const from = ms => { const k = kstDay(ms); return all.filter(x => x[0] >= k).reduce((o, x) => ({ v: o.v + x[1], pv: o.pv + x[2] }), { v: 0, pv: 0 }); };
-  const m = {};   // 인기 페이지: 최근 30일 날짜별 합계
-  for (const d of dayList.slice(-30)) for (const [p0, c] of (st[d] || {}).top || []) { const p = p0.endsWith('/index.html') ? p0.slice(0, -10) : p0; m[p] = (m[p] || 0) + c; }
-  const top = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, topN);
+  // 인기 페이지: 그래프 기간마다 (24시간 · 14일 · 30일 · 1년 · 전체). 30일 안쪽은 날짜별 정확한 값을 합침
+  const [t24, tOld] = await Promise.all([
+    pathTop(env, tag, h0, now).catch(() => []),
+    older.length ? pathTop(env, tag, start, Date.parse(recent[0] + 'T00:00:00+09:00')).catch(() => []) : Promise.resolve([]),
+  ]);
+  const nm = names ? await names : {};
+  const rank = (...lists) => {
+    const m = {}; for (const l of lists) for (const [p0, c] of l) { const p = normP(p0); m[p] = (m[p] || 0) + c; }
+    return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, topN).map(([p, c]) => nm[p] ? [p, c, ...nm[p]] : [p, c]);
+  };
+  const dayTops = n => dayList.slice(-n).map(d => (st[d] || {}).top || []);
+  const y1 = kstDay(R.today - 364 * 86400e3);
+  const tops = { '24h': rank(t24), '14d': rank(...dayTops(14)), '30d': rank(...dayTops(30)),
+    '1y': rank(...dayTops(30), older.length && older[0] >= y1 ? tOld : []), all: rank(...dayTops(30), tOld) };
+  const top = tops['30d'];
   const hm = {};
   for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
   const h24 = [];   // [한국 시(0~23), 방문, 페이지뷰]
   for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3, x = hm[t] || [0, 0]; h24.push([new Date(t + KST).getUTCHours(), x[0], x[1]]); }
-  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), d14: all.slice(-14), days: all, top, h24 };
+  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), d14: all.slice(-14), days: all, top, tops, h24 };
 }
 
 // ---- 매일자람 (Supabase)
@@ -171,12 +198,11 @@ async function jaram(env, now) {
     count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
     sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
     // 화면별 이용 (매일자람 앱이 화면을 열 때마다 screen_views 에 하루 단위로 셈) — 아직 없으면 건너뜀
-    sb(env, `/rest/v1/screen_views?select=screen,n&day=gte.${since30}&limit=100000`).then(r => r.json()).catch(() => null),
+    sb(env, `/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).catch(e => ({ error: String(e.message || e) })),
     // 가입 전환 단계 (날짜·단계·횟수) — 페이지에서 기간별로 합산
     sb(env, `/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`).then(r => r.json()).then(a => Array.isArray(a) ? a.map(x => [x.day, x.step, x.n]) : null).catch(() => null),
   ]);
-  let screens = null;
-  if (Array.isArray(scr)) { const m = {}; for (const x of scr) m[x.screen] = (m[x.screen] || 0) + x.n; screens = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20); }
+  const screens = Array.isArray(scr) ? scr.map(x => [x.day, x.screen, x.n]) : scr;   // [[날짜, 화면, 횟수]] 또는 { error }
   const days = [];   // 시작일(또는 첫 가입일)부터 오늘까지 날짜별 신규 가입
   const first = Math.min(Date.parse(JR_START + 'T00:00:00+09:00'), ...users);
   for (let t = kstMidnight(first); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
