@@ -111,13 +111,19 @@ async function topPages(env, tag, start, end) {
 async function site(env, tag, startDay, now) {
   if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요 (사이트 태그·토큰)' };
   const R = ranges(now), start = Date.parse(startDay + 'T00:00:00+09:00');
-  const [today, week, month, total, days, top] = await Promise.all([
+  const h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3;   // 최근 24시간 (지금 시간대 포함)
+  const [today, week, month, total, days, top, hours] = await Promise.all([
     totals(env, tag, R.today, now), totals(env, tag, R.week, now), totals(env, tag, R.month, now),
     totals(env, tag, start, now), daily(env, tag, R.d14, now), topPages(env, tag, R.today, now),
+    gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { sum { visits } dimensions { datetimeHour } }'),
   ]);
+  const hm = {};
+  for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = r.sum.visits;
+  const h24 = [];   // [한국 시(0~23), 방문]
+  for (let i = 0; i < 24; i++) { const t = h0 + i * 3600e3; h24.push([new Date(t + KST).getUTCHours(), hm[t] || 0]); }
   const d14 = [];
   for (let i = 0; i < 14; i++) { const d = kstDay(R.d14 + i * 86400e3); d14.push([d, (days[d] || {}).v || 0, (days[d] || {}).pv || 0]); }
-  return { today, week, month, total, d14, top };
+  return { today, week, month, total, d14, top, h24 };
 }
 
 // ---- 매일자람 (Supabase)

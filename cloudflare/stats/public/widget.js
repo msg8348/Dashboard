@@ -75,6 +75,22 @@ function bars(st, vals, color, h = 60) {   // 막대그래프를 그림으로 �
   const img = st.addImage(dc.getImage()); img.imageSize = new Size(W, h);
 }
 
+function bars24(st, h24, color, h = 62) {   // 최근 24시간: 막대 24개 + 아래 시각(0·6·12·18시, 맨 끝 '지금')
+  const W = Math.round(Device.screenSize().width * 0.866 - 44), S = 2, L = 13;
+  const vals = h24.map(x => x[1]), n = 24, m = Math.max(1, ...vals);
+  const dc = new DrawContext(); dc.size = new Size(W * S, (h + L) * S); dc.opaque = false; dc.respectScreenScale = false;
+  const gap = 3 * S, bw = (W * S - gap * (n - 1)) / n;
+  dc.setFont(Font.boldSystemFont(9 * S)); dc.setTextColor(new Color('#8a94a3')); dc.setTextAlignedCenter();
+  h24.forEach(([hr, v], i) => {
+    const x = i * (bw + gap), bh = Math.max(3 * S, Math.round(v / m * (h * S - 2)));
+    const p = new Path(); p.addRoundedRect(new Rect(x, h * S - bh, bw, bh), 3, 3);
+    dc.addPath(p); dc.setFillColor(i === n - 1 ? C.red : color); dc.fillPath();
+    const lab = i === n - 1 ? '지금' : (hr % 6 === 0 && i < n - 2 ? `${hr}시` : '');
+    if (lab) dc.drawTextInRect(lab, new Rect(x + bw / 2 - 30 * S, h * S + 1 * S, 60 * S, L * S));
+  });
+  const img = st.addImage(dc.getImage()); img.imageSize = new Size(W, h + L);
+}
+
 async function build(d) {
   const w = new ListWidget(); w.url = PAGE;
   const nd = d?.nd || {}, jr = d?.jr || {}, jw = jr.web || {}, u = jr.users || {};
@@ -106,6 +122,18 @@ async function build(d) {
     w.addSpacer(5);
     const b = block(w); title(b, ljr, '매일자람');
     const br = b.addStack(); br.bottomAlignContent(); txt(br, sg(u.today), 28, C.ink, 'heavy'); br.addSpacer(); txt(br, `신규 · 누적 ${n(u.total)}`, 10.5, C.mut, 'medium');
+  } else if (fam === 'large' && String(args.widgetParameter || '').trim().toLowerCase() === '24h') {   // 큰 위젯 ② 최근 24시간
+    const sum = a => (a || []).reduce((t, x) => t + x[1], 0);
+    const ndc = Device.isUsingDarkAppearance() ? new Color('#7d93d6') : new Color('#2b3a67');
+    const a = block(w); const at1 = a.addStack(); title(at1, lnd, '옆집얼마'); at1.addSpacer(); txt(at1, `24시간 ${n(sum(nd.h24))}명`, 10.5, C.mut, 'medium');
+    a.addSpacer(3); const r = a.addStack(); const c1 = r.addStack(); c1.layoutVertically(); kv(c1, '오늘 방문', n(nd.today?.v));
+    r.addSpacer(14); const c2 = r.addStack(); c2.layoutVertically(); kv(c2, '지난 1시간', n((nd.h24 || []).slice(-1)[0]?.[1]));
+    a.addSpacer(5); if (nd.h24) bars24(a, nd.h24, ndc);
+    w.addSpacer();
+    const b = block(w); const bt = b.addStack(); title(bt, ljr, '매일자람'); bt.addSpacer(); txt(bt, jw.h24 ? `24시간 ${n(sum(jw.h24))}명` : '', 10.5, C.mut, 'medium');
+    b.addSpacer(3); const r2 = b.addStack(); const d1 = r2.addStack(); d1.layoutVertically(); kv(d1, '오늘 방문', n(jw.today?.v));
+    r2.addSpacer(14); const d2 = r2.addStack(); d2.layoutVertically(); kv(d2, '오늘 가입', sg(u.today));
+    b.addSpacer(5); if (jw.h24) bars24(b, jw.h24, C.jr);
   } else if (fam === 'large') {
     const a = block(w); const at1 = a.addStack(); title(at1, lnd, '옆집얼마'); at1.addSpacer(); txt(at1, `이번 주 ${n(nd.week?.v)} · 누적 ${n(nd.total?.v)}`, 10.5, C.mut, 'medium');
     a.addSpacer(3); const r = a.addStack(); const c1 = r.addStack(); c1.layoutVertically(); kv(c1, '오늘 방문', n(nd.today?.v));
