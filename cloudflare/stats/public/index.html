@@ -61,8 +61,9 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .cbx{display:flex;gap:5px;padding:4px 10px 0;font-size:10.5px;color:var(--mut);font-weight:700}.cbx span{flex:1;text-align:center}
 .note{font-size:11px;color:var(--mut);font-weight:600;margin-top:6px;line-height:1.5}
 .td{color:var(--today)!important}
+.k b,.sc .mini b{display:block;text-align:right;font-variant-numeric:tabular-nums}   /* 박스: 이름은 왼쪽, 숫자는 오른쪽 */
 .k.cmp{display:grid;grid-template-columns:1fr 1fr}
-.k.cmp>div+div{border-left:1px solid var(--line);padding-left:10px}
+.k.cmp>div:first-child{padding-right:10px}.k.cmp>div+div{border-left:1px solid var(--line);padding-left:10px}
 .k.cmp .pv small,.k.cmp .pv b{color:var(--mut)}
 .k.wide{grid-column:1 / -1}
 .save{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
