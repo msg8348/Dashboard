@@ -1,0 +1,9 @@
+# 내 사이트 현황 (옆집얼마 · 매일자람) — GitHub Actions(Stats.yml)가 배포
+# 주소: https://nextdoorprice-stats.newreds22.workers.dev
+name = "nextdoorprice-stats"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
