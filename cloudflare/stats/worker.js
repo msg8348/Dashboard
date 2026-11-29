@@ -8,7 +8,9 @@
 //   ND_SITE_TAG          : 옆집얼마 Web Analytics 사이트 태그
 //   JR_SITE_TAG          : 매일자람 Web Analytics 사이트 태그
 //   JR_SUPABASE_URL      : 매일자람 Supabase 주소 (https://xxxx.supabase.co)
-//   JR_SUPABASE_KEY      : 매일자람 Supabase service_role(secret) 키 — 브라우저로 나가지 않음
+//   JR_SUPABASE_KEY      : (선택) 매일자람 Supabase secret 키 — 통계 함수가 가입자 수까지 주면 지워도 됨
+//   JR_PUBLIC_KEY        : 매일자람 공개 키 (sb_publishable_…)
+//   JARAM_STATS_KEY      : 매일자람 통계 전용 열쇠 (jaram_stats_…) — get_jaram_stats 에만 쓰임
 // 배포 때 넣는 값: ACCOUNT_ID (GitHub Secrets R2_ACCOUNT_ID)
 
 const KST = 9 * 3600e3;
@@ -209,44 +211,66 @@ async function sb(env, path, opt = {}) {
   }
   return r;
 }
-// 매일자람 원자료 — 두 가지 방식
-//  ① JR_STATS_TOKEN 이 있으면: 공개(publishable) 키 + 통계 전용 함수 stats_snapshot(토큰) — 이 서버가 뚫려도 통계만 보임 (권장)
-//  ② 없으면: secret(service_role) 키로 직접 읽음 (예전 방식)
+// 매일자람 원자료
+//  - 화면·가입 전환·이미지: JARAM_STATS_KEY 가 있으면 통계 전용 함수 get_jaram_stats (공개 키 + 통계 열쇠 — 기록·계정은 못 읽음)
+//  - 가입자·가족 공간·오늘 기록: 통계 함수가 주면 그 값, 아니면 secret 키(JR_SUPABASE_KEY 가 sb_secret_ 일 때만)
 async function jrRaw(env, R) {
-  const since = new Date(R.today).toISOString();
-  if (env.JR_STATS_TOKEN) {
-    const r = await sb(env, '/rest/v1/rpc/stats_snapshot', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ p_token: env.JR_STATS_TOKEN, p_since: JR_START, p_today_start: since }) });
-    const j = await r.json();
-    const rows = (a, f) => Array.isArray(a) ? a.map(f) : null;
-    return { users: (j.users || []).map(t => Date.parse(t)), fam: (j.families || []).map(t => Date.parse(t)), logsToday: j.logs_today || 0, familiesToday: j.families_today || 0,
-      screens: rows(j.screens, x => x), imgs: rows(j.images, x => x), funnel: rows(j.funnel, x => x) };
+  const since = new Date(R.today).toISOString(), today = kstDay(R.today);
+  const pub = env.JR_PUBLIC_KEY || (env.JR_SUPABASE_KEY && env.JR_SUPABASE_KEY.startsWith('sb_publishable_') ? env.JR_SUPABASE_KEY : '');
+  const secretOK = !!env.JR_SUPABASE_KEY && !env.JR_SUPABASE_KEY.startsWith('sb_publishable_');
+  const rows = (a, k) => Array.isArray(a) ? a.map(x => [x.day, x[k], x.n]) : null;
+  let st = null, stErr = null;
+  if (env.JARAM_STATS_KEY && pub) {
+    const from = [JR_START, kstDay(R.today - 399 * 86400e3)].sort()[1];   // 최대 400일
+    try {
+      const r = await fetch(env.JR_SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/get_jaram_stats', {
+        method: 'POST', headers: { apikey: pub, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_key: env.JARAM_STATS_KEY, p_from: from, p_to: today }) });
+      if (!r.ok) throw new Error(`매일자람 통계 함수 ${r.status}`);
+      st = await r.json();
+    } catch (e) { stErr = String(e.message || e); }
   }
-  const users = [];
-  for (let p = 1; p < 50; p++) {   // auth 사용자 목록 (1,000명씩)
-    const j = await (await sb(env, `/auth/v1/admin/users?page=${p}&per_page=1000`)).json();
-    const list = j.users || [];
-    users.push(...list.map(u => Date.parse(u.created_at)));
-    if (list.length < 1000) break;
+  const out = { users: null, fam: null, logsToday: null, familiesToday: null,
+    screens: st ? rows(st.screens, 'screen') : stErr ? { error: stErr } : null,
+    imgs: st ? rows(st.images, 'kind') : stErr ? { error: stErr } : null,
+    funnel: st ? rows(st.funnel, 'step') : null };
+  if (st && Array.isArray(st.users)) {   // 통계 함수가 가입자 등도 주는 경우 (확장 후)
+    out.users = st.users.map(t => Date.parse(t)); out.fam = (st.families || []).map(t => Date.parse(t));
+    out.logsToday = st.logs_today ?? null; out.familiesToday = st.families_today ?? null;
   }
+  if (!secretOK) return out;
   const count = async q => { const r = await sb(env, q, { method: 'HEAD', headers: { Prefer: 'count=exact' } }); return +(r.headers.get('content-range') || '0/0').split('/')[1] || 0; };
-  const tri = (path, f) => sb(env, path).then(r => r.json()).then(a => Array.isArray(a) ? a.map(f) : null).catch(e => ({ error: String(e.message || e) }));
-  const [famRows, logsToday, fams, screens, imgs, funnel] = await Promise.all([
-    sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
-    count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
-    sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
-    tri(`/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.screen, x.n]),
-    tri(`/rest/v1/image_saves?select=day,kind,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.kind, x.n]),
-    tri(`/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`, x => [x.day, x.step, x.n]),
-  ]);
-  return { users, fam: famRows.map(x => Date.parse(x.created_at)), logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size, screens, imgs,
-    funnel: Array.isArray(funnel) ? funnel : null };
+  const tri = (path, k) => sb(env, path).then(r => r.json()).then(a => rows(a, k)).catch(e => ({ error: String(e.message || e) }));
+  const jobs = [];
+  if (!out.users) jobs.push((async () => {
+    const users = [];
+    for (let p = 1; p < 50; p++) {   // auth 사용자 목록 (1,000명씩)
+      const j = await (await sb(env, `/auth/v1/admin/users?page=${p}&per_page=1000`)).json();
+      const list = j.users || [];
+      users.push(...list.map(u => Date.parse(u.created_at)));
+      if (list.length < 1000) break;
+    }
+    const [famRows, logsToday, fams] = await Promise.all([
+      sb(env, '/rest/v1/families?select=created_at&limit=100000').then(r => r.json()),
+      count(`/rest/v1/docs?select=id&coll=eq.logs&updated_at=gte.${since}`),
+      sb(env, `/rest/v1/docs?select=family_id&coll=eq.logs&updated_at=gte.${since}&limit=10000`).then(r => r.json()),
+    ]);
+    Object.assign(out, { users, fam: famRows.map(x => Date.parse(x.created_at)), logsToday, familiesToday: new Set(fams.map(x => x.family_id)).size });
+  })());
+  if (!st) jobs.push(
+    tri(`/rest/v1/screen_views?select=day,screen,n&day=gte.${JR_START}&limit=100000`, 'screen').then(v => { out.screens = v; }),
+    tri(`/rest/v1/image_saves?select=day,kind,n&day=gte.${JR_START}&limit=100000`, 'kind').then(v => { out.imgs = v; }),
+    tri(`/rest/v1/funnel_events?select=day,step,n&day=gte.${JR_START}&limit=100000`, 'step').then(v => { out.funnel = Array.isArray(v) ? v : null; }));
+  await Promise.all(jobs);
+  return out;
 }
 async function jaram(env, now) {
   const R = ranges(now);
   const web = env.JR_SITE_TAG ? site(env, env.JR_SITE_TAG, JR_START, now, 20).catch(e => ({ error: String(e.message || e) })) : Promise.resolve({ error: '설정 필요 (사이트 태그)' });
-  if (!env.JR_SUPABASE_URL || !env.JR_SUPABASE_KEY) return { web: await web, error: '설정 필요 (Supabase)' };
+  if (!env.JR_SUPABASE_URL || !(env.JR_SUPABASE_KEY || env.JARAM_STATS_KEY)) return { web: await web, error: '설정 필요 (Supabase)' };
   const raw = await jrRaw(env, R), users = raw.users;
+  const extra = { screens: raw.screens, imgs: raw.imgs, funnel: raw.funnel, today: kstDay(now) };
+  if (!users) return { web: await web, ...extra, error: '가입자·가족 수는 매일자람 통계 함수에 추가되면 보여요' };
   const cnt = s => users.filter(t => t >= s).length;
   const join = {}, h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3, jh = new Array(24).fill(0);
   for (const t of users) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
@@ -259,6 +283,6 @@ async function jaram(env, now) {
     web: await web,
     users: { today: cnt(R.today), week: cnt(R.week), month: cnt(R.month), total: users.length, d14: days.slice(-14), days, h24 },
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
-    logsToday: raw.logsToday, familiesToday: raw.familiesToday, screens: raw.screens, imgs: raw.imgs, funnel: raw.funnel, today: kstDay(now),
+    logsToday: raw.logsToday, familiesToday: raw.familiesToday, ...extra,
   };
 }
