@@ -97,8 +97,8 @@ async function build(d) {
   const [lnd, ljr] = await Promise.all([logo('logo-nd.png'), logo('logo-jr.png')]);
   const at = d?.at || '----.--.-- --:--';
 
-  // ---- 잠금 화면
-  if (fam === 'accessoryInline') { w.addText(`옆 ${n(nd.today?.v)} · 자람 ${sg(u.today)}`); return w; }
+  // ---- 잠금 화면 (사이트 이름 대신 영문 약칭: nextdoor · jaram)
+  if (fam === 'accessoryInline') { w.addText(`nextdoor ${n(nd.today?.v)} · jaram ${sg(u.today)}`); return w; }
   if (fam === 'accessoryCircular') {
     w.addAccessoryWidgetBackground = true;
     const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
@@ -107,8 +107,8 @@ async function build(d) {
     return w;
   }
   if (fam === 'accessoryRectangular') {
-    const r1 = w.addStack(); txt(r1, '옆집얼마', 12, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, 12, Color.white(), 'heavy');
-    const r2 = w.addStack(); txt(r2, '매일자람', 12, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, 12, Color.white(), 'heavy');
+    const r1 = w.addStack(); txt(r1, 'nextdoor', 12, Color.white(), 'bold'); r1.addSpacer(); txt(r1, `방문 ${n(nd.today?.v)} · 주 ${n(nd.week?.v)}`, 12, Color.white(), 'heavy');
+    const r2 = w.addStack(); txt(r2, 'jaram', 12, Color.white(), 'bold'); r2.addSpacer(); txt(r2, `가입 ${sg(u.today)} · ${n(u.total)}`, 12, Color.white(), 'heavy');
     const r3 = w.addText(at.slice(11) + ' 갱신'); r3.font = Font.mediumSystemFont(10); r3.textOpacity = 0.7;
     return w;
   }
