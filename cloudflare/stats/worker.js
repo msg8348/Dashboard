@@ -131,7 +131,7 @@ async function daily(env, tag, start, end) {   // (30일보다 오래된 날만)
   }
   return out;
 }
-const normP = p0 => { const p = p0 || '/'; return p.endsWith('/index.html') ? p.slice(0, -10) : p; };
+const normP = p0 => { const p = p0 || '/'; return p.endsWith('/index.html') ? p.slice(0, -10) : p.replace(/\.html$/, ''); };   // 같은 페이지의 .html 있는·없는 주소를 합침
 async function pathTop(env, tag, s, e) {   // 기간 하나의 페이지별 페이지뷰 (짧은 기간용)
   const a = await gql(env, tag, s, e, 'p: rumPageloadEventsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
   return a.p.map(r => [r.dimensions.requestPath, r.count]);
@@ -150,6 +150,13 @@ async function pageName(env, p) {
   if (NM.size > 3000) NM.clear();
   NM.set(m[1], v);
   return v;
+}
+let SLUGS = null;   // 지역 페이지 주소 → 이름 (사이트의 slugnames.json, 6시간 보관)
+async function slugNames() {
+  if (SLUGS && Date.now() - SLUGS.t < 6 * 3600e3) return SLUGS.m;
+  try { const r = await fetch('https://nextdoorprice.pages.dev/slugnames.json'); if (r.ok) SLUGS = { t: Date.now(), m: await r.json() }; } catch (e) {}
+  if (!SLUGS) SLUGS = { t: Date.now() - 5.5 * 3600e3, m: {} };
+  return SLUGS.m;
 }
 const SIDO_KO = { seoul: '서울', busan: '부산', gyeonggi: '경기', incheon: '인천', daegu: '대구', daejeon: '대전', ulsan: '울산', sejong: '세종', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주', 'gwangju-jeonnam': '광주전남' };
 async function site(env, tag, startDay, now, topN = 30, names = false) {
@@ -184,7 +191,8 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
     '1y': rank(...dayTops(30), older.length && older[0] >= y1 ? tOld : []), all: rank(...dayTops(30), tOld) };
   if (names) {   // 단지·분양권 주소에 이름표 붙이기
     const ps = [...new Set(Object.values(tops).flat().map(x => x[0]))];
-    const nv = Object.fromEntries(await Promise.all(ps.map(async p => [p, await pageName(env, p)])));
+    const sl = await slugNames();
+    const nv = Object.fromEntries(await Promise.all(ps.map(async p => { const q = p.replace(/\.html$/, ''); return [p, sl[q] ? [sl[q]] : await pageName(env, p)]; })));
     for (const k in tops) tops[k] = tops[k].map(([p, c]) => nv[p] ? [p, c, ...nv[p]] : [p, c]);
   }
   const top = tops['30d'];
