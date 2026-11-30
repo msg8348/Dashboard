@@ -33,6 +33,7 @@ import regions
 
 STORE = os.environ.get("STORE_DIR", "store")
 SITE = "site"
+SLUG_NAMES = {}   # "/busan/dongrae-gu" → "부산 동래구"
 SITE_URL = "https://nextdoorprice.com"
 regions.PATH = os.path.join(STORE, "regions.json")
 IND_PATH = os.path.join(STORE, "indicators.json")
@@ -758,6 +759,7 @@ def main():
                 sl = f"{sl}-{l['key']}"
             used.add(sl)
             l2slug[l["key"]] = sl
+            SLUG_NAMES[f"/{sdir}/{sl}"] = f"{sd['short']} {l['name']}"   # 현황 페이지 순위용 이름표
         os.makedirs(os.path.join(SITE, sdir), exist_ok=True)
         if key in APT_SIDOS:   # 단지 페이지 (과거 실거래가 있는 시도)
             pby = PS.group(sd, sdb, HIST, months[-1], houses, match_house)
@@ -1072,6 +1074,8 @@ def main():
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "fav.html"), "w", encoding="utf-8") as f:   # 관심단지 (기기에 저장한 단지의 최근 7일 거래)
         f.write(env.get_template("fav.html").render(today=now.strftime("%Y%m%d")))
+    with open(os.path.join(SITE, "slugnames.json"), "w", encoding="utf-8") as f:   # 지역 페이지 주소 → 이름 (현황 페이지 순위용)
+        json.dump(SLUG_NAMES, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "search.json"), "w", encoding="utf-8") as f:   # 단지 검색 목록 [이름, 위치, 주소, 거래수]
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt

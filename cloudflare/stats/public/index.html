@@ -86,9 +86,15 @@ let KEY = new URLSearchParams(location.search).get('k') || '';
 try { if (KEY) localStorage.setItem('k', KEY); else KEY = localStorage.getItem('k') || ''; } catch (e) {}
 if (location.search.includes('k=')) history.replaceState(null, '', location.pathname);   // 주소창에 키를 남기지 않음
 
-const NAMES = { '/': '홈', '/major.html': '주요거래', '/hi.html': '최고가', '/weekly.html': '주간변동률', '/act.html': '거래활발도', '/pop.html': '인기단지', '/sub.html': '청약단지', '/rate.html': '금리', '/budget.html': '나의 예산', '/fav.html': '관심단지' };
+const NAMES = { '': '홈', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', rate: '금리', budget: '나의 예산', fav: '관심단지' };
 const SIDO = { seoul: '서울', busan: '부산', gyeonggi: '경기', incheon: '인천', daegu: '대구', daejeon: '대전', ulsan: '울산', sejong: '세종', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주', 'gwangju-jeonnam': '전남광주' };
-const pname = p => NAMES[p] || p.replace(/^\/([^/]+)\/(.*)$/, (m, s, r) => `${SIDO[s] || s} ${r.startsWith('apt/') ? '단지' : r.startsWith('pre/') ? '분양권' : r ? r.replace('.html', '') : '실거래'}`);
+const pname = p0 => {   // 주소 → 이름 (Pages 는 .html 없는 주소로도 잡힘)
+  const p = p0.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/^\/+|\/+$/g, '');
+  if (p in NAMES) return NAMES[p];
+  const [s, ...r] = p.split('/'), rest = r.join('/');
+  if (!SIDO[s]) return p0;
+  return `${SIDO[s]} ${rest.startsWith('apt/') ? '단지' : rest.startsWith('pre/') ? '분양권' : rest || '실거래'}`;
+};
 const JN = { '': '홈', record: '홈', dashboard: '육아일기 › 요약', 's-feed': '육아일기 › 수유', 's-sleep': '육아일기 › 수면', 's-growth': '육아일기 › 성장', 's-week': '육아일기 › 주간 패턴', parents: '엄마아빠', diary: '간단일기', baby: '아기정보', report: '아기정보 › 리포트', settings: '설정' };
 const jname = p => JN[p.replace(/^\/?#?/, '').replace(/\/$/, '')] || p;
 
