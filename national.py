@@ -35,6 +35,7 @@ STORE = os.environ.get("STORE_DIR", "store")
 SITE = "site"
 SLUG_NAMES = {}   # "/busan/dongrae-gu" → "부산 동래구"
 SITE_URL = "https://nextdoorprice.com"
+CONTACT_EMAIL = "contact@nextdoorprice.com"   # 개인정보 보호 문의 · 사이트 개선 · 비즈니스 협업
 regions.PATH = os.path.join(STORE, "regions.json")
 IND_PATH = os.path.join(STORE, "indicators.json")
 HIST = os.environ.get("HIST_DIR", "hist")
@@ -49,6 +50,7 @@ def dbpath(src, key):
 
 
 HH_ALL = {}   # 시도별 역대 최고가 (저장 전에 기준값에서 다시 뺌)
+HH_ALL_R = {}   # 시도별 역대 전세 최고가 (같은 방식)
 PENDING_DAYS = {"20261122"}   # 신규에서 빼고 다음 평일 수집 때 다시 넣을 공개일 (11.22 일요일 수동 배포분)
 
 
@@ -461,9 +463,10 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
     return out
 
 
-def hist_highs(sd):
-    """과거 매매(2006년~, history 브랜치)의 신고가 비교 단위별 역대 최고가 — 신고가·전고점을 역대 기준으로 (2026-11-22 결정)."""
-    pth = os.path.join(HIST, f"{sd['key']}.json.gz")
+def hist_highs(sd, src="sale"):
+    """과거 실거래(history 브랜치)의 신고가 비교 단위별 역대 최고가 — 신고가·전고점을 역대 기준으로 (2026-11-22 결정).
+    src="rent": 과거 전세(2011년~, 월세 제외)의 역대 최고 보증금 → 전세 신고가도 역대 기준."""
+    pth = os.path.join(HIST, f"{sd['key']}.json.gz" if src == "sale" else f"rent_{sd['key']}.json.gz")
     out = {}
     if not os.path.exists(pth):
         return out
@@ -474,6 +477,8 @@ def hist_highs(sd):
         if not d:
             continue
         for x in a.get("t", []):
+            if src == "rent" and len(x) > 5 and x[5]:   # 월세 제외 (전세만)
+                continue
             k = D.high_key({"d": d, "n": a["n"], "a": x[4]})
             if x[1] > out.get(k, 0):
                 out[k] = x[1]
@@ -853,8 +858,13 @@ def main():
             for k, v in hh_all.items():
                 if v > h.get(k, 0):
                     h[k] = v
+        hh_rent = hist_highs(sd, "rent")   # 전세 신고가도 역대(2011년~) 기준
+        for h in [sdb["rent"].setdefault("highs3", {})] + list((sdb["rent"].get("highs3_by") or {}).values()):
+            for k, v in hh_rent.items():
+                if v > h.get(k, 0):
+                    h[k] = v
         sale_ctx, rent_ctx, highs_s, highs_r = D.build_trades(subset(sdb, set(sd["codes"])), now, cinfo)
-        HH_ALL[key] = hh_all
+        HH_ALL[key], HH_ALL_R[key] = hh_all, hh_rent
         # 홈 '주요거래': 오늘 신규 매매·분양권 (타입별 금액순은 화면에서) — site/major/{시도}.json
         os.makedirs(os.path.join(SITE, "major"), exist_ok=True)
         with open(os.path.join(SITE, "major", f"{sdir}.json"), "w", encoding="utf-8") as f:
@@ -1059,6 +1069,9 @@ def main():
                 date_label=now.strftime("%y.%m.%d")))
     import rate, budget   # 금리 (한국은행 ECOS, 하루 한 번)
     rate_d = rate.build(STORE)
+    for kind, title in (("privacy", "개인정보처리방침"), ("terms", "이용안내·저작권"), ("contact", "문의하기")):   # 메뉴 맨 아래 작은 글씨 링크
+        with open(os.path.join(SITE, f"{kind}.html"), "w", encoding="utf-8") as f:
+            f.write(env.get_template("policy.html").render(today=now.strftime("%Y%m%d"), kind=kind, title=title, email=CONTACT_EMAIL))
     with open(os.path.join(SITE, "rate.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("rate.html").render(today=now.strftime("%Y%m%d"), rate=rate_d))
     mort = (rate_d.get("mort") or [[None, 4.5]])[-1]
@@ -1104,7 +1117,7 @@ def main():
                 db = dbs[src][sd["key"]]
                 for t in db["trades"]:
                     t.pop("l2", None)
-                hh = HH_ALL.get(sd["key"]) if src == "sale" else None
+                hh = HH_ALL.get(sd["key"]) if src == "sale" else HH_ALL_R.get(sd["key"]) if src == "rent" else None
                 if hh:   # 역대 최고가(history)는 매번 다시 읽으므로 저장본에서 빼서 크기를 줄임
                     strip = lambda h: {k: v for k, v in h.items() if v > hh.get(k, 0)}
                     db["highs3"] = strip(db.get("highs3") or {})

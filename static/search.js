@@ -111,11 +111,14 @@
 .ndm-it{display:flex;align-items:center;gap:12px;padding:10px 24px;font-size:16px;font-weight:700;color:#17202c;text-decoration:none}.ndm-it:hover{background:#f4f6fa}
 .ndm-it .l{flex:1}.ndm-it em{font-style:normal;font-size:13px;color:#8a94a3}
 .ndm-ic{width:38px;height:38px;border-radius:12px;background:#f2f4f7;display:grid;place-items:center;flex:none}.ndm-ic svg{width:22px;height:22px}
-.ndm-btns{display:inline-flex;align-items:center;gap:8px}`;
+.ndm-btns{display:inline-flex;align-items:center;gap:8px}
+.ndm-foot{border-top:1px solid #e6eaf0;margin:4px 24px 0;padding:14px 0 28px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.ndm-foot a{color:#8a94a3;text-decoration:none}.ndm-foot a:hover{color:#4a5566}.ndm-foot span{width:100%;color:#a3abb7;font-size:11.5px;margin-top:4px}`;
     const st = document.createElement('style'); st.textContent = mcss; document.head.appendChild(st);
     const box = document.createElement('div');
     box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
-      + `<div class="ndm-list">${ITEMS.map(([h, ic, l]) => `<a class="ndm-it" href="${ROOT}${h}"><span class="ndm-ic">${ic}</span><span class="l">${l}</span><em>›</em></a>`).join('')}</div></aside>`;
+      + `<div class="ndm-list">${ITEMS.map(([h, ic, l]) => `<a class="ndm-it" href="${ROOT}${h}"><span class="ndm-ic">${ic}</span><span class="l">${l}</span><em>›</em></a>`).join('')}</div>`
+      + `<div class="ndm-foot"><a href="${ROOT}privacy.html">개인정보처리방침</a><a href="${ROOT}terms.html">이용안내·저작권</a><a href="${ROOT}contact.html">문의하기</a><span>contact@nextdoorprice.com</span></div></aside>`;
     document.body.appendChild(box);
     const dim = box.querySelector('.ndm-dim'), dr = box.querySelector('.ndm');
     window.openMenu = () => { dim.hidden = false; dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); };
