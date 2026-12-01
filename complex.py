@@ -1,7 +1,7 @@
 """단지 페이지 (/{시도}/apt/{단지번호}.html) 생성.
 
 - 매매: 과거 실거래(history 브랜치, 2006년~) + 최근 13개월(store/sale)
-- 전월세: 최근 13개월(store/rent)
+- 전월세: 과거 전월세(history 브랜치, 2011년~) + 최근 13개월(store/rent)
 - 단지 기본정보: K-apt (지번 → 같은 법정동 단지명 순으로 찾음)
 단지번호 = 국토부 단지 일련번호(aptSeq, 예: 26350-123). 데이터는 페이지에 넣고, 그리기는 static/apt.js 가 한다.
 """
@@ -74,8 +74,8 @@ def info_from(rows, sido):
             "ad": ad if ad != "99999999" else "", "road": road, "kind": r0.get("kind") or "아파트"}
 
 
-def load_hist(hist_dir, key):
-    p = os.path.join(hist_dir, f"{key}.json.gz")
+def load_hist(hist_dir, key, src="sale"):
+    p = os.path.join(hist_dir, f"{key}.json.gz" if src == "sale" else f"{src}_{key}.json.gz")
     if not os.path.exists(p):
         return {}
     with gzip.open(p, "rt", encoding="utf-8") as f:
@@ -86,7 +86,7 @@ def _fl(f):
     return int(f) if str(f).lstrip("-").isdigit() else 0
 
 
-def collect(hist, sale, rent, oldest_ym):
+def collect(hist, sale, rent, oldest_ym, rhist=None):
     """단지번호별 {n, c, u, j, by, s: [[계약일, 금액, 층, 동, 면적, 등기]], r: [[계약일, 보증금, 월세, 층, 면적]]}."""
     apts = {}
     for k, a in hist.items():
@@ -113,6 +113,9 @@ def collect(hist, sale, rent, oldest_ym):
             continue
         a = apts.setdefault(k, {"n": t["n"], "c": t.get("c", ""), "u": t.get("u", ""), "j": "", "by": "", "s": [], "r": []})
         a["r"].append([int(t["dt"]), t["p"], t.get("m") or 0, _fl(t["f"]), t["a"]])
+    for k, a in (rhist or {}).items():   # 과거 전월세 (2011년~, history 브랜치) — 매매·최근 거래가 있는 단지에만 붙임
+        if k in apts:
+            apts[k]["r"].extend([int(x[0]), x[1], (x[5] if len(x) > 5 else 0) or 0, _fl(x[2]), x[4]] for x in a["t"] if str(x[0])[:6] < oldest_ym)
     for a in apts.values():
         a["s"].sort(key=lambda x: -x[0])
         a["r"].sort(key=lambda x: -x[0])
@@ -258,7 +261,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     hist = load_hist(hist_dir, sd["key"])
     if not hist:
         return set(), [], [], {}, {}
-    apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym)
+    apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
     alias = merge_split(apts, ckey)
     moved = {}
     if pre:

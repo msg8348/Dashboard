@@ -35,6 +35,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
   const HI = new Set(), AREAS = {};
   { const best = {}; S.slice().reverse().forEach(t => { const g = grp(t[4]); if (t[1] > (best[g] || 0)) { if (best[g]) HI.add(t); best[g] = t[1]; } }); }
+  const HIJ = new Set();   // 전세 신고가 = 같은 평형 전세에서 그때까지(2011년~)의 최고 보증금을 넘은 거래
+  { const best = {}; R.slice().reverse().forEach(t => { if (t[2]) return; const g = grp(t[4]); if (t[1] > (best[g] || 0)) { if (best[g]) HIJ.add(t); best[g] = t[1]; } }); }
   S.concat(R).forEach(t => (AREAS[grp(t[4])] = AREAS[grp(t[4])] || new Set()).add(t[4]));
 
   function drawTypes() {
@@ -78,20 +80,21 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     mb.onclick = () => { shown += 20; draw(); };
   }
 
-  function rentView(T, RT, J) {   // 전월세 (최근 13개월)
+  function rentView(T, RT, J) {   // 전월세 (2011년~ 과거 거래 + 최근)
     let ja = avg(J.filter(t => t[0] >= d92).map(t => t[1])), sa = avg(T.filter(t => t[0] >= d92).map(t => t[1]));
     if (!ja || !sa) { ja = avg(J.map(t => t[1])); sa = avg(T.filter(t => t[0] >= d365).map(t => t[1])); }
     const jmax = J.reduce((a, b) => !a || b[1] > a[1] ? b : a, null);
     const y1 = RT.filter(t => t[0] >= d365);
-    $('srange').textContent = '전월세 최근 13개월';
+    const rf = RT.length ? RT[RT.length - 1][0] : 0;
+    $('srange').textContent = RT.length ? `${String(rf).slice(0, 4)}.${String(rf).slice(4, 6)} ~ ${String(RT[0][0]).slice(0, 4)}.${String(RT[0][0]).slice(4, 6)}` : '';
     $('stats').innerHTML = RT.length ? (
       `<div class="rt"><small>최근 전세</small><b class="t">${J.length ? won(J[0][1]) : '-'}</b>${J.length ? `<em>${dL(J[0][0])} · ${J[0][3]}층</em>` : ''}</div>` +
-      `<div class="rt"><small>전세 최고</small><b class="t">${jmax ? won(jmax[1]) : '-'}</b>${jmax ? `<em>${dL(jmax[0])}</em>` : ''}</div>` +
+      `<div class="rt"><small>전세 최고가</small><b class="t">${jmax ? won(jmax[1]) : '-'}</b>${jmax ? `<em>${dL(jmax[0])} · ${jmax[3]}층</em>` : ''}</div>` +
       `<div><small>전세가율</small><b class="k">${ja && sa ? Math.round(ja / sa * 100) + '%' : '-'}</b><em>전세÷매매</em></div>` +
       `<div><small>1년 거래</small><b class="k">${y1.length}건</b><em>전세 ${y1.filter(t => !t[2]).length} · 월세 ${y1.filter(t => t[2]).length}</em></div>`) : '';
     $('rrows').innerHTML = RT.length ? RT.slice(0, rshown).map(t => `<tr><td>${dL(t[0])}</td><td>${t[3]}층</td>` +
-      (t[2] ? `<td class="p w">월 ${won(t[1])}/${t[2].toLocaleString()}</td>` : `<td class="p">${won(t[1])}</td>`) + '</tr>').join('')
-      : `<tr><td colspan="3" class="none">최근 13개월 ${curL()} 전월세 거래가 없습니다</td></tr>`;
+      (t[2] ? `<td class="p w">월 ${won(t[1])}/${t[2].toLocaleString()}</td>` : `<td class="p">${HIJ.has(t) ? '<span class="stk">신고가</span>' : ''}${won(t[1])}</td>`) + '</tr>').join('')
+      : `<tr><td colspan="3" class="none">${curL()} 전월세 거래가 없습니다</td></tr>`;
     const mb = $('rmore');
     mb.style.display = rshown < RT.length ? '' : 'none';
     mb.textContent = `더보기 (${(RT.length - rshown).toLocaleString()}건 남음)`;

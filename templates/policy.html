@@ -1,0 +1,152 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} | 옆집얼마</title>
+<meta name="description" content="옆집얼마 {{ title }}">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --navy:#2b3a67; --blue:#2754d6; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 14px 40px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto}
+{{ brand_css() }}
+  .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between}
+  .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
+  h1{font-size:23px;font-weight:900;margin:8px 2px 4px}
+  .sub{font-size:13px;color:var(--muted);font-weight:600;margin:0 2px 12px}
+  .tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+  .tabs a{font-size:13px;font-weight:800;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid #e3e8ee;color:var(--ink-2);text-decoration:none}
+  .tabs a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .sec{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:16px 18px;margin-bottom:10px}
+  .sec h2{font-size:16px;font-weight:800;margin-bottom:8px}
+  .sec p,.sec li{font-size:14px;line-height:1.7;color:var(--ink-2)}
+  .sec ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+  .sec b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+  th,td{text-align:left;padding:8px 6px;border-top:1px solid #f0f2f5;vertical-align:top;color:var(--ink-2);line-height:1.55}
+  th{color:var(--ink);font-weight:800;white-space:nowrap;width:30%}
+  .mail{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;background:#f4f6fa;border-radius:14px;padding:12px 14px;margin-top:6px}
+  .mail b{font-size:15.5px;white-space:nowrap}
+  .btn{font:inherit;font-size:13px;font-weight:800;padding:9px 13px;border-radius:11px;border:0;background:var(--navy);color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .btn.g{background:#fff;color:var(--ink);border:1px solid #dfe5ea}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  @media (max-width:480px){.two{grid-template-columns:1fr}}
+  .card{border:1px solid #e3e8ee;border-radius:14px;padding:12px 14px}
+  .card b{display:block;font-size:15px;margin-bottom:4px}
+  .card p{font-size:13px}
+  .card .btn{display:inline-block;margin-top:10px}
+  .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body><div class="wrap">
+<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+<h1>{{ title }}</h1>
+{% if kind != "contact" %}<div class="sub">시행일 2026년 12월 1일</div>{% else %}<div class="sub">사이트 개선 제안 · 비즈니스 협업</div>{% endif %}
+<div class="tabs"><a href="privacy.html" class="{{ 'on' if kind == 'privacy' }}">개인정보처리방침</a><a href="terms.html" class="{{ 'on' if kind == 'terms' }}">이용안내·저작권</a><a href="contact.html" class="{{ 'on' if kind == 'contact' }}">문의하기</a></div>
+
+{% if kind == 'privacy' %}
+<div class="sec"><h2>1. 기본 원칙</h2>
+<p>옆집얼마(nextdoorprice.com)는 <b>회원가입과 로그인이 없는 서비스</b>예요. 이름, 전화번호, 이메일 같은 개인정보를 받지 않아요. 아래 표의 정보만, 적힌 목적으로만 다뤄요.</p></div>
+
+<div class="sec"><h2>2. 처리하는 정보와 목적·보관 기간</h2>
+<table>
+<tr><th>알림 구독 정보</th><td><b>알림을 켠 경우에만</b> 브라우저가 만든 알림 주소·암호화 키, 고른 관심단지·관심 지역을 저장해요.<br>목적: 관심단지 실거래·아침 요약 알림 발송<br>보관: 알림을 끌 때까지 (끄면 바로 지워요)</td></tr>
+<tr><th>이용 통계</th><td>Cloudflare 웹 분석으로 페이지 방문 수를 세요. 쿠키를 쓰지 않고 개인을 알아볼 수 없는 형태예요.<br>목적: 서비스 개선</td></tr>
+<tr><th>조회·저장 횟수</th><td>단지 페이지 조회 수(인기단지 순위)와 이미지 저장·공유 횟수를 <b>날짜·페이지·횟수</b>로만 세요.<br>같은 사람의 반복 집계를 막으려고 IP 주소를 날짜와 섞어 되돌릴 수 없는 값(해시)으로 바꿔 쓰고, <b>IP 원문은 저장하지 않아요.</b> 이 값은 2일 뒤 지워요.</td></tr>
+<tr><th>이용자 기기에만 저장</th><td>관심단지 목록, 화면 설정은 이용자 브라우저(기기)에만 저장되고 서버로 보내지 않아요. (알림을 켠 경우 관심단지만 알림 발송을 위해 서버에 보내요.)</td></tr>
+<tr><th>문의 메일</th><td>메일로 문의하시면 보내신 주소와 내용은 답변을 위해서만 쓰고, 답변이 끝나면 1년 안에 지워요.</td></tr>
+</table></div>
+
+<div class="sec"><h2>3. 제3자 제공과 처리 위탁</h2>
+<ul>
+<li>개인정보를 다른 곳에 팔거나 제공하지 않아요.</li>
+<li><b>Cloudflare, Inc.(미국)</b>: 사이트 운영(호스팅), 알림 서버, 이용 통계를 맡기고 있어요. 위 정보가 Cloudflare 서버(국외)에 저장·처리될 수 있어요.</li>
+<li>알림은 이용자 브라우저 제조사의 알림 서비스(Apple, Google, Mozilla 등)를 거쳐 전달돼요.</li>
+</ul></div>
+
+<div class="sec"><h2>4. 이용자의 권리</h2>
+<ul>
+<li>알림 구독 정보는 사이트에서 <b>알림 끄기</b>를 누르면 바로 지워져요.</li>
+<li>기기에 저장된 관심단지·설정은 브라우저의 사이트 데이터 삭제로 지울 수 있어요.</li>
+<li>그 밖의 열람·정정·삭제 요청은 아래 메일로 보내주세요.</li>
+</ul></div>
+
+<div class="sec"><h2>5. 안전성 확보 조치</h2>
+<ul>
+<li>모든 통신은 HTTPS로 암호화해요.</li>
+<li>서버 접근 열쇠는 따로 암호화해 보관하고, 꼭 필요한 권한만 써요.</li>
+<li>순위 조작·대량 요청을 막는 횟수 제한을 두고 있어요.</li>
+</ul></div>
+
+<div class="sec"><h2>6. 개인정보 보호 문의</h2>
+<div class="mail"><b>{{ email }}</b><a class="btn" href="mailto:{{ email }}?subject=%5B%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%5D%20">메일 쓰기</a></div>
+<p style="margin-top:8px;font-size:12.5px">개인정보 침해 신고·상담: 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118), 개인정보분쟁조정위원회(kopico.go.kr, 1833-6972)</p></div>
+<div class="sec"><h2>7. 변경</h2><p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알려요.</p></div>
+
+{% elif kind == 'terms' %}
+<div class="sec"><h2>1. 자료 출처</h2>
+<ul>
+<li>실거래가: 국토교통부 실거래가 공개시스템 (공공데이터포털 제공 자료)</li>
+<li>청약·분양: 한국부동산원 청약홈</li>
+<li>단지 정보: 공동주택관리정보시스템(K-apt) 등 공공데이터</li>
+<li>금리: 한국은행 등 공개 자료</li>
+<li>주변 정보: 카카오 지도 등</li>
+</ul>
+<p style="margin-top:6px">공공데이터는 각 기관의 이용 조건에 따라 쓰고 있어요.</p></div>
+
+<div class="sec"><h2>2. 저작권과 지적재산권</h2>
+<ul>
+<li>옆집얼마의 <b>화면 구성·디자인·로고·글·프로그램</b>, 그리고 공공데이터를 가공해 만든 <b>지표·순위·그래프</b>(거래활발도, 신고가·전고점, 인기단지 순위 등)의 저작권은 옆집얼마에 있어요.</li>
+<li>'옆집얼마' 이름과 로고는 옆집얼마의 표지예요. 허락 없이 같은 이름이나 비슷한 로고로 서비스를 만들 수 없어요.</li>
+</ul></div>
+
+<div class="sec"><h2>3. 이렇게 쓰셔도 돼요</h2>
+<ul>
+<li>사이트의 <b>이미지 저장·공유</b> 기능으로 만든 이미지를, 안에 적힌 출처(nextdoorprice.com)를 지우지 않고 개인적으로 공유하는 것</li>
+<li>사이트 주소(링크)를 공유하는 것</li>
+<li>내용을 짧게 인용하면서 출처(옆집얼마, nextdoorprice.com)를 밝히는 것</li>
+</ul></div>
+
+<div class="sec"><h2>4. 이렇게는 안 돼요</h2>
+<ul>
+<li>프로그램(크롤러·봇 등)으로 페이지나 데이터를 자동으로 대량 수집하는 것</li>
+<li>사이트 내용·가공 데이터·지표를 복제해 다른 사이트·앱·서비스에 다시 올리거나 파는 것</li>
+<li>출처를 지우거나 바꿔서 쓰는 것, 허락 없이 광고·영업 등 상업적으로 쓰는 것</li>
+<li>순위를 조작하거나 서버에 과도한 요청을 보내는 것</li>
+</ul>
+<p style="margin-top:6px">데이터 제공·제휴가 필요하시면 <a href="contact.html">문의하기</a>로 연락 주세요.</p></div>
+
+<div class="sec"><h2>5. 정보의 정확성</h2>
+<ul>
+<li>실거래가는 국토교통부에 신고된 자료를 바탕으로 해요. 신고 취소·정정이 반영되기까지 시차가 있을 수 있어요.</li>
+<li>지표와 순위는 참고용이에요. 투자·거래 판단의 책임은 이용자에게 있어요.</li>
+</ul></div>
+
+{% else %}
+<div class="sec"><h2>무엇이든 편하게 보내주세요</h2>
+<div class="mail"><b>{{ email }}</b><button class="btn g" type="button" id="cp">주소 복사</button></div>
+<div class="two">
+ <div class="card"><b>🛠 사이트 개선·오류 제보</b><p>틀린 숫자, 안 열리는 화면, 있었으면 하는 기능을 알려주세요. 화면 캡처와 단지 이름을 함께 보내주시면 빨리 고칠 수 있어요.</p>
+  <a class="btn" href="mailto:{{ email }}?subject=%5B%EC%82%AC%EC%9D%B4%ED%8A%B8%20%EA%B0%9C%EC%84%A0%5D%20">개선 제안 메일 쓰기</a></div>
+ <div class="card"><b>🤝 비즈니스·협업 문의</b><p>광고·제휴, 데이터 활용, 공동 콘텐츠 등 협업 제안을 기다려요. 회사(소속), 제안 내용, 연락처를 적어 주세요.</p>
+  <a class="btn" href="mailto:{{ email }}?subject=%5B%EB%B9%84%EC%A6%88%EB%8B%88%EC%8A%A4%20%ED%98%91%EC%97%85%5D%20">협업 문의 메일 쓰기</a></div>
+</div>
+<p style="margin-top:10px;font-size:12.5px;color:var(--muted)">보통 2~3일 안에 답장드려요. 보내신 메일 주소와 내용은 답변에만 쓰여요 (<a href="privacy.html">개인정보처리방침</a>).</p></div>
+<script>
+document.getElementById('cp').onclick = async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText('{{ email }}'); b.textContent = '복사됨'; }
+  catch (err) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = '길게 눌러 복사'; }
+  setTimeout(() => { b.textContent = '주소 복사'; }, 1800);
+};
+</script>
+{% endif %}
+<div class="foot">옆집얼마 · nextdoorprice.com · {{ email }}</div>
+</div>
+<script src="search.js?v={{ today }}"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
