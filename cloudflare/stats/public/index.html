@@ -396,4 +396,31 @@ async function load(fresh) {
   } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
 }
 load(true);   // 열 때마다 최신 숫자
+// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 94% 로 살짝 작아졌다가 부드럽게 돌아옴 (현황 페이지)
+//      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
+(function () {
+  if (!Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const SEL = 'button, [role="button"], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
+  const NO = '[data-nopress], .ndm, .ndm-dim';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
+  let cur = null, downA = null;
+  const scaleOf = el => { const s = getComputedStyle(el).scale; return s && s !== 'none' ? s.split(' ')[0] : '1'; };
+  document.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const el = e.target.closest(SEL);
+    if (!el || el.disabled || el.matches(NO) || el.getAttribute('aria-disabled') === 'true') return;
+    release();
+    cur = el;
+    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.94' }], { duration: 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+  }, { passive: true });
+  function release() {
+    if (!cur) return;
+    const el = cur, a1 = downA, from = scaleOf(el);
+    cur = downA = null;
+    const a2 = el.animate([{ scale: from }, { scale: '1' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    a2.onfinish = () => { a1 && a1.cancel(); a2.cancel(); };
+  }
+  ['pointerup', 'pointercancel', 'dragstart'].forEach(t => document.addEventListener(t, release, { passive: true }));
+  window.addEventListener('scroll', release, { passive: true, capture: true });   // 누른 채로 스크롤하면 바로 돌아옴
+  window.addEventListener('blur', release);
+})();
 </script></body></html>
