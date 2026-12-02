@@ -343,7 +343,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], built, age) if x),
                "crumbs": crumbs, "root": "../../", "data": data, "today": now.strftime("%Y%m%d"),
                "map_q": f"{sd['short']} {gu} {a['u']} {a['n']}".replace("  ", " "),
-               "page_url": f"{site_url}/{sdir}/{APT_DIR}/{k}.html",
+               "page_url": f"{site_url}/{sdir}/{APT_DIR}/{k}",   # 대표 주소는 .html 없이 (Cloudflare Pages 가 .html 주소를 이쪽으로 넘김)
                "seo_title": f"{a['n']} 실거래가 ({sd['short']} {gu} {a['u']}) | 옆집얼마",
                "seo_desc": f"{sd['short']} {gu} {a['u']} {a['n']} 아파트 매매·전월세 실거래가와 시세 흐름 — 2006년부터 평형별 거래 내역, 신고가, 거래량 | 옆집얼마"}
         r2 = os.environ.get("R2_OUT")   # R2 를 쓰면 거래 데이터는 따로 JSON 으로 (페이지는 가볍게)

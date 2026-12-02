@@ -930,10 +930,10 @@ def main():
                           dates=date_opts(days, today_s, f"{l2slug[l['key']]}.html", False),
                           region=l["name"], region_full=f"{sd['sido']} {l['name']}",
                           crumbs=[("전국", "../index.html"), (sd["short"], "index.html"), (l["name"], None)],
-                          page_url=f"{SITE_URL}/{sdir}/{l2slug[l['key']]}.html",
+                          page_url=f"{SITE_URL}/{sdir}/{l2slug[l['key']]}",
                           seo_title=f"{sd['short']} {l['name']} 아파트 실거래가·신고가 | 옆집얼마",
                           seo_desc=f"{sd['short']} {l['name']} 아파트 실거래가와 신고가를 매일 알려드립니다. {l['name']} 신규 매매·전세 최고가 — 옆집얼마")
-                urls.append(f"{SITE_URL}/{sdir}/{l2slug[l['key']]}.html")
+                urls.append(f"{SITE_URL}/{sdir}/{l2slug[l['key']]}")
                 redirect(f"r/{key}/{l['key']}.html", f"{sdir}/{l2slug[l['key']]}.html")
                 with open(os.path.join(SITE, sdir, f"{l2slug[l['key']]}.html"), "w", encoding="utf-8") as f:
                     f.write(tpl.render(c2))
@@ -1093,7 +1093,7 @@ def main():
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt
     today_iso = now.strftime("%Y-%m-%d")
-    menus = [f"{SITE_URL}/{m}.html" for m in ("major", "hi", "weekly", "act", "pop", "sub", "rate", "budget")   # 홈 메뉴 페이지
+    menus = [f"{SITE_URL}/{m}" for m in ("major", "hi", "weekly", "act", "pop", "sub", "rate", "budget")   # 홈 메뉴 페이지
              if os.path.exists(os.path.join(SITE, f"{m}.html"))]
     allu = list(dict.fromkeys([f"{SITE_URL}/"] + menus + urls))
     parts = [allu[i:i + 20000] for i in range(0, len(allu), 20000)]   # 사이트맵 한 파일 2만 개씩 (네이버·구글 한도 5만 개 아래로)
