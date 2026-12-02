@@ -161,7 +161,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                "info": {"gen": h.get("total") or gen, "total": total, "mv": f"{mv[:4]}.{mv[4:]}" if len(mv) == 6 else "-",
                         "pbl": (h.get("pbl") or "")[:7].replace("-", "."), "builder": h.get("builder") or "-", "n": len(trades),
                         "hh": hh_all, "bd": nt.get("bd", 0), "mf": nt.get("fl", 0), "pk": pk},
-               "page_url": f"{site_url}/{sdir}/{PRE_DIR}/{hid}.html",
+               "page_url": f"{site_url}/{sdir}/{PRE_DIR}/{hid}",   # 대표 주소는 .html 없이
                "seo_title": f"{h['name']} 분양권 실거래가·프리미엄 ({sd['short']} {gu}) | 옆집얼마",
                "seo_desc": f"{h['name']} 분양권 실거래가와 타입·층별 분양가 대비 프리미엄, 입주예정 {mv[:4]}년 — 옆집얼마"}
         with open(os.path.join(out_dir, f"{hid}.html"), "w", encoding="utf-8") as f:
