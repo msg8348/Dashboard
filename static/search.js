@@ -263,7 +263,7 @@
     clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove('show'), 3000);   // 멈추고 3초 지나면 숨김
   }, { passive: true });
 })();
-// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 94% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
+// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 90% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
   if (!Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -278,7 +278,7 @@
     if (!el || el.disabled || el.matches(NO) || el.getAttribute('aria-disabled') === 'true') return;
     release();
     cur = el;
-    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.94' }], { duration: 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.9' }], { duration: 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
   }, { passive: true });
   function release() {
     if (!cur) return;
