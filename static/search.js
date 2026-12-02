@@ -267,7 +267,8 @@
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
   if (!Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  const SEL = 'button, [role="button"], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
+  // 버튼 · 버튼 모양 링크 · 눌러서 이동하는 카드(실거래 카드·목록 줄 [data-h], 상단 대시보드 [role=link]) · onclick 이 달린 상자
+  const SEL = 'button, [role="button"], [role="link"], [onclick], .tcard[data-h], .r[data-h], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
   const NO = '[data-nopress], .ndm, .ndm-dim';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
   let cur = null, downA = null;
   const scaleOf = el => { const s = getComputedStyle(el).scale; return s && s !== 'none' ? s.split(' ')[0] : '1'; };
