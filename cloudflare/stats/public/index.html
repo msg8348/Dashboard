@@ -404,6 +404,8 @@ load(true);   // 열 때마다 최신 숫자
   const NO = '[data-nopress], .ndm, .ndm-dim';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
   const DOWN = 140, UP = 300;   // 작아지는 시간 · 돌아오는 시간 (ms)
   let cur = null, downA = null, t0 = 0;
+  const LIVE = new Set(), TIMERS = new Set();   // 진행 중인 효과 (다른 페이지로 갈 때 모두 정리)
+  const track = a => { LIVE.add(a); const done = () => LIVE.delete(a); a.addEventListener('finish', done); a.addEventListener('cancel', done); return a; };
   const scaleOf = el => { const s = getComputedStyle(el).scale; return s && s !== 'none' ? s.split(' ')[0] : '1'; };
   document.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
@@ -412,22 +414,28 @@ load(true);   // 열 때마다 최신 숫자
     release();
     cur = el;
     t0 = performance.now();
-    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.95' }], { duration: DOWN, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' });
+    downA = track(el.animate([{ scale: scaleOf(el) }, { scale: '0.95' }], { duration: DOWN, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }));
   }, { passive: true });
   function release(e) {
     if (!cur) return;
     const el = cur, a1 = downA;
     cur = downA = null;
     const back = () => {   // 지금 크기에서 원래 크기로 천천히 (끝에서 부드럽게 멈춤)
-      const a2 = el.animate([{ scale: scaleOf(el) }, { scale: '1' }], { duration: UP, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+      const a2 = track(el.animate([{ scale: scaleOf(el) }, { scale: '1' }], { duration: UP, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }));
       a2.onfinish = () => { a1 && a1.cancel(); a2.cancel(); };
     };
     // 살짝 톡 누른 경우에도 작아지는 게 보이도록, 다 작아진 뒤에 돌아옴 (스크롤로 풀릴 땐 바로)
     const wait = e && e.type === 'pointerup' ? Math.max(0, DOWN - (performance.now() - t0)) : 0;
-    wait ? setTimeout(back, wait) : back();
+    if (wait) { const t = setTimeout(() => { TIMERS.delete(t); back(); }, wait); TIMERS.add(t); } else back();
   }
   ['pointerup', 'pointercancel', 'dragstart'].forEach(t => document.addEventListener(t, release, { passive: true }));
   window.addEventListener('scroll', release, { passive: true, capture: true });   // 누른 채로 스크롤하면 바로 돌아옴
   window.addEventListener('blur', release);
+  // 카드를 눌러 다른 페이지로 갔다가 '뒤로'로 돌아오면, 브라우저가 그 순간 화면을 그대로 보관해 둬서
+  // 작아진 채로 남거나 늦게 돌아오던 문제 → 페이지를 떠날 때·돌아올 때 효과를 모두 지워 원래 크기로
+  const reset = () => { cur = downA = null; TIMERS.forEach(clearTimeout); TIMERS.clear(); [...LIVE].forEach(a => a.cancel()); };
+  window.addEventListener('pagehide', reset);
+  window.addEventListener('pageshow', reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
 </script></body></html>
