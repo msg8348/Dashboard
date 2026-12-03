@@ -263,7 +263,7 @@
     clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove('show'), 3000);   // 멈추고 3초 지나면 숨김
   }, { passive: true });
 })();
-// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 95% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
+// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 96% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
   // 화면을 두 번 빠르게 눌러도 확대되지 않게 (두 손가락으로 벌려 확대하는 건 그대로 됨)
@@ -284,7 +284,7 @@
     release();
     cur = el;
     t0 = performance.now();
-    downA = track(el.animate([{ scale: scaleOf(el) }, { scale: '0.95' }], { duration: DOWN, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }));
+    downA = track(el.animate([{ scale: scaleOf(el) }, { scale: '0.96' }], { duration: DOWN, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }));
   }, { passive: true });
   function release(e) {
     if (!cur) return;
