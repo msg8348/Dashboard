@@ -54,6 +54,30 @@ HH_ALL_R = {}   # 시도별 역대 전세 최고가 (같은 방식)
 PENDING_DAYS = {"20261122"}   # 신규에서 빼고 다음 평일 수집 때 다시 넣을 공개일 (11.22 일요일 수동 배포분)
 
 
+def id_wo_dong(i):
+    """거래 ID 에서 '동' 부분만 뺀 값 — '…|가격|동#순번' → '…|가격#순번'."""
+    b, _, n = i.rpartition("#")
+    return b.rsplit("|", 1)[0] + "#" + n
+
+
+def repair_seen(dbs):
+    """2026-12-03·04: 국토부가 등기된 거래에 '동'을 채워 ID 가 바뀌면서 예전 거래가 그날 신규로 다시 잡힌 것 → 원래 공개일로 되돌림 (한 번만, 같은 결과)."""
+    p = os.path.join("tools", "repair_seen_20261204.json")
+    if not os.path.exists(p):
+        return
+    with open(p, encoding="utf-8") as f:
+        fix = json.load(f)
+    n = 0
+    for k, m in fix.items():
+        src, key = k.split("/")
+        for t in dbs.get(src, {}).get(key, {}).get("trades", []):
+            if t["id"] in m and t.get("seen") in ("20261203", "20261204"):
+                t["seen"] = m[t["id"]]
+                n += 1
+    if n:
+        print(f"🩹 동 번호가 붙어 다시 신규로 잡혔던 거래 {n:,}건 → 원래 공개일로 되돌림")
+
+
 def load_db(src, key):
     p = dbpath(src, key)
     if os.path.exists(p):
@@ -151,9 +175,12 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
                 k = f"{code}|{ym}"
                 known = k in fetched_sets[key]
                 old_ids = {t["id"]: t for t in g.get((code, ym), [])}
+                old_alt = {}   # 같은 거래인데 국토부가 나중에 '동'을 채워 ID 가 바뀐 경우 (등기 뒤 동 번호가 붙음) → 동 빼고 비교
+                for t in g.get((code, ym), []):
+                    old_alt.setdefault(id_wo_dong(t["id"]), t)
                 for t in fresh:
                     t["c"] = code
-                    prev = old_ids.get(t["id"])
+                    prev = old_ids.get(t["id"]) or old_alt.get(id_wo_dong(t["id"]))
                     t["seen"] = prev["seen"] if prev else (today_s if known else "")
                 g[(code, ym)] = fresh
                 if not known:
@@ -680,6 +707,7 @@ def main():
     print(f"🗺️ {len(sidos)}개 시도 · {sum(len(s['codes']) for s in sidos)}개 시군구")
 
     dbs = {src: {sd["key"]: load_db(src, sd["key"]) for sd in sidos} for src in D.SOURCES}
+    repair_seen(dbs)
     for src in dbs:   # 보류한 공개일(주말 수동 배포로 잡힌 거래) → seen "0": 다음 평일 수집 때 그날 신규로 다시 셈
         for db in dbs[src].values():
             for t in db["trades"]:

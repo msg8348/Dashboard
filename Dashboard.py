@@ -359,8 +359,13 @@ def update_db(src, db, today, rebuild=False):
                 if len(errors) >= 5 and not ok:
                     return errors   # 키 미승인 등으로 처음부터 계속 실패하면 중단 (기존 DB 유지)
                 continue
+            old_alt = {}   # 국토부가 나중에 '동'을 채워 ID 가 바뀐 같은 거래
+            for t in groups.get((district, ym), []):
+                b, _, n = t["id"].rpartition("#")
+                old_alt.setdefault(b.rsplit("|", 1)[0] + "#" + n, t)
             for t in fresh:
-                prev = old_ids.get(t["id"])
+                b, _, n = t["id"].rpartition("#")
+                prev = old_ids.get(t["id"]) or old_alt.get(b.rsplit("|", 1)[0] + "#" + n)
                 t["seen"] = prev["seen"] if prev else ("" if bootstrap else today_s)
             ok += 1
             groups[(district, ym)] = fresh
