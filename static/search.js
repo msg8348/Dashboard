@@ -263,7 +263,7 @@
     clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove('show'), 3000);   // 멈추고 3초 지나면 숨김
   }, { passive: true });
 })();
-// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 90% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
+// ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 95% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
   // 화면을 두 번 빠르게 눌러도 확대되지 않게 (두 손가락으로 벌려 확대하는 건 그대로 됨)
@@ -272,7 +272,8 @@
   // 버튼 · 버튼 모양 링크 · 눌러서 이동하는 카드(실거래 카드·목록 줄 [data-h], 상단 대시보드 [role=link]) · onclick 이 달린 상자
   const SEL = 'button, [role="button"], [role="link"], [onclick], .tcard[data-h], .r[data-h], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
   const NO = '[data-nopress], .ndm, .ndm-dim';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
-  let cur = null, downA = null;
+  const DOWN = 140, UP = 300;   // 작아지는 시간 · 돌아오는 시간 (ms)
+  let cur = null, downA = null, t0 = 0;
   const scaleOf = el => { const s = getComputedStyle(el).scale; return s && s !== 'none' ? s.split(' ')[0] : '1'; };
   document.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
@@ -280,14 +281,20 @@
     if (!el || el.disabled || el.matches(NO) || el.getAttribute('aria-disabled') === 'true') return;
     release();
     cur = el;
-    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.9' }], { duration: 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    t0 = performance.now();
+    downA = el.animate([{ scale: scaleOf(el) }, { scale: '0.95' }], { duration: DOWN, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' });
   }, { passive: true });
-  function release() {
+  function release(e) {
     if (!cur) return;
-    const el = cur, a1 = downA, from = scaleOf(el);
+    const el = cur, a1 = downA;
     cur = downA = null;
-    const a2 = el.animate([{ scale: from }, { scale: '1' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
-    a2.onfinish = () => { a1 && a1.cancel(); a2.cancel(); };
+    const back = () => {   // 지금 크기에서 원래 크기로 천천히 (끝에서 부드럽게 멈춤)
+      const a2 = el.animate([{ scale: scaleOf(el) }, { scale: '1' }], { duration: UP, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+      a2.onfinish = () => { a1 && a1.cancel(); a2.cancel(); };
+    };
+    // 살짝 톡 누른 경우에도 작아지는 게 보이도록, 다 작아진 뒤에 돌아옴 (스크롤로 풀릴 땐 바로)
+    const wait = e && e.type === 'pointerup' ? Math.max(0, DOWN - (performance.now() - t0)) : 0;
+    wait ? setTimeout(back, wait) : back();
   }
   ['pointerup', 'pointercancel', 'dragstart'].forEach(t => document.addEventListener(t, release, { passive: true }));
   window.addEventListener('scroll', release, { passive: true, capture: true });   // 누른 채로 스크롤하면 바로 돌아옴
