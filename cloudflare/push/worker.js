@@ -10,7 +10,7 @@
 
 const SITE = 'https://nextdoorprice.com';
 const ORIGINS = [SITE, 'https://www.nextdoorprice.com', 'http://localhost:8765'];
-const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre'];   // 이미지 저장 버튼이 있는 화면
+const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre', 'rate'];   // 이미지 저장 버튼이 있는 화면
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
 

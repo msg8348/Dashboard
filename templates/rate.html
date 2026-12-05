@@ -37,14 +37,16 @@
   .in label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);font-weight:700}
   .in input{font:inherit;font-size:15px;font-weight:800;color:var(--ink);border:1px solid #d6dbe2;border-radius:10px;padding:8px 10px;width:100%;min-width:0}
   .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;padding:6px 0}.row b{font-size:17px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+  .btn{background:#fff;color:#111;border:1.5px solid #cfd6de;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}.btn:disabled{opacity:.5}
   .note{font-size:11px;color:var(--muted);text-align:right;padding:4px 2px}
   .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
 </style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+{% if rate and rate.base %}<div id="cap">
 <h1>금리</h1>
-{% if rate and rate.base %}
 <div class="hero"><div class="k">한국은행 기준금리</div><div class="v" id="bv"></div><div class="s" id="bs"></div><div class="nx" id="nx" hidden></div></div>
 <div class="g">
   <div class="b"><div class="k">주담대 평균<small id="mm"></small></div><div class="v" id="mv"></div><div class="c" id="mc"></div></div>
@@ -55,6 +57,8 @@
 <div class="sec"><div class="sh"><b>금리 추이</b><span class="per" id="per"><button type="button" data-y="1">1년</button><button type="button" data-y="3">3년</button><button type="button" data-y="5" class="on">5년</button><button type="button" data-y="0">전체</button></span></div>
   <div class="lg"><span><i style="background:#2754d6"></i>한국 기준금리</span><span><i style="background:#e0472c"></i>주담대</span><span><i style="background:#9aa3b0"></i>국고채3년</span><span id="usl" hidden><i style="background:#7048e8"></i>미국</span></div>
   <svg id="chart" viewBox="0 0 350 200"></svg></div>
+</div>
+<div class="acts"><button class="btn" id="shareBtn" type="button">공유하기</button><button class="btn" id="saveBtn" type="button">저장하기</button></div>
 <div class="sec"><div class="sh"><b>기준금리 변경 이력</b></div><div id="hist"></div></div>
 <div class="sec"><div class="sh"><b>내 대출 이자 계산</b><small style="color:var(--muted);font-size:12px">원리금균등</small></div>
   <div class="in"><label>대출금(억)<input id="cA" type="number" inputmode="decimal" step="0.1" value="4"></label><label>금리(%)<input id="cR" type="number" inputmode="decimal" step="0.01"></label><label>기간(년)<input id="cY" type="number" inputmode="numeric" value="30"></label></div>
@@ -161,8 +165,53 @@ function calc() {
 }
 document.querySelectorAll('.in input').forEach(i => i.oninput = calc);
 calc();
+// ── 이미지 공유·저장: 보이는 화면 영역(기준금리 · 네 칸 · 금리 추이 그래프)만 한 장으로 ──
+const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => {
+  const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+});
+const TODAY_L = '{{ today[2:4] }}.{{ today[4:6] }}.{{ today[6:8] }}';
+async function makeImage() {
+  await loadH2C();
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const cap = document.getElementById('cap'), w = cap.offsetWidth;   // 화면에 보이는 폭 그대로 (그래프가 잘리거나 비지 않게)
+  const canvas = await html2canvas(cap, { scale: 3, backgroundColor: '#eef1f4', useCORS: true, windowWidth: w + 28, scrollX: 0, scrollY: -window.scrollY,
+    onclone: doc => {
+      const c = doc.getElementById('cap');
+      Object.assign(c.style, { width: (w + 28) + 'px', padding: '14px 14px 6px', background: '#eef1f4', boxSizing: 'border-box' });
+      c.querySelectorAll('.per button:not(.on)').forEach(b => { b.style.display = 'none'; });   // 기간은 고른 것만
+      const h = c.querySelector('h1');
+      const hd = doc.createElement('div');
+      hd.style.cssText = 'display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 2px 10px';
+      hd.innerHTML = `<div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap"><span style="font-size:23px;font-weight:900;color:#17202c">금리</span><span style="font-size:13px;font-weight:700;color:#4a5566">${TODAY_L} 기준</span></div>`;
+      const br = doc.querySelector('.topbar .brand');
+      if (br) { const lg = br.cloneNode(true); lg.style.transform = 'scale(.72)'; lg.style.transformOrigin = 'right bottom'; lg.style.flex = 'none'; hd.appendChild(lg); }
+      h.replaceWith(hd);
+      const mk = doc.createElement('div'); mk.textContent = 'nextdoorprice.com';
+      mk.style.cssText = 'text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding:6px 0 4px';
+      c.appendChild(mk);
+    } });
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  return new File([blob], `금리_${TODAY_L.replace(/\./g, '')}.png`, { type: 'image/png' });
+}
+function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
+async function act(kind) {
+  const btns = [...document.querySelectorAll('.acts .btn')], lb = btns.map(b => b.textContent);
+  btns.forEach(b => { b.disabled = true; }); (kind === 'share' ? btns[0] : btns[1]).textContent = '준비 중…';
+  try {
+    const f = await makeImage();
+    ndEv('rate');
+    const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); };
+    if (kind === 'share' && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
+    else if (kind === 'share' && navigator.share) await navigator.share({ title: document.title, url: location.href }).catch(() => {});
+    else dl();
+  } catch (e) { alert('이미지를 만들지 못했어요'); }
+  btns.forEach((b, i) => { b.disabled = false; b.textContent = lb[i]; });
+}
+document.getElementById('shareBtn').onclick = () => act('share');
+document.getElementById('saveBtn').onclick = () => act('save');
 </script>
 {% else %}
+<h1>금리</h1>
 <div class="sec"><div class="empty">금리 정보를 준비하고 있어요</div></div>
 {% endif %}
 </div>

@@ -174,7 +174,7 @@ const kb = (l, v, td) => `<div class="k"><small>${l}</small><b${td ? ' class="td
 const kc = (l, v, pl, pvv, td) => `<div class="k cmp"><div><small>${l}</small><b${td ? ' class="td"' : ''}>${v}</b></div><div class="pv"><small>${pl}</small><b>${pvv}</b></div></div>`;
 const fromOf = (r, today) => ({ '24h': today, '14d': addD(today, -13), '30d': addD(today, -29), '1y': addD(today, -364), all: '' })[r];
 const aggr = (rows, from) => { const m = {}; for (const [d, k, n] of rows || []) if (d >= from) m[k] = (m[k] || 0) + n; return Object.entries(m).sort((a, b) => b[1] - a[1]); };
-const ND_IMG = { report: '지역 리포트', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', card: '거래 카드', fav: '관심단지', apt: '단지 페이지', pre: '분양권 페이지' };
+const ND_IMG = { report: '지역 리포트', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', card: '거래 카드', fav: '관심단지', apt: '단지 페이지', pre: '분양권 페이지', rate: '금리' };
 const rlab = r => r === '24h' ? '오늘' : RLAB[r];
 
 function ndView(nd) {
