@@ -59,6 +59,8 @@ async function cardFile(el) {   // 카드 1장 → PNG 파일. 카드 테두리�
         c.style.borderRadius = '20px';   // 카톡 사진 모서리 (아이폰 기준 이미지 폭의 약 5.3%)
         c.style.borderWidth = '2px';
         c.querySelector('.tshare').style.visibility = 'hidden';
+        const nm = c.querySelector('.nm');
+        if (nm) nm.style.fontSize = '18.9px';   // 저장 이미지만 단지명 5% 크게 (화면 18px)
         const m = doc.createElement('div');   // 주소는 카드 안 오른쪽 아래 (테두리가 이미지 전체를 감싸도록)
         m.textContent = 'nextdoorprice.com';
         Object.assign(m.style, { textAlign: 'right', fontSize: '9.5px', color: '#a3abb7', fontWeight: '400', letterSpacing: '.6px', margin: '3px -6px -4px 0', lineHeight: '1.2' });
