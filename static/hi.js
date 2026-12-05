@@ -149,6 +149,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
               const pg = c.closest('.page'); if (pg) pg.hidden = false;
               Object.assign(c.style, { width: '500px', padding: '16px 18px 10px', background: '#fff', borderRadius: '0', border: '0' });
               c.querySelectorAll('.sels2, .seg, .h-sh').forEach(x => { x.style.display = 'none'; });
+              c.querySelectorAll('.r.me').forEach(x => x.classList.remove('me'));   // 저장 이미지엔 해당 단지 강조 없음
               c.querySelectorAll('.h-list .r').forEach((r, i) => { if (i < from || i >= to) r.style.display = 'none'; });
               const cap = c.querySelector('.h-cap');
               cap.style.display = 'block';
