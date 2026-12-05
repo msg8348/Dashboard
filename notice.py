@@ -103,13 +103,29 @@ def assign(rows, types):
     return best
 
 
+BV = 2   # 확장비 읽는 방식 버전 — 올리면 이미 읽은 단지도 확장비를 다시 읽음
+INCL = re.compile(r"발코니.{0,160}?(?:분양\s*가|공급\s*금액|공급\s*가격|분양\s*금액)\s*에\s*포함(?!\s*(?:되어\s*있지|되지|하지|돼\s*있지)\s*않)", re.S)
+# 확장비 표 다음에 오는 다른 옵션 표(붙박이장·바닥·중문 등) — 그 금액을 확장비로 잘못 읽지 않게 여기서 끊음
+NEXT = re.compile(r"플러스\s*옵션|가구\s*옵션|인테리어\s*(?:특화|옵션)|붙박이|바닥\s*마감|중문|시스템\s*에어컨|빌트인|가전\s*(?:옵션|제품)|주방\s*(?:마감|특화|옵션)|드레스\s*룸|팬트리")
+
+
 def _balcony(texts, types):
     """'발코니 확장' 표에서 타입별 확장 금액(만원). 분양권 거래가에는 확장비가 포함돼 프리미엄 계산 때 뺀다.
-    타입(84.9631A · 084.9631A · 84A) 바로 뒤에 나오는 첫 금액 중 300만~6,000만원 범위(원·천원 단위 모두)만 믿는다."""
+    · 확장이 분양가에 이미 포함된 단지(일괄 확장)는 {"_in": 1} — 뺄 금액 없음
+    · '발코니 확장' 글자 뒤 ~ 다음 옵션 표 전까지에서만, 타입(84.9631A · 084.9631A · 84A) 바로 뒤 첫 금액 중
+      300만~6,000만원(원·천원 단위 모두)만 믿는다."""
     pages = [t for t in texts if "발코니" in t and "확장" in t]
     if not pages:
         return {}
     text = "\n".join(pages)
+    if INCL.search(text):
+        return {"_in": 1}
+    wins = []
+    for m in re.finditer(r"발코니\s*확장", text):
+        w = text[m.start(): m.start() + 3000]
+        n = NEXT.search(w, 20)
+        wins.append(w[: n.start()] if n else w)
+    text = "\n".join(wins)
     out = {}
     for t in types:
         if len(t) < 5:
@@ -180,6 +196,7 @@ def parse(data, types):
                 best = got
         more = [(pg.extract_text() or "") for pg in pdf.pages[24:40]]   # 확장비 표는 뒤쪽에 있는 경우가 많음
         info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
+        info["bv"] = BV
     return best, info
 
 
@@ -194,7 +211,7 @@ def get(house, cache, today, budget):
     """캐시에 있으면 그대로, 없으면 (budget 남을 때) 받아서 읽는다. budget: [남은 횟수]."""
     hid = house["id"]
     c = cache.get(hid)
-    if c and c.get("v") == VER and c.get("ok") and "bal" not in c and budget[0] > 0 and house.get("url"):
+    if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and budget[0] > 0 and house.get("url"):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
     if c and c.get("v") == VER and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
         return c
@@ -242,7 +259,8 @@ def _add_balcony(house, c, budget):
         print(f"📄 확장비 {house['name']}: 오류 {str(e)[:60]}")
         return c   # 다음에 다시
     c["bal"] = bal
-    print(f"📄 확장비 {house['name']}: " + (" · ".join(f"{k} {v:,}만" for k, v in bal.items()) if bal else "못 읽음"))
+    c["bv"] = BV
+    print(f"📄 확장비 {house['name']}: " + ("분양가에 포함(일괄 확장)" if bal.get("_in") else " · ".join(f"{k} {v:,}만" for k, v in bal.items()) if bal else "못 읽음"))
     return c
 
 

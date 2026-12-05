@@ -33,7 +33,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   $('pnote').textContent = (SCAN.size
     ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문)' + (hasBal ? ' − 발코니 확장비' : '') + '. 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
     : '이 단지는 모집공고문의 층별 분양가를 읽지 못해, 프리미엄을 그 타입 평균 분양가(추정) 대비로 계산해요. 평균 분양가는 청약홈 최고 분양가에 다른 단지 공고문의 평균÷최고 비율을 곱해 추정한 값이에요.')
-    + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.');
+    + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : (D.bin ? ' 이 단지는 발코니 확장이 분양가에 이미 포함돼 있어(일괄 확장) 확장비를 따로 빼지 않았어요.' : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.'));
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = G.includes('84') ? '84' : G.slice().sort((a, b) => T.filter(t => grp(t[3]) === b).length - T.filter(t => grp(t[3]) === a).length)[0];
