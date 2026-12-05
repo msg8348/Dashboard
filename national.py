@@ -875,10 +875,15 @@ def main():
                 h = match_house(houses, sd, t)
                 if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
                     h = None   # 매매·전월세는 이름이 정확히 같을 때만 (같은 이름의 옛 단지 오인 방지)
+                if not h and t.get("src") != "pre":   # 2020년 이전 분양 단지 (청약홈 옛 공고)
+                    h = match_house(applyhome.old_houses(), sd, t)
+                    if h and ckey(h["name"]) != ckey(t["n"]):
+                        h = None
                 tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
-            for x in tlc[k]:
-                if abs(x[4] - t["a"]) < 0.006:
-                    return x[2] if x[2][-1].isalpha() else ""
+            labs = {x[2] for x in tlc[k] if abs(x[4] - t["a"]) < 0.006}
+            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
+                lab = labs.pop()
+                return lab if lab[-1].isalpha() else ""
             return ""
         D.TYPE_LABEL = tlabel
         hh_all = hist_highs(sd)   # 역대 최고가를 신고가 기준값에 더함 (오늘·지난 날짜 화면 모두) — 저장할 때는 다시 뺌(매번 history 에서 읽음)

@@ -295,6 +295,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     PRE_RANKS.clear()
     PRE_RANKS.update({k[1]: v for k, v in ranks.items() if isinstance(k, tuple)})
     tlab = type_labels(sd, houses, ckey)
+    import applyhome
+    for kk, v in type_labels(sd, applyhome.old_houses(), ckey).items():   # 2020년 이전 분양 단지 (청약홈 옛 공고) — 최근 공고가 있으면 그쪽 우선
+        tlab.setdefault(kk, v)
     tpl = env.get_template("apt.html")
     out_dir = os.path.join(site, sdir, APT_DIR)
     os.makedirs(out_dir, exist_ok=True)
@@ -331,9 +334,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             areas = {x[4] for x in a["s"]} | {x[4] for x in a["r"]}
             tl = {}
             for ar in areas:
-                m = min(lab, key=lambda t: abs(t[0] - ar))
-                if abs(m[0] - ar) < 0.006:
-                    tl[str(ar)] = m[1]
+                labs = {t[1] for t in lab if abs(t[0] - ar) < 0.006}
+                if len(labs) == 1:   # 같은 면적에 타입이 여럿이면 글자 안 붙임
+                    tl[str(ar)] = labs.pop()
             if tl:
                 data["tl"] = tl
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
