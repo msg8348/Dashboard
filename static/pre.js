@@ -2,7 +2,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 // 분양권 페이지: 타입별 분양가·프리미엄 표 · 평형 선택 · 월평균 그래프(분양가 점선) · 거래표
 (function () {
   const D = JSON.parse(document.getElementById('pdata').textContent);
-  const TY = D.ty, T = D.t, SCAN = new Set(D.scan || []);                 // TY: [약식표기, 세대수, 최고분양가]  T: [계약일, 금액, 층, 약식표기, 분양가, 상세여부]
+  const TY = D.ty, T = D.t, SCAN = new Set(D.scan || []), BAL = D.bal || {};   // BAL: 타입별 발코니 확장비(만원) — T 의 분양가(t[4])에 이미 더해져 있음                 // TY: [약식표기, 세대수, 최고분양가]  T: [계약일, 금액, 층, 약식표기, 분양가, 상세여부]
   const $ = id => document.getElementById(id);
   const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
   const pm = v => (v >= 0 ? '+' : '-') + (Math.abs(v) >= 10000 ? parseFloat((Math.abs(v) / 10000).toFixed(2)) + '억' : Math.abs(v).toLocaleString() + '만');
@@ -17,16 +17,23 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const grp = l => l.replace(/[A-Za-z]+$/, '');
 
   // 타입별 분양가·프리미엄 표
-  $('pcap').textContent = SCAN.size === TY.length ? '층별 분양가 기준' : SCAN.size ? '층별 · 일부 평균(추정)' : '평균 분양가(추정) 기준';
+  const hasBal = Object.keys(BAL).length > 0;
+  if (hasBal && $('lgsp')) $('lgsp').textContent = '분양가+확장비 평균';
+  $('pcap').textContent = (SCAN.size === TY.length ? '층별 분양가 기준' : SCAN.size ? '층별 · 일부 평균(추정)' : '평균 분양가(추정) 기준') + (hasBal ? ' · 확장비 제외' : '');
   $('ptab').innerHTML = TY.map(([l, n, top]) => {
     const r = T.filter(t => t[3] === l && t[0] >= d92), m = avg(r.map(t => t[1])), p = avg(r.map(t => t[1] - t[4]));
     const rg = D.rng[l];
     const sp = rg ? (rg[0] === rg[1] ? eok2(rg[0]) : `${eok2(rg[0])}~${eok2(rg[1])}`) : (D.est && D.est[l] ? '평균 약 ' + eok2(D.est[l]) : top ? '최고 ' + eok2(top) : '-');
     return `<tr><td><b>${l}</b></td><td>${n.toLocaleString()}</td><td>${sp}</td><td>${m ? won(r100(m)) : '-'}</td><td class="pm ${p < 0 ? 'n' : ''}">${r.length ? pm(r100(p)) : '-'}</td></tr>`;
   }).join('');
-  $('pnote').textContent = SCAN.size
-    ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문). 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
-    : '이 단지는 모집공고문의 층별 분양가를 읽지 못해, 프리미엄을 그 타입 평균 분양가(추정) 대비로 계산해요. 평균 분양가는 청약홈 최고 분양가에 다른 단지 공고문의 평균÷최고 비율을 곱해 추정한 값이에요.';
+  const balTxt = (() => {   // '84A·84B 2,200만 · 59A 1,650만' 처럼 같은 금액은 묶어서
+    const by = {}; Object.entries(BAL).forEach(([l, v]) => (by[v] = by[v] || []).push(l));
+    return Object.entries(by).map(([v, ls]) => `${ls.join('·')} ${(+v).toLocaleString()}만`).join(' · ');
+  })();
+  $('pnote').textContent = (SCAN.size
+    ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문)' + (hasBal ? ' − 발코니 확장비' : '') + '. 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
+    : '이 단지는 모집공고문의 층별 분양가를 읽지 못해, 프리미엄을 그 타입 평균 분양가(추정) 대비로 계산해요. 평균 분양가는 청약홈 최고 분양가에 다른 단지 공고문의 평균÷최고 비율을 곱해 추정한 값이에요.')
+    + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.');
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = G.includes('84') ? '84' : G.slice().sort((a, b) => T.filter(t => grp(t[3]) === b).length - T.filter(t => grp(t[3]) === a).length)[0];
@@ -69,7 +76,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     let g = '';
     for (let k = 0; k < 4; k++) { const v = mn + (mx - mn) * k / 3; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="#eef0f4"/><text x="${P.l - 6}" y="${ys(v) + 4}" font-size="10" text-anchor="end" fill="#8a94a3">${eok(v)}</text>`; }
     g += `<path d="M${xs(0)},${ys(sp)} ${M.map((m, i) => `L${xs(i)},${ys(m.avg)}`).join(' ')} L${xs(M.length - 1)},${ys(sp)} Z" fill="rgba(224,71,44,.12)"/>`;
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(sp)}" y2="${ys(sp)}" stroke="#c2185b" stroke-dasharray="5 4" stroke-width="1.6"/><text x="${W - P.r - 4}" y="${ys(sp) + 14}" font-size="10.5" font-weight="700" text-anchor="end" fill="#c2185b">분양가 ${eok(sp)}</text>`;
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(sp)}" y2="${ys(sp)}" stroke="#c2185b" stroke-dasharray="5 4" stroke-width="1.6"/><text x="${W - P.r - 4}" y="${ys(sp) + 14}" font-size="10.5" font-weight="700" text-anchor="end" fill="#c2185b">${R.some(t => BAL[t[3]]) ? '분양가+확장비' : '분양가'} ${eok(sp)}</text>`;
     const bw = Math.max(3, Math.min(14, (W - P.l - P.r) / (m1 - m0 + 1) * 0.6));
     g += M.map((m, i) => `<rect class="vb" data-i="${i}" x="${xs(i) - bw / 2}" y="${vb - VH * m.n / nmax}" width="${bw}" height="${VH * m.n / nmax}" rx="1.5" fill="#c9d2e4"/>`).join('');
     const step = Math.max(1, Math.ceil(M.length / 7));

@@ -16,6 +16,32 @@ import poi
 PRE_DIR = "pre"
 
 
+MANUAL_BAL = None
+
+
+def balcony(h, nt, types):
+    """타입별 발코니 확장비(만원): 공고문에서 읽은 값 + 수동 입력(tools/balcony_manual.json, 우선)."""
+    global MANUAL_BAL
+    if MANUAL_BAL is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "balcony_manual.json"), encoding="utf-8") as f:
+                MANUAL_BAL = {k.replace(" ", ""): v for k, v in json.load(f).items() if not k.startswith("_")}
+        except Exception:
+            MANUAL_BAL = {}
+    out = {k: v for k, v in (nt.get("bal") or {}).items() if 300 <= v <= 6000}
+    name = h["name"].replace(" ", "")
+    man = next((v for k, v in MANUAL_BAL.items() if k in name or name in k), None)
+    if man:
+        for t in types:
+            lab = t[2]
+            g = lab.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+            if lab in man:
+                out[lab] = man[lab]
+            elif g in man:
+                out[lab] = man[g]
+    return out
+
+
 def label_of(types, area):
     """거래 전용면적 → 청약홈 약식표기 (가장 가까운 주택형, 같은 평형 안에서만)."""
     best = None
@@ -126,13 +152,14 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                if len(t) >= 4 and t[3] and prices.get(t[2])]
         ratio = sorted(own)[len(own) // 2] if own else g_ratio
         est = {t[2]: round(t[3] * ratio / 10) * 10 for t in h.get("types", []) if len(t) >= 4 and t[3]}
+        bal = balcony(h, nt, types)   # 타입별 발코니 확장비(만원) — 분양권 거래가에 포함돼 프리미엄에서 뺌
         trades = []
         for dt, p, f, a in sorted(rows, key=lambda r: -r[0]):
             t = label_of(types, a)
             if not t:
                 continue
             base = notice.price_at(prices, t[2], f) if prices else 0
-            trades.append([dt, p, f, t[2], base or est.get(t[2]) or t[3], 1 if base else 0])
+            trades.append([dt, p, f, t[2], (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0), 1 if base else 0])
         if not trades:
             continue
         gu = max((n for c, n in sd["codes"].items() if n.split()[-1] in h["addr"].split()), key=len, default="")   # '강서구'를 '서구'로 오인하지 않게
@@ -150,7 +177,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         meta = f"{mv[2:4]}년 {int(mv[4:6])}월 입주예정" if len(mv) == 6 else ""
         hh_all = total or gen_n
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
-        data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
+        data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
         pp = pcache.get(f"pre:{hid}") or {}
         dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
