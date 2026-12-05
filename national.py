@@ -875,10 +875,11 @@ def main():
                 h = match_house(houses, sd, t)
                 if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
                     h = None   # 매매·전월세는 이름이 정확히 같을 때만 (같은 이름의 옛 단지 오인 방지)
-                if not h and t.get("src") != "pre":   # 2020년 이전 분양 단지 (청약홈 옛 공고)
-                    h = match_house(applyhome.old_houses(), sd, t)
-                    if h and ckey(h["name"]) != ckey(t["n"]):
-                        h = None
+                if not h and t.get("src") != "pre":   # 2020년 이전 분양 단지 (청약홈 옛 공고) — 이름이 같거나, 글자 순서만 다르거나(명지 더샵 ↔ 더샵명지), 직접 넣은 옛 이름
+                    tn = dict(t, n=applyhome.name_alias(t["n"]))
+                    kk = sorted(ckey(tn["n"]))
+                    gu = t["d"].split()[-1]
+                    h = next((x for x in applyhome.old_houses() if gu in x["addr"] and sorted(ckey(x["name"])) == kk), None)
                 tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
             labs = {x[2] for x in tlc[k] if abs(x[4] - t["a"]) < 0.006}
             if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음

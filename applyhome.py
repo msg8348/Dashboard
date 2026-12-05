@@ -192,7 +192,23 @@ def old_houses():
                 _OLD = [h for h in json.load(f) if any(t[2][-1:].isalpha() for t in h.get("types", []))]
             for h in _OLD:   # '해운대 센트럴 푸르지오 (부산)' → '해운대 센트럴 푸르지오' (옛 공고는 이름 끝에 지역을 붙인 경우가 많음)
                 h["name"] = re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", h["name"]).strip() or h["name"]
+                h["name"] = re.sub(r"^(부산|대구|인천|광주|대전|울산|서울|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\s+", "", h["name"])   # '부산 연지 꿈에그린' → '연지 꿈에그린'
         except Exception:
             _OLD = []
     return _OLD
+
+
+_ALIAS = None
+
+
+def name_alias(name):
+    """실거래 단지명 → 분양 공고 때 이름 (브랜드가 바뀐 단지: 연지 꿈에그린 → 포레나부산초읍 등). tools/name_alias.json 에서 직접 넣음."""
+    global _ALIAS
+    if _ALIAS is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "name_alias.json"), encoding="utf-8") as f:
+                _ALIAS = {re.sub(r"\s+", "", k): v for k, v in json.load(f).items() if not k.startswith("_")}
+        except Exception:
+            _ALIAS = {}
+    return _ALIAS.get(re.sub(r"\s+", "", name or ""), name)
 

@@ -296,8 +296,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     PRE_RANKS.update({k[1]: v for k, v in ranks.items() if isinstance(k, tuple)})
     tlab = type_labels(sd, houses, ckey)
     import applyhome
-    for kk, v in type_labels(sd, applyhome.old_houses(), ckey).items():   # 2020년 이전 분양 단지 (청약홈 옛 공고) — 최근 공고가 있으면 그쪽 우선
-        tlab.setdefault(kk, v)
+    old_lab = {(c, "".join(sorted(n))): v for (c, n), v in type_labels(sd, applyhome.old_houses(), ckey).items()}   # 2020년 이전 분양 단지 — 글자 순서만 달라도 (명지 더샵 ↔ 더샵명지)
     tpl = env.get_template("apt.html")
     out_dir = os.path.join(site, sdir, APT_DIR)
     os.makedirs(out_dir, exist_ok=True)
@@ -329,7 +328,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         year = int(ad[:4]) if ad else (int(a["by"]) if str(a["by"]).isdigit() else 0)
         age = f"{now.year - year + 1}년차" if year and year <= now.year else ("입주예정" if year else "")
         data = {"s": a["s"], "r": a["r"], "by": year, "hh": info.get("hh", 0)}
-        lab = tlab.get((a["c"], ckey(a["n"])))
+        lab = tlab.get((a["c"], ckey(a["n"]))) or old_lab.get((a["c"], "".join(sorted(ckey(applyhome.name_alias(a["n"]))))))
         if lab:   # 청약홈 분양 단지: 거래 면적 → 84A 같은 타입 (면적이 정확히 같을 때만)
             areas = {x[4] for x in a["s"]} | {x[4] for x in a["r"]}
             tl = {}
