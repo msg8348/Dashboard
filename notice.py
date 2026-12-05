@@ -103,6 +103,44 @@ def assign(rows, types):
     return best
 
 
+def _balcony(texts, types):
+    """'발코니 확장' 표에서 타입별 확장 금액(만원). 분양권 거래가에는 확장비가 포함돼 프리미엄 계산 때 뺀다.
+    타입(84.9631A · 084.9631A · 84A) 바로 뒤에 나오는 첫 금액 중 300만~6,000만원 범위(원·천원 단위 모두)만 믿는다."""
+    pages = [t for t in texts if "발코니" in t and "확장" in t]
+    if not pages:
+        return {}
+    text = "\n".join(pages)
+    out = {}
+    for t in types:
+        if len(t) < 5:
+            continue
+        lab, area = t[2], t[4]
+        let = lab[len(str(int(area))):] if lab[:len(str(int(area)))].isdigit() else ""
+        whole, frac = f"{area:.4f}".split(".")
+        pats = [rf"0?{whole}\.{frac}\s*{let}(?![A-Za-z])", rf"0?{whole}\.{frac[:2]}\d*\s*{let}(?![A-Za-z])"]
+        if let:
+            pats.append(rf"(?<![\d.]){whole}\s*{let}(?![A-Za-z\d])")
+        for pat in pats:
+            amt = 0
+            for m in re.finditer(pat, text):
+                for x in NUM.findall(text[m.end(): m.end() + 160])[:6]:
+                    if x == "-":
+                        continue
+                    v = int(x.replace(",", ""))
+                    for unit in (10000, 10):   # 원 · 천원
+                        if 300 <= v / unit <= 6000 and v % unit == 0:
+                            amt = round(v / unit)
+                            break
+                    if amt:
+                        break
+                if amt:
+                    break
+            if amt:
+                out[lab] = amt
+                break
+    return out
+
+
 def parse(data, types):
     """PDF → (가격표 {약식표기: [[최저층, 최고층, 만원]]}, 세대 정보)."""
     import pdfplumber
@@ -140,6 +178,8 @@ def parse(data, types):
             got = assign(rows, types)
             if len(got) > len(best):
                 best = got
+        more = [(pg.extract_text() or "") for pg in pdf.pages[24:40]]   # 확장비 표는 뒤쪽에 있는 경우가 많음
+        info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
     return best, info
 
 
@@ -154,6 +194,8 @@ def get(house, cache, today, budget):
     """캐시에 있으면 그대로, 없으면 (budget 남을 때) 받아서 읽는다. budget: [남은 횟수]."""
     hid = house["id"]
     c = cache.get(hid)
+    if c and c.get("v") == VER and c.get("ok") and "bal" not in c and budget[0] > 0 and house.get("url"):
+        return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
     if c and c.get("v") == VER and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
         return c
     if budget[0] <= 0 or not house.get("url") or not house.get("types") or len(house["types"][0]) < 4:
@@ -179,6 +221,29 @@ def get(house, cache, today, budget):
     cache[hid] = out
     print(f"📄 공고문 {house['name']}: {'분양가 읽음' if out['ok'] else '분양가 못 읽음'} · 타입 {len(out['prices'])} · 총 {out.get('total', '-')}세대")
     return out
+
+
+def _add_balcony(house, c, budget):
+    budget[0] -= 1
+    s = requests.Session()
+    s.headers.update(UA)
+    bal = {}
+    try:
+        for link in pdf_links(house["url"], s)[:3]:
+            r = s.get(link, timeout=120)
+            if r.content[:4] != b"%PDF":
+                continue
+            import pdfplumber
+            with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+                bal = _balcony([(pg.extract_text() or "") for pg in pdf.pages[:40]], house["types"])
+            if bal:
+                break
+    except Exception as e:
+        print(f"📄 확장비 {house['name']}: 오류 {str(e)[:60]}")
+        return c   # 다음에 다시
+    c["bal"] = bal
+    print(f"📄 확장비 {house['name']}: " + (" · ".join(f"{k} {v:,}만" for k, v in bal.items()) if bal else "못 읽음"))
+    return c
 
 
 def load(path):
