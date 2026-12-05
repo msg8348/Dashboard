@@ -28,7 +28,7 @@ def balcony(h, nt, types):
                 MANUAL_BAL = {k.replace(" ", ""): v for k, v in json.load(f).items() if not k.startswith("_")}
         except Exception:
             MANUAL_BAL = {}
-    out = {k: v for k, v in (nt.get("bal") or {}).items() if 300 <= v <= 6000}
+    out = {k: v for k, v in (nt.get("bal") or {}).items() if not k.startswith("_") and 300 <= v <= 6000}
     name = h["name"].replace(" ", "")
     man = next((v for k, v in MANUAL_BAL.items() if k in name or name in k), None)
     if man:
@@ -177,7 +177,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         meta = f"{mv[2:4]}년 {int(mv[4:6])}월 입주예정" if len(mv) == 6 else ""
         hh_all = total or gen_n
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
-        data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
+        data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
         pp = pcache.get(f"pre:{hid}") or {}
         dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
