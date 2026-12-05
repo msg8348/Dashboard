@@ -213,7 +213,7 @@ def type_link(gu, name):
                 _LINK = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
         except Exception:
             _LINK = {}
-    return _LINK.get(f"{gu}|{re.sub(r'\s+', '', name or '')}")
+    return _LINK.get(gu + "|" + re.sub(r"\s+", "", name or ""))
 
 
 def name_alias(name):
