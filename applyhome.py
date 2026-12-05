@@ -178,3 +178,21 @@ def load(path, key, today=None):
         except Exception as e:
             print(f"⚠️ 청약홈 분양정보 갱신 실패 — {'저장본' if st else '정보 없이'} 진행: {str(e)[:200]}")
     return (st or {}).get("houses", [])
+
+
+_OLD = None
+
+
+def old_houses():
+    """2020년 이전 청약 공고(청약홈 상세 화면에서 한 번 모은 것, tools/old_houses.json) — 매매·전월세 거래 타입 글자(84A …) 용."""
+    global _OLD
+    if _OLD is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "old_houses.json"), encoding="utf-8") as f:
+                _OLD = [h for h in json.load(f) if any(t[2][-1:].isalpha() for t in h.get("types", []))]
+            for h in _OLD:   # '해운대 센트럴 푸르지오 (부산)' → '해운대 센트럴 푸르지오' (옛 공고는 이름 끝에 지역을 붙인 경우가 많음)
+                h["name"] = re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", h["name"]).strip() or h["name"]
+        except Exception:
+            _OLD = []
+    return _OLD
+
