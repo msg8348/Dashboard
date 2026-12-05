@@ -201,6 +201,21 @@ def old_houses():
 _ALIAS = None
 
 
+_LINK = None
+
+
+def type_link(gu, name):
+    """실거래 단지(시군구 마지막 이름·단지명) → 청약홈 주택관리번호 (tools/type_link.json — 이름이 달라 못 잇는 단지)."""
+    global _LINK
+    if _LINK is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "type_link.json"), encoding="utf-8") as f:
+                _LINK = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+        except Exception:
+            _LINK = {}
+    return _LINK.get(f"{gu}|{re.sub(r'\s+', '', name or '')}")
+
+
 def name_alias(name):
     """실거래 단지명 → 분양 공고 때 이름 (브랜드가 바뀐 단지: 연지 꿈에그린 → 포레나부산초읍 등). tools/name_alias.json 에서 직접 넣음."""
     global _ALIAS
