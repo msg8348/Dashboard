@@ -296,6 +296,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     PRE_RANKS.update({k[1]: v for k, v in ranks.items() if isinstance(k, tuple)})
     tlab = type_labels(sd, houses, ckey)
     import applyhome
+    by_id = {h["id"]: h for h in list(houses or []) + applyhome.old_houses()}
     old_lab = {(c, "".join(sorted(n))): v for (c, n), v in type_labels(sd, applyhome.old_houses(), ckey).items()}   # 2020년 이전 분양 단지 — 글자 순서만 달라도 (명지 더샵 ↔ 더샵명지)
     tpl = env.get_template("apt.html")
     out_dir = os.path.join(site, sdir, APT_DIR)
@@ -329,6 +330,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         age = f"{now.year - year + 1}년차" if year and year <= now.year else ("입주예정" if year else "")
         data = {"s": a["s"], "r": a["r"], "by": year, "hh": info.get("hh", 0)}
         lab = tlab.get((a["c"], ckey(a["n"]))) or old_lab.get((a["c"], "".join(sorted(ckey(applyhome.name_alias(a["n"]))))))
+        lid = None if lab else applyhome.type_link((gu.split() or [""])[-1], a["n"])
+        if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
+            lh = by_id.get(lid)
+            lab = [[t[4], t[2]] for t in (lh or {}).get("types", []) if len(t) >= 5 and t[2][-1:].isalpha()] or None
         if lab:   # 청약홈 분양 단지: 거래 면적 → 84A 같은 타입 (면적이 정확히 같을 때만)
             areas = {x[4] for x in a["s"]} | {x[4] for x in a["r"]}
             tl = {}

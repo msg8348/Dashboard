@@ -880,6 +880,9 @@ def main():
                     kk = sorted(ckey(tn["n"]))
                     gu = t["d"].split()[-1]
                     h = next((x for x in applyhome.old_houses() if gu in x["addr"] and sorted(ckey(x["name"])) == kk), None)
+                    lid = None if h else applyhome.type_link(gu, t["n"])
+                    if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
+                        h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
                 tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
             labs = {x[2] for x in tlc[k] if abs(x[4] - t["a"]) < 0.006}
             if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
