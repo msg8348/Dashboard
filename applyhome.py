@@ -190,6 +190,8 @@ def old_houses():
         try:
             with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "old_houses.json"), encoding="utf-8") as f:
                 _OLD = [h for h in json.load(f) if any(t[2][-1:].isalpha() for t in h.get("types", []))]
+            for h in _OLD:   # '해운대 센트럴 푸르지오 (부산)' → '해운대 센트럴 푸르지오' (옛 공고는 이름 끝에 지역을 붙인 경우가 많음)
+                h["name"] = re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", h["name"]).strip() or h["name"]
         except Exception:
             _OLD = []
     return _OLD
