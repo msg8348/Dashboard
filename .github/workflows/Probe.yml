@@ -24,3 +24,9 @@ jobs:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           KAKAO_API_KEY: ${{ secrets.KAKAO_API_KEY }}
         run: python tools/${{ inputs.script }}.py ${{ inputs.args }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-out
+          path: out/
+          if-no-files-found: ignore
