@@ -273,10 +273,17 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             if a["s"]:
                 names[(a["c"], ckey(a["n"]))].append(k)
         codes = {c: n for c, n in sd["codes"].items()}
+        import presale
         for hid, (h, rows) in pre.items():
-            gu = next((n for c, n in codes.items() if n.split()[-1] in h["addr"]), "")
-            c = next((c for c, n in codes.items() if n == gu), "")
+            c = presale.code_of(sd, h)
             ks = names.get((c, ckey(h["name"])))
+            for tn in sorted(presale.TNAMES.get(hid, ())):   # 공고 이름과 다르면 실거래(분양권) 단지명으로 (예: 공고 포레나 평택화양 ↔ 매매 한화포레나평택화양)
+                ks = ks or names.get((c, ckey(tn)))
+            if not ks:   # 매매 쪽 이름에 단지 번호·'아파트'가 더 붙은 경우 (장위자이레디언트 ↔ 장위자이레디언트(1단지)) — 앞·뒤로 그대로 들어 있고 길이 70% 이상
+                tks = {ckey(x) for x in presale.TNAMES.get(hid, ())} | {ckey(h["name"])}
+                ks = [k for (cc, nk), v in names.items() if cc == c for x in tks
+                      if min(len(nk), len(x)) >= 6 and min(len(nk), len(x)) >= 0.7 * max(len(nk), len(x)) and
+                      (nk.startswith(x) or x.startswith(nk) or nk.endswith(x) or x.endswith(nk)) for k in v]
             if not ks:
                 continue
             k = max(ks, key=lambda x: len(apts[x]["s"]))
