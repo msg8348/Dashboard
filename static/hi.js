@@ -154,8 +154,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
               const cap = c.querySelector('.h-cap');
               cap.style.display = 'block';
               const br = doc.querySelector('.topbar .brand');   // 맨 위 옆집얼마 로고
-              cap.innerHTML = `<div class="cap-logo" style="margin:0 0 12px"></div><div style="font-size:20px;font-weight:900;color:#17202c">${esc(t1)}${parts.length > 1 ? ` <span style="font-size:14px;color:#8a94a3;font-weight:700">${from + 1}~${to}위</span>` : ''}</div><div style="font-size:13px;font-weight:700;color:#4a5566;margin:4px 0 10px">${esc(t2)}</div>`;
-              if (br) { const lg = br.cloneNode(true); lg.style.transform = 'scale(.82)'; lg.style.transformOrigin = 'left top'; lg.style.marginBottom = '-8px'; cap.querySelector('.cap-logo').appendChild(lg); }
+              cap.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="flex:1;min-width:0;font-size:20px;font-weight:900;color:#17202c">${esc(t1)}${parts.length > 1 ? ` <span style="font-size:14px;color:#8a94a3;font-weight:700">${from + 1}~${to}위</span>` : ''}</div><div class="cap-logo" style="flex:none"></div></div><div style="font-size:13px;font-weight:700;color:#4a5566;margin:4px 0 10px">${esc(t2)}</div>`;
+              if (br) { const lg = br.cloneNode(true); lg.style.gap = '7px'; Object.assign(lg.querySelector('.brand-ic').style, { width: '38px', height: '28px' }); lg.querySelector('.brand-tx b').style.fontSize = '18px'; const sm = lg.querySelector('.brand-tx small'); if (sm) { sm.style.fontSize = '9px'; sm.style.marginTop = '3px'; } cap.querySelector('.cap-logo').appendChild(lg); }
               const mk = doc.createElement('div'); mk.textContent = 'nextdoorprice.com';
               Object.assign(mk.style, { textAlign: 'center', fontSize: '10px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
               c.appendChild(mk);
