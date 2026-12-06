@@ -514,6 +514,27 @@ def hist_highs(sd, src="sale"):
     return out
 
 
+POP_ALL = {"cnt": defaultdict(Counter), "meta": {}, "x": defaultdict(dict), "years": set(), "p": None, "pl": None}   # 인기단지 전국 (시도별로 모음)
+
+
+def pop_all_write():
+    """site/pop/all.json — 전국 '많이 산 단지' (시도 파일과 같은 모양, 구·군 없음).
+    전국 1~3위는 자기 시도에서도 1~3위라 카드 값(평균가·6개월)은 시도에서 계산한 걸 씀."""
+    A = POP_ALL
+    if not A["p"]:
+        return
+    today = datetime.now(D.KST)
+    ys = sorted((y for y in A["years"] if int(y) < today.year - 1), reverse=True)
+    out = {"p": A["p"], "y": ys, "pl": A["pl"], "m": {}, "r": {}, "x": {}, "g": []}
+    for pk, c in A["cnt"].items():
+        top = sorted(c.items(), key=lambda kv: (-kv[1], -(A["meta"][kv[0]][3] or 0), kv[0]))[:10]
+        out["r"][pk] = {"": top}
+        out["x"][pk] = {"": [A["x"][pk].get(k) for k, _ in top[:3]]}
+    out["m"] = {k: A["meta"][k] for per in out["r"].values() for k, _ in per[""]}
+    with open(os.path.join(SITE, "pop", "all.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
     """site/pop/{시도}.json — {"p": 많이 산 단지 기간 [[키, 이름, 시작, 끝]], "y": [선택 연도...], "pl": 실시간 검색 기간,
     "m": {단지키: [이름, 구·군, 동, 입주년, 세대수, 분양권]}, "r": {기간키: {"": [[단지키, 건수]...], 구·군: [...]}} (상위 10)}.
@@ -603,6 +624,18 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
         # 같은 건수면 신축(입주년 늦은 단지) 먼저
         out["r"][pk] = {g: sorted(c.items(), key=lambda kv: (-kv[1], -(meta[kv[0]][3] or 0), kv[0]))[:10] for g, c in by.items()}
         out["x"][pk] = {g: [card(k, a, b) for k, _ in lst[:3]] for g, lst in out["r"][pk].items()}
+        # 전국: 전국 10위 안이면 시도에서도 10위 안이라 시도 상위 10만 모음 (주소 없는 단지는 시도를 붙여 안 섞이게)
+        gk = lambda k: k if k.endswith(".html") else f"{k}|{sdir}"
+        for k, n in out["r"][pk].get("", []):
+            POP_ALL["cnt"][pk][gk(k)] += n
+            if gk(k) not in POP_ALL["meta"]:
+                mm = list(meta[k])
+                mm[1] = f"{sd['short']} {mm[1]}".strip()
+                POP_ALL["meta"][gk(k)] = mm
+        for (k, _), cx in zip(out["r"][pk].get("", [])[:3], out["x"][pk].get("", [])):
+            POP_ALL["x"][pk][gk(k)] = cx
+    POP_ALL["years"].update(years)
+    POP_ALL["p"], POP_ALL["pl"] = out["p"], out["pl"]
     used = {k for per in out["r"].values() for lst in per.values() for k, _ in lst}
     out["m"] = {k: meta[k] for k in used}
     out["g"] = [l["name"] for l in sd["l2"]] if len(sd["l2"]) > 1 else []
@@ -1177,6 +1210,10 @@ def main():
                         sidos=[[d, sch[d]["name"]] for d in order if d in sch]))
     except Exception as e:
         print(f"⚠ 학군 페이지 실패: {type(e).__name__}: {e}")
+    try:
+        pop_all_write()
+    except Exception as e:
+        print(f"⚠ 인기단지 전국 실패: {type(e).__name__}: {e}")
     with open(os.path.join(SITE, "cmp.html"), "w", encoding="utf-8") as f:   # 단지비교 (최대 3곳 · 기기에 저장)
         f.write(env.get_template("cmp.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "slugnames.json"), "w", encoding="utf-8") as f:   # 지역 페이지 주소 → 이름 (현황 페이지 순위용)

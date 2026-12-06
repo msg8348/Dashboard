@@ -41,6 +41,8 @@
   .chg{font-size:12.5px;font-weight:800;min-width:34px;text-align:right;flex:none}.chg.up{color:var(--red)}.chg.dn{color:var(--blue)}.chg.eq{color:#b4bcc8}.chg.nw{color:#f97316}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:34px 0;line-height:1.6;border-top:1px solid #f0f2f5}
   .note{font-size:11.5px;color:var(--muted);text-align:right;padding:6px 0 4px}
+  .save{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:inherit;font-size:14px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink);border-radius:14px;padding:12px;cursor:pointer;margin-top:8px}
+  .save svg{width:18px;height:18px}
   /* 1위 강조 카드 · 2·3위 카드 · 4위부터 채움 막대 */
   .hero{display:block;background:var(--navy);color:#fff;border-radius:20px;padding:15px 16px;margin:8px 0 8px;position:relative;overflow:hidden}
   .hero .t{font-size:12.5px;font-weight:700;opacity:.8;display:flex;align-items:center;gap:7px}
@@ -76,8 +78,9 @@
   <div class="per" id="per"></div>
   <div class="f"><span class="sels"><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span><span class="sub" id="sub"></span></div>
 </div>
-<div id="list"></div>
-<div class="note" id="note"></div>
+<div id="cap"><div id="list"></div>
+<div class="note" id="note"></div></div>
+<button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>
 </div>
 <script>
 const PUSH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
@@ -114,13 +117,9 @@ function board(items, title, max) {
 async function render() {
   try { sessionStorage.setItem('ndp_pop', JSON.stringify(S)); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
-  const buy0 = S.t === 'buy', allOpt = sel.querySelector('option[value="all"]');
-  allOpt.hidden = allOpt.disabled = buy0;   // 전국은 실시간 검색에서만
-  if (buy0 && S.s === 'all') { S.s = S.sp || pickSido(v => v !== 'all' && [...sel.options].some(o => o.value === v), '', {}) || sel.options[1].value; S.g = ''; }
-  if (S.s !== 'all') S.sp = S.s;
   sel.value = S.s;
   const all = S.s === 'all';
-  const d = await data(all ? (S.sp || sel.options[1].value) : S.s);
+  const d = await data(all ? 'all' : S.s);   // 전국: pop/all.json (많이 산 단지 전국 10위 · 기간 목록)
   // 많이 산 단지: 지난달 · 올해 · 작년 · 연도 선택 / 실시간 검색: 어제 · 지난주 · 이번달 · 지난달
   const buy = S.t === 'buy', ys = d.y || [];
   const plist = buy ? d.p.concat(ys.map(y => [`y${y}`, `${y.slice(2)}년`, `${y}0101`, `${y}1231`])) : (d.pl || []);
@@ -172,8 +171,29 @@ const pickSido = (has, cur, st) => { if (st.fv !== FV) { st.fv = FV; cur = ''; }
 { const s0 = S.s; S.s = pickSido(v => [...sel.options].some(o => o.value === v), S.s, S) || sel.value; if (S.s !== s0) S.g = ''; sel.value = S.s; }   // 기본: 지역 즐겨찾기 → 서울
 sel.onchange = () => { S.s = sel.value; S.g = ''; render(); };
 document.getElementById('gu').onchange = e => { S.g = e.target.value; render(); };
+// 이미지 저장: 지금 보는 순위 한 장 (제목·기간·지역 + nextdoorprice.com)
+document.getElementById('save').onclick = async () => {
+  const btn = document.getElementById('save'); btn.disabled = true;
+  try { navigator.sendBeacon(PUSH_API + '/ev', 'img|pop'); } catch (e) {}
+  try {
+    const on = q => (document.querySelector(q) || {}).textContent || '';
+    const per = on('#per button.on') || ((document.getElementById('yr') || {}).selectedOptions || [{}])[0].textContent || '';
+    const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g ? ' ' + S.g : '');
+    const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
+    const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
+      const c = doc.getElementById('cap'); c.style.padding = '18px 14px 12px';
+      c.querySelectorAll('.cd .n, .cd .s, .fl .n').forEach(x => { x.style.whiteSpace = 'normal'; x.style.flexWrap = 'wrap'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
+      c.insertAdjacentHTML('afterbegin', `<div style="margin:0 2px 4px"><div style="font-size:12.5px;font-weight:800;color:#e03131">옆집얼마 인기단지</div><div style="font-size:21px;font-weight:900;margin-top:2px">${esc(where)} ${esc(per)} ${kind}</div></div>`);
+      c.insertAdjacentHTML('beforeend', '<div style="text-align:right;font-size:12.5px;font-weight:800;color:#2b3a67;margin:4px 4px 0">nextdoorprice.com</div>');
+    } });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `인기단지_${where}_${per}.png`.replace(/\s+/g, ''), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  } finally { btn.disabled = false; }
+};
 render();
 </script>
+<script src="/html2canvas.min.js"></script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 </body>
 </html>
