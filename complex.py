@@ -326,7 +326,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bldg.fill_sup(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"], {round(x[4], 4) for x in apts[k]["s"] + apts[k]["r"] if x[4] and x[0] >= recent2})
                            for k in order if apts[k]["j"] and not apts[k].get("mem") and not tlab.get((apts[k]["c"], ckey(apts[k]["n"])))
                            and not old_lab.get((apts[k]["c"], "".join(sorted(ckey(applyhome.name_alias(apts[k]["n"]))))))],
-                  os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_SUP_MAX", "600")))
+                  os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_SUP_MAX", "250")))
     bldg.save(bpath, bcache)
     BLDG.update(cache=bcache, name=bname)
     tpl = env.get_template("apt.html")
