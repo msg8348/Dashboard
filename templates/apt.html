@@ -64,6 +64,7 @@
 </div>
 {% if data_url %}<script>const DATA_URL = '{{ data_url }}';</script>{% else %}<script type="application/json" id="adata">{{ data|tojson }}</script>{% endif %}
 <script>const TODAY = '{{ today }}';</script>
+{% if cmeta %}<script type="application/json" id="cmeta">{{ cmeta|tojson }}</script>{% endif %}
 <script src="/html2canvas.min.js"></script>
 <script src="{{ root }}apt.js?v={{ today }}{{ AV }}"></script>
 <script>window.PAGE_META = {{ pm|tojson }};</script>
