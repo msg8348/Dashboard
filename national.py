@@ -892,7 +892,7 @@ def main():
                     if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
                         h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
                 tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
-            labs = {x[2] for x in tlc[k] if abs(x[4] - t["a"]) < 0.006}
+            labs = applyhome.area_labels([(x[4], x[2]) for x in tlc[k]], t["a"])
             if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
                 lab = labs.pop()
                 return lab if lab[-1].isalpha() else ""

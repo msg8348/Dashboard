@@ -349,7 +349,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             areas = {x[4] for x in a["s"]} | {x[4] for x in a["r"]}
             tl = {}
             for ar in areas:
-                labs = {t[1] for t in lab if abs(t[0] - ar) < 0.006}
+                labs = applyhome.area_labels(lab, ar)
                 if len(labs) == 1:   # 같은 면적에 타입이 여럿이면 글자 안 붙임
                     tl[str(ar)] = labs.pop()
         else:

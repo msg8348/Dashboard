@@ -216,6 +216,14 @@ def type_link(gu, name):
     return _LINK.get(gu + "|" + re.sub(r"\s+", "", name or ""))
 
 
+def area_labels(pairs, area):
+    """[(전용면적, 타입)] 중 거래 면적에 맞는 타입 집합 — 소수 넷째 자리까지 같은 것이 있으면 그것만 (84.9849 → 84A, 84.984 → 84B),
+    없으면 ±0.006 (실거래가 84.98 처럼 둘째 자리까지만 오거나 공고 값과 끝자리가 조금 다를 때)."""
+    a = float(area or 0)
+    ex = {l for x, l in pairs if abs(x - a) < 0.00006}
+    return ex or {l for x, l in pairs if abs(x - a) < 0.006}
+
+
 _MANUAL = None
 
 
@@ -229,7 +237,8 @@ def type_manual(gu, name, area):
         except Exception:
             _MANUAL = {}
     m = _MANUAL.get(gu + "|" + re.sub(r"\s+", "", name or ""))
-    return next((l for a, l in (m or {}).items() if abs(a - float(area or 0)) < 0.006), "")
+    labs = area_labels((m or {}).items(), area)
+    return labs.pop() if len(labs) == 1 else ""
 
 
 def name_alias(name):
