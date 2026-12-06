@@ -479,7 +479,7 @@ function openHi() {   // 최고가 탭: 처음 열 때 불러옴 (지역은 이 
   const el = document.getElementById('hiw');
   const go = () => NDPHi(el, { root: '{{ root|default('') }}', s: el.dataset.s, g: el.dataset.g, name: el.dataset.n, v: DATE });
   if (window.NDPHi) return go();
-  const sc = document.createElement('script'); sc.src = '{{ root|default('') }}hi.js?v=' + DATE; sc.onload = go; document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = '{{ root|default('') }}hi.js?v=' + DATE + '{{ AV }}'; sc.onload = go; document.head.appendChild(sc);
 }
 function updActions() {
   let card = false;
@@ -571,7 +571,7 @@ try {   // 뒤로가기·새로고침이면 보던 형태 그대로, 새로 들�
 } catch (e) {}
 setView(TR.v);
 </script>
-<script src="{{ root|default('') }}search.js?v={{ date_full }}"></script>
+<script src="{{ root|default('') }}search.js?v={{ date_full }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

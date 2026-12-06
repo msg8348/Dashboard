@@ -11,7 +11,7 @@
 <meta property="og:url" content="{{ page_url }}"><meta property="og:image" content="https://nextdoorprice.com/og.png?v=2">
 <link rel="icon" href="{{ root }}favicon.ico" sizes="any"><link rel="apple-touch-icon" href="{{ root }}apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="{{ root }}apt.css?v={{ today }}">
+<link rel="stylesheet" href="{{ root }}apt.css?v={{ today }}{{ AV }}">
 <style>{{ brand_css() }}</style>
 </head>
 <body><div class="wrap">
@@ -61,9 +61,9 @@
 {% if data_url %}<script>const DATA_URL = '{{ data_url }}';</script>{% else %}<script type="application/json" id="adata">{{ data|tojson }}</script>{% endif %}
 <script>const TODAY = '{{ today }}';</script>
 <script src="/html2canvas.min.js"></script>
-<script src="{{ root }}apt.js?v={{ today }}"></script>
+<script src="{{ root }}apt.js?v={{ today }}{{ AV }}"></script>
 <script>window.PAGE_META = {{ pm|tojson }};</script>
-<script src="{{ root }}search.js?v={{ today }}"></script>
+<script src="{{ root }}search.js?v={{ today }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

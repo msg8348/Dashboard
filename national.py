@@ -754,6 +754,7 @@ def main():
     days = [today_s] + sorted((d for d in seen_days if d and d7 <= d < today_s), reverse=True)
     print(f"🗓️ 날짜 선택: {', '.join(days)}")
     env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
+    env.globals["AV"] = D.asset_ver()   # js·css 내용이 바뀌면 주소도 바뀜 (같은 날 다시 배포해도 브라우저가 새 파일을 받음)
     tpl = env.get_template("report_template.html")
     shutil.rmtree(SITE, ignore_errors=True)
     if os.path.isdir("static"):   # 아이콘·매니페스트
