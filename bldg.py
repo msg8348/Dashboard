@@ -179,21 +179,27 @@ def fill_sup(c, want, key, now, budget=600):
         need = lambda: [a for a in areas if not (_near(e["a"], a, 0.00006) or _near(e["a"], a, 0.006))]
         if not need():
             continue
-        if e["n"] and len(e["pg"]) >= min(SUP_PAGES, e["n"]):
+        if e["n"] and sum(1 for x in e["pg"] if isinstance(x, int)) >= min(SUP_PAGES, e["n"]):
             if _days(e.get("t", ""), today) < 180:   # 읽을 만큼 읽었음 — 반년 뒤 새 면적이 있으면 다시
                 continue
             e["pg"] = []
         _, b, plat, bun, ji = k.split("|")
         rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
-        pages = _page_order(e["n"]) if e["n"] else [1]
+        # 먼저 호수로 거름 ('501' → 모든 동의 501호 = 라인마다 타입이 고르게), 그다음 전체 목록에서 고르게 흩어진 쪽
+        hos = [f"{f}{n:02d}" for f in (5, 10) for n in range(1, 9)]
         while calls < budget and need():
-            p = next((x for x in pages if x not in e["pg"]), None)
-            if p is None or len(e["pg"]) >= SUP_PAGES:
-                break
+            q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "10" and e.get("ho5") is False)), None)
+            if q is None:
+                pages = _page_order(e["n"]) if e["n"] else [1]
+                q = next((x for x in pages if x not in e["pg"]), None)
+                if q is None or sum(1 for x in e["pg"] if isinstance(x, int)) >= SUP_PAGES:
+                    break
+            p = q
             calls += 1
+            prm = {"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji, "numOfRows": 100, "_type": "json"}
+            prm.update({"hoNm": q, "pageNo": 1} if isinstance(q, str) else {"pageNo": q})
             try:
-                r = requests.get(EXPOS, params={"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji,
-                                                "numOfRows": 100, "pageNo": p, "_type": "json"}, timeout=(5, 60))
+                r = requests.get(EXPOS, params=prm, timeout=(5, 60))
                 body = r.json()["response"]["body"]
                 it = (body.get("items") or {}).get("item") or []
                 it = it if isinstance(it, list) else [it]
@@ -205,11 +211,22 @@ def fill_sup(c, want, key, now, budget=600):
                 break
             e["pg"].append(p)
             e["t"] = today
-            if not e["n"]:
+            if isinstance(q, str):
+                mine = [x for x in it if re.sub(r"\D", "", str(x.get("hoNm") or "")) == q]
+                if it and not mine:   # 호수 거르기가 안 먹음 (다른 호가 옴) — 호수 방식은 그만
+                    e["pg"] += [h for h in hos if h not in e["pg"]]
+                it = mine
+                if q == "501":
+                    e["ho5"] = bool(it)   # 501호가 없으면 호수 이름이 다른 단지 — 1001호도 건너뜀
+                if not it and q.endswith("01"):
+                    e["pg"] += [h for h in hos if h[:-2] == q[:-2]]   # 그 층 1호가 없으면 그 층은 그만
+            elif not e["n"]:
                 e["n"] = max(1, -(-int(body.get("totalCount") or 0) // 100))
-                pages = _page_order(e["n"])
             ho = defaultdict(lambda: [0.0, 0.0])
+            cut = (it[-1].get("dongNm"), it[-1].get("hoNm")) if len(it) >= 100 else None   # 100줄을 꽉 채웠으면 마지막 호는 잘렸을 수 있음
             for x in it:
+                if (x.get("dongNm"), x.get("hoNm")) == cut:
+                    continue
                 try:
                     v = float(x.get("area") or 0)
                 except (TypeError, ValueError):
@@ -219,13 +236,15 @@ def fill_sup(c, want, key, now, budget=600):
                     g[0] += v
                 elif "공용" in str(x.get("exposPubuseGbCdNm")) and "주건축물" in str(x.get("mainAtchGbCdNm")):
                     g[1] += v
-            rows += [[round(ex, 4), round(ex + pu, 4)] for ex, pu in ho.values() if ex and pu]
-            # 면적마다 가장 많이 나온 공급면적 (쪽 경계에서 잘린 호는 공용이 덜 잡혀 소수라 걸러짐) — 2호 이상, 다 읽은 단지는 1호도
-            by = defaultdict(Counter)
-            for ex, sp in rows:
+            rows += [[round(ex, 4), round(ex + pu, 4), isinstance(q, str)] for ex, pu in ho.values() if ex and pu]
+            # 면적마다 가장 많이 나온 공급면적 (쪽 경계에서 잘린 호는 공용이 덜 잡혀 소수라 걸러짐) — 2호 이상, 다 읽었거나 호수로 거른 것은 1호도
+            by, sure = defaultdict(Counter), set()
+            for ex, sp, ok in rows:
                 by[ex][sp] += 1
-            whole = len(e["pg"]) >= e["n"]
-            new = {f"{ex:.4f}": sp for ex, cnt in by.items() for sp, m in [cnt.most_common(1)[0]] if m >= 2 or whole}
+                if ok:
+                    sure.add(ex)   # 호수로 거른 결과는 호가 통째로 옴
+            whole = bool(e["n"]) and sum(1 for x in e["pg"] if isinstance(x, int)) >= e["n"]
+            new = {f"{ex:.4f}": sp for ex, cnt in by.items() for sp, m in [cnt.most_common(1)[0]] if m >= 2 or whole or ex in sure}
             e["a"] = dict(new, **e["a"])   # 이미 찾은 면적은 그대로
         if e["a"]:
             got += 1
