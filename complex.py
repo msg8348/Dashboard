@@ -352,8 +352,14 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 labs = {t[1] for t in lab if abs(t[0] - ar) < 0.006}
                 if len(labs) == 1:   # 같은 면적에 타입이 여럿이면 글자 안 붙임
                     tl[str(ar)] = labs.pop()
-            if tl:
-                data["tl"] = tl
+        else:
+            tl = {}
+        for ar in {x[4] for x in a["s"]} | {x[4] for x in a["r"]}:   # 직접 넣은 타입 (tools/type_manual.json) — 우선
+            ml = applyhome.type_manual((gu.split() or [""])[-1], a["n"], ar)
+            if ml:
+                tl[str(ar)] = ml
+        if tl:
+            data["tl"] = tl
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))

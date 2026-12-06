@@ -876,6 +876,9 @@ def main():
         def tlabel(t, sd=sd, tlc=tlc):
             """청약홈 단지(같은 시군구·같은 이름)의 주택형 전용면적과 거래 면적이 같으면 약식표기 (84A …)."""
             k = (t.get("c"), t["n"])
+            ml = applyhome.type_manual(t["d"].split()[-1] if t.get("d") else "", t["n"], t["a"])
+            if ml:   # 직접 넣은 타입 (tools/type_manual.json)
+                return ml
             if k not in tlc:
                 h = match_house(houses, sd, t)
                 if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
