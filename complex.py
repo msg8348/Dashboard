@@ -268,10 +268,13 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     alias = merge_split(apts, ckey)
     moved = {}
     if pre:
+        import applyhome
         names = defaultdict(list)
         for k, a in apts.items():
             if a["s"]:
                 names[(a["c"], ckey(a["n"]))].append(k)
+                if applyhome.name_alias(a["n"]) != a["n"]:   # 공고 이름과 아주 다른 단지 (tools/name_alias.json)
+                    names[(a["c"], ckey(applyhome.name_alias(a["n"])))].append(k)
         codes = {c: n for c, n in sd["codes"].items()}
         import presale
         for hid, (h, rows) in pre.items():
