@@ -14,6 +14,7 @@ from datetime import datetime
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
 EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
+SUP_THREADS = 6   # 동시에 받는 단지 수
 SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
@@ -162,32 +163,35 @@ def fill_sup(c, want, key, now, budget=600):
     from collections import Counter, defaultdict
     key = requests.utils.unquote(key)
     today = now.strftime("%Y%m%d")
-    calls, fails, got = 0, 0, 0
-    for sig, bname, jibun, areas in want:
-        if calls >= budget or fails >= 20:
-            break
+    st = {"calls": 0, "fails": 0, "got": 0}
+
+    def one(item):
+        """단지 하나 — 최대 SUP_PAGES+16 번 호출."""
+        sig, bname, jibun, areas = item
+        if st["calls"] >= budget or st["fails"] >= 20:
+            return
         if bname not in c["bjd"]:
-            calls += 1
+            st["calls"] += 1
         bjd = _bjd(c, sig, bname, key, requests)
         if bjd is None:
-            fails += 1
-            continue
+            st["fails"] += 1
+            return
         k = lot_key(sig, bjd, jibun)
         if not k:
-            continue
+            return
         e = c["sup"].setdefault(k, {"a": {}, "pg": [], "n": 0, "t": today})
         need = lambda: [a for a in areas if not (_near(e["a"], a, 0.00006) or _near(e["a"], a, 0.006))]
         if not need():
-            continue
+            return
         if e["n"] and sum(1 for x in e["pg"] if isinstance(x, int)) >= min(SUP_PAGES, e["n"]):
             if _days(e.get("t", ""), today) < 180:   # 읽을 만큼 읽었음 — 반년 뒤 새 면적이 있으면 다시
-                continue
+                return
             e["pg"] = []
         _, b, plat, bun, ji = k.split("|")
         rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
         # 먼저 호수로 거름 ('501' → 모든 동의 501호 = 라인마다 타입이 고르게), 그다음 전체 목록에서 고르게 흩어진 쪽
         hos = [f"{f}{n:02d}" for f in (5, 3) for n in range(1, 9)]   # 5층 1~8호 (5층이 없는 낮은 단지는 3층)
-        while calls < budget and need():
+        while st["calls"] < budget and need():
             q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "3" and e.get("ho5") is not False)), None)
             if q is None:
                 pages = _page_order(e["n"]) if e["n"] else [1]
@@ -195,7 +199,7 @@ def fill_sup(c, want, key, now, budget=600):
                 if q is None or sum(1 for x in e["pg"] if isinstance(x, int)) >= SUP_PAGES:
                     break
             p = q
-            calls += 1
+            st["calls"] += 1
             prm = {"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji, "numOfRows": 100, "_type": "json"}
             prm.update({"hoNm": q, "pageNo": 1} if isinstance(q, str) else {"pageNo": q})
             try:
@@ -203,11 +207,11 @@ def fill_sup(c, want, key, now, budget=600):
                 body = r.json()["response"]["body"]
                 it = (body.get("items") or {}).get("item") or []
                 it = it if isinstance(it, list) else [it]
-                fails = 0
+                st["fails"] = 0
             except Exception as ex:
                 if os.environ.get("BLDG_DEBUG"):
                     print("  전유공용 실패", k, p, type(ex).__name__, getattr(locals().get("r"), "status_code", ""))   # 인증키가 든 주소는 찍지 않음
-                fails += 1
+                st["fails"] += 1
                 break
             e["pg"].append(p)
             e["t"] = today
@@ -249,10 +253,18 @@ def fill_sup(c, want, key, now, budget=600):
             new = {f"{ex:.4f}": sp for ex, cnt in by.items() for sp, m in [cnt.most_common(1)[0]] if m >= 2 or whole or ex in sure}
             e["a"] = dict(new, **e["a"])   # 이미 찾은 면적은 그대로
         if e["a"]:
-            got += 1
-    if calls:
-        print(f"📐 건축물대장 공급면적: {calls}회 호출 · {got}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳)")
-    return calls
+            st["got"] += 1
+
+    from concurrent.futures import ThreadPoolExecutor
+    want = list(want)
+    with ThreadPoolExecutor(SUP_THREADS) as ex:   # 호출마다 1초쯤 걸려 여러 단지를 함께
+        for i in range(0, len(want), SUP_THREADS * 4):
+            if st["calls"] >= budget or st["fails"] >= 20:
+                break
+            list(ex.map(one, want[i:i + SUP_THREADS * 4]))
+    if st["calls"]:
+        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳)")
+    return st["calls"]
 
 
 def _days(a, b):
