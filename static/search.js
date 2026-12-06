@@ -212,8 +212,13 @@
     setRecent([[a[0], a[1], a[2]], ...getRecent().filter(x => x[2] !== a[2])]);
     location.href = ROOT + a[2];
   }
+  // 처음 손가락이 닿은 항목 기억 — 아이폰은 누르는 순간 키보드가 내려가며 목록이 밀려, click 이 그 아래 다른 단지에 떨어짐
+  let downT = null, downAt = 0;
+  res.addEventListener('pointerdown', e => { downT = e.target.closest('[data-clear],[data-del],[data-r],[data-h]'); downAt = Date.now(); }, { passive: true });
   res.addEventListener('click', e => {
-    const t = e.target.closest('[data-clear],[data-del],[data-r],[data-h]');
+    const hit = e.target.closest('[data-clear],[data-del],[data-r],[data-h]');
+    const t = downT && res.contains(downT) && Date.now() - downAt < 1500 ? downT : hit;
+    downT = null;
     if (!t) return;
     if (t.dataset.clear !== undefined) { setRecent([]); render(); }
     else if (t.dataset.del !== undefined) { e.stopPropagation(); const r = getRecent(); r.splice(+t.dataset.del, 1); setRecent(r); render(); }
