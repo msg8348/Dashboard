@@ -1145,13 +1145,30 @@ def main():
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "fav.html"), "w", encoding="utf-8") as f:   # 관심단지 (기기에 저장한 단지의 최근 7일 거래)
         f.write(env.get_template("fav.html").render(today=now.strftime("%Y%m%d")))
+    try:   # 학군 (학교알리미 공시 · 통학구역 배정 단지) — 실패해도 다른 페이지는 그대로
+        import school
+        sch = school.pages(school.load(STORE, os.environ.get("SCHOOLINFO_API_KEY", ""), now), sidos, regions.sido_slug,
+                           {d: {n: sorted(v, key=lambda x: -x[2]) for n, v in m.items()} for d, m in CX.SCHOOL_APTS.items()})
+        if sch:
+            os.makedirs(os.path.join(SITE, "school"), exist_ok=True)
+            for d, v in sch.items():
+                with open(os.path.join(SITE, "school", f"{d}.json"), "w", encoding="utf-8") as f:
+                    json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+            order = [regions.sido_slug(sd["short"]) for sd in sidos]
+            with open(os.path.join(SITE, "school.html"), "w", encoding="utf-8") as f:
+                f.write(env.get_template("school.html").render(today=now.strftime("%Y%m%d"),
+                        sidos=[[d, sch[d]["name"]] for d in order if d in sch]))
+    except Exception as e:
+        print(f"⚠ 학군 페이지 실패: {type(e).__name__}: {e}")
+    with open(os.path.join(SITE, "cmp.html"), "w", encoding="utf-8") as f:   # 단지비교 (최대 3곳 · 기기에 저장)
+        f.write(env.get_template("cmp.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "slugnames.json"), "w", encoding="utf-8") as f:   # 지역 페이지 주소 → 이름 (현황 페이지 순위용)
         json.dump(SLUG_NAMES, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "search.json"), "w", encoding="utf-8") as f:   # 단지 검색 목록 [이름, 위치, 주소, 거래수]
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt
     today_iso = now.strftime("%Y-%m-%d")
-    menus = [f"{SITE_URL}/{m}" for m in ("major", "hi", "weekly", "act", "pop", "sub", "rate", "budget")   # 홈 메뉴 페이지
+    menus = [f"{SITE_URL}/{m}" for m in ("major", "hi", "weekly", "act", "pop", "cmp", "school", "sub", "rate", "budget")   # 홈 메뉴 페이지
              if os.path.exists(os.path.join(SITE, f"{m}.html"))]
     allu = list(dict.fromkeys([f"{SITE_URL}/"] + menus + urls))
     parts = [allu[i:i + 20000] for i in range(0, len(allu), 20000)]   # 사이트맵 한 파일 2만 개씩 (네이버·구글 한도 5만 개 아래로)

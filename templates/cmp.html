@@ -1,0 +1,218 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단지비교 | 옆집얼마</title>
+<meta name="description" content="아파트 단지 3곳까지 매매 시세 그래프와 세대수·입주·주차·학교·지하철을 한 번에 비교 — 옆집얼마">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef; --navy:#2b3a67; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 16px 40px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto}
+{{ brand_css() }}
+  .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between}
+  .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
+  h1{font-size:24px;font-weight:900;letter-spacing:-.4px;margin:8px 2px 2px}
+  .sub{font-size:13px;color:var(--muted);font-weight:700;margin:0 2px 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;padding:8px 8px 8px 13px;color:#fff;font-size:14px;font-weight:800}
+  .chip a{color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip button{flex:none;width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font:inherit;font-size:14px;line-height:1;cursor:pointer}
+  .add{font:inherit;font-size:14px;font-weight:800;border:1.5px dashed #b9c2ce;background:#fff;color:var(--ink-2);border-radius:999px;padding:8px 14px;cursor:pointer}
+  .card{background:#fff;border:1px solid #dfe5ea;border-radius:22px;padding:16px;margin-bottom:12px}
+  .seg{display:flex;background:#eef1f5;border-radius:12px;padding:3px;margin-bottom:12px;overflow-x:auto}
+  .seg button{flex:1;min-width:56px;font:inherit;font-size:14px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:8px 6px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+  .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin:0 2px 6px}
+  .lg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .ch{position:relative}
+  .ch svg{display:block;width:100%;height:auto;touch-action:pan-y}
+  .tip{position:absolute;top:2px;pointer-events:none;background:rgba(23,32,44,.92);color:#fff;border-radius:10px;padding:7px 9px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+  .tip[hidden]{display:none}.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+  .per{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+  .per button{font:inherit;font-size:12.5px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);border-radius:999px;padding:5px 11px;cursor:pointer}
+  .per button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .none{color:var(--muted);font-size:13.5px;text-align:center;padding:30px 0}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+  th{font-size:13px;font-weight:800;padding:4px 4px 10px;text-align:center;line-height:1.3}
+  th a{color:inherit;text-decoration:none}
+  td{text-align:center;padding:11px 3px;border-top:1px solid #f0f2f5;font-weight:700}
+  td.k{text-align:left;color:var(--muted);word-break:keep-all}
+  col.k{width:74px}
+  td,th{word-break:keep-all;overflow-wrap:anywhere}
+  td small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
+  .empty{text-align:center;color:var(--muted);font-size:14.5px;padding:46px 10px;line-height:1.7;background:#fff;border-radius:22px;border:1px solid #dfe5ea}
+  .empty b{color:var(--ink)}
+  .empty .add{margin-top:14px}
+  .note{font-size:12px;color:var(--muted);font-weight:600;line-height:1.6;margin:4px 4px 0}
+</style>
+</head>
+<body><div class="wrap">
+<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<h1>단지비교</h1>
+<div class="sub">최대 3개 · 같은 타입 매매 월평균</div>
+<div class="chips" id="chips"></div>
+<div id="body"></div>
+<p class="note">국토교통부 실거래가 · K-apt 공동주택관리정보 기준 · 계약 해제 거래 제외 · 비교 목록은 이 기기에만 저장돼요</p>
+</div>
+<script src="search.js?v={{ today }}{{ AV }}"></script>
+<script>
+(function () {
+  const KEY = 'ndp_cmp', MAX = 3, COL = ['#2754d6', '#e0472c', '#12806b'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const eok = v => (Math.round(v / 1000) / 10).toFixed(1) + '억';
+  const get = () => { try { return (JSON.parse(localStorage.getItem(KEY)) || []).slice(0, MAX); } catch (e) { return []; } };
+  const put = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, MAX))); } catch (e) {} };
+  // 공유 주소(?c=경로,경로)로 열면 그 단지들로
+  const qc = new URLSearchParams(location.search).get('c');
+  let LIST = qc ? qc.split(',').filter(p => /^[\w\-/]+\.html$/.test(p)).slice(0, MAX).map(p => [p.split('/').pop().replace('.html', ''), '', p]) : get();
+  const DATA = {};   // 경로 → {d: 거래, m: 단지정보, n: 이름}
+  let TYPE = null, YRS = 5;
+
+  async function load(it) {
+    if (DATA[it[2]]) return DATA[it[2]];
+    const o = { d: { s: [] }, m: {}, n: it[0] };
+    try {
+      const t = await fetch(it[2]).then(r => r.ok ? r.text() : '');
+      const nm = t.match(/<h1>([^<]+)<\/h1>/); if (nm) o.n = nm[1].replace(/&amp;/g, '&');
+      const cm = t.match(/<script type="application\/json" id="cmeta">([\s\S]*?)<\/script>/); if (cm) o.m = JSON.parse(cm[1]);
+      const du = t.match(/const DATA_URL = '([^']+)'/), ad = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/);
+      if (du) o.d = await fetch(du[1]).then(r => r.ok ? r.json() : { s: [] });
+      else if (ad) o.d = JSON.parse(ad[1]);
+    } catch (e) {}
+    return (DATA[it[2]] = o);
+  }
+
+  function chips() {
+    $('chips').innerHTML = LIST.map((it, i) => `<span class="chip" style="background:${COL[i]}"><a href="${esc(it[2])}">${esc((DATA[it[2]] || {}).n || it[0])}</a><button type="button" data-rm="${i}" aria-label="빼기">×</button></span>`).join('')
+      + (LIST.length && LIST.length < MAX ? '<button class="add" type="button" data-add>+ 단지 추가</button>' : '');
+  }
+  document.addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]');
+    if (rm) { LIST.splice(+rm.dataset.rm, 1); save(); draw(); }
+    else if (add) openSearch(it => {
+      if (LIST.length >= MAX || LIST.some(x => x[2] === it[2])) return;
+      LIST.push(it); save(); draw();
+    });
+  });
+  function save() {
+    put(LIST);
+    const u = new URL(location.href);
+    if (LIST.length) u.searchParams.set('c', LIST.map(x => x[2]).join(',')); else u.searchParams.delete('c');
+    history.replaceState(null, '', u.pathname + u.search);
+  }
+
+  const typeOf = a => String(Math.floor(a));
+  function types() {   // 고른 단지들에 있는 타입 (모두에 있는 타입 먼저, 거래 많은 순)
+    const per = LIST.map(it => { const c = {}; (DATA[it[2]].d.s || []).forEach(t => { const k = typeOf(t[4]); c[k] = (c[k] || 0) + 1; }); return c; });
+    const all = {};
+    per.forEach(c => Object.entries(c).forEach(([k, v]) => { all[k] = all[k] || { n: 0, in: 0 }; all[k].n += v; all[k].in++; }));
+    return Object.keys(all).filter(k => all[k].n >= 3).sort((a, b) => (all[b].in - all[a].in) || (all[b].n - all[a].n)).slice(0, 6).sort((a, b) => a - b)
+      .map(k => ({ k, full: all[k].in === LIST.length }));
+  }
+  function monthly(s) {   // 계약월 → 평균 금액
+    const m = {};
+    s.forEach(t => { if (typeOf(t[4]) !== TYPE) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
+    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length]);
+  }
+  const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
+
+  function chart(series) {
+    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = 230, L = 4, R = 40, T = 12, B = 24;
+    const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
+    let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
+    const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI) }));
+    const vals = pts.flatMap(s => s.p.map(p => p[1]));
+    if (!vals.length) return '<div class="none">이 기간에 이 타입 거래가 없어요</div>';
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const step = [5000, 10000, 20000, 50000, 100000].find(s => (hi - lo) / s <= 5) || 100000;
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+    const x = i => L + (i - startI) / Math.max(1, endI - startI) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    let g = '';
+    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700">${v / 10000}억</text>`;
+    const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
+    for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
+    pts.forEach(s => {
+      if (!s.p.length) return;
+      // 3개월 넘게 거래가 없으면 선을 끊음
+      let d = '', prev = null;
+      s.p.forEach(p => { const i = mi(p[0]); d += `${prev === null || i - prev > 3 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });
+      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (s.p.length < 3) s.p.forEach(p => g += `<circle cx="${x(mi(p[0]))}" cy="${y(p[1])}" r="3" fill="${s.c}"/>`);
+    });
+    CH = { pts, x, y, startI, endI, W, L, R };
+    return `<div class="ch"><svg id="svg" viewBox="0 0 ${W} ${H}">${g}<line id="vl" y1="${T}" y2="${H - B}" stroke="#17202c" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div></div>`;
+  }
+  let CH = null;
+  function tipAt(ev) {
+    if (!CH) return;
+    const svg = $('svg'), r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * CH.W;
+    const i = Math.round(CH.startI + (px - CH.L) / (CH.W - CH.L - CH.R) * (CH.endI - CH.startI));
+    if (i < CH.startI || i > CH.endI) return;
+    const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n)} ${eok(p[1])}</div>` : ''; }).join('');
+    const vl = $('vl'), tip = $('tip');
+    vl.setAttribute('x1', CH.x(i)); vl.setAttribute('x2', CH.x(i)); vl.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div>${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}</div>` + (rows || '<div>거래 없음</div>');
+    tip.hidden = false;
+    const left = (ev.clientX - r.left) > r.width / 2 ? (ev.clientX - r.left) - tip.offsetWidth - 10 : (ev.clientX - r.left) + 10;
+    tip.style.left = Math.max(0, left) + 'px';
+  }
+
+  async function draw() {
+    chips();
+    if (!LIST.length) {
+      $('body').innerHTML = '<div class="empty"><b>비교할 단지를 추가하세요</b><br>단지명으로 검색해 최대 3곳까지 담을 수 있어요<br><button class="add" type="button" data-add>+ 단지 추가</button></div>';
+      return;
+    }
+    $('body').innerHTML = '<div class="card"><div class="none">불러오는 중…</div></div>';
+    await Promise.all(LIST.map(load));
+    LIST.forEach(it => { it[0] = DATA[it[2]].n; }); put(LIST);
+    chips();
+    const TY = types();
+    if (!TY.length) { $('body').innerHTML = '<div class="card"><div class="none">매매 거래가 없어요</div></div>' + table(); return; }
+    if (!TY.some(t => t.k === TYPE)) TYPE = (TY.find(t => t.k === '84' && t.full) || TY.find(t => t.full) || TY[TY.length - 1]).k;
+    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(DATA[it[2]].d.s || []) }));
+    $('body').innerHTML = `<div class="card">
+      <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}">${t.k}</button>`).join('')}</div>
+      <div class="lg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}${s.p.length ? '' : ' (거래 없음)'}</span>`).join('')}</div>
+      ${chart(series)}
+      <div class="per" id="per">${[[1, '1년'], [3, '3년'], [5, '5년'], [0, '전체']].map(([v, l]) => `<button type="button" data-y="${v}" class="${v === YRS ? 'on' : ''}">${l}</button>`).join('')}</div>
+    </div>` + table();
+    $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { TYPE = b.dataset.t; draw(); } };
+    $('per').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { YRS = +b.dataset.y; draw(); } };
+    const svg = $('svg');
+    if (svg) {
+      svg.addEventListener('pointermove', tipAt);
+      svg.addEventListener('pointerdown', tipAt);
+      svg.addEventListener('pointerleave', () => { $('tip').hidden = true; $('vl').setAttribute('visibility', 'hidden'); });
+    }
+  }
+
+  function table() {
+    const D = LIST.map(it => DATA[it[2]]);
+    const last = o => (o.d.s || []).find(t => typeOf(t[4]) === TYPE);
+    const ym = s => s && s.length >= 6 ? `${s.slice(0, 4)}.${s.slice(4, 6)}` : (s || '—');
+    const pl = p => p ? `${esc(p[0])}${p[1] ? ` ${p[1]}분` : ''}` : '—';
+    const rows = [
+      ['세대수', o => o.m.hh ? o.m.hh.toLocaleString() : '—'],
+      ['입주', o => ym(o.m.ad)],
+      ['주차', o => o.m.pk ? `${o.m.pk}대<small>세대당</small>` : '—'],
+      ['초등학교', o => pl(o.m.sc) + (o.m.sca ? '<small>배정</small>' : '')],
+      ['지하철', o => pl(o.m.st)],
+      [`${TYPE || ''} 최근 실거래`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
+    ];
+    return `<div class="card"><div class="tw"><table><colgroup><col class="k">${LIST.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${LIST.map((it, i) => `<th style="color:${COL[i]}"><a href="${esc(it[2])}">${esc(D[i].n)}</a></th>`).join('')}</tr></thead><tbody>`
+      + rows.map(([k, f]) => `<tr><td class="k">${k}</td>${D.map(o => `<td>${f(o)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div></div>';
+  }
+  if (qc) save();
+  draw();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
