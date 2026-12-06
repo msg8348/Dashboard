@@ -186,6 +186,26 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
   })();
 
+  (function pp() {   // 59·84 평당가 — 최근 3개월 매매, 공급면적 평형을 아는 거래만 (둘 중 하나라도 없으면 칸을 숨김)
+    const PY = D.py || {};
+    const pyOf = a => { for (const k in PY) if (Math.abs(+k - a) < 0.006) return PY[k]; return 0; };
+    const g = { 59: [], 84: [] };
+    S.forEach(t => { const ty = Math.floor(t[4]), py = pyOf(t[4]); if (t[0] >= d92 && py && g[ty]) g[ty].push([t[1], py]); });
+    if (!g[59].length || !g[84].length) return;
+    const med = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const mode = v => { const c = {}; v.forEach(x => { c[x] = (c[x] || 0) + 1; }); return +Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+    const one = ty => { const v = g[ty]; return { n: v.length, p: med(v.map(x => x[0])), u: Math.round(med(v.map(x => x[0] / x[1]))), py: mode(v.map(x => x[1])) }; };
+    const a = one(59), b = one(84), hi = a.u > b.u ? 59 : b.u > a.u ? 84 : 0;
+    const won = v => Math.round(v).toLocaleString('ko-KR');
+    const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
+    const box = (ty, x) => `<div class="${hi === ty ? 'h' + ty : ''}"><small>${ty}타입<i>${x.py}평</i></small><b>${won(x.u)}<em>만</em></b><div class="sub">${eok(x.p)} · ${x.n}건</div></div>`;
+    const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0;
+    $('ppb').innerHTML = box(59, a) + box(84, b) +
+      (hi ? `<div class="gap g${hi}">${hi}가 평당 ${r.toFixed(1)}% 비싸요<span>평당 +${won(Math.abs(a.u - b.u))}만</span></div>` : '<div class="gap g0">59·84 평당가가 같아요</div>');
+    const c = $('ppc'); c.hidden = false;
+    c.appendChild($('actf'));   // 공유 버튼은 평당가 칸 아래로 (이미지에 평당가까지 들어감)
+  })();
+
   // 네이버지도: 휴대폰은 앱에서 단지 위치에 핀 (앱이 없으면 웹 검색으로)
   const nm = document.querySelector('.nmap[data-lat]');
   if (nm && /iPhone|iPad|Android/i.test(navigator.userAgent)) nm.addEventListener('click', e => {

@@ -797,10 +797,48 @@ def main():
             l2slug[l["key"]] = sl
             SLUG_NAMES[f"/{sdir}/{sl}"] = f"{sd['short']} {l['name']}"   # 현황 페이지 순위용 이름표
         os.makedirs(os.path.join(SITE, sdir), exist_ok=True)
+        tlc = {}   # 타입 글자·공급면적 평형 (카드·단지 페이지 59·84 평당가)
+
+        def tlabel(t, sd=sd, tlc=tlc):
+            """청약홈 단지(같은 시군구·같은 이름)의 주택형 전용면적과 거래 면적이 같으면 약식표기 (84A …)."""
+            ml = applyhome.type_manual(t["d"].split()[-1] if t.get("d") else "", t["n"], t["a"])
+            if ml:   # 직접 넣은 타입 (tools/type_manual.json)
+                return ml
+            labs = applyhome.area_labels([(x[4], x[2]) for x in ttypes(t)], t["a"])
+            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
+                lab = labs.pop()
+                return lab if lab[-1].isalpha() else ""
+            return ""
+
+        def ttypes(t, sd=sd, tlc=tlc):
+            """이 거래 단지의 청약홈 주택형 목록 (같은 시군구·같은 이름의 공고 · 옛 공고 · 직접 이은 공고)."""
+            k = (t.get("c"), t["n"])
+            if k not in tlc:
+                h = match_house(houses, sd, t)
+                if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
+                    h = None   # 매매·전월세는 이름이 정확히 같을 때만 (같은 이름의 옛 단지 오인 방지)
+                if not h and t.get("src") != "pre":   # 2020년 이전 분양 단지 (청약홈 옛 공고) — 이름이 같거나, 글자 순서만 다르거나(명지 더샵 ↔ 더샵명지), 직접 넣은 옛 이름
+                    tn = dict(t, n=applyhome.name_alias(t["n"]))
+                    kk = sorted(ckey(tn["n"]))
+                    gu = t["d"].split()[-1]
+                    h = next((x for x in applyhome.old_houses() if applyhome.gu_in(gu, x["addr"]) and sorted(ckey(x["name"])) == kk), None)
+                    lid = None if h else applyhome.type_link(gu, t["n"])
+                    if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
+                        h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
+                tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
+            return tlc[k]
+        D.TYPE_LABEL = tlabel
+        def tpy(t, sd=sd):
+            """평형 — 청약홈 공고 공급면적, 없으면 건축물대장 공급면적 (둘 다 없으면 None → 전용면적 환산)."""
+            py = applyhome.area_py(ttypes(t), t["a"])
+            if not py and CX.BLDG and t.get("j") and t.get("c"):
+                py = bldg.py_of(CX.BLDG["cache"], t["c"], CX.BLDG["name"]({"c": t["c"], "u": t.get("u", "")}), t["j"], t["a"])
+            return py
+        D.TYPE_PY = tpy
         if key in APT_SIDOS:   # 단지 페이지 (과거 실거래가 있는 시도)
             pby = PS.group(sd, sdb, HIST, months[-1], houses, match_house)
             done, srch, aurls, moved, alias = CX.build(sd, sdir, sdb, HIST, months[-1], now, env, SITE, l2slug, l2_of, ckey, SITE_URL, STORE,
-                                                pre=PS.moving(pby, houses, now), houses=houses, pre_all=pby)
+                                                pre=PS.moving(pby, houses, now), houses=houses, pre_all=pby, pyf=D.TYPE_PY)
             D.APT_PAGES |= done
             D.APT_ALIAS.update(alias)
             D.PRE_MOVED.update(moved)
@@ -873,44 +911,6 @@ def main():
                     ccache[ck] = (ccache[ck][0], None)
             return ccache[ck]
 
-        tlc = {}
-
-        def tlabel(t, sd=sd, tlc=tlc):
-            """청약홈 단지(같은 시군구·같은 이름)의 주택형 전용면적과 거래 면적이 같으면 약식표기 (84A …)."""
-            ml = applyhome.type_manual(t["d"].split()[-1] if t.get("d") else "", t["n"], t["a"])
-            if ml:   # 직접 넣은 타입 (tools/type_manual.json)
-                return ml
-            labs = applyhome.area_labels([(x[4], x[2]) for x in ttypes(t)], t["a"])
-            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
-                lab = labs.pop()
-                return lab if lab[-1].isalpha() else ""
-            return ""
-
-        def ttypes(t, sd=sd, tlc=tlc):
-            """이 거래 단지의 청약홈 주택형 목록 (같은 시군구·같은 이름의 공고 · 옛 공고 · 직접 이은 공고)."""
-            k = (t.get("c"), t["n"])
-            if k not in tlc:
-                h = match_house(houses, sd, t)
-                if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
-                    h = None   # 매매·전월세는 이름이 정확히 같을 때만 (같은 이름의 옛 단지 오인 방지)
-                if not h and t.get("src") != "pre":   # 2020년 이전 분양 단지 (청약홈 옛 공고) — 이름이 같거나, 글자 순서만 다르거나(명지 더샵 ↔ 더샵명지), 직접 넣은 옛 이름
-                    tn = dict(t, n=applyhome.name_alias(t["n"]))
-                    kk = sorted(ckey(tn["n"]))
-                    gu = t["d"].split()[-1]
-                    h = next((x for x in applyhome.old_houses() if applyhome.gu_in(gu, x["addr"]) and sorted(ckey(x["name"])) == kk), None)
-                    lid = None if h else applyhome.type_link(gu, t["n"])
-                    if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
-                        h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
-                tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
-            return tlc[k]
-        D.TYPE_LABEL = tlabel
-        def tpy(t, sd=sd):
-            """평형 — 청약홈 공고 공급면적, 없으면 건축물대장 공급면적 (둘 다 없으면 None → 전용면적 환산)."""
-            py = applyhome.area_py(ttypes(t), t["a"])
-            if not py and CX.BLDG and t.get("j") and t.get("c"):
-                py = bldg.py_of(CX.BLDG["cache"], t["c"], CX.BLDG["name"]({"c": t["c"], "u": t.get("u", "")}), t["j"], t["a"])
-            return py
-        D.TYPE_PY = tpy
         hh_all = hist_highs(sd)   # 역대 최고가를 신고가 기준값에 더함 (오늘·지난 날짜 화면 모두) — 저장할 때는 다시 뺌(매번 history 에서 읽음)
         for h in [sdb["sale"].setdefault("highs3", {})] + list((sdb["sale"].get("highs3_by") or {}).values()):
             for k, v in hh_all.items():
