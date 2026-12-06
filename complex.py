@@ -260,7 +260,7 @@ def type_labels(sd, houses, ckey):
     return out
 
 
-def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None):
+def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None, pyf=None):
     """pre {주택관리번호: (청약홈 단지, 분양권 거래)}: 입주예정월이 지난 분양권 — 같은 시군구·같은 이름의 매매 단지가
     있으면 그 단지 거래에 분양권 거래를 합친다. 반환: (단지번호 집합, 검색 목록, 주소 목록, {주택관리번호: 단지번호})."""
     """시도 하나의 단지 페이지를 만들고 (단지번호 집합, 검색 목록, 주소 목록) 반환."""
@@ -382,6 +382,17 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 tl[str(ar)] = ml
         if tl:
             data["tl"] = tl
+        if pyf:   # 59·84 평당가: 면적 → 공급면적 평형 (청약 공고·건축물대장으로 확인된 것만)
+            pyd = {}
+            for ar in {x[4] for x in a["s"] if x[4] and int(x[4]) in (59, 84)}:
+                try:
+                    py = pyf({"c": a["c"], "n": a["n"], "d": gu, "u": a["u"], "j": a["j"], "a": ar})
+                except Exception:
+                    py = None
+                if py:
+                    pyd[str(ar)] = py
+            if pyd:
+                data["py"] = pyd
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
