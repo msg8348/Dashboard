@@ -49,7 +49,7 @@
 <div class="tabs" id="tabs"><button type="button" data-t="buy" class="on">많이 산 단지</button><button type="button" data-t="live">실시간 검색</button></div>
 <div class="sec">
   <div class="per" id="per"></div>
-  <div class="f"><span class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span><span class="sub" id="sub"></span></div>
+  <div class="f"><span class="sels"><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span><span class="sub" id="sub"></span></div>
   <div id="list"></div>
   <div class="note" id="note"></div>
 </div>
@@ -77,7 +77,13 @@ function row(i, href, name, small, pre, right) {
 async function render() {
   try { sessionStorage.setItem('ndp_pop', JSON.stringify(S)); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
-  const d = await data(S.s);
+  const buy0 = S.t === 'buy', allOpt = sel.querySelector('option[value="all"]');
+  allOpt.hidden = allOpt.disabled = buy0;   // 전국은 실시간 검색에서만
+  if (buy0 && S.s === 'all') { S.s = S.sp || pickSido(v => v !== 'all' && [...sel.options].some(o => o.value === v), '', {}) || sel.options[1].value; S.g = ''; }
+  if (S.s !== 'all') S.sp = S.s;
+  sel.value = S.s;
+  const all = S.s === 'all';
+  const d = await data(all ? (S.sp || sel.options[1].value) : S.s);
   // 많이 산 단지: 지난달 · 올해 · 작년 · 연도 선택 / 실시간 검색: 어제 · 지난주 · 이번달 · 지난달
   const buy = S.t === 'buy', ys = d.y || [];
   const plist = buy ? d.p.concat(ys.map(y => [`y${y}`, `${y.slice(2)}년`, `${y}0101`, `${y}1231`])) : (d.pl || []);
@@ -90,7 +96,7 @@ async function render() {
   const yr = document.getElementById('yr');
   if (yr) yr.onchange = () => { if (yr.value) { S.pb = yr.value; render(); } };
   const gu = document.getElementById('gu');
-  gu.hidden = !d.g.length;
+  gu.hidden = all || !d.g.length;
   gu.innerHTML = `<option value="">전체</option>` + d.g.map(g => `<option ${g === S.g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   const list = document.getElementById('list'), note = document.getElementById('note');
   const range = isY ? `${per[2].slice(0, 4)}년` : per[2] === per[3] ? dlab(per[2]) : `${dlab(per[2])}~${dlab(per[3])}`;
@@ -107,12 +113,13 @@ async function render() {
     let items = [];
     try {
       const q = new URLSearchParams({ s: S.s, from: per[2], to: per[3] });
-      if (S.g) q.set('g', S.g);
+      if (S.g && !all) q.set('g', S.g);
       items = (await (await fetch(`${PUSH_API}/rank?${q}`)).json()).items || [];
     } catch (e) {}
     list.innerHTML = items.length ? items.map((r, i) => {
       const c = r.chg === 'new' ? '<span class="chg nw">NEW</span>' : r.chg == null ? '' : r.chg > 0 ? `<span class="chg up">▲${r.chg}</span>` : r.chg < 0 ? `<span class="chg dn">▼${-r.chg}</span>` : '<span class="chg eq">-</span>';
-      return row(i, r.path, r.name, sub(r.name, r.l2, r.dong, r.yr, r.hh, r.pre), r.pre, c);
+      const l2 = all ? [(SIDO_NAME.find(x => x[1] === r.sido) || [''])[0], r.l2].filter(Boolean).join(' ') : r.l2;   // 전국: '부산 해운대구'
+      return row(i, r.path, r.name, sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), r.pre, c);
     }).join('') : '<div class="empty">아직 집계된 조회가 없어요<br><small>단지 페이지를 볼 때마다 순위가 쌓여요</small></div>';
     note.textContent = `${range} · 순위 변동은 어제 대비`;
   }
