@@ -19,6 +19,12 @@ PRE_DIR = "pre"
 MANUAL_BAL = None
 
 
+def jibun_q(addr):
+    """'부산광역시 해운대구 재송동 856-6번지 일원' → '부산광역시 해운대구 재송동 856-6' (지도 검색: 지번이면 그 땅만)."""
+    m = re.match(r"\s*(.*?[동리가읍면]\s+(?:산\s*)?\d+(?:-\d+)?)(?:번지|\s|$|,|\()", addr or "")
+    return re.sub(r"([가-힣])\d+동(?=\s)", r"\1동", m.group(1)) if m else ""   # 대연3동(행정동) → 대연동
+
+
 def balcony(h, nt, types):
     """타입별 발코니 확장비(만원): 공고문에서 읽은 값 + 수동 입력(tools/balcony_manual.json, 우선)."""
     global MANUAL_BAL
@@ -184,7 +190,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         pm = {"p": f"{sdir}/{PRE_DIR}/{hid}.html", "n": h["name"], "s": sdir, "g": l2_name.get(l2k, gu) if l2k and len(sd["l2"]) > 1 else gu,
               "d": dong, "y": int(mv[:4]) if len(mv) == 6 else 0, "h": hh_all, "k": 1}   # 인기단지(실시간 검색)용
         ctx = {"ranks": (ranks or {}).get(hid, []), "sido_short": sd["short"], "pm": pm, "poi": pp if pp.get("x") else None, "name": h["name"], "fav": [h["name"], f"{sd['short']} {gu} · 분양권", f"{sdir}/{PRE_DIR}/{hid}.html"], "addr": h["addr"].replace(sd["sido"], sd["short"]), "loc2": gu + (" " + next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "") if gu else ""), "meta": meta, "crumbs": crumbs,
-               "root": "../../", "today": now.strftime("%Y%m%d"), "data": data, "map_q": f"{h['addr']} {h['name']}",
+               "root": "../../", "today": now.strftime("%Y%m%d"), "data": data, "map_q": jibun_q(h["addr"]) or f"{h['addr']} {h['name']}",
                "info": {"gen": h.get("total") or gen, "total": total, "mv": f"{mv[:4]}.{mv[4:]}" if len(mv) == 6 else "-",
                         "pbl": (h.get("pbl") or "")[:7].replace("-", "."), "builder": h.get("builder") or "-", "n": len(trades),
                         "hh": hh_all, "bd": nt.get("bd", 0), "mf": nt.get("fl", 0), "pk": pk},

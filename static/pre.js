@@ -118,7 +118,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     e.preventDefault();
     const web = nm.href, t = Date.now();
     location.href = `nmap://place?lat=${nm.dataset.lat}&lng=${nm.dataset.lng}&name=${encodeURIComponent(nm.dataset.name)}&appname=nextdoorprice.com`;
-    setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = web; }, 1500);
+    const tm = setTimeout(() => { if (!document.hidden && Date.now() - t < 3500) location.href = web; }, 2500);   // 앱이 열리면(화면이 숨으면) 웹 검색 안 함
+    const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
   });
 
   draw();
