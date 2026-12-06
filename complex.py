@@ -11,6 +11,7 @@ import os
 import re
 from collections import defaultdict
 
+import bldg
 import kapt
 import poi
 import schoolzone
@@ -292,6 +293,13 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     poi.assign(pcache, order, zones, "z3")
     poi.amen(pcache, order, "a1", budget=int(os.environ.get("AMEN_MAX", "1500")))   # 학원가·상권 (나의 예산)
     poi.save(ppath, pcache)
+    bpath = os.path.join(store, "bldg.json")   # K-apt 에 없는 작은 단지 → 건축물대장 (거래 많은 단지부터)
+    bcache = bldg.load(bpath)
+    bname = lambda a: " ".join(x for x in (sd["sido"], "" if sd["codes"].get(a["c"], "") == "세종시" else sd["codes"].get(a["c"], ""), a["u"] or "") if x)
+    bldg.fill(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
+                       if apts[k]["j"] and not apts[k].get("mem") and not find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey)],
+              os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_MAX", "150")))
+    bldg.save(bpath, bcache)
     ranks = price_ranks(apts, now, {hid: rows for hid, rows in (pre_all or {}).items() if hid not in moved})
     PRE_RANKS.clear()
     PRE_RANKS.update({k[1]: v for k, v in ranks.items() if isinstance(k, tuple)})
@@ -318,6 +326,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             info = info_from(rows, sd["sido"])
         else:
             info = info_from(find_kapt(idx, a["u"], a["j"], a["n"], ckey), sd["sido"])
+            if not info:
+                info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
         l2k = l2_of.get(a["c"])
         crumbs = [("전국", "../../index.html"), (sd["short"], "../index.html")]
         if l2k and len(sd["l2"]) > 1:
