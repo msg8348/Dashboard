@@ -143,16 +143,13 @@
     for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700">${v / 10000}억</text>`;
     const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
     for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
-    if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 색으로 쌓은 막대 (왼쪽 축 = 건수)
-      const tot = {};
-      pts.forEach(s => s.p.forEach(p => { const i = mi(p[0]); tot[i] = (tot[i] || 0) + p[2]; }));
-      const cmax = Math.max(1, ...Object.values(tot)), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
+    if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대를 나란히 (왼쪽 축 = 건수)
+      const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
       const bh = (H - T - B) * .35, ch = c => c / ctop * bh;
-      const mw = (W - L - R) / Math.max(1, endI - startI + 1), bw = Math.max(1.5, mw * .75);
+      const mw = (W - L - R) / Math.max(1, endI - startI + 1), bw = Math.max(1, mw * .9 / pts.length);
       g += `<text x="${L - 4}" y="${H - B - bh + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">${ctop}</text><text x="${L - 4}" y="${H - B + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">0</text>`;
-      const acc = {};
-      pts.forEach(s => s.p.forEach(p => { const i = mi(p[0]), h = ch(p[2]), y0 = H - B - (acc[i] || 0) - h; acc[i] = (acc[i] || 0) + h;
-        g += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" opacity=".45"/>`; }));
+      pts.forEach((s, k) => s.p.forEach(p => { const h = ch(p[2]), xi = x(mi(p[0])) - mw * .45 + k * bw;
+        g += `<rect x="${xi.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" opacity=".72"/>`; }));
     }
     pts.forEach(s => {
       if (!s.p.length) return;
