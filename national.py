@@ -368,7 +368,8 @@ def hi_build(sd, sdir, sdb, cinfo, l2_of, l2_name):
     for t in sdb["pre"]["trades"]:
         hh, mv, extra = cinfo(dict(t, src="pre"))
         k = f"{sdir}/{extra['h']}.html" if extra.get("h") else f"{t['n']}|{l2(t.get('c'), t.get('d'))}"
-        put(k, [t["n"], l2(t.get("c"), t.get("d")), t.get("u", ""), int(str(mv)[:4]) if mv else 0, 1], 1, t["dt"], t["p"], t.get("f", ""), t["a"])
+        moved = str(extra.get("h", "")).startswith("apt/")   # 입주한 단지: 등기 전이라 분양권으로 신고된 거래도 매매 단지 한 줄로 (단지 페이지와 같게)
+        put(k, [t["n"], l2(t.get("c"), t.get("d")), t.get("u", ""), int(str(mv)[:4]) if mv else 0, 0 if moved else 1], 0 if moved else 1, t["dt"], t["p"], t.get("f", ""), t["a"])
     # 과거 수집분 (최근 13개월 창 이전)
     oldest = min((str(t["dt"])[:6] for t in sdb["sale"]["trades"]), default="999999")
     for src, kind in (("", 0), ("pre_", 1)):
