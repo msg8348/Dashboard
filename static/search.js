@@ -162,7 +162,7 @@
   const wrap = document.createElement('div');
   wrap.innerHTML = `<div class="sdim" hidden></div><div class="ssheet" role="dialog" aria-label="단지 검색"><div class="grab"></div><div class="srow">
 <button class="sback" type="button" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-<div class="sbox"><input placeholder="단지명 검색" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
+<div class="sbox"><input placeholder="단지명·초성 검색" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
 <button class="sgo" type="button" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 </div><div class="sres"></div></div>`;
   document.body.appendChild(wrap);
@@ -178,6 +178,20 @@
     for (const [ko, en] of ALIAS) t = t.split(en).join(ko);
     return t;
   };
+  // 초성 검색: 'ㄹㅁㅇ' → 래미안, 'ㅎㅅ테이트' 처럼 초성·글자 섞어도 됨
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const cho = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+  const isCho = c => CHO.includes(c);
+  const hasCho = q => [...q].some(isCho);
+  function choAt(a, q) {   // 단지명(정규화)에서 q가 맞는 첫 위치 (-1: 없음)
+    const n = a[4], c = a[5] || (a[5] = cho(n)), Q = [...q];
+    for (let i = 0; i + Q.length <= n.length; i++) {
+      let ok = true;
+      for (let j = 0; j < Q.length && ok; j++) ok = isCho(Q[j]) ? c[i + j] === Q[j] : n[i + j] === Q[j];
+      if (ok) return i;
+    }
+    return -1;
+  }
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const getRecent = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   const setRecent = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 10))); } catch (e) {} };
@@ -201,7 +215,11 @@
       return;
     }
     if (!LIST) { res.innerHTML = '<div class="empty2">불러오는 중…</div>'; load().then(render); return; }
-    hits = LIST.filter(a => a[4].includes(q)).sort((a, b) => (b[4].startsWith(q) - a[4].startsWith(q)) || b[3] - a[3]).slice(0, 60);
+    if (hasCho(q)) {
+      hits = LIST.map(a => [a, choAt(a, q)]).filter(x => x[1] >= 0).sort((x, y) => ((x[1] > 0) - (y[1] > 0)) || y[0][3] - x[0][3]).slice(0, 60).map(x => x[0]);
+    } else {
+      hits = LIST.filter(a => a[4].includes(q)).sort((a, b) => (b[4].startsWith(q) - a[4].startsWith(q)) || b[3] - a[3]).slice(0, 60);
+    }
     res.innerHTML = hits.length
       ? hits.map((a, i) => `<div class="si" data-h="${i}"><span class="ic">${HOME}</span><span class="t"><b>${hl(a[0], raw)}</b><small>${esc(a[1])}</small></span></div>`).join('')
       : `<div class="empty2">'${esc(raw)}' 검색 결과가 없습니다<br><small>현재 서울·경기·인천·부산·대구 단지를 제공합니다</small></div>`;
@@ -225,10 +243,10 @@
     else if (t.dataset.r !== undefined) go(getRecent()[+t.dataset.r]);
     else go(hits[+t.dataset.h]);
   });
-  function close() { dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = '단지명 검색'; }
+  function close() { dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = '단지명·초성 검색'; }
   window.openSearch = function (pick) {
     pickFn = typeof pick === 'function' ? pick : null;
-    inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명 검색';
+    inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명·초성 검색';
     dim.hidden = false; sheet.classList.add('open'); inp.value = ''; render(); load();
     setTimeout(() => inp.focus(), 250);
   };
