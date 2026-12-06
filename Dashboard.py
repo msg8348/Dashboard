@@ -40,6 +40,7 @@ SOURCES = {
     "rent": (f"{API}/RTMSDataSvcAptRent/getRTMSDataSvcAptRent", "data/rent_db.json", "아파트 전월세"),
 }
 TYPE_LABEL = None   # (거래) → '84A' 같은 청약홈 약식표기 (national.py 가 시도마다 설정)
+TYPE_PY = None      # (거래) → 청약홈 공고 공급면적으로 구한 평형 (national.py 가 시도마다 설정, 모르면 None)
 APT_PAGES = set()   # 단지 페이지가 만들어진 단지번호 (national.py 가 채움)
 APT_ALIAS = {}   # 1·2·3단지를 합친 단지: {단지번호: (대표 단지번호, 합친 이름)}
 PRE_PAGES = set()   # 분양권 페이지가 만들어진 청약홈 주택관리번호
@@ -198,8 +199,16 @@ def high_key(t):
     return f"{t['d']}|{normalize(t['n'])}|{round(t['a'])}"
 
 
-def pyeong(a):
-    """전용면적 → 평형(공급면적 기준 추정). 실거래 자료에는 공급면적이 없어 전용률 75%로 환산 (84㎡≈34평, 59㎡≈24평)."""
+def pyeong(a, t=None):
+    """평형 — 청약홈 공고에 공급면적이 있는 단지는 그것으로 (양정자이더샵 59㎡ = 공급 89㎡ = 27평),
+    없으면 실거래 전용면적을 전용률 75%로 환산 (84㎡≈34평, 59㎡≈24평)."""
+    if t is not None and TYPE_PY:
+        try:
+            py = TYPE_PY(t)
+        except Exception:
+            py = None
+        if py:
+            return py
     return round(a / 0.75 / 3.3058) if a else None
 
 
@@ -431,7 +440,7 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
     key = t.get("s") or t["n"]
     ty = area_type(t["a"])
     r = {"k": t["src"], "n": t["n"], "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
-         "a": round(t["a"], 2), "py": pyeong(t["a"]), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
+         "a": round(t["a"], 2), "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
     if t.get("m"):
         r["m"] = t["m"]
     if TYPE_LABEL:
@@ -479,12 +488,12 @@ def build_trades(dbs, today, cinfo=None):
     highs_r = mark_highs(new_rent, rent, dbs["rent"].get("highs3", {}), eligible=is_jeonse)
 
     def srow(t):
-        return {"name": t["n"], "py": pyeong(t["a"]), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
+        return {"name": t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
                 "type": area_type(t["a"]), "pre": t["src"] == "pre", "up": t["up"]}
 
     def rrow(t):
         mon = t.get("m") or 0
-        return {"name": t["n"], "py": pyeong(t["a"]), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
+        return {"name": t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
                 "monthly": bool(mon), "conv": t["p"] + mon * 10000 // RENT_PER_EOK,
                 "price": f"{fmt_short(t['p']) if t['p'] else '0'}/{mon:,}" if mon else fmt_short(t["p"])}
 

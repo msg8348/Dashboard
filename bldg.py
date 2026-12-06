@@ -1,6 +1,9 @@
 """건축물대장(건축HUB 표제부) — K-apt 에 없는 작은 단지(의무관리 대상이 아닌 150세대 미만 등)의 세대수·동수·층수·사용승인일·주차.
 
-store/bldg.json = {"bjd": {"서울특별시 서초구 방배동": "10100" | ""}, "lot": {"11650|10100|0|0807|0005": {...} | {}}}
+전유공용면적 — 호별 전유 + 주건축물 공용(계단실·벽체·승강기) = 공급면적 → 카드 평형 (청약홈 공고가 없는 옛 단지).
+
+store/bldg.json = {"bjd": {"서울특별시 서초구 방배동": "10100" | ""}, "lot": {"11650|10100|0|0807|0005": {...} | {}},
+                   "sup": {"11650|10100|0|0807|0005": {"a": {"84.97": 109.47, ...}, "pg": [읽은 쪽], "n": 전체 쪽수, "t": "YYYYMMDD"}}}
 한 번 찾은 값은 계속 씀 (빈 결과는 90일 뒤 다시 확인). 매일 갱신마다 거래 많은 단지부터 BLDG_MAX 건까지만 새로 부름.
 """
 import json
@@ -10,6 +13,9 @@ from datetime import datetime
 
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
+EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
+SUP_THREADS = 6   # 동시에 받는 단지 수
+SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
 def load(path):
@@ -20,6 +26,7 @@ def load(path):
         c = {}
     c.setdefault("bjd", {})
     c.setdefault("lot", {})
+    c.setdefault("sup", {})
     return c
 
 
@@ -105,6 +112,159 @@ def fill(c, want, key, now, budget=1500):
     if calls:
         print(f"🏢 건축물대장: {calls}회 호출 · 새로 찾은 단지 {got}곳 (저장 {sum(1 for v in c['lot'].values() if v.get('hh'))}곳)")
     return calls
+
+
+def _bjd(c, sig, bname, key, requests):
+    """'서울특별시 송파구 잠실동' → 법정동 코드 뒤 5자리 (캐시). 실패하면 None."""
+    if bname not in c["bjd"]:
+        try:
+            r = requests.get(STAN, params={"serviceKey": key, "pageNo": 1, "numOfRows": 10, "type": "json", "locatadd_nm": bname}, timeout=(5, 30))
+            rows = next((p["row"] for p in r.json()["StanReginCd"] if "row" in p), [])
+            code = next((str(x["region_cd"]) for x in rows if " ".join(str(x.get("locatadd_nm", "")).split()) == bname), "")
+            c["bjd"][bname] = code[5:10] if code[:5] == sig else ""
+        except Exception as e:
+            if os.environ.get("BLDG_DEBUG"):
+                print("  bjd 실패", bname, type(e).__name__)   # 예외 내용엔 인증키가 든 주소가 있어 이름만
+            return None
+    return c["bjd"][bname]
+
+
+def _near(d, area, tol):
+    a = float(area or 0)
+    return [v for k, v in d.items() if abs(float(k) - a) < tol]
+
+
+def py_of(c, sig, bname, jibun, area):
+    """건축물대장 공급면적으로 평형 (네이버와 같게 ÷3.3 을 소수 첫째 자리로 맞춘 뒤 버림) — 모르면 None."""
+    k = lot_key(sig, c["bjd"].get(bname, ""), jibun)
+    e = c["sup"].get(k) if k else None
+    if not e or not e.get("a"):
+        return None
+    sup = _near(e["a"], area, 0.00006) or _near(e["a"], area, 0.006)
+    pys = {int(round(x / 3.3, 1)) for x in sup}
+    return pys.pop() if len(pys) == 1 else None
+
+
+def _page_order(n):
+    """1쪽, 가운데, 1/4, 3/4 … 처럼 고르게 흩어진 쪽 번호."""
+    out = []
+    for f in (0, .5, .25, .75, .125, .375, .625, .875, .0625, .3125, .5625, .8125):
+        p = 1 + int(f * n)
+        if p not in out and p <= n:
+            out.append(p)
+    return out
+
+
+def fill_sup(c, want, key, now, budget=600):
+    """want: [(시군구코드5, '서울특별시 송파구 잠실동', '19', {거래 전용면적, ...}), ...] (먼저 올수록 먼저). API 호출 수를 반환."""
+    if not key or budget <= 0:
+        return 0
+    import requests
+    from collections import Counter, defaultdict
+    key = requests.utils.unquote(key)
+    today = now.strftime("%Y%m%d")
+    st = {"calls": 0, "fails": 0, "got": 0}
+
+    def one(item):
+        """단지 하나 — 최대 SUP_PAGES+16 번 호출."""
+        sig, bname, jibun, areas = item
+        if st["calls"] >= budget or st["fails"] >= 20:
+            return
+        if bname not in c["bjd"]:
+            st["calls"] += 1
+        bjd = _bjd(c, sig, bname, key, requests)
+        if bjd is None:
+            st["fails"] += 1
+            return
+        k = lot_key(sig, bjd, jibun)
+        if not k:
+            return
+        e = c["sup"].setdefault(k, {"a": {}, "pg": [], "n": 0, "t": today})
+        need = lambda: [a for a in areas if not (_near(e["a"], a, 0.00006) or _near(e["a"], a, 0.006))]
+        if not need():
+            return
+        if e["n"] and sum(1 for x in e["pg"] if isinstance(x, int)) >= min(SUP_PAGES, e["n"]):
+            if _days(e.get("t", ""), today) < 180:   # 읽을 만큼 읽었음 — 반년 뒤 새 면적이 있으면 다시
+                return
+            e["pg"] = []
+        _, b, plat, bun, ji = k.split("|")
+        rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
+        # 먼저 호수로 거름 ('501' → 모든 동의 501호 = 라인마다 타입이 고르게), 그다음 전체 목록에서 고르게 흩어진 쪽
+        hos = [f"{f}{n:02d}" for f in (5, 3) for n in range(1, 9)]   # 5층 1~8호 (5층이 없는 낮은 단지는 3층)
+        while st["calls"] < budget and need():
+            q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "3" and e.get("ho5") is not False)), None)
+            if q is None:
+                pages = _page_order(e["n"]) if e["n"] else [1]
+                q = next((x for x in pages if x not in e["pg"]), None)
+                if q is None or sum(1 for x in e["pg"] if isinstance(x, int)) >= SUP_PAGES:
+                    break
+            p = q
+            st["calls"] += 1
+            prm = {"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji, "numOfRows": 100, "_type": "json"}
+            prm.update({"hoNm": q, "pageNo": 1} if isinstance(q, str) else {"pageNo": q})
+            try:
+                r = requests.get(EXPOS, params=prm, timeout=(5, 60))
+                body = r.json()["response"]["body"]
+                it = (body.get("items") or {}).get("item") or []
+                it = it if isinstance(it, list) else [it]
+                st["fails"] = 0
+            except Exception as ex:
+                if os.environ.get("BLDG_DEBUG"):
+                    print("  전유공용 실패", k, p, type(ex).__name__, getattr(locals().get("r"), "status_code", ""))   # 인증키가 든 주소는 찍지 않음
+                st["fails"] += 1
+                break
+            e["pg"].append(p)
+            e["t"] = today
+            if isinstance(q, str):
+                mine = [x for x in it if re.sub(r"\D", "", str(x.get("hoNm") or "")) == q]
+                if it and not mine:   # 호수 거르기가 안 먹음 (다른 호가 옴) — 호수 방식은 그만
+                    e["pg"] += [h for h in hos if h not in e["pg"]]
+                it = mine
+                if os.environ.get("BLDG_DEBUG"):
+                    print("  호", q, "총", body.get("totalCount"), "받은", len(it), "면적", sorted({round(float(x.get("area") or 0), 2) for x in it if "전유" in str(x.get("exposPubuseGbCdNm"))}))
+                if q == "501":
+                    e["ho5"] = bool(it)   # 501호가 없으면 3층으로
+                if not it:
+                    e["pg"] += [h for h in hos if h[:-2] == q[:-2] and h > q and h not in e["pg"]]   # 빈 라인이 나오면 그 층 뒤 라인은 그만
+            elif not e["n"]:
+                e["n"] = max(1, -(-int(body.get("totalCount") or 0) // 100))
+            ho = defaultdict(lambda: [0.0, 0.0])
+            cut = (it[-1].get("dongNm"), it[-1].get("hoNm")) if len(it) >= 100 else None   # 100줄을 꽉 채웠으면 마지막 호는 잘렸을 수 있음
+            for x in it:
+                if (x.get("dongNm"), x.get("hoNm")) == cut:
+                    continue
+                try:
+                    v = float(x.get("area") or 0)
+                except (TypeError, ValueError):
+                    continue
+                g = ho[(x.get("dongNm"), x.get("hoNm"))]
+                if "전유" in str(x.get("exposPubuseGbCdNm")) and "주건축물" in str(x.get("mainAtchGbCdNm")):
+                    g[0] += v
+                elif "공용" in str(x.get("exposPubuseGbCdNm")) and "주건축물" in str(x.get("mainAtchGbCdNm")):
+                    g[1] += v
+            rows += [[round(ex, 4), round(ex + pu, 4), isinstance(q, str)] for ex, pu in ho.values() if ex and pu]
+            # 면적마다 가장 많이 나온 공급면적 (쪽 경계에서 잘린 호는 공용이 덜 잡혀 소수라 걸러짐) — 2호 이상, 다 읽었거나 호수로 거른 것은 1호도
+            by, sure = defaultdict(Counter), set()
+            for ex, sp, ok in rows:
+                by[ex][sp] += 1
+                if ok:
+                    sure.add(ex)   # 호수로 거른 결과는 호가 통째로 옴
+            whole = bool(e["n"]) and sum(1 for x in e["pg"] if isinstance(x, int)) >= e["n"]
+            new = {f"{ex:.4f}": sp for ex, cnt in by.items() for sp, m in [cnt.most_common(1)[0]] if m >= 2 or whole or ex in sure}
+            e["a"] = dict(new, **e["a"])   # 이미 찾은 면적은 그대로
+        if e["a"]:
+            st["got"] += 1
+
+    from concurrent.futures import ThreadPoolExecutor
+    want = list(want)
+    with ThreadPoolExecutor(SUP_THREADS) as ex:   # 호출마다 1초쯤 걸려 여러 단지를 함께
+        for i in range(0, len(want), SUP_THREADS * 4):
+            if st["calls"] >= budget or st["fails"] >= 20:
+                break
+            list(ex.map(one, want[i:i + SUP_THREADS * 4]))
+    if st["calls"]:
+        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳)")
+    return st["calls"]
 
 
 def _days(a, b):

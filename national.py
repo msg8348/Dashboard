@@ -26,6 +26,7 @@ from jinja2 import Environment, FileSystemLoader
 
 import Dashboard as D
 import applyhome
+import bldg
 import complex as CX
 import presale as PS
 import kapt
@@ -876,10 +877,18 @@ def main():
 
         def tlabel(t, sd=sd, tlc=tlc):
             """청약홈 단지(같은 시군구·같은 이름)의 주택형 전용면적과 거래 면적이 같으면 약식표기 (84A …)."""
-            k = (t.get("c"), t["n"])
             ml = applyhome.type_manual(t["d"].split()[-1] if t.get("d") else "", t["n"], t["a"])
             if ml:   # 직접 넣은 타입 (tools/type_manual.json)
                 return ml
+            labs = applyhome.area_labels([(x[4], x[2]) for x in ttypes(t)], t["a"])
+            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
+                lab = labs.pop()
+                return lab if lab[-1].isalpha() else ""
+            return ""
+
+        def ttypes(t, sd=sd, tlc=tlc):
+            """이 거래 단지의 청약홈 주택형 목록 (같은 시군구·같은 이름의 공고 · 옛 공고 · 직접 이은 공고)."""
+            k = (t.get("c"), t["n"])
             if k not in tlc:
                 h = match_house(houses, sd, t)
                 if h and t.get("src") != "pre" and ckey(h["name"]) != ckey(t["n"]):
@@ -893,12 +902,15 @@ def main():
                     if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
                         h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
                 tlc[k] = [x for x in (h or {}).get("types", []) if len(x) >= 5]
-            labs = applyhome.area_labels([(x[4], x[2]) for x in tlc[k]], t["a"])
-            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
-                lab = labs.pop()
-                return lab if lab[-1].isalpha() else ""
-            return ""
+            return tlc[k]
         D.TYPE_LABEL = tlabel
+        def tpy(t, sd=sd):
+            """평형 — 청약홈 공고 공급면적, 없으면 건축물대장 공급면적 (둘 다 없으면 None → 전용면적 환산)."""
+            py = applyhome.area_py(ttypes(t), t["a"])
+            if not py and CX.BLDG and t.get("j") and t.get("c"):
+                py = bldg.py_of(CX.BLDG["cache"], t["c"], CX.BLDG["name"]({"c": t["c"], "u": t.get("u", "")}), t["j"], t["a"])
+            return py
+        D.TYPE_PY = tpy
         hh_all = hist_highs(sd)   # 역대 최고가를 신고가 기준값에 더함 (오늘·지난 날짜 화면 모두) — 저장할 때는 다시 뺌(매번 history 에서 읽음)
         for h in [sdb["sale"].setdefault("highs3", {})] + list((sdb["sale"].get("highs3_by") or {}).values()):
             for k, v in hh_all.items():

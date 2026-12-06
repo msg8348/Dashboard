@@ -134,9 +134,13 @@ def fetch(key):
             continue
         n = _num(m.get("SUPLY_HSHLDCO")) + _num(m.get("SPSPLY_HSHLDCO"))   # 일반공급 + 특별공급
         letter = re.sub(r"[^A-Za-z]", "", ty[mt.end():])
-        # [전용면적, 세대수, 약식표기(84A · 글자가 없으면 99), 최고 분양가(만원), 전용면적(소수 넷째 자리)]
+        # [전용면적, 세대수, 약식표기(84A · 글자가 없으면 99), 최고 분양가(만원), 전용면적(소수 넷째 자리), 특별공급 세대수, 공급면적]
+        try:
+            sup = float(m.get("SUPLY_AR") or 0)
+        except (TypeError, ValueError):
+            sup = 0
         types.setdefault(hid, []).append([round(float(mt.group(1)), 2), n, f"{int(float(mt.group(1)))}{letter.upper()}",
-                                          _num(m.get("LTTOT_TOP_AMOUNT")), float(mt.group(1)), _num(m.get("SPSPLY_HSHLDCO"))])
+                                          _num(m.get("LTTOT_TOP_AMOUNT")), float(mt.group(1)), _num(m.get("SPSPLY_HSHLDCO")), sup])
     since = f"{datetime.now().year - 1}000000"   # 작년부터
     cmp = competition(key, since)
     out = []
@@ -163,14 +167,14 @@ def load(path, key, today=None):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             st = json.load(f)
-    fresh = st and st.get("v") == 4 and (today.date() - datetime.strptime(st["date"], "%Y%m%d").date()).days < REFRESH_DAYS
+    fresh = st and st.get("v") == 5 and (today.date() - datetime.strptime(st["date"], "%Y%m%d").date()).days < REFRESH_DAYS
     if fresh and not any((h.get("cmp") or {}).get("c") for h in st.get("houses", [])):
         fresh = False   # 경쟁률이 하나도 없으면(인증 실패 등) 하루 안 기다리고 다시 받기
     if key and not fresh:
         try:
             rows = fetch(key)
             if rows:
-                st = {"v": 4, "date": today.strftime("%Y%m%d"), "houses": rows, "diag": DIAG}
+                st = {"v": 5, "date": today.strftime("%Y%m%d"), "houses": rows, "diag": DIAG}
                 os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
@@ -227,6 +231,16 @@ def area_labels(pairs, area):
     a = float(area or 0)
     ex = {l for x, l in pairs if abs(x - a) < 0.00006}
     return ex or {l for x, l in pairs if abs(x - a) < 0.006}
+
+
+def area_py(rows, area):
+    """공고 주택형 [.., 전용면적(넷째 자리)=4, .., 공급면적=6] 중 거래 면적에 맞는 것의 평형.
+    네이버 부동산과 같게 공급면적 ÷ 3.3 을 소수 첫째 자리로 맞춘 뒤 버림 (양정자이더샵 89.09㎡ → 27평, 101.44㎡ → 30평, 103.23㎡ → 31평).
+    맞는 주택형이 여럿이어도 평형이 같으면 그 값, 다르거나 공급면적이 없으면 None."""
+    a = float(area or 0)
+    hit = [x for x in rows if len(x) > 6 and abs(x[4] - a) < 0.00006] or [x for x in rows if len(x) > 6 and abs(x[4] - a) < 0.006]
+    pys = {int(round(x[6] / 3.3, 1)) for x in hit if x[6]}
+    return pys.pop() if len(pys) == 1 and len(hit) == sum(1 for x in hit if x[6]) else None
 
 
 _MANUAL = None
