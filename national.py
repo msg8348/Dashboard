@@ -530,7 +530,7 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
         yr = int(ap[:4]) if ap and ap[:4].isdigit() else (int(t["by"]) if str(t.get("by", "")).isdigit() else 0)
         if k not in meta:
             meta[k] = [D.APT_ALIAS.get(t.get("s"), (0, t["n"]))[1], l2, t.get("u", ""), yr, hh or 0, 0]
-        rows.append((k, l2, str(t.get("dt", ""))))
+        rows.append((k, l2, str(t.get("dt", "")), t.get("p") or 0, t.get("a") or 0))
     oldest = min((r[2][:6] for r in rows), default="999999")
     pth = os.path.join(HIST, f"{sd['key']}.json.gz")   # 과거 매매 (최근 13개월 창 이전) — 작년·연도 선택용
     if os.path.exists(pth):
@@ -546,7 +546,7 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
                     continue
                 if k not in meta:
                     meta[k] = [D.APT_ALIAS.get(ak, (0, a["n"]))[1], l2, a.get("u", ""), int(a["by"]) if str(a.get("by", "")).isdigit() else 0, 0, 0]
-                rows.append((k, l2, dt))
+                rows.append((k, l2, dt, x[1] if len(x) > 1 else 0, x[4] if len(x) > 4 else 0))
     # 분양권 (최근 13개월 + 과거 수집분): 분양권 페이지(또는 입주 후 옮겨 간 매매 단지)로 묶음, 모집공고일 이전 거래는 옛 단지라 뺌
     hcache = {}
 
@@ -562,7 +562,7 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
         k = f"{sdir}/{extra['h']}.html" if extra.get("h") else f"{t['n']}|{l2}"
         if k not in meta:
             meta[k] = [t["n"], l2, t.get("u", ""), int(str(mv)[:4]) if mv else 0, hh or 0, 0 if k.startswith(f"{sdir}/apt/") else 1]
-        rows.append((k, l2, str(t["dt"])))
+        rows.append((k, l2, str(t["dt"]), t.get("p") or 0, t.get("a") or 0))
     for t in sdb["pre"]["trades"]:
         pre_row(t)
     oldest_p = min((str(t["dt"])[:6] for t in sdb["pre"]["trades"]), default="999999")
@@ -574,18 +574,35 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
             c = a.get("c", "")
             for x in a.get("t", []):
                 if str(x[0])[:6] < oldest_p:
-                    pre_row({"n": a["n"], "c": c, "d": sd["codes"].get(c, ""), "u": a.get("u", ""), "a": x[4], "dt": x[0]})
+                    pre_row({"n": a["n"], "c": c, "d": sd["codes"].get(c, ""), "u": a.get("u", ""), "a": x[4], "p": x[1], "dt": x[0]})
     years = sorted({r[2][:4] for r in rows if r[2][:4].isdigit()}, reverse=True)
     ys = [y for y in years if int(y) < today.year - 1]   # 작년은 버튼이 따로 있음
     allp = [(pk, nm, a, b) for pk, nm, a, b in periods] + [(f"y{y}", f"{y[2:]}년", f"{y}0101", f"{y}1231") for y in ys]
     out = {"p": [list(x) for x in periods], "y": ys, "pl": pop_live_periods(today), "m": {}, "r": {}}
+    idx = defaultdict(list)   # 단지 → [(계약일, 금액, 면적)] (1~3위 카드: 최다 타입 평균가 · 최근 6개월 거래)
+    for k, l2, dt, pr, ar in rows:
+        idx[k].append((dt, pr, ar))
+
+    def card(k, a, b):
+        num = lambda v: float(v) if str(v).replace(".", "", 1).isdigit() else 0
+        tr = [(int(num(x[2])), num(x[1])) for x in idx[k] if a <= x[0] <= b and num(x[2])]
+        ty = Counter(t for t, _ in tr).most_common(1)
+        ty = ty[0][0] if ty else 0
+        ps = [p for t, p in tr if t == ty and p]
+        y, m = int(b[:4]), int(b[4:6])
+        ms = [f"{(y * 12 + m - 1 - i) // 12}{(y * 12 + m - 1 - i) % 12 + 1:02d}" for i in range(5, -1, -1)]
+        cnt = Counter(x[0][:6] for x in idx[k])
+        return [round(sum(ps) / len(ps)) if ps else 0, ty, [cnt.get(mm, 0) for mm in ms]]
+    out["x"] = {}
     for pk, nm, a, b in allp:
         by = defaultdict(lambda: defaultdict(int))
-        for k, l2, dt in rows:
+        for k, l2, dt, _, _ in rows:
             if a <= dt <= b:
                 by[""][k] += 1
                 by[l2][k] += 1
-        out["r"][pk] = {g: sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[:10] for g, c in by.items()}
+        # 같은 건수면 신축(입주년 늦은 단지) 먼저
+        out["r"][pk] = {g: sorted(c.items(), key=lambda kv: (-kv[1], -(meta[kv[0]][3] or 0), kv[0]))[:10] for g, c in by.items()}
+        out["x"][pk] = {g: [card(k, a, b) for k, _ in lst[:3]] for g, lst in out["r"][pk].items()}
     used = {k for per in out["r"].values() for lst in per.values() for k, _ in lst}
     out["m"] = {k: meta[k] for k in used}
     out["g"] = [l["name"] for l in sd["l2"]] if len(sd["l2"]) > 1 else []
