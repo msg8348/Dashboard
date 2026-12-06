@@ -829,7 +829,7 @@ def main():
             pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
         pcache = {}
 
-        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, sd=sd, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache):
+        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache):
             """실거래 카드용 단지 세대수·사용승인일 (K-apt). 분양권은 청약홈 입주예정월·공급세대수 + 분양 이후 누적 거래."""
             if t.get("src") == "pre":
                 ck = (t.get("c"), ckey(t["n"]), D.area_type(t["a"]) if D.area_type(t["a"]) != "기타" else round(t["a"]))
@@ -851,6 +851,10 @@ def main():
                     else:
                         pcache[ck] = (None, None, extra)
                 return pcache[ck]
+            pk = t.get("s")
+            pi = CX.PAGE_INFO.get(f"{sdir}/{D.APT_ALIAS[pk][0] if pk in D.APT_ALIAS else pk}") if pk else None
+            if pi and (pi[0] or pi[1]):
+                return pi   # 단지 페이지가 있으면 페이지와 같은 세대수·입주 (이름이 K-apt 와 달라도 지번으로 찾은 값)
             k2 = l2_of.get(t.get("c"))
             ck = (k2, ckey(t["n"]), t.get("u") or "")   # 같은 이름이라도 법정동이 다르면 다른 단지
             if ck not in ccache:
