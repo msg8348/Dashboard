@@ -766,6 +766,7 @@ def main():
     home = []
     act_nat, act_sidos = {"s": [], "g": [], "c": []}, []   # 홈 '거래활발도'
     bud_sidos = []   # 나의 예산
+    pp_sidos = []    # 59·84 평당가 [시도, 주소, 중간값(%), 단지 수, 59가 더 비싼 비율(%)]
     sub_sidos = []   # 청약단지
     # 알림 서버(cloudflare/push)가 읽는 오늘의 알림 재료: 관심단지별 신규 거래 문구, 지역별 요약 숫자
     push = {"date": now.strftime("%Y%m%d"), "new": not fallback, "apts": {}, "regions": {}}
@@ -1017,6 +1018,10 @@ def main():
             budget.build(SITE, sd, sdir, sdb["sale"]["trades"], cinfo, l2_of, l2_name, D.APT_PAGES,
                          POI.load(os.path.join(STORE, "poi.json")), now, D.APT_ALIAS)
             bud_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir])
+            import pp   # 59·84 평당가 (공급면적으로 확인된 평형만)
+            ps = pp.build(SITE, sd, sdir, sdb["sale"]["trades"], l2_of, l2_name, D.APT_PAGES, D.APT_ALIAS, now, D.TYPE_PY)
+            if ps:
+                pp_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir] + ps)
         if key in APT_SIDOS:   # 인기단지 '많이 산 단지': 기간·지역별 거래 많은 단지 (주 단위는 공개일, 월·연 단위는 계약일)
             pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses)
         # --- 지난 날짜 (최근 7일 중 신규 공개가 있었던 날) — /{시도}/d{날짜}/
@@ -1133,6 +1138,8 @@ def main():
     with open(os.path.join(SITE, "rate.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("rate.html").render(today=now.strftime("%Y%m%d"), rate=rate_d))
     mort = (rate_d.get("mort") or [[None, 4.5]])[-1]
+    with open(os.path.join(SITE, "pp.html"), "w", encoding="utf-8") as f:   # 59·84 평당가
+        f.write(env.get_template("pp.html").render(today=now.strftime("%Y%m%d"), sidos=sorted(pp_sidos, key=lambda x: x[2])))
     with open(os.path.join(SITE, "budget.html"), "w", encoding="utf-8") as f:   # 나의 예산 (예산 계산 + 맞춤 추천)
         f.write(env.get_template("budget.html").render(today=now.strftime("%Y%m%d"), rules=budget.RULES, sidos=bud_sidos,
                 mort={"v": mort[1], "m": mort[0] or ""}))
