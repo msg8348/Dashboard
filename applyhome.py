@@ -216,6 +216,22 @@ def type_link(gu, name):
     return _LINK.get(gu + "|" + re.sub(r"\s+", "", name or ""))
 
 
+_MANUAL = None
+
+
+def type_manual(gu, name, area):
+    """직접 넣은 타입 글자 (tools/type_manual.json) — 공고에 없는 조합원 타입 등. 없으면 ''."""
+    global _MANUAL
+    if _MANUAL is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "type_manual.json"), encoding="utf-8") as f:
+                _MANUAL = {k: {float(a): l for a, l in v.items()} for k, v in json.load(f).items() if not k.startswith("_")}
+        except Exception:
+            _MANUAL = {}
+    m = _MANUAL.get(gu + "|" + re.sub(r"\s+", "", name or ""))
+    return next((l for a, l in (m or {}).items() if abs(a - float(area or 0)) < 0.006), "")
+
+
 def name_alias(name):
     """실거래 단지명 → 분양 공고 때 이름 (브랜드가 바뀐 단지: 연지 꿈에그린 → 포레나부산초읍 등). tools/name_alias.json 에서 직접 넣음."""
     global _ALIAS
