@@ -16,12 +16,17 @@
   .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
   h1{font-size:24px;font-weight:900;letter-spacing:-.4px;margin:8px 2px 2px}
-  .sub{font-size:13px;color:var(--muted);font-weight:700;margin:0 2px 12px}
-  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
-  .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;padding:8px 8px 8px 13px;color:#fff;font-size:14px;font-weight:800}
-  .chip a{color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .chip button{flex:none;width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font:inherit;font-size:14px;line-height:1;cursor:pointer}
-  .add{font:inherit;font-size:14px;font-weight:800;border:1.5px dashed #b9c2ce;background:#fff;color:var(--ink-2);border-radius:999px;padding:8px 14px;cursor:pointer}
+  .chips{display:flex;flex-wrap:nowrap;gap:6px;margin:10px 0 12px}
+  .chip{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;border-radius:999px;padding:6px 5px 6px 11px;color:#fff;font-size:12.5px;font-weight:800}
+  .chip a{color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .chip button{flex:none;width:19px;height:19px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font:inherit;font-size:12px;line-height:1;cursor:pointer}
+  .add{flex:none;font:inherit;font-size:12.5px;font-weight:800;border:1.5px dashed #b9c2ce;background:#fff;color:var(--ink-2);border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+  .opt{display:flex;gap:6px;margin-bottom:10px}
+  .opt button{font:inherit;font-size:13.5px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);border-radius:10px;padding:7px 14px;cursor:pointer}
+  .opt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .opt .vol{margin-left:auto}.opt .vol.on{background:#e8eefc;border-color:#b9c9f3;color:#2754d6}
+  .save{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:inherit;font-size:14px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink);border-radius:14px;padding:12px;cursor:pointer;margin-bottom:12px}
+  .save svg{width:18px;height:18px}
   .card{background:#fff;border:1px solid #dfe5ea;border-radius:22px;padding:16px;margin-bottom:12px}
   .seg{display:flex;background:#eef1f5;border-radius:12px;padding:3px;margin-bottom:12px;overflow-x:auto}
   .seg button{flex:1;min-width:56px;font:inherit;font-size:14px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:8px 6px;cursor:pointer;white-space:nowrap}
@@ -38,12 +43,12 @@
   .none{color:var(--muted);font-size:13.5px;text-align:center;padding:30px 0}
   .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
-  th{font-size:13px;font-weight:800;padding:4px 4px 10px;text-align:center;line-height:1.3}
+  th{font-size:12.5px;font-weight:800;padding:4px 4px 10px;text-align:center;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   th a{color:inherit;text-decoration:none}
   td{text-align:center;padding:11px 3px;border-top:1px solid #f0f2f5;font-weight:700}
   td.k{text-align:left;color:var(--muted);word-break:keep-all}
   col.k{width:74px}
-  td,th{word-break:keep-all;overflow-wrap:anywhere}
+  td{word-break:keep-all;overflow-wrap:anywhere}
   td small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
   .empty{text-align:center;color:var(--muted);font-size:14.5px;padding:46px 10px;line-height:1.7;background:#fff;border-radius:22px;border:1px solid #dfe5ea}
   .empty b{color:var(--ink)}
@@ -54,11 +59,11 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <h1>단지비교</h1>
-<div class="sub">최대 3개 · 같은 타입 매매 월평균</div>
-<div class="chips" id="chips"></div>
-<div id="body"></div>
+<div id="cap"><div class="chips" id="chips"></div>
+<div id="body"></div></div>
 <p class="note">국토교통부 실거래가 · K-apt 공동주택관리정보 기준 · 계약 해제 거래 제외 · 비교 목록은 이 기기에만 저장돼요</p>
 </div>
+<script src="/html2canvas.min.js"></script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 <script>
 (function () {
@@ -72,7 +77,8 @@
   const qc = new URLSearchParams(location.search).get('c');
   let LIST = qc ? qc.split(',').filter(p => /^[\w\-/]+\.html$/.test(p)).slice(0, MAX).map(p => [p.split('/').pop().replace('.html', ''), '', p]) : get();
   const DATA = {};   // 경로 → {d: 거래, m: 단지정보, n: 이름}
-  let TYPE = null, YRS = 5;
+  let TYPE = null, YRS = 5, KIND = 's', VOL = true;
+  const rowsOf = o => KIND === 's' ? (o.d.s || []) : (o.d.r || []).filter(t => !t[2]);   // 전세: 월세 0
 
   async function load(it) {
     if (DATA[it[2]]) return DATA[it[2]];
@@ -90,7 +96,7 @@
 
   function chips() {
     $('chips').innerHTML = LIST.map((it, i) => `<span class="chip" style="background:${COL[i]}"><a href="${esc(it[2])}">${esc((DATA[it[2]] || {}).n || it[0])}</a><button type="button" data-rm="${i}" aria-label="빼기">×</button></span>`).join('')
-      + (LIST.length && LIST.length < MAX ? '<button class="add" type="button" data-add>+ 단지 추가</button>' : '');
+      + (LIST.length && LIST.length < MAX ? `<button class="add" type="button" data-add>+ ${LIST.length < 2 ? '단지 ' : ''}추가</button>` : '');
   }
   document.addEventListener('click', e => {
     const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]');
@@ -109,26 +115,26 @@
 
   const typeOf = a => String(Math.floor(a));
   function types() {   // 고른 단지들에 있는 타입 (모두에 있는 타입 먼저, 거래 많은 순)
-    const per = LIST.map(it => { const c = {}; (DATA[it[2]].d.s || []).forEach(t => { const k = typeOf(t[4]); c[k] = (c[k] || 0) + 1; }); return c; });
+    const per = LIST.map(it => { const c = {}; rowsOf(DATA[it[2]]).forEach(t => { const k = typeOf(t[4]); c[k] = (c[k] || 0) + 1; }); return c; });
     const all = {};
     per.forEach(c => Object.entries(c).forEach(([k, v]) => { all[k] = all[k] || { n: 0, in: 0 }; all[k].n += v; all[k].in++; }));
     return Object.keys(all).filter(k => all[k].n >= 3).sort((a, b) => (all[b].in - all[a].in) || (all[b].n - all[a].n)).slice(0, 6).sort((a, b) => a - b)
       .map(k => ({ k, full: all[k].in === LIST.length }));
   }
-  function monthly(s) {   // 계약월 → 평균 금액
+  function monthly(s) {   // 계약월 → [월, 평균 금액(보증금), 건수]
     const m = {};
     s.forEach(t => { if (typeOf(t[4]) !== TYPE) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
-    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length]);
+    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length, m[ym].length]);
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
   function chart(series) {
-    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = 230, L = 4, R = 40, T = 12, B = 24;
+    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = VOL ? 22 : 4, R = 40, T = 12, B = 24;
     const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
     let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
     const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI) }));
     const vals = pts.flatMap(s => s.p.map(p => p[1]));
-    if (!vals.length) return '<div class="none">이 기간에 이 타입 거래가 없어요</div>';
+    if (!vals.length) return `<div class="none">이 기간에 이 타입 ${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div>`;
     let lo = Math.min(...vals), hi = Math.max(...vals);
     const step = [5000, 10000, 20000, 50000, 100000].find(s => (hi - lo) / s <= 5) || 100000;
     lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
@@ -137,6 +143,14 @@
     for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700">${v / 10000}억</text>`;
     const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
     for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
+    if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대 (왼쪽 축 = 건수)
+      const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : 10, ctop = Math.ceil(cmax / cs) * cs;
+      const bh = (H - T - B) * .35, cy = c => H - B - c / ctop * bh;
+      const mw = (W - L - R) / Math.max(1, endI - startI + 1), bw = Math.max(1, mw * .8 / pts.length);
+      for (let c = cs; c <= ctop; c += cs) if (c === ctop || ctop / cs <= 2) g += `<text x="${L - 4}" y="${cy(c) + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">${c}</text>`;
+      g += `<text x="${L - 4}" y="${H - B + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">0</text>`;
+      pts.forEach((s, k) => s.p.forEach(p => { const xi = x(mi(p[0])) - mw * .4 + k * bw; g += `<rect x="${xi.toFixed(1)}" y="${cy(p[2]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - B - cy(p[2])).toFixed(1)}" fill="${s.c}" opacity=".35"/>`; }));
+    }
     pts.forEach(s => {
       if (!s.p.length) return;
       // 3개월 넘게 거래가 없으면 선을 끊음
@@ -154,7 +168,7 @@
     const svg = $('svg'), r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * CH.W;
     const i = Math.round(CH.startI + (px - CH.L) / (CH.W - CH.L - CH.R) * (CH.endI - CH.startI));
     if (i < CH.startI || i > CH.endI) return;
-    const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n)} ${eok(p[1])}</div>` : ''; }).join('');
+    const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n.length > 9 ? s.n.slice(0, 9) + '…' : s.n)} ${eok(p[1])}${VOL ? ` · ${p[2]}건` : ''}</div>` : ''; }).join('');
     const vl = $('vl'), tip = $('tip');
     vl.setAttribute('x1', CH.x(i)); vl.setAttribute('x2', CH.x(i)); vl.setAttribute('visibility', 'visible');
     tip.innerHTML = `<div>${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}</div>` + (rows || '<div>거래 없음</div>');
@@ -174,15 +188,16 @@
     LIST.forEach(it => { it[0] = DATA[it[2]].n; }); put(LIST);
     chips();
     const TY = types();
-    if (!TY.length) { $('body').innerHTML = '<div class="card"><div class="none">매매 거래가 없어요</div></div>' + table(); return; }
+    if (!TY.length) { $('body').innerHTML = `<div class="card">${opt()}<div class="none">${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div></div>` + table() + SAVE; bind(); return; }
     if (!TY.some(t => t.k === TYPE)) TYPE = (TY.find(t => t.k === '84' && t.full) || TY.find(t => t.full) || TY[TY.length - 1]).k;
-    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(DATA[it[2]].d.s || []) }));
-    $('body').innerHTML = `<div class="card">
+    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]])) }));
+    $('body').innerHTML = `<div class="card">${opt()}
       <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}">${t.k}</button>`).join('')}</div>
       <div class="lg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}${s.p.length ? '' : ' (거래 없음)'}</span>`).join('')}</div>
       ${chart(series)}
       <div class="per" id="per">${[[1, '1년'], [3, '3년'], [5, '5년'], [0, '전체']].map(([v, l]) => `<button type="button" data-y="${v}" class="${v === YRS ? 'on' : ''}">${l}</button>`).join('')}</div>
-    </div>` + table();
+    </div>` + table() + SAVE;
+    bind();
     $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { TYPE = b.dataset.t; draw(); } };
     $('per').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { YRS = +b.dataset.y; draw(); } };
     const svg = $('svg');
@@ -193,9 +208,36 @@
     }
   }
 
+  const SAVE = '<button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>';
+  const opt = () => `<div class="opt" id="opt"><button type="button" data-kd="s" class="${KIND === 's' ? 'on' : ''}">매매</button><button type="button" data-kd="j" class="${KIND === 'j' ? 'on' : ''}">전세</button><button type="button" class="vol${VOL ? ' on' : ''}" data-vol>${VOL ? '✓ ' : ''}거래량</button></div>`;
+  function bind() {
+    $('opt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.kd) KIND = b.dataset.kd; else VOL = !VOL; draw(); };
+    $('save').onclick = saveImg;
+  }
+  // 이미지 저장: 단지 이름·그래프·표 한 장 (버튼은 빼고)
+  async function saveImg() {
+    const btn = $('save'); btn.disabled = true;
+    try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|cmp'); } catch (e) {}
+    try {
+      const d = new Date(), td = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
+        const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
+        c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
+        c.querySelectorAll('.opt, .seg').forEach(x => x.remove());   // 제목에 타입·매매/전세가 들어감
+        c.querySelector('.chips').style.flexWrap = 'wrap';            // 이미지엔 단지 이름 전체 (말줄임은 캡처에서 잘림)
+        c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
+        c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
+        c.insertAdjacentHTML('afterbegin', `<div style="font-size:20px;font-weight:900;margin:0 2px">단지비교 <span style="font-size:13px;color:#8a94a3;font-weight:700">${TYPE ? TYPE + '타입 · ' : ''}${KIND === 's' ? '매매' : '전세'} 월평균${VOL ? ' · 막대 거래량' : ''} · ${td} 기준</span></div>`);
+        c.insertAdjacentHTML('beforeend', '<div style="display:flex;justify-content:space-between;font-size:12px;color:#8a94a3;font-weight:700;margin:2px 4px 0"><span>국토교통부 실거래가</span><b style="color:#2b3a67">nextdoorprice.com</b></div>');
+      } });
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    } finally { btn.disabled = false; }
+  }
   function table() {
     const D = LIST.map(it => DATA[it[2]]);
-    const last = o => (o.d.s || []).find(t => typeOf(t[4]) === TYPE);
+    const last = o => (o.d.s || []).find(t => typeOf(t[4]) === TYPE);   // 표는 늘 매매
     const ym = s => s && s.length >= 6 ? `${s.slice(0, 4)}.${s.slice(4, 6)}` : (s || '—');
     const pl = p => p ? `${esc(p[0])}${p[1] ? ` ${p[1]}분` : ''}` : '—';
     const rows = [
