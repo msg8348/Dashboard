@@ -186,9 +186,9 @@ def fill_sup(c, want, key, now, budget=600):
         _, b, plat, bun, ji = k.split("|")
         rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
         # 먼저 호수로 거름 ('501' → 모든 동의 501호 = 라인마다 타입이 고르게), 그다음 전체 목록에서 고르게 흩어진 쪽
-        hos = [f"{f}{n:02d}" for f in (5, 10) for n in range(1, 9)]
+        hos = [f"{f}{n:02d}" for f in (5, 3) for n in range(1, 9)]   # 5층 1~8호 (5층이 없는 낮은 단지는 3층)
         while calls < budget and need():
-            q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "10" and e.get("ho5") is False)), None)
+            q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "3" and e.get("ho5") is not False)), None)
             if q is None:
                 pages = _page_order(e["n"]) if e["n"] else [1]
                 q = next((x for x in pages if x not in e["pg"]), None)
@@ -219,9 +219,9 @@ def fill_sup(c, want, key, now, budget=600):
                 if os.environ.get("BLDG_DEBUG"):
                     print("  호", q, "총", body.get("totalCount"), "받은", len(it), "면적", sorted({round(float(x.get("area") or 0), 2) for x in it if "전유" in str(x.get("exposPubuseGbCdNm"))}))
                 if q == "501":
-                    e["ho5"] = bool(it)   # 501호가 없으면 호수 이름이 다른 단지 — 1001호도 건너뜀
-                if not it and q.endswith("01"):
-                    e["pg"] += [h for h in hos if h[:-2] == q[:-2]]   # 그 층 1호가 없으면 그 층은 그만
+                    e["ho5"] = bool(it)   # 501호가 없으면 3층으로
+                if not it:
+                    e["pg"] += [h for h in hos if h[:-2] == q[:-2] and h > q and h not in e["pg"]]   # 빈 라인이 나오면 그 층 뒤 라인은 그만
             elif not e["n"]:
                 e["n"] = max(1, -(-int(body.get("totalCount") or 0) // 100))
             ho = defaultdict(lambda: [0.0, 0.0])
