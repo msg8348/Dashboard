@@ -121,6 +121,17 @@ INDICATOR_COMPLEXES = {
 # ==========================================
 # 2. 공통 유틸
 # ==========================================
+def asset_ver():
+    """static/ 의 js·css 내용 해시 6자."""
+    import glob as _g
+    import hashlib as _h
+    m = _h.md5()
+    for f in sorted(_g.glob("static/*.js") + _g.glob("static/*.css")):
+        with open(f, "rb") as fp:
+            m.update(fp.read())
+    return m.hexdigest()[:6]
+
+
 def normalize(s):
     return re.sub(r"[^0-9A-Za-z가-힣]", "", s or "").lower()
 
@@ -629,6 +640,7 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
 # ==========================================
 def render(context, out_path):
     env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
+    env.globals["AV"] = asset_ver()   # js·css 내용이 바뀌면 주소도 바뀜 (같은 날 다시 배포해도 브라우저가 새 파일을 받음)
     html = env.get_template("report_template.html").render(context)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
