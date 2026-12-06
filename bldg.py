@@ -216,6 +216,8 @@ def fill_sup(c, want, key, now, budget=600):
                 if it and not mine:   # 호수 거르기가 안 먹음 (다른 호가 옴) — 호수 방식은 그만
                     e["pg"] += [h for h in hos if h not in e["pg"]]
                 it = mine
+                if os.environ.get("BLDG_DEBUG"):
+                    print("  호", q, "총", body.get("totalCount"), "받은", len(it), "면적", sorted({round(float(x.get("area") or 0), 2) for x in it if "전유" in str(x.get("exposPubuseGbCdNm"))}))
                 if q == "501":
                     e["ho5"] = bool(it)   # 501호가 없으면 호수 이름이 다른 단지 — 1001호도 건너뜀
                 if not it and q.endswith("01"):
