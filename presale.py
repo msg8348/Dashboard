@@ -71,6 +71,9 @@ def _fl(f):
     return int(f) if str(f).lstrip("-").isdigit() else 0
 
 
+TNAMES = defaultdict(set)   # 주택관리번호 → 실거래(분양권) 단지명들 — 입주 후 매매 단지 찾을 때 (공고 이름과 다른 경우가 많음)
+
+
 def group(sd, sdb, hist_dir, oldest_ym, houses, match_house):
     """분양권 거래 → {주택관리번호: [[계약일, 금액, 층, 면적]]} (최근 13개월 + 과거). 모집공고일 이전 거래는 같은 이름의 옛 단지라 뺌."""
     by = defaultdict(list)
@@ -78,11 +81,13 @@ def group(sd, sdb, hist_dir, oldest_ym, houses, match_house):
         h = match_house(houses, sd, t)
         if h:
             by[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), t["a"]])
+            TNAMES[h["id"]].add(t["n"])
     for a in load_hist(hist_dir, sd["key"]).values():
         t = {"d": sd["codes"].get(a["c"], ""), "n": a["n"]}
         h = match_house(houses, sd, t)
         if h:
             by[h["id"]] += [[int(x[0]), x[1], _fl(x[2]), x[4]] for x in a["t"] if str(x[0])[:6] < oldest_ym]
+            TNAMES[h["id"]].add(a["n"])
     pbl = {h["id"]: int(re.sub(r"\D", "", h.get("pbl") or "")[:8] or 0) for h in houses}
     for hid in list(by):
         by[hid] = [r for r in by[hid] if r[0] >= pbl.get(hid, 0)]
@@ -93,7 +98,8 @@ def group(sd, sdb, hist_dir, oldest_ym, houses, match_house):
 
 def code_of(sd, house):
     """청약홈 주소 → 시군구 코드."""
-    gu = max((n for c, n in sd["codes"].items() if n.split()[-1] in house["addr"].split()), key=len, default="")   # '강서구'를 '서구'로 오인하지 않게
+    words = house["addr"].split() + (["세종시"] if house["addr"].replace(" ", "").startswith("세종") else [])
+    gu = max((n for c, n in sd["codes"].items() if n.split()[-1] in words), key=len, default="")   # '강서구'를 '서구'로 오인하지 않게
     return next((c for c, n in sd["codes"].items() if n == gu), "")
 
 

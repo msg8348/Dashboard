@@ -110,7 +110,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
         const i = rkOf(p) - 1;
         const pre = kind === 1;
         const loc = S.d ? '' : S.g ? m[3] : m[2];   // 전체: 구·군 / 구·군 선택: 동 / 동 선택: 생략
-        const sub = [loc, m[4] ? String(m[4]).slice(2) + '년' + (pre ? ' 예정' : '') : ''].filter(Boolean).join(' · ');
+        const sub = [loc, m[4] ? String(m[4]).slice(2) + '년' + (pre ? (+m[4] >= new Date().getFullYear() ? ' 예정' : ' 입주') : '') : ''].filter(Boolean).join(' · ');   // 입주가 지난 분양권(등기 전)은 '예정' 대신 '입주'
         const when = `${ry.slice(2)}.${String(mo).padStart(2, '0')}.${String(dd).padStart(2, '0')}`;
         const inner = `<span class="rk ${i < 3 ? 't3' : ''}">${i + 1}</span><span class="nm"><b><span>${esc(m[1])}</span>${pre ? '<i class="pt">분양권</i>' : ''}</b><small>${esc(sub)}</small></span>`
           + `<span class="pr ${kind === 2 ? 'j' : ''}"><b>${eok(p)}</b><small>${ty || Math.round(a) + '㎡'} · ${/^-?\d+$/.test(f) ? f + '층' : esc(f)} · ${when}</small></span>`;
