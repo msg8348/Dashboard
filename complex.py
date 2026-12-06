@@ -368,7 +368,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": a["n"], "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
                "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], built, age) if x),
                "crumbs": crumbs, "root": "../../", "data": data, "today": now.strftime("%Y%m%d"),
-               "map_q": f"{sd['short']} {gu} {a['u']} {a['n']}".replace("  ", " "),
+               "map_q": (" ".join(x for x in (sd["sido"], "" if gu == "세종시" else gu, a["u"], a["j"]) if x) if re.fullmatch(r"(산\s*)?\d+(-\d+)?", (a["j"] or "").strip())
+                         else f"{sd['short']} {gu} {a['u']} {a['n']}".replace("  ", " ")),   # 지번 주소로 찾으면 그 단지만 (이름으로 찾으면 주변 상가·중개업소까지)
                "page_url": f"{site_url}/{sdir}/{APT_DIR}/{k}",   # 대표 주소는 .html 없이 (Cloudflare Pages 가 .html 주소를 이쪽으로 넘김)
                "seo_title": f"{a['n']} 실거래가 ({sd['short']} {gu} {a['u']}) | 옆집얼마",
                "seo_desc": f"{sd['short']} {gu} {a['u']} {a['n']} 아파트 매매·전월세 실거래가와 시세 흐름 — 2006년부터 평형별 거래 내역, 신고가, 거래량 | 옆집얼마"}
