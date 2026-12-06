@@ -121,7 +121,9 @@ def _bjd(c, sig, bname, key, requests):
             rows = next((p["row"] for p in r.json()["StanReginCd"] if "row" in p), [])
             code = next((str(x["region_cd"]) for x in rows if " ".join(str(x.get("locatadd_nm", "")).split()) == bname), "")
             c["bjd"][bname] = code[5:10] if code[:5] == sig else ""
-        except Exception:
+        except Exception as e:
+            if os.environ.get("BLDG_DEBUG"):
+                print("  bjd 실패", bname, type(e).__name__)   # 예외 내용엔 인증키가 든 주소가 있어 이름만
             return None
     return c["bjd"][bname]
 
@@ -196,7 +198,9 @@ def fill_sup(c, want, key, now, budget=600):
                 it = (body.get("items") or {}).get("item") or []
                 it = it if isinstance(it, list) else [it]
                 fails = 0
-            except Exception:
+            except Exception as ex:
+                if os.environ.get("BLDG_DEBUG"):
+                    print("  전유공용 실패", k, p, type(ex).__name__, getattr(locals().get("r"), "status_code", ""))   # 인증키가 든 주소는 찍지 않음
                 fails += 1
                 break
             e["pg"].append(p)

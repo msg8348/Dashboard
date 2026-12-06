@@ -8,6 +8,8 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import bldg
 
+os.environ["BLDG_DEBUG"] = "1"
+
 c = bldg.load("/tmp/none.json")
 want = []
 for a in sys.argv[1:]:
