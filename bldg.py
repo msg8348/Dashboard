@@ -1,6 +1,9 @@
 """건축물대장(건축HUB 표제부) — K-apt 에 없는 작은 단지(의무관리 대상이 아닌 150세대 미만 등)의 세대수·동수·층수·사용승인일·주차.
 
-store/bldg.json = {"bjd": {"서울특별시 서초구 방배동": "10100" | ""}, "lot": {"11650|10100|0|0807|0005": {...} | {}}}
+전유공용면적 — 호별 전유 + 주건축물 공용(계단실·벽체·승강기) = 공급면적 → 카드 평형 (청약홈 공고가 없는 옛 단지).
+
+store/bldg.json = {"bjd": {"서울특별시 서초구 방배동": "10100" | ""}, "lot": {"11650|10100|0|0807|0005": {...} | {}},
+                   "sup": {"11650|10100|0|0807|0005": {"a": {"84.97": 109.47, ...}, "pg": [읽은 쪽], "n": 전체 쪽수, "t": "YYYYMMDD"}}}
 한 번 찾은 값은 계속 씀 (빈 결과는 90일 뒤 다시 확인). 매일 갱신마다 거래 많은 단지부터 BLDG_MAX 건까지만 새로 부름.
 """
 import json
@@ -10,6 +13,8 @@ from datetime import datetime
 
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
+EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
+SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
 def load(path):
@@ -20,6 +25,7 @@ def load(path):
         c = {}
     c.setdefault("bjd", {})
     c.setdefault("lot", {})
+    c.setdefault("sup", {})
     return c
 
 
@@ -104,6 +110,123 @@ def fill(c, want, key, now, budget=1500):
         got += 1
     if calls:
         print(f"🏢 건축물대장: {calls}회 호출 · 새로 찾은 단지 {got}곳 (저장 {sum(1 for v in c['lot'].values() if v.get('hh'))}곳)")
+    return calls
+
+
+def _bjd(c, sig, bname, key, requests):
+    """'서울특별시 송파구 잠실동' → 법정동 코드 뒤 5자리 (캐시). 실패하면 None."""
+    if bname not in c["bjd"]:
+        try:
+            r = requests.get(STAN, params={"serviceKey": key, "pageNo": 1, "numOfRows": 10, "type": "json", "locatadd_nm": bname}, timeout=(5, 30))
+            rows = next((p["row"] for p in r.json()["StanReginCd"] if "row" in p), [])
+            code = next((str(x["region_cd"]) for x in rows if " ".join(str(x.get("locatadd_nm", "")).split()) == bname), "")
+            c["bjd"][bname] = code[5:10] if code[:5] == sig else ""
+        except Exception:
+            return None
+    return c["bjd"][bname]
+
+
+def _near(d, area, tol):
+    a = float(area or 0)
+    return [v for k, v in d.items() if abs(float(k) - a) < tol]
+
+
+def py_of(c, sig, bname, jibun, area):
+    """건축물대장 공급면적으로 평형 (네이버와 같게 ÷3.3 을 소수 첫째 자리로 맞춘 뒤 버림) — 모르면 None."""
+    k = lot_key(sig, c["bjd"].get(bname, ""), jibun)
+    e = c["sup"].get(k) if k else None
+    if not e or not e.get("a"):
+        return None
+    sup = _near(e["a"], area, 0.00006) or _near(e["a"], area, 0.006)
+    pys = {int(round(x / 3.3, 1)) for x in sup}
+    return pys.pop() if len(pys) == 1 else None
+
+
+def _page_order(n):
+    """1쪽, 가운데, 1/4, 3/4 … 처럼 고르게 흩어진 쪽 번호."""
+    out = []
+    for f in (0, .5, .25, .75, .125, .375, .625, .875, .0625, .3125, .5625, .8125):
+        p = 1 + int(f * n)
+        if p not in out and p <= n:
+            out.append(p)
+    return out
+
+
+def fill_sup(c, want, key, now, budget=600):
+    """want: [(시군구코드5, '서울특별시 송파구 잠실동', '19', {거래 전용면적, ...}), ...] (먼저 올수록 먼저). API 호출 수를 반환."""
+    if not key or budget <= 0:
+        return 0
+    import requests
+    from collections import Counter, defaultdict
+    key = requests.utils.unquote(key)
+    today = now.strftime("%Y%m%d")
+    calls, fails, got = 0, 0, 0
+    for sig, bname, jibun, areas in want:
+        if calls >= budget or fails >= 20:
+            break
+        if bname not in c["bjd"]:
+            calls += 1
+        bjd = _bjd(c, sig, bname, key, requests)
+        if bjd is None:
+            fails += 1
+            continue
+        k = lot_key(sig, bjd, jibun)
+        if not k:
+            continue
+        e = c["sup"].setdefault(k, {"a": {}, "pg": [], "n": 0, "t": today})
+        need = lambda: [a for a in areas if not (_near(e["a"], a, 0.00006) or _near(e["a"], a, 0.006))]
+        if not need():
+            continue
+        if e["n"] and len(e["pg"]) >= min(SUP_PAGES, e["n"]):
+            if _days(e.get("t", ""), today) < 180:   # 읽을 만큼 읽었음 — 반년 뒤 새 면적이 있으면 다시
+                continue
+            e["pg"] = []
+        _, b, plat, bun, ji = k.split("|")
+        rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
+        pages = _page_order(e["n"]) if e["n"] else [1]
+        while calls < budget and need():
+            p = next((x for x in pages if x not in e["pg"]), None)
+            if p is None or len(e["pg"]) >= SUP_PAGES:
+                break
+            calls += 1
+            try:
+                r = requests.get(EXPOS, params={"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji,
+                                                "numOfRows": 100, "pageNo": p, "_type": "json"}, timeout=(5, 60))
+                body = r.json()["response"]["body"]
+                it = (body.get("items") or {}).get("item") or []
+                it = it if isinstance(it, list) else [it]
+                fails = 0
+            except Exception:
+                fails += 1
+                break
+            e["pg"].append(p)
+            e["t"] = today
+            if not e["n"]:
+                e["n"] = max(1, -(-int(body.get("totalCount") or 0) // 100))
+                pages = _page_order(e["n"])
+            ho = defaultdict(lambda: [0.0, 0.0])
+            for x in it:
+                try:
+                    v = float(x.get("area") or 0)
+                except (TypeError, ValueError):
+                    continue
+                g = ho[(x.get("dongNm"), x.get("hoNm"))]
+                if "전유" in str(x.get("exposPubuseGbCdNm")) and "주건축물" in str(x.get("mainAtchGbCdNm")):
+                    g[0] += v
+                elif "공용" in str(x.get("exposPubuseGbCdNm")) and "주건축물" in str(x.get("mainAtchGbCdNm")):
+                    g[1] += v
+            rows += [[round(ex, 4), round(ex + pu, 4)] for ex, pu in ho.values() if ex and pu]
+            # 면적마다 가장 많이 나온 공급면적 (쪽 경계에서 잘린 호는 공용이 덜 잡혀 소수라 걸러짐) — 2호 이상, 다 읽은 단지는 1호도
+            by = defaultdict(Counter)
+            for ex, sp in rows:
+                by[ex][sp] += 1
+            whole = len(e["pg"]) >= e["n"]
+            new = {f"{ex:.4f}": sp for ex, cnt in by.items() for sp, m in [cnt.most_common(1)[0]] if m >= 2 or whole}
+            e["a"] = dict(new, **e["a"])   # 이미 찾은 면적은 그대로
+        if e["a"]:
+            got += 1
+    if calls:
+        print(f"📐 건축물대장 공급면적: {calls}회 호출 · {got}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳)")
     return calls
 
 
