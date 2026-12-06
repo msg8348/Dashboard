@@ -216,6 +216,11 @@ def type_link(gu, name):
     return _LINK.get(gu + "|" + re.sub(r"\s+", "", name or ""))
 
 
+def gu_in(gu, addr):
+    """시군구 이름이 공고 주소에 있나 — 세종은 실거래 '세종시', 공고 '세종특별자치시'."""
+    return gu in addr or (gu == "세종시" and "세종" in addr)
+
+
 def area_labels(pairs, area):
     """[(전용면적, 타입)] 중 거래 면적에 맞는 타입 집합 — 소수 넷째 자리까지 같은 것이 있으면 그것만 (84.9849 → 84A, 84.984 → 84B),
     없으면 ±0.006 (실거래가 84.98 처럼 둘째 자리까지만 오거나 공고 값과 끝자리가 조금 다를 때)."""

@@ -887,7 +887,7 @@ def main():
                     tn = dict(t, n=applyhome.name_alias(t["n"]))
                     kk = sorted(ckey(tn["n"]))
                     gu = t["d"].split()[-1]
-                    h = next((x for x in applyhome.old_houses() if gu in x["addr"] and sorted(ckey(x["name"])) == kk), None)
+                    h = next((x for x in applyhome.old_houses() if applyhome.gu_in(gu, x["addr"]) and sorted(ckey(x["name"])) == kk), None)
                     lid = None if h else applyhome.type_link(gu, t["n"])
                     if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
                         h = next((x for x in list(houses) + applyhome.old_houses() if x["id"] == lid), None)
