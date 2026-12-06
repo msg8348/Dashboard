@@ -244,12 +244,13 @@ def price_ranks(apts, now, pre_rows=None):
 
 def type_labels(sd, houses, ckey):
     """청약홈 단지 → {(시군구코드, 이름키): [[전용면적, '84A'], ...]} (글자 있는 타입만)."""
+    import applyhome
     out = {}
     for h in houses or []:
         ty = [[t[4], t[2]] for t in h.get("types", []) if len(t) >= 5 and t[2][-1:].isalpha()]
         if not ty:
             continue
-        gu = next((n for c, n in sd["codes"].items() if n.split()[-1] in h["addr"]), "")
+        gu = next((n for c, n in sd["codes"].items() if applyhome.gu_in(n.split()[-1], h["addr"])), "")
         code = next((c for c, n in sd["codes"].items() if n == gu), "")
         if code:
             out.setdefault((code, ckey(h["name"])), []).extend(ty)
