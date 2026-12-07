@@ -42,14 +42,14 @@
   .per button.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .none{color:var(--muted);font-size:13.5px;font-weight:700;text-align:center;padding:30px 0;line-height:1.7}.none small{font-size:12.5px;font-weight:600}
   .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
   th{font-size:12.5px;font-weight:800;padding:4px 4px 10px;text-align:center;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   th a{color:inherit;text-decoration:none}
-  td{text-align:center;padding:11px 3px;border-top:1px solid #f0f2f5;font-weight:700}
+  td{text-align:center;padding:11px 3px;border-top:1px solid #f0f2f5;font-weight:500}
   td.k{text-align:left;color:var(--muted);word-break:keep-all}
   col.k{width:74px}
   td{word-break:keep-all;overflow-wrap:anywhere}
-  td small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
+  td small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:1px}
   .empty{text-align:center;color:var(--muted);font-size:14.5px;padding:46px 10px;line-height:1.7;background:#fff;border-radius:22px;border:1px solid #dfe5ea}
   .empty b{color:var(--ink)}
   .empty .add{margin-top:14px}
@@ -151,7 +151,7 @@
       if (!s.p.length) return;
       // 3개월 넘게 거래가 없으면 선을 끊음
       let d = '', prev = null;
-      s.p.forEach(p => { const i = mi(p[0]); d += `${prev === null || i - prev > 3 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });
+      s.p.forEach(p => { const i = mi(p[0]); d += `${prev === null ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });
       g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
       if (s.p.length < 3) s.p.forEach(p => g += `<circle cx="${x(mi(p[0]))}" cy="${y(p[1])}" r="3" fill="${s.c}"/>`);
     });
@@ -221,17 +221,17 @@
         const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
         c.querySelectorAll('.opt, .seg').forEach(x => x.remove());   // 제목에 타입·매매/전세가 들어감
-        c.querySelector('.chips').style.flexWrap = 'wrap';            // 이미지엔 단지 이름 전체 (말줄임은 캡처에서 잘림)
+        c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
         c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; });
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
-        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 2px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE}타입</span>` : ''}</div>${logo}</div>`);
+        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE}타입</span>` : ''}</div>${logo}</div>`);
         const lg = c.querySelector('.brand');   // 이미지용 작은 로고 (부제 한 줄)
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
-          if (ic) { ic.style.width = '36px'; ic.style.height = '27px'; } if (bb) bb.style.fontSize = '18px'; if (sm) { sm.style.fontSize = '9px'; sm.style.whiteSpace = 'nowrap'; sm.style.marginTop = '3px'; } }
-        c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:12px;color:#8a94a3;font-weight:600;margin:4px 0 0">nextdoorprice.com</div>');
+          lg.style.gap = '5px'; if (ic) { ic.style.width = '24px'; ic.style.height = '18px'; } if (bb) bb.style.fontSize = '12.5px'; if (sm) sm.remove(); }
+        c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;margin:2px 0 0">nextdoorprice.com</div>');
       } });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
