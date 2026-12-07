@@ -518,6 +518,31 @@ POP_ALL = {"cnt": defaultdict(Counter), "meta": {}, "x": defaultdict(dict), "yea
 
 
 
+def won(p):
+    """만원 → '8억400' / '9,500' (홈·RSS 신고가 문구)"""
+    e, m = divmod(int(p), 10000)
+    return f"{e}억{m:,}" if e and m else f"{e}억" if e else f"{m:,}"
+
+
+def wonm(p):
+    """만원 → '8억400만' / '30억' (문장용)"""
+    return won(p) + ("만" if int(p) % 10000 else "")
+
+
+def hl_pick(home, n, per=1):
+    """오늘 신고가 중 금액 큰 순, 시도마다 per개까지 → n개 (서울만 나오지 않게)"""
+    nm = lambda h: "전남광주" if h["short"] == "광주전남" else h["short"]
+    allh = sorted(((nm(h), x) for h in home if h.get("ready") for x in h.get("hl", [])), key=lambda t: -t[1]["p"])
+    out, used = [], {}
+    for sn, x in allh:
+        if used.get(sn, 0) < per:
+            used[sn] = used.get(sn, 0) + 1
+            out.append(dict(x, sido=sn, pw=won(x["p"]), bw=won(x["b"]) if x.get("b") else ""))
+        if len(out) >= n:
+            break
+    return out
+
+
 def rss_write(home, tot, now, keep):
     """검색엔진(네이버 서치어드바이저)용 RSS: 날마다 전국 요약 1개 + 시도별 요약.
     지난 글은 store/rss.json 에 14일치 쌓아 두고 site/rss.xml 로 낸다."""
@@ -534,17 +559,21 @@ def rss_write(home, tot, now, keep):
     pub = format_datetime(now)
     nm = lambda h: "전남광주" if h["short"] == "광주전남" else h["short"]
     ready = sorted([h for h in home if h.get("ready")], key=lambda h: -h["cnt"])
-    top = ", ".join(f"{nm(h)} {h['cnt']:,}건" for h in ready[:5] if h["cnt"])
-    new = [{"id": f"{day}-all", "d": day, "pub": pub, "link": f"{SITE_URL}/",
-            "t": f"{md} 전국 아파트 실거래 신규 {tot['cnt']:,}건 · 신고가 {tot['high']:,}건",
-            "s": f"{md} 국토교통부에 새로 공개된 전국 아파트 매매 실거래 {tot['cnt']:,}건(분양권 포함), 신고가 {tot['high']:,}건, 전월세 {tot['rent']:,}건."
-                 + (f" 지역별로는 {top} 순으로 많았습니다." if top else "")}]
+    one = lambda x, gu=True: f"{x['n']}" + (f"({x['sido']} {x['gu']})" if gu else "") + f" {x['ty']} {wonm(x['p'])} 원"
+    hl = hl_pick(home, 3)
+    t0 = f"{md} 전국 아파트 신고가 {tot['high']:,}건" + (f" — {hl[0]['n']} {won(hl[0]['p'])}" if hl else "")
+    s0 = (", ".join(one(x) for x in hl) + f" 등 전국 {tot['high']:,}건의 거래가 같은 단지·평형 최고가를 경신했습니다." if hl else "")
+    s0 += f" 새로 공개된 매매 실거래는 {tot['cnt']:,}건(분양권 포함), 전월세는 {tot['rent']:,}건입니다."
+    new = [{"id": f"{day}-all", "d": day, "pub": pub, "link": f"{SITE_URL}/", "t": t0, "s": s0.strip()}]
     for h in ready:
-        if not h["cnt"] and not h["rent"]:
+        if not h["cnt"]:
             continue
-        new.append({"id": f"{day}-{h['key']}", "d": day, "pub": pub, "link": f"{SITE_URL}/{h['href']}",
-                    "t": f"{md} {nm(h)} 아파트 실거래 신규 {h['cnt']:,}건" + (f" · 신고가 {h['high']}건" if h["high"] else ""),
-                    "s": f"{md} {h['sido']} 아파트 매매 실거래 {h['cnt']:,}건(분양권 포함)이 새로 공개됐고, 신고가는 {h['high']:,}건, 전월세는 {h['rent']:,}건입니다."})
+        hs = [dict(x, sido=nm(h)) for x in h.get("hl", [])][:5]
+        t = f"{md} {nm(h)} 아파트 " + (f"신고가 {h['high']}건 · " if h["high"] else "") + f"신규 실거래 {h['cnt']:,}건"
+        s = (", ".join(f"{x['n']}({x['gu']}) {x['ty']} {wonm(x['p'])}" + (f"(이전 {wonm(x['b'])})" if x.get("b") else "") for x in hs)
+             + (" 등이 신고가를 기록했습니다. " if hs else ""))
+        s += f"{h['sido']}에서 새로 공개된 매매 실거래는 {h['cnt']:,}건, 전월세는 {h['rent']:,}건입니다."
+        new.append({"id": f"{day}-{h['key']}", "d": day, "pub": pub, "link": f"{SITE_URL}/{h['href']}", "t": t, "s": s})
     if not tot["cnt"] and not tot["rent"]:   # 공개 없는 날(주말 등)은 새 글 없이 지난 글만
         new = []
     ids = {x["id"] for x in new}
@@ -1150,7 +1179,10 @@ def main():
                 json.dump(favc, f, ensure_ascii=False, separators=(",", ":"))
         home.append({"key": key, "short": sd["short"], "sido": sd["sido"], "href": f"{sdir}/index.html",
                      "ready": ready, "cnt": sale_ctx["cnt"], "high": sale_ctx["high_cnt"], "rent": rent_ctx["cnt"],
-                     "avg84": avg84(sdb["sale"]["trades"], now), "l2_word": l2_word, "chips": chips})
+                     "avg84": avg84(sdb["sale"]["trades"], now), "l2_word": l2_word, "chips": chips,
+                     "hl": [{"n": c["n"], "gu": c["gu"], "ty": c["ty"] if c["ty"] != "기타" else f"{c.get('py') or round(c.get('a', 0))}{'평' if c.get('py') else '㎡'}",
+                             "p": c["p"], "b": c.get("b"), "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}
+                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and c.get("up")), key=lambda c: -c["p"])[:8]]})
         print(f"🧾 {sd['short']}: 신규 매매 {sale_ctx['cnt']} · 신고가 {sale_ctx['high_cnt']} · 페이지 {1 + len(chips)}개")
 
     # 홈 막대그래프: 최근 30일 날짜별 '신규 공개 매매' 건수 (홈 숫자와 같은 기준 = 그날 새로 공개된 매매+분양권)
@@ -1204,7 +1236,7 @@ def main():
         json.dump(moved_paths, f, ensure_ascii=False, separators=(",", ":"))
     hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by,
           "tot": {k: sum(h[k] for h in home) for k in ("cnt", "high", "rent")},
-          "max_cnt": max([h["cnt"] for h in home] + [1])}
+          "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 5)}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
     try:
