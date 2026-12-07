@@ -281,6 +281,8 @@
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
         c.querySelectorAll('#vl').forEach(x => x.remove());   // 터치 세로줄 제거
+        c.querySelectorAll('.lg').forEach(x => { x.style.justifyContent = 'center'; });   // 범례 가운데
+        if (TYPE && TYPE !== '*') c.querySelectorAll('.lg > span').forEach(x => { const i = x.querySelector('i'); if (i && i.nextSibling) i.nextSibling.textContent += ' ' + TYPE; });   // 범례: 단지명 뒤에 평형
         c.querySelectorAll('#svg').forEach(x => { const w = x.parentElement.clientWidth; x.setAttribute('width', w); x.setAttribute('height', Math.round(w * x.viewBox.baseVal.height / x.viewBox.baseVal.width)); x.style.width = w + 'px'; x.style.height = 'auto'; });   // 이미지 폭에 맞춰 그래프 줄임 (오른쪽 넘침 방지)
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
         c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
@@ -290,10 +292,10 @@
             if (need <= room) { th.style.whiteSpace = 'nowrap'; return; }
             const k = petCut(t); if (k) { x.textContent = ''; x.append(t.slice(0, k), doc.createElement('br'), t.slice(k)); } }); }
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
-        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE === '*' ? '단지별 평형' : TYPE + '타입'}</span>` : ''}</div>${logo}</div>`);
+        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교</div>${logo}</div>`);
         const lg = c.querySelector('.brand');   // 이미지용 로고
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
-          if (ic) { ic.style.width = '38px'; ic.style.height = '28px'; } if (bb) bb.style.fontSize = '18px'; if (sm) { sm.style.fontSize = '9px'; sm.style.marginTop = '3px'; } }   // 옆집얼마 로고 그대로 (부제 포함)
+          if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }   // 옆집얼마 로고 그대로 (부제 포함)
         c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;margin:2px 0 0">nextdoorprice.com</div>');
       } });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
