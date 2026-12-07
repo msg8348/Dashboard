@@ -1,0 +1,184 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>블로그 초안 | 옆집얼마</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--ink:#17202c;--ink-2:#4a5566;--muted:#8a94a3;--navy:#2b3a67;--blue:#2754d6;--red:#e0472c;--line:#e9edf2}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 14px 60px;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto}
+{{ brand_css() }}
+  .topbar{padding:12px 0 8px}
+  h1{font-size:22px;font-weight:900;margin:6px 2px 4px}.desc{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 2px 12px;line-height:1.6}
+  .ctl{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .seg{display:flex;background:#e3e8ef;border-radius:12px;padding:3px}
+  .seg button{font:inherit;font-size:14px;font-weight:800;border:0;background:none;color:var(--ink-2);border-radius:9px;padding:8px 14px;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+  select{font:inherit;font-size:14px;font-weight:700;height:38px;border:1px solid #d6dbe2;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink)}
+  .box{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:14px;margin-bottom:12px}
+  .lab{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--ink-2);margin-bottom:8px}
+  .btn{font:inherit;font-size:13px;font-weight:800;border:0;border-radius:10px;background:var(--navy);color:#fff;padding:7px 12px;cursor:pointer}
+  .btn.w{background:#fff;color:var(--navy);border:1px solid #c9d3ea}
+  textarea{width:100%;min-height:340px;font:inherit;font-size:14px;line-height:1.7;border:1px solid #e3e8ee;border-radius:12px;padding:12px;color:var(--ink);resize:vertical}
+  input.ti{width:100%;font:inherit;font-size:15px;font-weight:800;border:1px solid #e3e8ee;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .tags{font-size:13px;color:var(--blue);font-weight:700;line-height:1.7;margin-top:8px;word-break:keep-all}
+  /* 이미지 카드 */
+  #card{background:#fff;border-radius:16px;padding:16px 14px 12px;border:1px solid #edf0f4}
+  .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .ch b{font-size:21px;font-weight:900;letter-spacing:-.4px}.ch small{font-size:13px;color:var(--muted);font-weight:700;margin-left:6px}
+  .ch .brand-ic{width:24px;height:18px}.ch .brand-tx b{font-size:13px}.ch .brand-tx small{display:none}.ch .brand{gap:5px}
+  .sm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .sm div{background:#f3f6fa;border-radius:12px;padding:8px 10px}.sm small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.sm b{font-size:19px;font-weight:900}
+  .sm .r b{color:var(--red)}
+  .st{font-size:12.5px;font-weight:900;color:var(--ink-2);margin:10px 2px 4px}
+  .tr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #f1f3f6;font-size:13.5px}
+  .tr .k{width:20px;height:20px;border-radius:50%;background:#eef1f5;font-size:11px;font-weight:900;display:grid;place-items:center;flex:none;color:var(--ink-2)}
+  .tr .n{flex:1;min-width:0;font-weight:800;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}.tr .n small{display:block;font-weight:600;color:var(--muted);font-size:11.5px;margin-top:1px}
+  .tr .bd{font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px}.bd.h{background:var(--red);color:#fff}.bd.p{background:#fde8ee;color:#d12f62}
+  .tr .f{font-size:11.5px;color:var(--muted);font-weight:600;flex:none}
+  .tr .p{font-weight:900;color:var(--blue);flex:none;min-width:70px;text-align:right}.tr.up .p{color:var(--red)}
+  .wk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+  .wk div{border-radius:12px;padding:8px 10px;background:#f3f6fa}.wk small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.wk b{font-size:18px;font-weight:900}
+  .u{color:var(--red)}.d{color:var(--blue)}.tr .p.u{color:var(--red)}.tr .p.d{color:var(--blue)}.tr .p.z{color:var(--ink-2)}
+  .cf{text-align:center;font-size:10px;color:var(--muted);margin-top:10px}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 0;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#17202c;color:#fff;font-size:13.5px;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="topbar">{{ brand('index.html') }}</div>
+<h1>블로그 초안</h1>
+<div class="desc">매일 데이터로 블로그 글 초안을 만들어요. 이미지를 저장하고 글을 복사해 붙여넣은 뒤, ✏️ 표시 자리에 내 생각 한두 줄을 꼭 적어 주세요. (이 페이지는 검색에 노출되지 않아요)</div>
+<div class="ctl">
+  <div class="seg" id="mode"><button type="button" data-m="d" class="on">오늘 실거래</button><button type="button" data-m="w">주간동향</button></div>
+  <select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select>
+</div>
+<div class="box"><div class="lab">① 이미지 <button class="btn" type="button" id="save">이미지 저장</button></div><div id="card"></div></div>
+<div class="box"><div class="lab">② 제목 <button class="btn w" type="button" data-cp="ti">복사</button></div><input class="ti" id="ti"></div>
+<div class="box"><div class="lab">③ 본문 <button class="btn w" type="button" data-cp="tx">복사</button></div><textarea id="tx"></textarea>
+  <div class="lab" style="margin-top:10px">④ 태그 <button class="btn w" type="button" data-cp="tg">복사</button></div><div class="tags" id="tg"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  const SITE = 'https://nextdoorprice.com', $ = id => document.getElementById(id);
+  const NAMES = { {% for s in sidos %}{{ s[1]|tojson }}: {{ s[0]|tojson }}{{ ',' if not loop.last }}{% endfor %} };
+  const BRAND = document.querySelector('.topbar .brand').outerHTML;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const won = p => { const e = Math.floor(p / 10000), m = p % 10000; return e && m ? `${e}억${m.toLocaleString()}` : e ? `${e}억` : `${m.toLocaleString()}만`; };
+  const wonT = p => won(p) + (p % 10000 && p >= 10000 ? '만' : '') + '원';   // 문장용 8억400만원
+  const tyL = c => c[2] === '기타' ? (c[3] ? `${c[3]}평` : '기타') : `${c[2]}타입`;
+  const fl = f => f ? `${f}층` : '';
+  const sg = v => v == null ? '-' : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+  const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1400); };
+  let M = 'd', S = $('sido').value; const cache = {};
+  try { const v = localStorage.getItem('blogS'); if (v && NAMES[v]) S = v; } catch (e) {}
+  $('sido').value = S;
+  const md = s => { const m = String(s || '').match(/(\d\d)\.(\d\d)\.(\d\d)/); return m ? `${+m[2]}월 ${+m[3]}일` : ''; };
+
+  async function daily() {
+    const d = cache[S] = cache[S] || await fetch(`major/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] }));
+    const nm = NAMES[S], c = (d.c || []).slice().sort((a, b) => b[5] - a[5]), day = md(d.d) || '오늘';
+    if (!c.length) { $('card').innerHTML = '<div class="empty">오늘 새로 공개된 거래가 없어요</div>'; $('ti').value = $('tx').value = $('tg').textContent = ''; return; }
+    const hi = c.filter(x => x[7]), pre = c.filter(x => x[6]), top = c.slice(0, 7);
+    const row = (x, i) => `<div class="tr${x[7] ? ' up' : ''}"><span class="k">${i + 1}</span><span class="n">${esc(x[0])}${x[7] ? '<span class="bd h">신고가</span>' : ''}${x[6] ? '<span class="bd p">분양권</span>' : ''}<small>${esc(x[1])} · ${esc(tyL(x))} · ${esc(fl(x[4]))}</small></span><span class="p">${won(x[5])}</span></div>`;
+    $('card').innerHTML = `<div class="ch"><div><b>${esc(nm)}</b><small>${esc(d.d || '')} 신규 실거래</small></div>${BRAND}</div>
+      <div class="sm"><div><small>신규 매매</small><b>${c.length.toLocaleString()}건</b></div><div class="r"><small>신고가</small><b>${hi.length}건</b></div><div><small>분양권</small><b>${pre.length}건</b></div></div>
+      <div class="st">금액 TOP ${top.length}</div>${top.map(row).join('')}
+      ${hi.length ? `<div class="st">신고가</div>${hi.slice(0, 5).map(row).join('')}` : ''}
+      <div class="cf">국토교통부 실거래가 · nextdoorprice.com</div>`;
+    // 많이 거래된 구 · 84타입 평균
+    const gc = {}; c.forEach(x => { gc[x[1]] = (gc[x[1]] || 0) + 1; });
+    const gtop = Object.entries(gc).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const t84 = c.filter(x => x[2] === '84' && !x[6]), avg84 = t84.length ? Math.round(t84.reduce((s, x) => s + x[5], 0) / t84.length) : 0;
+    const h0 = hi[0];
+    $('ti').value = `${day} ${nm} 아파트 실거래 ${c.length}건 · 신고가 ${hi.length}건` + (h0 ? ` (${h0[0]} ${won(h0[5])})` : ` (${top[0][0]} ${won(top[0][5])})`);
+    $('tx').value = [
+      `${day} 국토교통부에 새로 공개된 ${nm} 아파트 매매 실거래는 ${c.length}건이에요.` + (pre.length ? ` 이 중 분양권 거래가 ${pre.length}건이고,` : '') + ` 같은 단지·평형의 최고가를 넘어선 신고가는 ${hi.length}건 나왔어요.`,
+      '',
+      '[이미지]',
+      '',
+      `■ 오늘 가장 높은 거래`,
+      ...top.slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} (${x[1]}) ${tyL(x)} ${fl(x[4])} ${wonT(x[5])}${x[7] ? ' · 신고가' : ''}${x[6] ? ' · 분양권' : ''}`),
+      ...(hi.length ? ['', `■ 신고가 단지`, ...hi.slice(0, 5).map(x => `- ${x[0]} (${x[1]}) ${tyL(x)} ${wonT(x[5])}`)] : []),
+      '',
+      `■ 한눈에 보기`,
+      `- 거래가 많았던 곳: ${gtop.map(([g, n]) => `${g} ${n}건`).join(', ')}`,
+      ...(avg84 ? [`- 오늘 공개된 84타입 매매 평균: ${wonT(avg84)} (${t84.length}건)`] : []),
+      '',
+      '✏️ (여기에 내 생각 한두 줄 — 예: 눈에 띈 단지, 동네 분위기, 앞으로 볼 점)',
+      '',
+      `👉 ${nm} 단지별 전체 실거래와 시세 그래프는 옆집얼마에서 볼 수 있어요`,
+      `${SITE}/${S}/`,
+    ].join('\n');
+    const tags = [`${nm}아파트`, `${nm}아파트실거래가`, '아파트실거래가', '아파트신고가', '부동산', '실거래가조회', ...gtop.map(([g]) => `${nm}${g}`), ...hi.slice(0, 3).map(x => x[0].replace(/\s/g, ''))];
+    $('tg').textContent = [...new Set(tags)].map(t => '#' + t).join(' ');
+  }
+
+  async function weekly() {
+    const W = cache._w = cache._w || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const s = W.s || {}, j = W.j || {}, nm = NAMES[S], keys = nm === '전남광주' ? ['광주', '전남'] : [nm];
+    if (!s.sido) { $('card').innerHTML = '<div class="empty">주간 동향 자료 준비 중이에요</div>'; $('ti').value = $('tx').value = $('tg').textContent = ''; return; }
+    const tdate = t => { const y = +String(t).slice(0, 4), w = +String(t).slice(4); const d = new Date(Date.UTC(y, 0, 4)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (w - 1) * 7); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+    const cls = v => v > 0 ? 'u' : v < 0 ? 'd' : 'z';
+    const sv = keys.map(k => [k, s.sido[k], j.sido ? j.sido[k] : null]);
+    const sub = keys.flatMap(k => (s.sub || {})[k] || []).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+    const up = sub.slice(0, 5), dn = sub.slice(-5).reverse().filter(x => !up.includes(x));
+    const line = (x, i) => `<div class="tr"><span class="k">${i + 1}</span><span class="n">${esc(x[0])}</span><span class="p ${cls(x[1])}">${sg(x[1])}</span></div>`;
+    $('card').innerHTML = `<div class="ch"><div><b>${esc(nm)}</b><small>${tdate(s.t)} 주간 아파트 동향</small></div>${BRAND}</div>
+      <div class="wk"><div><small>전국 매매</small><b class="${cls(s.nat?.['전국'])}">${sg(s.nat?.['전국'])}</b></div>${sv.map(([k, a, b]) => `<div><small>${esc(k)} 매매</small><b class="${cls(a)}">${sg(a)}</b></div><div><small>${esc(k)} 전세</small><b class="${cls(b)}">${sg(b)}</b></div>`).join('')}</div>
+      ${up.length ? `<div class="st">많이 오른 곳</div>${up.map(line).join('')}` : ''}
+      ${dn.length ? `<div class="st">약한 곳</div>${dn.map(line).join('')}` : ''}
+      <div class="cf">한국부동산원 주간 아파트 가격동향 · 전주 대비 · nextdoorprice.com</div>`;
+    const wd = tdate(s.t), m0 = sv[0];
+    const dir = v => v > 0 ? `${sg(v)} 올랐어요` : v < 0 ? `${sg(v)} 내렸어요` : '보합이에요';
+    const dirC = v => v > 0 ? `${sg(v)} 올랐고` : v < 0 ? `${sg(v)} 내렸고` : '보합이었고';
+    $('ti').value = `${wd} 주간 ${nm} 아파트 시세 동향 — 매매 ${sg(m0[1])}, 전세 ${sg(m0[2])}`;
+    $('tx').value = [
+      `한국부동산원 ${wd} 기준 주간 아파트 가격 동향이에요. 전국 매매가격은 전주 대비 ${dir(s.nat?.['전국'])}`,
+      ...sv.map(([k, a, b]) => `${k} 아파트 매매가격은 ${dirC(a)}, 전세가격은 ${dir(b)}.`),
+      '',
+      '[이미지]',
+      '',
+      ...(up.length ? ['■ 많이 오른 곳', ...up.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(dn.length ? ['■ 약한 곳', ...dn.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      '✏️ (여기에 내 생각 한두 줄 — 예: 체감 분위기, 거래량과 비교, 다음 주 볼 점)',
+      '',
+      `👉 지역별 주간 변동률 지도와 실거래는 옆집얼마에서 볼 수 있어요`,
+      `${SITE}/weekly.html`,
+    ].join('\n');
+    $('tg').textContent = [`${nm}아파트`, `${nm}아파트시세`, '주간아파트동향', '아파트시세', '부동산', '한국부동산원', ...up.slice(0, 3).map(x => x[0].replace(/\s/g, ''))].map(t => '#' + t).join(' ');
+  }
+
+  const draw = () => (M === 'd' ? daily() : weekly());
+  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; M = b.dataset.m; $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('sido').onchange = () => { S = $('sido').value; try { localStorage.setItem('blogS', S); } catch (e) {} draw(); };
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cp]'); if (!b) return;
+    const el = $(b.dataset.cp), t = el.value ?? el.textContent;
+    try { await navigator.clipboard.writeText(t); } catch (er) { if (el.select) { el.select(); document.execCommand('copy'); } }
+    toast('복사했어요');
+  });
+  $('save').onclick = async () => {
+    const btn = $('save'); btn.disabled = true;
+    try {
+      if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      const cv = await html2canvas($('card'), { scale: 2, backgroundColor: '#ffffff', onclone: doc => doc.querySelectorAll('#card .n').forEach(x => { x.style.whiteSpace = 'normal'; }) });
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `옆집얼마_${NAMES[S]}_${M === 'd' ? '실거래' : '주간'}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (er) { if (er.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    } finally { btn.disabled = false; }
+  };
+  draw();
+})();
+</script>
+</body>
+</html>
