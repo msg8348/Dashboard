@@ -162,7 +162,7 @@
   const wrap = document.createElement('div');
   wrap.innerHTML = `<div class="sdim" hidden></div><div class="ssheet" role="dialog" aria-label="단지 검색"><div class="grab"></div><div class="srow">
 <button class="sback" type="button" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-<div class="sbox"><input placeholder="단지명·초성 검색" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
+<div class="sbox"><input placeholder="단지명 검색 (초성)" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
 <button class="sgo" type="button" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 </div><div class="sres"></div></div>`;
   document.body.appendChild(wrap);
@@ -243,10 +243,10 @@
     else if (t.dataset.r !== undefined) go(getRecent()[+t.dataset.r]);
     else go(hits[+t.dataset.h]);
   });
-  function close() { dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = '단지명·초성 검색'; }
+  function close() { dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = '단지명 검색 (초성)'; }
   window.openSearch = function (pick) {
     pickFn = typeof pick === 'function' ? pick : null;
-    inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명·초성 검색';
+    inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명 검색 (초성)';
     dim.hidden = false; sheet.classList.add('open'); inp.value = ''; render(); load();
     setTimeout(() => inp.focus(), 250);
   };
