@@ -294,6 +294,8 @@ const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everyt
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const SHARE_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const MENU_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>';
+const MORE_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const DOTS_I = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 function showAH(desc, steps, extra) {
   const el = document.getElementById('ah');
@@ -325,8 +327,9 @@ async function addHome() {
   if (inApp) return showAH('지금 보고 있는 앱 안의 브라우저에서는 추가할 수 없어요. ' + (isIOS ? 'Safari' : 'Chrome') + '에서 열어 주세요.',
     [`오른쪽 위(또는 아래) ${DOTS_I} 메뉴를 누르기`, `<b>${isIOS ? 'Safari로 열기' : '다른 브라우저로 열기'}</b> 선택`, '열린 화면에서 다시 <b>홈 화면에 추가</b> 누르기'],
     '<button type="button" onclick="copyLink()">주소 복사</button>');
-  if (isIOS) return showAH(D, [`화면 아래(또는 위)의 공유 버튼 ${SHARE_I} 누르기`, `목록을 올려 <b>홈 화면에 추가</b> ${ADD_I} 누르기`, '오른쪽 위 <b>추가</b> 누르기']);
-  if (isAndroid) return showAH(D, [`브라우저 오른쪽 위(또는 아래) ${DOTS_I} 메뉴 누르기`, '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b> 누르기', '<b>추가</b>(설치) 누르기']);
+  if (isIOS) return showAH(D + '<br><small>(공유 버튼이 바로 보이면 2번부터)</small>', [`주소창의 ${MENU_I} 버튼 누르기`, `<b>공유</b> ${SHARE_I} 누르기`, `아래 <b>더 보기</b> ${MORE_I} 누르기`, `<b>홈 화면에 추가</b> ${ADD_I} 누르기`, '오른쪽 위 <b>추가</b> 누르기']);
+  if (/SamsungBrowser/.test(UA)) return showAH(D, [`아래 ${MENU_I} 메뉴 누르기`, '<b>현재 페이지 추가</b> 누르기', '<b>홈 화면</b> 누르기']);
+  if (isAndroid) return showAH(D, [`오른쪽 위 ${DOTS_I} 메뉴 누르기`, '<b>홈 화면에 추가</b> 누르기', '<b>설치</b>(추가) 누르기']);
   showAH('PC에서는 크롬·엣지에서 앱으로 설치할 수 있어요.', ['주소창 오른쪽의 <b>설치</b> 아이콘 누르기 (또는 메뉴 ⋮ → <b>옆집얼마 설치</b>)', '<b>설치</b> 누르기']);
 }
 if (standalone()) { const b = document.getElementById('addHome'); if (b) b.lastChild.textContent = '홈 화면에 추가됨'; }

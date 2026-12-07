@@ -1,6 +1,8 @@
 // 옆집얼마 서비스 워커 — 홈 화면 앱 설치 · 알림 수신
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// 페이지 열기 요청만 그대로 네트워크로 (삼성 인터넷 등이 '설치 가능'으로 보게 하는 최소 처리 · 캐시 안 함)
+self.addEventListener('fetch', e => { if (e.request.mode === 'navigate') e.respondWith(fetch(e.request)); });
 // 서버에서 보내는 알림 {title, body, url}
 self.addEventListener('push', e => {
   let d = {};
