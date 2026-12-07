@@ -213,7 +213,7 @@
     if (!TY.some(t => t.k === TYPE)) TYPE = TY.length > 1 || LIST.length === 1 ? (TY.find(t => t.k === '84') || TY.find(t => t.k !== '*') || TY[0]).k : '*';
     LIST.forEach((it, i) => { const o = own[i]; if (!PT[it[2]] || (PT[it[2]] !== 'all' && !o.some(t => t[0] === PT[it[2]]))) PT[it[2]] = o.length ? o[0][0] : 'all'; });
     const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), path: it[2], o: own[i] }));
-    const pick = s => `<select class="pt" data-pt="${esc(s.path)}"><option value="all"${PT[s.path] === 'all' ? ' selected' : ''}>전체</option>${s.o.map(([k, n]) => `<option value="${k}"${PT[s.path] === k ? ' selected' : ''}>${k} (${n}건)</option>`).join('')}</select>`;
+    const pick = s => `<select class="pt" data-pt="${esc(s.path)}"><option value="all"${PT[s.path] === 'all' ? ' selected' : ''}>전체</option>${s.o.map(([k]) => `<option value="${k}"${PT[s.path] === k ? ' selected' : ''}>${k}</option>`).join('')}</select>`;
     $('body').innerHTML = `<div class="card">${opt()}
       <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}${t.k === '*' ? ' ind' : ''}">${t.l || t.k}</button>`).join('')}</div>
       ${TY.length === 1 && TYPE === '*' ? '<div class="hint">공통 평형이 없어 단지별 평형으로 비교해요</div>' : ''}
