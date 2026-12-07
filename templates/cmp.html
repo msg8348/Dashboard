@@ -142,7 +142,7 @@
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
   function chart(series) {
-    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 40, R = VOL ? 22 : 6, T = 12, B = 24;
+    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 32, R = 6, T = 12, B = 24;
     const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
     let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
     const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI) }));
@@ -160,7 +160,6 @@
       const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
       const bh = (H - T - B) * .35, ch = c => c / ctop * bh;
       const mw = (W - L - R) / Math.max(1, endI - startI + 1), bw = Math.max(1, mw * .9 / pts.length);
-      g += `<text x="${W - R + 4}" y="${H - B - bh + 4}" font-size="10" fill="#a3acb9" font-weight="700">${ctop}</text><text x="${W - R + 4}" y="${H - B + 4}" font-size="10" fill="#a3acb9" font-weight="700">0</text>`;
       pts.forEach((s, k) => s.p.forEach(p => { const h = ch(p[2]), xi = x(mi(p[0])) - mw * .45 + k * bw;
         g += `<rect x="${xi.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" opacity=".72"/>`; }));
     }
@@ -281,15 +280,20 @@
         c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
-        c.querySelectorAll('th a').forEach(x => { const t = x.textContent, k = petCut(t); if (k) { x.textContent = ''; x.append(t.slice(0, k), doc.createElement('br'), t.slice(k)); } });   // 두 줄이면 펫네임 앞에서 줄바꿈
         c.querySelectorAll('#vl').forEach(x => x.remove());   // 터치 세로줄 제거
+        c.querySelectorAll('#svg').forEach(x => { const w = x.parentElement.clientWidth; x.setAttribute('width', w); x.setAttribute('height', Math.round(w * x.viewBox.baseVal.height / x.viewBox.baseVal.width)); x.style.width = w + 'px'; x.style.height = 'auto'; });   // 이미지 폭에 맞춰 그래프 줄임 (오른쪽 넘침 방지)
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
         c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
+        { const cx = document.createElement('canvas').getContext('2d');   // 한 줄에 안 들어갈 때만 펫네임 앞에서 줄바꿈
+          c.querySelectorAll('th a').forEach(x => { const th = x.closest('th'), cs = doc.defaultView.getComputedStyle(x); cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const t = x.textContent, need = cx.measureText(t).width + t.length * -0.4, room = th.clientWidth - 2;
+            if (need <= room) { th.style.whiteSpace = 'nowrap'; return; }
+            const k = petCut(t); if (k) { x.textContent = ''; x.append(t.slice(0, k), doc.createElement('br'), t.slice(k)); } }); }
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
         c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE === '*' ? '단지별 평형' : TYPE + '타입'}</span>` : ''}</div>${logo}</div>`);
-        const lg = c.querySelector('.brand');   // 이미지용 작은 로고 (부제 한 줄)
+        const lg = c.querySelector('.brand');   // 이미지용 로고
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
-          lg.style.gap = '5px'; if (ic) { ic.style.width = '24px'; ic.style.height = '18px'; } if (bb) bb.style.fontSize = '12.5px'; if (sm) sm.remove(); }
+          if (ic) { ic.style.width = '38px'; ic.style.height = '28px'; } if (bb) bb.style.fontSize = '18px'; if (sm) { sm.style.fontSize = '9px'; sm.style.marginTop = '3px'; } }   // 옆집얼마 로고 그대로 (부제 포함)
         c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;margin:2px 0 0">nextdoorprice.com</div>');
       } });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
