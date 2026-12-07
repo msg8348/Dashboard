@@ -17,8 +17,10 @@
   .topbar{padding:12px 0 8px}
   h1{font-size:22px;font-weight:900;margin:6px 2px 4px}.desc{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 2px 12px;line-height:1.6}
   .ctl{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-  .seg{display:flex;background:#e3e8ef;border-radius:12px;padding:3px}
-  .seg button{font:inherit;font-size:14px;font-weight:800;border:0;background:none;color:var(--ink-2);border-radius:9px;padding:8px 14px;cursor:pointer}
+  .seg{display:flex;background:#e3e8ef;border-radius:12px;padding:3px;overflow-x:auto;max-width:100%}
+  .seg button{font:inherit;font-size:13.5px;font-weight:800;border:0;background:none;color:var(--ink-2);border-radius:9px;padding:8px 11px;cursor:pointer;white-space:nowrap}
+  .go{display:block;text-align:center;background:#f3f6fa;border-radius:14px;padding:18px 12px;font-size:13.5px;color:var(--ink-2);font-weight:700;line-height:1.6}
+  .go a{display:inline-block;margin-top:10px;background:var(--navy);color:#fff;border-radius:10px;padding:9px 16px;font-weight:800}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   select{font:inherit;font-size:14px;font-weight:700;height:38px;border:1px solid #d6dbe2;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink)}
   .box{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:14px;margin-bottom:12px}
@@ -56,9 +58,9 @@
 <div class="wrap">
 <div class="topbar">{{ brand('index.html') }}</div>
 <h1>블로그 초안</h1>
-<div class="desc">매일 데이터로 블로그 글 초안을 만들어요. 이미지를 저장하고 글을 복사해 붙여넣은 뒤, ✏️ 표시 자리에 내 생각 한두 줄을 꼭 적어 주세요. (이 페이지는 검색에 노출되지 않아요)</div>
+<div class="desc">매일 데이터로 블로그 글 초안을 만들어요. 이미지를 저장하고 제목·본문·태그를 복사해 붙여넣으면 돼요. 본문 끝 소감 한두 줄도 자동으로 써 두니, 필요하면 살짝 고쳐 쓰세요. (이 페이지는 검색에 노출되지 않아요)</div>
 <div class="ctl">
-  <div class="seg" id="mode"><button type="button" data-m="d" class="on">오늘 실거래</button><button type="button" data-m="w">주간동향</button></div>
+  <div class="seg" id="mode"><button type="button" data-m="d" class="on">오늘 실거래</button><button type="button" data-m="m">주요거래</button><button type="button" data-m="w">주간동향</button><button type="button" data-m="v">주간변동률</button></div>
   <select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select>
 </div>
 <div class="box"><div class="lab">① 이미지 <button class="btn" type="button" id="save">이미지 저장</button></div><div id="card"></div></div>
@@ -74,6 +76,7 @@
   const BRAND = document.querySelector('.topbar .brand').outerHTML;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const won = p => { const e = Math.floor(p / 10000), m = p % 10000; return e && m ? `${e}억${m.toLocaleString()}` : e ? `${e}억` : `${m.toLocaleString()}만`; };
+  const wm = p => won(p) + (p % 10000 && p >= 10000 ? '만' : '');   // 8억400만
   const wonT = p => won(p) + (p % 10000 && p >= 10000 ? '만' : '') + '원';   // 문장용 8억400만원
   const tyL = c => c[2] === '기타' ? (c[3] ? `${c[3]}평` : '기타') : `${c[2]}타입`;
   const fl = f => f ? `${f}층` : '';
@@ -83,11 +86,43 @@
   try { const v = localStorage.getItem('blogS'); if (v && NAMES[v]) S = v; } catch (e) {}
   $('sido').value = S;
   const md = s => { const m = String(s || '').match(/(\d\d)\.(\d\d)\.(\d\d)/); return m ? `${+m[2]}월 ${+m[3]}일` : ''; };
+  const pick = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % arr.length];   // 날짜·지역마다 문장을 바꿔 가며
+  const jo = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? '이' : '가'; };   // 받침 → 이/가
+  const eun = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? '은' : '는'; };
+  const setOut = (ti, tx, tg) => { $('ti').value = ti; $('tx').value = tx; $('tg').textContent = [...new Set(tg)].map(t => '#' + t).join(' '); };
+  const clear = msg => { $('card').innerHTML = `<div class="empty">${msg}</div>`; setOut('', '', []); };
+  const go = (txt, href, label) => { $('card').innerHTML = `<div class="go">${txt}<br><a href="${href}">${label} →</a></div>`; };
+
+  async function major() { return cache[S] = cache[S] || await fetch(`major/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] })); }
+  async function wk() { return cache._w = cache._w || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({})); }
+
+  // 오늘 거래 소감 (규칙으로 고른 자연스러운 한두 줄)
+  function thinkDay(nm, c, hi, pre, gtop, seed) {
+    const L = [], h0 = hi[0], top = c[0];
+    if (hi.length >= 5) L.push(pick([`신고가가 ${hi.length}건이나 나왔네요. ${h0[0]}처럼 기존 최고가를 넘는 거래가 꾸준히 보여요.`, `오늘은 신고가가 ${hi.length}건으로 꽤 많았어요. 특히 ${h0[0]} ${wm(h0[5])} 거래가 눈에 띄네요.`], seed));
+    else if (hi.length) L.push(pick([`신고가는 ${hi.length}건이라 많진 않은데, ${h0[0]} ${wm(h0[5])} 거래는 한 번 볼 만해요.`, `신고가는 ${h0[0]} 포함 ${hi.length}건이었어요.`], seed));
+    else L.push(pick(['오늘은 신고가 없이 비교적 조용했어요.', `신고가는 없었고, 제일 높은 거래는 ${top[0]} ${wm(top[5])} 원이었어요.`], seed));
+    if (gtop[0] && gtop[0][1] >= 5) L.push(pick([`${gtop[0][0]} 거래가 ${gtop[0][1]}건으로 제일 많았던 게 기억에 남네요.`, `지역으로 보면 ${gtop[0][0]} 쪽이 ${gtop[0][1]}건으로 활발했어요.`], seed + 'g'));
+    else if (pre.length >= 3) L.push(`분양권 거래도 ${pre.length}건 섞여 있어서 새 아파트 관심은 여전해 보여요.`);
+    return L.slice(0, 2).join(' ');
+  }
+  // 주간 소감
+  function thinkWeek(k, a, b, ups, dns, seed) {
+    const L = [];
+    if (a < 0 && b > 0) L.push(pick([`${k}${eun(k)} 이번 주도 매매는 살짝 빠지고 전세만 오르는 흐름이네요.`, `${k} 매매는 숨 고르는데 전세는 계속 오르고 있어요.`], seed));
+    else if (a > 0 && b > 0) L.push(pick([`${k}${eun(k)} 매매·전세가 같이 오르면서 분위기가 조금씩 살아나는 느낌이에요.`, `매매도 전세도 올라서 ${k} 시장이 한결 따뜻해진 한 주였어요.`], seed));
+    else if (a < 0 && b < 0) L.push(`${k}${eun(k)} 매매·전세 모두 약해서 아직은 지켜보는 분위기 같아요.`);
+    else if (a > 0) L.push(`${k} 매매는 올랐는데 전세는 주춤했어요.`);
+    else L.push(`${k}${eun(k)} 큰 움직임 없이 보합에 가까운 한 주였어요.`);
+    if (ups.length && dns.length) L.push(`오른 곳은 ${ups.slice(0, 2).map(x => x[0]).join('·')} 정도고, ${dns.slice(0, 3).map(x => x[0]).join('·')} 쪽이 약한 게 눈에 띄어요.`);
+    else if (dns.length) L.push(`${dns.slice(0, 3).map(x => x[0]).join('·')} 쪽 약세가 다음 주에도 이어지는지 볼 생각이에요.`);
+    else if (ups.length) L.push(`${ups.slice(0, 2).map(x => x[0]).join('·')} 상승이 다음 주에도 이어질지 궁금하네요.`);
+    return L.join(' ');
+  }
 
   async function daily() {
-    const d = cache[S] = cache[S] || await fetch(`major/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] }));
-    const nm = NAMES[S], c = (d.c || []).slice().sort((a, b) => b[5] - a[5]), day = md(d.d) || '오늘';
-    if (!c.length) { $('card').innerHTML = '<div class="empty">오늘 새로 공개된 거래가 없어요</div>'; $('ti').value = $('tx').value = $('tg').textContent = ''; return; }
+    const d = await major(), nm = NAMES[S], c = (d.c || []).slice().sort((a, b) => b[5] - a[5]), day = md(d.d) || '오늘';
+    if (!c.length) return clear('오늘 새로 공개된 거래가 없어요');
     const hi = c.filter(x => x[7]), pre = c.filter(x => x[6]), top = c.slice(0, 7);
     const row = (x, i) => `<div class="tr${x[7] ? ' up' : ''}"><span class="k">${i + 1}</span><span class="n">${esc(x[0])}${x[7] ? '<span class="bd h">신고가</span>' : ''}${x[6] ? '<span class="bd p">분양권</span>' : ''}<small>${esc(x[1])} · ${esc(tyL(x))} · ${esc(fl(x[4]))}</small></span><span class="p">${won(x[5])}</span></div>`;
     $('card').innerHTML = `<div class="ch"><div><b>${esc(nm)}</b><small>${esc(d.d || '')} 신규 실거래</small></div>${BRAND}</div>
@@ -95,72 +130,111 @@
       <div class="st">금액 TOP ${top.length}</div>${top.map(row).join('')}
       ${hi.length ? `<div class="st">신고가</div>${hi.slice(0, 5).map(row).join('')}` : ''}
       <div class="cf">국토교통부 실거래가 · nextdoorprice.com</div>`;
-    // 많이 거래된 구 · 84타입 평균
     const gc = {}; c.forEach(x => { gc[x[1]] = (gc[x[1]] || 0) + 1; });
     const gtop = Object.entries(gc).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const t84 = c.filter(x => x[2] === '84' && !x[6]), avg84 = t84.length ? Math.round(t84.reduce((s, x) => s + x[5], 0) / t84.length) : 0;
     const h0 = hi[0];
-    $('ti').value = `${day} ${nm} 아파트 실거래 ${c.length}건 · 신고가 ${hi.length}건` + (h0 ? ` (${h0[0]} ${won(h0[5])})` : ` (${top[0][0]} ${won(top[0][5])})`);
-    $('tx').value = [
+    setOut(`${day} ${nm} 아파트 실거래 ${c.length}건 · 신고가 ${hi.length}건` + (h0 ? ` (${h0[0]} ${won(h0[5])})` : ` (${top[0][0]} ${won(top[0][5])})`), [
       `${day} 국토교통부에 새로 공개된 ${nm} 아파트 매매 실거래는 ${c.length}건이에요.` + (pre.length ? ` 이 중 분양권 거래가 ${pre.length}건이고,` : '') + ` 같은 단지·평형의 최고가를 넘어선 신고가는 ${hi.length}건 나왔어요.`,
-      '',
-      '[이미지]',
-      '',
-      `■ 오늘 가장 높은 거래`,
+      '', '[이미지]', '',
+      '■ 오늘 가장 높은 거래',
       ...top.slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} (${x[1]}) ${tyL(x)} ${fl(x[4])} ${wonT(x[5])}${x[7] ? ' · 신고가' : ''}${x[6] ? ' · 분양권' : ''}`),
-      ...(hi.length ? ['', `■ 신고가 단지`, ...hi.slice(0, 5).map(x => `- ${x[0]} (${x[1]}) ${tyL(x)} ${wonT(x[5])}`)] : []),
-      '',
-      `■ 한눈에 보기`,
+      ...(hi.length ? ['', '■ 신고가 단지', ...hi.slice(0, 5).map(x => `- ${x[0]} (${x[1]}) ${tyL(x)} ${wonT(x[5])}`)] : []),
+      '', '■ 한눈에 보기',
       `- 거래가 많았던 곳: ${gtop.map(([g, n]) => `${g} ${n}건`).join(', ')}`,
       ...(avg84 ? [`- 오늘 공개된 84타입 매매 평균: ${wonT(avg84)} (${t84.length}건)`] : []),
-      '',
-      '✏️ (여기에 내 생각 한두 줄 — 예: 눈에 띈 단지, 동네 분위기, 앞으로 볼 점)',
-      '',
-      `👉 ${nm} 단지별 전체 실거래와 시세 그래프는 옆집얼마에서 볼 수 있어요`,
-      `${SITE}/${S}/`,
-    ].join('\n');
-    const tags = [`${nm}아파트`, `${nm}아파트실거래가`, '아파트실거래가', '아파트신고가', '부동산', '실거래가조회', ...gtop.map(([g]) => `${nm}${g}`), ...hi.slice(0, 3).map(x => x[0].replace(/\s/g, ''))];
-    $('tg').textContent = [...new Set(tags)].map(t => '#' + t).join(' ');
+      '', thinkDay(nm, c, hi, pre, gtop, d.d + S), '',
+      `👉 ${nm} 단지별 전체 실거래와 시세 그래프는 옆집얼마에서 볼 수 있어요`, `${SITE}/${S}/`,
+    ].join('\n'), [`${nm}아파트`, `${nm}아파트실거래가`, '아파트실거래가', '아파트신고가', '부동산', '실거래가조회', ...gtop.map(([g]) => `${nm}${g}`), ...hi.slice(0, 3).map(x => x[0].replace(/\s/g, ''))]);
   }
 
+  async function majorMode() {   // 주요거래 페이지 이미지 + 타입별 초안
+    const d = await major(), nm = NAMES[S], c = (d.c || []).slice().sort((a, b) => b[5] - a[5]), day = md(d.d) || '오늘';
+    go(`${esc(nm)} 주요거래 화면에서 <b>이미지 저장</b>을 눌러 이미지를 받은 뒤<br>이 페이지로 돌아와 글을 복사하세요`, 'major.html', `${esc(nm)} 주요거래 열기`);
+    if (!c.length) { setOut('', '', []); return; }
+    const by = t => c.filter(x => x[2] === t), hi = c.filter(x => x[7]), pre = c.filter(x => x[6]);
+    const gc = {}; c.forEach(x => { gc[x[1]] = (gc[x[1]] || 0) + 1; });
+    const gtop = Object.entries(gc).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const sec = (lab, arr) => arr.length ? ['', `■ ${lab} 금액순`, ...arr.slice(0, 3).map((x, i) => `${i + 1}. ${x[0]} (${x[1]}) ${x[2] === '기타' ? tyL(x) + ' ' : ''}${fl(x[4])} ${wonT(x[5])}${x[7] ? ' · 신고가' : ''}${x[6] ? ' · 분양권' : ''}`)] : [];
+    const n84 = by('84'), n59 = by('59'), nx = by('기타');
+    setOut(`${day} ${nm} 아파트 주요거래 — 84타입 1위 ${n84[0] ? `${n84[0][0]} ${won(n84[0][5])}` : '없음'}`, [
+      `${day} 새로 공개된 ${nm} 아파트 매매 ${c.length}건을 평형별로 정리했어요. 84타입 ${n84.length}건, 59타입 ${n59.length}건, 기타 ${nx.length}건이고` + (pre.length ? ` 분양권 ${pre.length}건이 포함돼 있어요.` : ' 분양권 거래는 없었어요.'),
+      '', '[이미지]',
+      ...sec('84타입', n84), ...sec('59타입', n59), ...sec('기타 평형', nx),
+      '', `■ 구·군별 거래: ${gtop.map(([g, n]) => `${g} ${n}건`).join(', ')}` + (hi.length ? ` · 신고가 ${hi.length}건` : ''),
+      '', thinkDay(nm, c, hi, pre, gtop, d.d + S + 'm'), '',
+      `👉 평형별 전체 거래와 구·군별 거래량은 옆집얼마 주요거래에서 볼 수 있어요`, `${SITE}/major.html`,
+    ].join('\n'), [`${nm}아파트`, `${nm}아파트실거래가`, '84타입', '59타입', '아파트실거래가', '부동산', ...gtop.map(([g]) => `${nm}${g}`), ...[n84[0], n59[0]].filter(Boolean).map(x => x[0].replace(/\s/g, ''))]);
+  }
+
+  const tdate = t => { const y = +String(t).slice(0, 4), w = +String(t).slice(4); const d = new Date(Date.UTC(y, 0, 4)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (w - 1) * 7); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const dir = v => v > 0 ? `${sg(v)} 올랐어요` : v < 0 ? `${sg(v)} 내렸어요` : '보합이에요';
+  const dirC = v => v > 0 ? `${sg(v)} 올랐고` : v < 0 ? `${sg(v)} 내렸고` : '보합이었고';
+  const cls = v => v > 0 ? 'u' : v < 0 ? 'd' : 'z';
+
   async function weekly() {
-    const W = cache._w = cache._w || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const s = W.s || {}, j = W.j || {}, nm = NAMES[S], keys = nm === '전남광주' ? ['광주', '전남'] : [nm];
-    if (!s.sido) { $('card').innerHTML = '<div class="empty">주간 동향 자료 준비 중이에요</div>'; $('ti').value = $('tx').value = $('tg').textContent = ''; return; }
-    const tdate = t => { const y = +String(t).slice(0, 4), w = +String(t).slice(4); const d = new Date(Date.UTC(y, 0, 4)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (w - 1) * 7); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
-    const cls = v => v > 0 ? 'u' : v < 0 ? 'd' : 'z';
+    const W = await wk(), s = W.s || {}, j = W.j || {}, nm = NAMES[S], keys = nm === '전남광주' ? ['광주', '전남'] : [nm];
+    if (!s.sido) return clear('주간 동향 자료 준비 중이에요');
     const sv = keys.map(k => [k, s.sido[k], j.sido ? j.sido[k] : null]);
     const sub = keys.flatMap(k => (s.sub || {})[k] || []).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
-    const up = sub.slice(0, 5), dn = sub.slice(-5).reverse().filter(x => !up.includes(x));
+    const ups = sub.filter(x => x[1] > 0), dns = sub.filter(x => x[1] < 0).reverse();
+    const strong = ups.length >= 3, upL = strong ? ups.slice(0, 5) : sub.slice(0, 3), upT = strong ? '많이 오른 곳' : '상대적으로 강한 곳';
     const line = (x, i) => `<div class="tr"><span class="k">${i + 1}</span><span class="n">${esc(x[0])}</span><span class="p ${cls(x[1])}">${sg(x[1])}</span></div>`;
     $('card').innerHTML = `<div class="ch"><div><b>${esc(nm)}</b><small>${tdate(s.t)} 주간 아파트 동향</small></div>${BRAND}</div>
       <div class="wk"><div><small>전국 매매</small><b class="${cls(s.nat?.['전국'])}">${sg(s.nat?.['전국'])}</b></div>${sv.map(([k, a, b]) => `<div><small>${esc(k)} 매매</small><b class="${cls(a)}">${sg(a)}</b></div><div><small>${esc(k)} 전세</small><b class="${cls(b)}">${sg(b)}</b></div>`).join('')}</div>
-      ${up.length ? `<div class="st">많이 오른 곳</div>${up.map(line).join('')}` : ''}
-      ${dn.length ? `<div class="st">약한 곳</div>${dn.map(line).join('')}` : ''}
+      ${upL.length ? `<div class="st">${upT}</div>${upL.map(line).join('')}` : ''}
+      ${dns.length ? `<div class="st">약한 곳</div>${dns.slice(0, 5).map(line).join('')}` : ''}
       <div class="cf">한국부동산원 주간 아파트 가격동향 · 전주 대비 · nextdoorprice.com</div>`;
     const wd = tdate(s.t), m0 = sv[0];
-    const dir = v => v > 0 ? `${sg(v)} 올랐어요` : v < 0 ? `${sg(v)} 내렸어요` : '보합이에요';
-    const dirC = v => v > 0 ? `${sg(v)} 올랐고` : v < 0 ? `${sg(v)} 내렸고` : '보합이었고';
-    $('ti').value = `${wd} 주간 ${nm} 아파트 시세 동향 — 매매 ${sg(m0[1])}, 전세 ${sg(m0[2])}`;
-    $('tx').value = [
-      `한국부동산원 ${wd} 기준 주간 아파트 가격 동향이에요. 전국 매매가격은 전주 대비 ${dir(s.nat?.['전국'])}`,
+    setOut(`${wd} 주간 ${nm} 아파트 시세 동향 — 매매 ${sg(m0[1])}, 전세 ${sg(m0[2])}`, [
+      `한국부동산원 ${wd} 기준 주간 아파트 가격 동향이에요. 전국 매매가격은 전주 대비 ${dir(s.nat?.['전국'])}.`,
       ...sv.map(([k, a, b]) => `${k} 아파트 매매가격은 ${dirC(a)}, 전세가격은 ${dir(b)}.`),
-      '',
-      '[이미지]',
-      '',
-      ...(up.length ? ['■ 많이 오른 곳', ...up.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
-      ...(dn.length ? ['■ 약한 곳', ...dn.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
-      '✏️ (여기에 내 생각 한두 줄 — 예: 체감 분위기, 거래량과 비교, 다음 주 볼 점)',
-      '',
-      `👉 지역별 주간 변동률 지도와 실거래는 옆집얼마에서 볼 수 있어요`,
-      `${SITE}/weekly.html`,
-    ].join('\n');
-    $('tg').textContent = [`${nm}아파트`, `${nm}아파트시세`, '주간아파트동향', '아파트시세', '부동산', '한국부동산원', ...up.slice(0, 3).map(x => x[0].replace(/\s/g, ''))].map(t => '#' + t).join(' ');
+      '', '[이미지]', '',
+      ...(upL.length ? [`■ ${upT}`, ...upL.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(dns.length ? ['■ 약한 곳', ...dns.slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      thinkWeek(keys[0], m0[1], m0[2], ups, dns, s.t + S), '',
+      '👉 지역별 주간 변동률 지도와 실거래는 옆집얼마에서 볼 수 있어요', `${SITE}/weekly.html`,
+    ].join('\n'), [`${nm}아파트`, `${nm}아파트시세`, '주간아파트동향', '아파트시세', '부동산', '한국부동산원', ...upL.slice(0, 3).map(x => x[0].replace(/\s/g, ''))]);
   }
 
-  const draw = () => (M === 'd' ? daily() : weekly());
-  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; M = b.dataset.m; $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  async function weeklyMode() {   // 주간변동률 페이지 이미지 + 전국 시도 초안
+    const W = await wk(), s = W.s || {}, j = W.j || {};
+    go('주간변동률 화면에서 <b>이미지 저장</b>을 눌러 지도 이미지를 받은 뒤<br>이 페이지로 돌아와 글을 복사하세요', 'weekly.html', '주간변동률 열기');
+    if (!s.sido) { setOut('', '', []); return; }
+    const wd = tdate(s.t), all = Object.entries(s.sido).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+    const ups = all.filter(x => x[1] > 0), dns = all.filter(x => x[1] < 0).reverse();
+    const jall = Object.entries(j.sido || {}).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+    const nat = ['전국', '수도권', '지방'].map(k => `${k} ${sg(s.nat?.[k])}`).join(', ');
+    const nup = (s.up || []).slice(0, 5), ndn = (s.dn || []).slice(0, 5);
+    const a = s.nat?.['전국'], cap = s.nat?.['수도권'], loc = s.nat?.['지방'];
+    const think = [
+      cap > 0 && loc <= 0 ? pick(['수도권만 오르고 지방은 쉬어 가는 모습이 이번 주도 이어졌어요.', '이번 주도 수도권과 지방 온도 차가 분명했어요.'], s.t) :
+      a > 0 ? pick(['전국적으로 완만하게 오르는 흐름이에요.', '크게 튀진 않지만 전국이 조금씩 오르고 있어요.'], s.t) :
+      a < 0 ? '전국 매매가 내려서 전체적으로 조용한 한 주였어요.' : '전국은 보합으로 큰 변화가 없었어요.',
+      ups[0] && dns[0] ? `시도로는 ${ups[0][0]}${jo(ups[0][0])} 가장 강했고 ${dns[0][0]}${eun(dns[0][0])} 약했어요.` : '',
+    ].filter(Boolean).join(' ');
+    setOut(`${wd} 주간 아파트 매매가격 변동률 — 전국 ${sg(a)}, ${ups[0] ? `${ups[0][0]} ${sg(ups[0][1])}` : ''}`.replace(/, $/, ''), [
+      `한국부동산원 ${wd} 기준 주간 아파트 매매가격 변동률이에요. ${nat}.`,
+      '', '[이미지]', '',
+      ...(ups.length ? ['■ 오른 시도', ...ups.slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(dns.length ? ['■ 내린 시도', ...dns.slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(nup.length ? ['■ 전국에서 많이 오른 시군구', ...nup.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(ndn.length ? ['■ 전국에서 많이 내린 시군구', ...ndn.map((x, i) => `${i + 1}. ${x[0]} ${sg(x[1])}`), ''] : []),
+      ...(jall.length ? [`전세는 ${jall[0][0]}${jo(jall[0][0])} ${sg(jall[0][1])}로 가장 많이 올랐어요.`, ''] : []),
+      think, '',
+      '👉 시도·시군구별 주간 변동률 지도는 옆집얼마에서 볼 수 있어요', `${SITE}/weekly.html`,
+    ].join('\n'), ['주간아파트동향', '아파트매매가격', '아파트시세', '한국부동산원', '부동산', '전국아파트', ...ups.slice(0, 2).map(x => `${x[0]}아파트`), ...nup.slice(0, 2).map(x => x[0].replace(/\s/g, ''))]);
+  }
+
+  const draw = () => ({ d: daily, m: majorMode, w: weekly, v: weeklyMode }[M])();
+  const saveVis = () => { $('save').style.visibility = M === 'd' || M === 'w' ? 'visible' : 'hidden'; $('sido').style.display = M === 'v' ? 'none' : ''; };
+  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; M = b.dataset.m; $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { localStorage.setItem('blogM', M); } catch (er) {} saveVis(); draw(); };
   $('sido').onchange = () => { S = $('sido').value; try { localStorage.setItem('blogS', S); } catch (e) {} draw(); };
+  // 주요거래 열기: 그 화면이 같은 시도로 열리게 (주요거래는 탭 저장값 + 지역 즐겨찾기 기준)
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.go a'); if (!a || M !== 'm') return;
+    try { const fv = localStorage.getItem('ndp_region_fav_dir') || ''; sessionStorage.setItem('ndp_major', JSON.stringify({ s: S, g: '', fv })); } catch (er) {}
+  });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cp]'); if (!b) return;
     const el = $(b.dataset.cp), t = el.value ?? el.textContent;
@@ -177,7 +251,8 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     } finally { btn.disabled = false; }
   };
-  draw();
+  try { const m = localStorage.getItem('blogM'); if (m && 'dmwv'.includes(m)) { M = m; $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === M)); } } catch (e) {}
+  saveVis(); draw();
 })();
 </script>
 </body>
