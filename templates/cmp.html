@@ -33,7 +33,14 @@
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin:0 2px 6px}
   .lg.ind{flex-direction:column;gap:6px}.lg.ind span{display:flex;align-items:center;gap:0;min-width:0}
-  .lg select.pt{font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);border:1px solid #d6dbe2;border-radius:8px;background:#fff;padding:3px 6px;margin-left:8px;flex:none}
+  .lg .ptb{font:inherit;font-size:12.5px;font-weight:800;color:var(--navy);border:1px solid #c9d3ea;border-radius:8px;background:#f3f6fd;padding:2px 8px;margin-left:7px;cursor:pointer;flex:none}
+  .ppbg{position:fixed;inset:0;background:rgba(15,20,35,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+  .pp{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+  .pp h3{margin:0 0 4px;font-size:17px;font-weight:900}.pp .ps{font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:14px}
+  .pp .pr{padding:12px 0;border-top:1px solid #f0f2f5}.pp .pn{font-size:14px;font-weight:800;margin-bottom:9px;display:flex;align-items:center;gap:7px}.pp .pn i{width:12px;height:3px;border-radius:2px;flex:none}
+  .pp .pb{display:flex;flex-wrap:wrap;gap:6px}.pp .pb button{font:inherit;font-size:13.5px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);border-radius:999px;padding:6px 14px;cursor:pointer}
+  .pp .pb button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .pp .ok{display:block;width:100%;margin-top:14px;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:14px;background:var(--navy);color:#fff;padding:13px;cursor:pointer}
   .lg .ptx{margin-left:6px;color:var(--ink);font-weight:800}
   .seg button.ind{flex:none;padding:8px 12px;color:var(--navy)}
   .hint{font-size:12px;color:var(--muted);font-weight:600;margin:-4px 2px 8px}
@@ -213,7 +220,7 @@
     if (!TY.some(t => t.k === TYPE)) TYPE = TY.length > 1 || LIST.length === 1 ? (TY.find(t => t.k === '84') || TY.find(t => t.k !== '*') || TY[0]).k : '*';
     LIST.forEach((it, i) => { const o = own[i]; if (!PT[it[2]] || (PT[it[2]] !== 'all' && !o.some(t => t[0] === PT[it[2]]))) PT[it[2]] = o.length ? o[0][0] : 'all'; });
     const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), path: it[2], o: own[i] }));
-    const pick = s => `<select class="pt" data-pt="${esc(s.path)}"><option value="all"${PT[s.path] === 'all' ? ' selected' : ''}>전체</option>${s.o.map(([k]) => `<option value="${k}"${PT[s.path] === k ? ' selected' : ''}>${k}</option>`).join('')}</select>`;
+    const pick = s => `<button type="button" class="ptb" data-pp>${PT[s.path] === 'all' ? '전체' : PT[s.path]}</button>`;   // 누르면 평형 선택 팝업
     $('body').innerHTML = `<div class="card">${opt()}
       <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}${t.k === '*' ? ' ind' : ''}">${t.l || t.k}</button>`).join('')}</div>
       ${TY.length === 1 && TYPE === '*' ? '<div class="hint">공통 평형이 없어 단지별 평형으로 비교해요</div>' : ''}
@@ -222,8 +229,8 @@
       <div class="per" id="per">${[[1, '1년'], [3, '3년'], [5, '5년'], [0, '전체']].map(([v, l]) => `<button type="button" data-y="${v}" class="${v === YRS ? 'on' : ''}">${l}</button>`).join('')}</div>
     </div>` + table() + SAVE;
     bind();
-    $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { TYPE = b.dataset.t; draw(); } };
-    document.querySelectorAll('select.pt').forEach(x => x.onchange = () => { PT[x.dataset.pt] = x.value; draw(); });
+    $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === '*') { openPT(series); return; } TYPE = b.dataset.t; draw(); };
+    document.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => openPT(series));
     $('per').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { YRS = +b.dataset.y; draw(); } };
     const svg = $('svg');
     if (svg) {
@@ -240,6 +247,19 @@
     $('save').onclick = saveImg;
   }
   // 이미지 저장: 단지 이름·그래프·표 한 장 (버튼은 빼고)
+  function openPT(series) {   // 단지별 평형 선택 팝업 → 적용하면 단지별 모드로 다시 그림
+    const sel = {}; series.forEach(s => { sel[s.path] = PT[s.path] || 'all'; });
+    const bg = document.createElement('div'); bg.className = 'ppbg';
+    const row = s => `<div class="pr"><div class="pn"><i style="background:${s.c}"></i>${esc(s.n)}</div><div class="pb">${[['all', '전체']].concat(s.o.map(([k]) => k).sort((a, b) => a - b).map(k => [k, k])).map(([v, l]) => `<button type="button" data-p="${esc(s.path)}" data-v="${v}" class="${sel[s.path] === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    bg.innerHTML = `<div class="pp" role="dialog" aria-label="단지별 평형 선택"><h3>단지별 평형 선택</h3><div class="ps">단지마다 비교할 평형을 골라주세요</div>${series.map(row).join('')}<button type="button" class="ok">적용</button></div>`;
+    bg.onclick = e => {
+      if (e.target === bg) { bg.remove(); return; }
+      const b = e.target.closest('[data-v]');
+      if (b) { sel[b.dataset.p] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
+      if (e.target.closest('.ok')) { Object.assign(PT, sel); TYPE = '*'; bg.remove(); draw(); }
+    };
+    document.body.appendChild(bg);
+  }
   // 단지명 줄바꿈 위치: 띄어쓰기 > 브랜드 뒤(브랜드로 시작하면 지역 2글자 더) — 예) 더샵남천|프레스티지, 사직롯데캐슬|더클래식
   const BRANDS = ['e편한세상', 'e-편한세상', '힐스테이트', '래미안', '푸르지오', '롯데캐슬', '아이파크', '두산위브', '센트레빌', '더샵', '자이', '아크로', '디에이치', '써밋', '위브', '스위첸', '데시앙', '호반베르디움', '한신더휴', '꿈에그린', '하늘채', '어울림', 'SK뷰', 'SKVIEW', 'sk뷰', '더플래티넘', '베르디움', '에일린의뜰', '해링턴', '르엘', '포레나', '서희스타힐스', '중흥S-클래스', '우미린', '반도유보라', '엘시티', '레이카운티'];
   function petCut(t) {
@@ -258,7 +278,7 @@
         const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
         c.querySelectorAll('.opt, .seg, .hint').forEach(x => x.remove());
-        c.querySelectorAll('select.pt').forEach(x => { const b = doc.createElement('b'); b.className = 'ptx'; b.textContent = x.value === 'all' ? '전체' : x.value; x.replaceWith(b); });   // 단지별 평형은 글자로   // 제목에 타입·매매/전세가 들어감
+        c.querySelectorAll('.ptb').forEach(x => { const b = doc.createElement('b'); b.className = 'ptx'; b.textContent = x.textContent; x.replaceWith(b); });   // 단지별 평형은 글자로   // 제목에 타입·매매/전세가 들어감
         c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
