@@ -43,7 +43,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     try { Object.assign(S, JSON.parse(sessionStorage.getItem(key)) || {}); } catch (e) {}
     if (o.url) {   // 단지 페이지 '매매가 순위'에서 들어올 때: ?s=시도&t=84&k=s&y=r1&hl=단지 페이지
       const q = new URLSearchParams(location.search);
-      if (q.get('s')) Object.assign(S, { s: q.get('s'), g: '', d: '', m: '', k: q.get('k') || 's', t: +(q.get('t') || 84), y: q.get('y') || '' });
+      if (q.get('s')) o.q = 1, Object.assign(S, { s: q.get('s'), g: '', d: '', m: '', k: q.get('k') || 's', t: +(q.get('t') || 84), y: q.get('y') || '' });
       o.hl = q.get('hl') || '';
     }
     if (o.s) S.s = o.s;
@@ -58,7 +58,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (!o.s) {   // 기본: 홈 지역 즐겨찾기 → 서울 (단지 페이지에서 시도를 정해 들어오면 그대로)
       const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();
       const has = v => !!v && [...sel.options].some(x => x.value === v);
-      if (!o.hl && S.fv !== FV) { S.fv = FV; S.s = ''; S.g = ''; S.d = ''; }
+      if (!o.hl && !o.q && S.fv !== FV) { S.fv = FV; S.s = ''; S.g = ''; S.d = ''; }
       S.s = has(S.s) ? S.s : has(FV) ? FV : has('seoul') ? 'seoul' : sel.value;
       sel.value = S.s;
     }
