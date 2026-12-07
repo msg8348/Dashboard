@@ -38,7 +38,7 @@
   .about .hl li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dashed #e3e7ed}
   .about .hl .r{color:var(--muted);font-size:11.5px;flex:none;width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .about .hl .n{flex:1;min-width:0;color:var(--ink-2)}.about .hl .n a{color:var(--ink);font-weight:700;text-decoration:none}
-  .about .hl .p{flex:none;text-align:right;color:var(--red);font-weight:800}.about .hl .p small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+  .about .hl .p{flex:none;text-align:right;color:var(--red);font-weight:800}.about .hl .p small{color:var(--muted);font-weight:500;font-size:11px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .top{position:sticky;top:0;z-index:15;margin-top:-18px;padding-top:calc(18px - 8px);padding-bottom:8px;background:rgba(238,241,244,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 100vmax rgba(238,241,244,.94);clip-path:inset(0 -100vmax)}
 {{ brand_css() }}
@@ -192,7 +192,7 @@
     {% if hl5 %}
     <h2>{{ date_label }} 오늘의 신고가</h2>
     <ul class="hl">
-      {% for x in hl5 %}<li><span class="r">{{ x.sido }} {{ x.gu }}</span><span class="n"><a href="{{ x.href }}">{{ x.n }}</a> {{ x.ty }}</span><span class="p">{{ x.pw }}{% if x.bw %}<small>이전 {{ x.bw }}</small>{% endif %}</span></li>
+      {% for x in hl5 %}<li><span class="r">{{ x.sido }} {{ x.gu }}</span><span class="n"><a href="{{ x.href }}">{{ x.n }}</a> {{ x.ty }}</span><span class="p">{{ x.pw }}{% if x.dw %} <small>({{ x.dw }})</small>{% endif %}</span></li>
       {% endfor %}
     </ul>
     {% endif %}
