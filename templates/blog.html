@@ -166,7 +166,7 @@
       '', `■ 구·군별 거래: ${gtop.map(([g, n]) => `${g} ${n}건`).join(', ')}` + (hi.length ? ` · 신고가 ${hi.length}건` : ''),
       '', thinkDay(nm, c, hi, pre, gtop, d.d + S + 'm'), '',
       `👉 평형별 전체 거래와 구·군별 거래량은 옆집얼마 주요거래에서 볼 수 있어요`, `${SITE}/major.html`,
-    ].join('\n'), [`${nm}아파트`, `${nm}아파트실거래가`, '84타입', '59타입', '아파트실거래가', '부동산', ...gtop.map(([g]) => `${nm}${g}`), ...[n84[0], n59[0]].filter(Boolean).map(x => x[0].replace(/\s/g, ''))]);
+    ].join('\n'), [`${nm}아파트`, `${nm}아파트실거래가`, '84타입', '59타입', '아파트실거래가', '부동산', ...gtop.map(([g]) => `${nm}${g}`), ...[...new Set(hi.concat(c).map(x => tagN(x[0])))].filter(Boolean).slice(0, 15)]);   // 신고가 먼저, 그다음 금액순 단지 15곳
   }
 
   const tdate = t => { const y = +String(t).slice(0, 4), w = +String(t).slice(4); const d = new Date(Date.UTC(y, 0, 4)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (w - 1) * 7); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
