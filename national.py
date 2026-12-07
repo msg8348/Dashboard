@@ -529,18 +529,19 @@ def wonm(p):
     return won(p) + ("만" if int(p) % 10000 else "")
 
 
-def hl_pick(home, n, per=1):
-    """오늘 신고가 중 금액 큰 순, 시도마다 per개까지 → n개 (서울만 나오지 않게)"""
+def hl_pick(home, n, per=1, must=()):
+    """오늘 신고가 중 금액 큰 순, 시도마다 per개까지 → n개 (서울만 나오지 않게). must 시도는 신고가가 있으면 꼭 넣음"""
     nm = lambda h: "전남광주" if h["short"] == "광주전남" else h["short"]
     allh = sorted(((nm(h), x) for h in home if h.get("ready") for x in h.get("hl", [])), key=lambda t: -t[1]["p"])
     out, used = [], {}
-    for sn, x in allh:
+    first = [next(t for t in allh if t[0] == m) for m in must if any(t[0] == m for t in allh)]   # 꼭 넣을 시도의 최고 신고가
+    for sn, x in first + [t for t in allh if t not in first]:
         if used.get(sn, 0) < per:
             used[sn] = used.get(sn, 0) + 1
             out.append(dict(x, sido=sn, pw=won(x["p"]), bw=won(x["b"]) if x.get("b") else "", dw=("+" + won(x["p"] - x["b"])) if x.get("b") and x["p"] > x["b"] else ""))   # dw: 상승 금액
         if len(out) >= n:
             break
-    return out
+    return sorted(out, key=lambda x: -x["p"])
 
 
 def rss_write(home, tot, now, keep):
@@ -1236,7 +1237,7 @@ def main():
         json.dump(moved_paths, f, ensure_ascii=False, separators=(",", ":"))
     hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by,
           "tot": {k: sum(h[k] for h in home) for k in ("cnt", "high", "rent")},
-          "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 5)}
+          "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
     try:
