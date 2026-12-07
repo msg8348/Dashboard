@@ -87,7 +87,7 @@
   const qc = new URLSearchParams(location.search).get('c');
   let LIST = qc ? qc.split(',').filter(p => /^[\w\-/]+\.html$/.test(p)).slice(0, MAX).map(p => [p.split('/').pop().replace('.html', ''), '', p]) : get();
   const DATA = {};   // 경로 → {d: 거래, m: 단지정보, n: 이름}
-  let TYPE = null, YRS = 5, KIND = 's', VOL = false;   // TYPE '*' = 단지별로 평형 따로
+  let TYPE = null, YRS = 5, KIND = 's', VOL = true;    // TYPE '*' = 단지별로 평형 따로
   const PT = {};   // 단지별 모드: 경로 → 평형 ('all' = 전체 평형)
   const rowsOf = o => KIND === 's' ? (o.d.s || []) : (o.d.r || []).filter(t => !t[2]);   // 전세: 월세 0
 
