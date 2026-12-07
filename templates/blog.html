@@ -95,7 +95,7 @@
   const clear = msg => { $('card').innerHTML = `<div class="empty">${msg}</div>`; setOut('', '', []); };
   const go = (txt, href, label) => { $('card').innerHTML = `<div class="go">${txt}<br><a href="${href}">${label} →</a></div>`; };
 
-  async function major() { return cache[S] = cache[S] || await fetch(`major/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] })); }
+  async function major() { return cache[S] = cache[S] || await fetch(`major/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] })).then(d => { (d.c || []).forEach(x => { x[2] = String(x[2]).replace('타입', ''); }); return d; }); }   // 평형: '84타입' → '84'
   async function wk() { return cache._w = cache._w || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({})); }
 
   // 오늘 거래 소감 (규칙으로 고른 자연스러운 한두 줄)
