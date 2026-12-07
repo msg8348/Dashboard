@@ -537,7 +537,7 @@ def hl_pick(home, n, per=1):
     for sn, x in allh:
         if used.get(sn, 0) < per:
             used[sn] = used.get(sn, 0) + 1
-            out.append(dict(x, sido=sn, pw=won(x["p"]), bw=won(x["b"]) if x.get("b") else ""))
+            out.append(dict(x, sido=sn, pw=won(x["p"]), bw=won(x["b"]) if x.get("b") else "", dw=("+" + won(x["p"] - x["b"])) if x.get("b") and x["p"] > x["b"] else ""))   # dw: 상승 금액
         if len(out) >= n:
             break
     return out
