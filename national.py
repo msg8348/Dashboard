@@ -1250,6 +1250,9 @@ def main():
     with open(os.path.join(SITE, "major.html"), "w", encoding="utf-8") as f:   # 주요거래 (시도·구군별 오늘 신규 매매 타입별 Top 15)
         f.write(env.get_template("major.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
+    with open(os.path.join(SITE, "blog.html"), "w", encoding="utf-8") as f:   # 블로그 초안 (검색 제외 · 메뉴 없음)
+        f.write(env.get_template("blog.html").render(today=now.strftime("%Y%m%d"),
+                sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
     with open(os.path.join(SITE, "pop.html"), "w", encoding="utf-8") as f:   # 인기단지 (많이 산 단지 · 실시간 검색)
         f.write(env.get_template("pop.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
