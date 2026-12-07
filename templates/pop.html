@@ -48,6 +48,7 @@
   .hero .t{font-size:12.5px;font-weight:700;opacity:.8;display:flex;align-items:center;gap:7px}
   .hero .md{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e03131;font-weight:900;font-size:14px;flex:none}
   .hero .n{font-size:23px;font-weight:900;letter-spacing:-.5px;margin:8px 0 2px;padding-right:96px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+  .hero .n{display:flex;align-items:flex-start;gap:7px}.hero .n>span{min-width:0}.hero .n .pt{margin-top:6px;font-size:11.5px}
   .hero .s{font-size:12.5px;opacity:.75;font-weight:600;padding-right:96px}
   .hero .e{font-size:12.5px;opacity:.85;font-weight:700;margin-top:9px}
   .hero .c{position:absolute;right:16px;bottom:12px;text-align:right}.hero .c b{font-size:42px;font-weight:900;color:#ff8787;letter-spacing:-1px}.hero .c small{font-size:14px;opacity:.8;font-weight:700}
@@ -107,7 +108,7 @@ function board(items, title, max) {
   if (!items.length) return '';
   const [a, ...rest] = items;
   const spark = (v, hmax) => v ? `<div class="spark">${v.map(c => `<i style="height:${Math.round(2 + c / Math.max(1, ...v) * (hmax - 2))}px"></i>`).join('')}</div>` : '';
-  let h = tag(a.href, 'hero', `<div class="t"><span class="md">1</span>${esc(title)}</div><div class="n">${esc(a.name)}${pt(a.pre)}</div><div class="s">${esc(a.sub)}</div>`
+  let h = tag(a.href, 'hero', `<div class="t"><span class="md">1</span>${esc(title)}</div><div class="n"><span>${esc(a.name)}</span>${pt(a.pre)}</div><div class="s">${esc(a.sub)}</div>`
     + (a.x && a.x[1] ? `<div class="e">${a.x[1]}타입 최다${a.x[0] ? ' · 평균 ' + eok(a.x[0]) : ''}</div>` : '') + `<div class="c">${a.val}</div>` + spark(a.x && a.x[2], 30));
   const two = rest.slice(0, 2);
   if (two.length) h += '<div class="cards">' + two.map((b, j) => tag(b.href, 'cd', `<span class="md">${j + 2}</span><div class="n">${esc(b.name)}</div><div class="s">${esc(b.sub)}${b.pre ? ' · 분양권' : ''}</div><div class="c">${b.val}</div>`
