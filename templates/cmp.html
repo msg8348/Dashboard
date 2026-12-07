@@ -223,11 +223,20 @@
     $('save').onclick = saveImg;
   }
   // 이미지 저장: 단지 이름·그래프·표 한 장 (버튼은 빼고)
+  // 단지명 줄바꿈 위치: 띄어쓰기 > 브랜드 뒤(브랜드로 시작하면 지역 2글자 더) — 예) 더샵남천|프레스티지, 사직롯데캐슬|더클래식
+  const BRANDS = ['e편한세상', 'e-편한세상', '힐스테이트', '래미안', '푸르지오', '롯데캐슬', '아이파크', '두산위브', '센트레빌', '더샵', '자이', '아크로', '디에이치', '써밋', '위브', '스위첸', '데시앙', '호반베르디움', '한신더휴', '꿈에그린', '하늘채', '어울림', 'SK뷰', 'SKVIEW', 'sk뷰', '더플래티넘', '베르디움', '에일린의뜰', '해링턴', '르엘', '포레나', '서희스타힐스', '중흥S-클래스', '우미린', '반도유보라', '엘시티', '레이카운티'];
+  function petCut(t) {
+    if (t.length <= 7) return 0;
+    const sp = t.lastIndexOf(' '); if (sp > 1 && t.length - sp > 2) return sp + 1;
+    for (const b of BRANDS) { const i = t.indexOf(b); if (i < 0) continue; let k = i + b.length; if (i === 0) k += 2; return t.length - k >= 2 && k >= 3 ? k : 0; }
+    return 0;
+  }
   async function saveImg() {
     const btn = $('save'); btn.disabled = true;
     try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|cmp'); } catch (e) {}
     try {
       const d = new Date(), td = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      if ($('vl')) $('vl').setAttribute('visibility', 'hidden'); if ($('tip')) $('tip').hidden = true;   // 터치 세로줄·말풍선 숨김
       const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
         const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
@@ -235,8 +244,10 @@
         c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
+        c.querySelectorAll('th a').forEach(x => { const t = x.textContent, k = petCut(t); if (k) { x.textContent = ''; x.append(t.slice(0, k), doc.createElement('br'), t.slice(k)); } });   // 두 줄이면 펫네임 앞에서 줄바꿈
+        c.querySelectorAll('#vl').forEach(x => x.remove());   // 터치 세로줄 제거
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
-        c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; });
+        c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
         c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE}타입</span>` : ''}</div>${logo}</div>`);
         const lg = c.querySelector('.brand');   // 이미지용 작은 로고 (부제 한 줄)
