@@ -256,7 +256,9 @@ def type_manual(gu, name, area):
         except Exception:
             _MANUAL = {}
     m = _MANUAL.get(gu + "|" + re.sub(r"\s+", "", name or ""))
-    labs = area_labels((m or {}).items(), area)
+    a = float(area or 0)
+    # 넷째 자리까지 넣은 면적은 정확히 같을 때만 (남천자이 59.9884=59A2 ↔ 59.9902 는 다른 타입), 둘째 자리까지면 ±0.006
+    labs = {l for x, l in (m or {}).items() if abs(x - a) < (0.00006 if round(x, 2) != x else 0.006)}
     return labs.pop() if len(labs) == 1 else ""
 
 
