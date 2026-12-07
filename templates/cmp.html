@@ -224,8 +224,14 @@
         c.querySelector('.chips').style.flexWrap = 'wrap';            // 이미지엔 단지 이름 전체 (말줄임은 캡처에서 잘림)
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
-        c.insertAdjacentHTML('afterbegin', `<div style="font-size:20px;font-weight:900;margin:0 2px">단지비교 <span style="font-size:13px;color:#8a94a3;font-weight:700">${TYPE ? TYPE + '타입 · ' : ''}${KIND === 's' ? '매매' : '전세'} 월평균${VOL ? ' · 막대 거래량' : ''} · ${td} 기준</span></div>`);
-        c.insertAdjacentHTML('beforeend', '<div style="display:flex;justify-content:space-between;font-size:12px;color:#8a94a3;font-weight:700;margin:2px 4px 0"><span>국토교통부 실거래가</span><b style="color:#2b3a67">nextdoorprice.com</b></div>');
+        c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
+        c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; });
+        const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
+        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 2px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE}타입</span>` : ''}</div>${logo}</div>`);
+        const lg = c.querySelector('.brand');   // 이미지용 작은 로고 (부제 한 줄)
+        if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
+          if (ic) { ic.style.width = '36px'; ic.style.height = '27px'; } if (bb) bb.style.fontSize = '18px'; if (sm) { sm.style.fontSize = '9px'; sm.style.whiteSpace = 'nowrap'; sm.style.marginTop = '3px'; } }
+        c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:12px;color:#8a94a3;font-weight:600;margin:4px 0 0">nextdoorprice.com</div>');
       } });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -240,8 +246,8 @@
     const rows = [
       ['세대수', o => o.m.hh ? o.m.hh.toLocaleString() : '—'],
       ['입주', o => ym(o.m.ad)],
-      ['주차', o => o.m.pk ? `${o.m.pk}대<small>세대당</small>` : '—'],
-      ['초등학교', o => pl(o.m.sc) + (o.m.sca ? '<small>배정</small>' : '')],
+      ['주차', o => o.m.pk ? `${o.m.pk}대` : '—'],
+      ['초등학교', o => pl(o.m.sc)],
       ['지하철', o => pl(o.m.st)],
       [`${TYPE || ''} 최근 실거래`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
     ];
