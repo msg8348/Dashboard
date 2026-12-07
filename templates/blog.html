@@ -20,6 +20,7 @@
   .seg{display:flex;background:#e3e8ef;border-radius:12px;padding:3px;overflow-x:auto;max-width:100%}
   .seg button{font:inherit;font-size:13.5px;font-weight:800;border:0;background:none;color:var(--ink-2);border-radius:9px;padding:8px 11px;cursor:pointer;white-space:nowrap}
   .go{display:block;text-align:center;background:#f3f6fa;border-radius:14px;padding:18px 12px;font-size:13.5px;color:var(--ink-2);font-weight:700;line-height:1.6}
+  .shotimg{display:block;width:100%;border:1px solid #e3e8ee;border-radius:10px;margin-bottom:8px}.relink{display:block;text-align:center;font-size:12.5px;font-weight:800;color:var(--navy);padding:4px}
   .go a{display:inline-block;margin-top:10px;background:var(--navy);color:#fff;border-radius:10px;padding:9px 16px;font-weight:800}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   select{font:inherit;font-size:14px;font-weight:700;height:38px;border:1px solid #d6dbe2;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink)}
@@ -151,7 +152,7 @@
 
   async function majorMode() {   // 주요거래 페이지 이미지 + 타입별 초안
     const d = await major(), nm = NAMES[S], c = (d.c || []).slice().sort((a, b) => b[5] - a[5]), day = md(d.d) || '오늘';
-    go(`${esc(nm)} 주요거래 화면에서 <b>이미지 저장</b>을 눌러 이미지를 받은 뒤<br>이 페이지로 돌아와 글을 복사하세요`, 'major.html', `${esc(nm)} 주요거래 열기`);
+    shotMajor();
     if (!c.length) { setOut('', '', []); return; }
     const by = t => c.filter(x => x[2] === t), hi = c.filter(x => x[7]), pre = c.filter(x => x[6]);
     const gc = {}; c.forEach(x => { gc[x[1]] = (gc[x[1]] || 0) + 1; });
@@ -198,9 +199,34 @@
     ].join('\n'), [`${nm}아파트`, `${nm}아파트시세`, '주간아파트동향', '아파트시세', '부동산', '한국부동산원', ...upL.slice(0, 3).map(x => x[0].replace(/\s/g, ''))]);
   }
 
+  // 주요거래·최고가·주간변동률: 그 화면을 안 보이게 띄워 '이미지 저장'과 같은 이미지를 받아 여기 붙임
+  let FILES = null, SHOT = 0;
+  const until = (fn, ms = 25000) => new Promise((ok, no) => { const t0 = Date.now(); (function lp() { let v; try { v = fn(); } catch (e) {} if (v) ok(v); else if (Date.now() - t0 > ms) no('timeout'); else setTimeout(lp, 200); })(); });
+  async function pageShot(url, w, grab, href, label) {
+    const my = ++SHOT; FILES = null; $('save').disabled = true;
+    $('card').innerHTML = '<div class="empty">이미지 만드는 중…</div>';
+    const fr = document.createElement('iframe');
+    fr.style.cssText = `position:fixed;left:-${w + 200}px;top:0;width:${w}px;height:1800px;border:0;pointer-events:none`;
+    fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+    try {
+      const got = await new Promise((ok, no) => { fr.onload = () => grab(fr.contentWindow).then(ok, no); fr.src = url; document.body.appendChild(fr); });
+      const files = await Promise.all(got.map(async f => new File([await f.arrayBuffer()], f.name, { type: 'image/png' })));   // 숨긴 화면을 닫아도 남게 복사
+      if (my !== SHOT) return;
+      FILES = files; $('save').disabled = false;
+      $('card').innerHTML = files.map(f => `<img class="shotimg" src="${URL.createObjectURL(f)}" alt="">`).join('') + `<a class="relink" href="${href}">${label} →</a>`;
+    } catch (e) { if (my === SHOT) go('이미지를 만들지 못했어요. 화면에서 <b>이미지 저장</b>을 눌러 받아 주세요', href, label); }
+    finally { fr.remove(); }
+  }
+  const shotMajor = () => { try { sessionStorage.setItem('ndp_major', JSON.stringify({ s: S, g: '', fv: localStorage.getItem('ndp_region_fav_dir') || '' })); } catch (e) {}
+    return pageShot('major.html', 1200, w => until(() => { const im = w.document.querySelector('#shot img'); return im && im.complete && im.src; }).then(src => fetch(src)).then(r => r.blob()).then(b => [new File([b], `${NAMES[S]}_주요거래.png`)]), 'major.html', `${esc(NAMES[S])} 주요거래 열기`); };
+  const shotHi = () => pageShot(`hi.html?s=${S}&t=84&k=s&y=r1`, 520, w => until(() => w.document.querySelector('.h-list .r') && w.document.querySelector('.h-sh button'))
+    .then(btn => new Promise(ok => { w.shareFiles = ok; btn.click(); })), `hi.html?s=${S}&t=84&k=s&y=r1`, `${esc(NAMES[S])} 최고가 열기`);
+  const shotWeekly = () => { try { sessionStorage.setItem('ndp_weekly', JSON.stringify({ t: 'all', k: 's', s: '' })); } catch (e) {}
+    return pageShot('weekly.html', 960, w => until(() => w.document.getElementById('mapc') && w.makeImage).then(mk => mk()).then(f => [f]), 'weekly.html', '주간변동률 열기'); };
+
   async function weeklyMode() {   // 주간변동률 페이지 이미지 + 전국 시도 초안
     const W = await wk(), s = W.s || {}, j = W.j || {};
-    go('주간변동률 화면에서 <b>이미지 저장</b>을 눌러 지도 이미지를 받은 뒤<br>이 페이지로 돌아와 글을 복사하세요', 'weekly.html', '주간변동률 열기');
+    shotWeekly();
     if (!s.sido) { setOut('', '', []); return; }
     const wd = tdate(s.t), all = Object.entries(s.sido).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
     const ups = all.filter(x => x[1] > 0), dns = all.filter(x => x[1] < 0).reverse();
@@ -229,7 +255,7 @@
 
   async function hiMode() {   // 최고가: 최근 1년 84·59타입 매매 단지 최고가 순위
     const nm = NAMES[S];
-    go(`${esc(nm)} 최고가 화면에서 <b>이미지 저장</b>을 눌러 이미지를 받은 뒤<br>이 페이지로 돌아와 글을 복사하세요`, 'hi.html', `${esc(nm)} 최고가 열기`);
+    shotHi();
     const ix = cache['hi' + S] = cache['hi' + S] || await fetch(`hi/${S}.json?v={{ today }}`).then(r => r.ok ? r.json() : null).catch(() => null);
     if (!ix || !ix.y || !ix.y.length) { setOut('', '', []); return; }
     const now = new Date(), cy = String(now.getFullYear()), cm = now.getMonth() + 1, yrs = [String(+cy - 1), cy].filter(y => ix.y.includes(y));
@@ -265,13 +291,13 @@
     ].join('\n'), [`${nm}아파트`, `${nm}아파트최고가`, '아파트최고가', '아파트실거래가', '부동산', '84타입', ...r84.slice(0, 10).concat(r59.slice(0, 5)).map(([m]) => tagN(m[1]))]);
   }
 
-  const draw = () => ({ d: daily, m: majorMode, h: hiMode, w: weekly, v: weeklyMode }[M])();
-  const saveVis = () => { $('save').style.visibility = M === 'd' || M === 'w' ? 'visible' : 'hidden'; $('sido').style.display = M === 'v' ? 'none' : ''; };
+  const draw = () => { SHOT++; FILES = null; ({ d: daily, m: majorMode, h: hiMode, w: weekly, v: weeklyMode }[M])(); };
+  const saveVis = () => { $('save').disabled = false; $('sido').style.display = M === 'v' ? 'none' : ''; };
   $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; M = b.dataset.m; $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { localStorage.setItem('blogM', M); } catch (er) {} saveVis(); draw(); };
   $('sido').onchange = () => { S = $('sido').value; try { localStorage.setItem('blogS', S); } catch (e) {} draw(); };
   // 주요거래 열기: 그 화면이 같은 시도로 열리게 (주요거래는 탭 저장값 + 지역 즐겨찾기 기준)
   document.addEventListener('click', e => {
-    const a = e.target.closest('.go a'); if (!a) return;
+    const a = e.target.closest('.go a, .relink'); if (!a) return;
     try { const fv = localStorage.getItem('ndp_region_fav_dir') || '';
       if (M === 'm') sessionStorage.setItem('ndp_major', JSON.stringify({ s: S, g: '', fv }));
       if (M === 'h') sessionStorage.setItem('ndp_hi', JSON.stringify({ s: S, g: '', d: '', y: 'r1', m: '', k: 's', t: 84, fv })); } catch (er) {}
@@ -285,6 +311,12 @@
   $('save').onclick = async () => {
     const btn = $('save'); btn.disabled = true;
     try {
+      if (!'dw'.includes(M)) {   // 붙여 둔 화면 이미지 그대로
+        if (!FILES) return;
+        if (navigator.canShare && navigator.canShare({ files: FILES })) { try { await navigator.share({ files: FILES }); return; } catch (er) { if (er.name === 'AbortError') return; } }
+        FILES.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+        return;
+      }
       if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
       const cv = await html2canvas($('card'), { scale: 2, backgroundColor: '#ffffff', onclone: doc => doc.querySelectorAll('#card .n').forEach(x => { x.style.whiteSpace = 'normal'; }) });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `옆집얼마_${NAMES[S]}_${M === 'd' ? '실거래' : '주간'}.png`, { type: 'image/png' });
