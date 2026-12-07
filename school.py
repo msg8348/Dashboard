@@ -110,7 +110,7 @@ def load(store, key, now):
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             st = json.load(f)
-    if st and (now - datetime.strptime(st["t"], "%Y%m%d")).days < KEEP_DAYS and st.get("ele"):
+    if st and (now.replace(tzinfo=None) - datetime.strptime(st["t"], "%Y%m%d")).days < KEEP_DAYS and st.get("ele"):   # now 은 KST(시간대 있음)
         return st
     new = fetch(key, now)
     if new and (new.get("ele") or not (st or {}).get("ele")):
