@@ -136,7 +136,7 @@
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
   function chart(series) {
-    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = VOL ? 22 : 4, R = 40, T = 12, B = 24;
+    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 40, R = VOL ? 22 : 6, T = 12, B = 24;
     const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
     let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
     const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI) }));
@@ -147,20 +147,20 @@
     lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
     const x = i => L + (i - startI) / Math.max(1, endI - startI) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
     let g = '';
-    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700">${v / 10000}억</text>`;
+    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="end">${v / 10000}억</text>`;
     const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
     for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
-    if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대를 나란히 (왼쪽 축 = 건수)
+    if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대를 나란히 (오른쪽 축 = 건수)
       const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
       const bh = (H - T - B) * .35, ch = c => c / ctop * bh;
       const mw = (W - L - R) / Math.max(1, endI - startI + 1), bw = Math.max(1, mw * .9 / pts.length);
-      g += `<text x="${L - 4}" y="${H - B - bh + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">${ctop}</text><text x="${L - 4}" y="${H - B + 4}" font-size="10" fill="#a3acb9" font-weight="700" text-anchor="end">0</text>`;
+      g += `<text x="${W - R + 4}" y="${H - B - bh + 4}" font-size="10" fill="#a3acb9" font-weight="700">${ctop}</text><text x="${W - R + 4}" y="${H - B + 4}" font-size="10" fill="#a3acb9" font-weight="700">0</text>`;
       pts.forEach((s, k) => s.p.forEach(p => { const h = ch(p[2]), xi = x(mi(p[0])) - mw * .45 + k * bw;
         g += `<rect x="${xi.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" opacity=".72"/>`; }));
     }
     pts.forEach(s => {
       if (!s.p.length) return;
-      // 3개월 넘게 거래가 없으면 선을 끊음
+      // 거래 없는 달은 건너뛰고 선을 이어서 그림
       let d = '', prev = null;
       s.p.forEach(p => { const i = mi(p[0]); d += `${prev === null ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });
       g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
