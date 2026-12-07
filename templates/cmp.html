@@ -32,6 +32,11 @@
   .seg button{flex:1;min-width:56px;font:inherit;font-size:14px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:8px 6px;cursor:pointer;white-space:nowrap}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin:0 2px 6px}
+  .lg.ind{flex-direction:column;gap:6px}.lg.ind span{display:flex;align-items:center;gap:0;min-width:0}
+  .lg select.pt{font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);border:1px solid #d6dbe2;border-radius:8px;background:#fff;padding:3px 6px;margin-left:8px;flex:none}
+  .lg .ptx{margin-left:6px;color:var(--ink);font-weight:800}
+  .seg button.ind{flex:none;padding:8px 12px;color:var(--navy)}
+  .hint{font-size:12px;color:var(--muted);font-weight:600;margin:-4px 2px 8px}
   .lg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
   .ch{position:relative}
   .ch svg{display:block;width:100%;height:auto;touch-action:pan-y}
@@ -76,7 +81,8 @@
   const qc = new URLSearchParams(location.search).get('c');
   let LIST = qc ? qc.split(',').filter(p => /^[\w\-/]+\.html$/.test(p)).slice(0, MAX).map(p => [p.split('/').pop().replace('.html', ''), '', p]) : get();
   const DATA = {};   // 경로 → {d: 거래, m: 단지정보, n: 이름}
-  let TYPE = null, YRS = 5, KIND = 's', VOL = false;
+  let TYPE = null, YRS = 5, KIND = 's', VOL = false;   // TYPE '*' = 단지별로 평형 따로
+  const PT = {};   // 단지별 모드: 경로 → 평형 ('all' = 전체 평형)
   const rowsOf = o => KIND === 's' ? (o.d.s || []) : (o.d.r || []).filter(t => !t[2]);   // 전세: 월세 0
 
   async function load(it) {
@@ -117,9 +123,14 @@
     const per = LIST.map(it => { const c = {}; rowsOf(DATA[it[2]]).forEach(t => { const k = typeOf(t[4]); c[k] = (c[k] || 0) + 1; }); return c; });
     return Object.keys(per[0] || {}).filter(k => per.every(c => c[k])).sort((a, b) => per.reduce((n, c) => n + c[b], 0) - per.reduce((n, c) => n + c[a], 0)).slice(0, 6).sort((a, b) => a - b).map(k => ({ k, full: true }));
   }
-  function monthly(s) {   // 계약월 → [월, 평균 금액(보증금), 건수]
+  function typesOf(o) {   // 이 단지 평형 (거래 많은 순)
+    const c = {}; rowsOf(o).forEach(t => { const k = typeOf(t[4]); c[k] = (c[k] || 0) + 1; });
+    return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => [k, c[k]]);
+  }
+  const tyOf = it => TYPE === '*' ? (PT[it[2]] || 'all') : TYPE;
+  function monthly(s, ty) {   // 계약월 → [월, 평균 금액(보증금), 건수]
     const m = {};
-    s.forEach(t => { if (typeOf(t[4]) !== TYPE) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
+    s.forEach(t => { if (ty !== 'all' && typeOf(t[4]) !== ty) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
     return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length, m[ym].length]);
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
@@ -196,17 +207,23 @@
     LIST.forEach(it => { it[0] = DATA[it[2]].n; }); put(LIST);
     chips();
     const TY = types();
-    if (!TY.length) { TYPE = null; $('body').innerHTML = `<div class="card">${opt()}<div class="none">${LIST.length > 1 ? `${LIST.length}개 단지에 공통된 평형이 없어요<br><small>평형이 겹치는 단지로 바꿔 비교해 보세요</small>` : `${KIND === 's' ? '매매' : '전세'} 거래가 없어요`}</div></div>` + table() + SAVE; bind(); return; }
-    if (!TY.some(t => t.k === TYPE)) TYPE = (TY.find(t => t.k === '84' && t.full) || TY.find(t => t.full) || TY[TY.length - 1]).k;
-    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]])) }));
+    const own = LIST.map(it => typesOf(DATA[it[2]]));
+    if (!own.some(t => t.length)) { TYPE = null; $('body').innerHTML = `<div class="card">${opt()}<div class="none">${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div></div>` + table() + SAVE; bind(); return; }
+    if (LIST.length > 1) TY.push({ k: '*', l: '단지별' });   // 단지마다 평형 따로
+    if (!TY.some(t => t.k === TYPE)) TYPE = TY.length > 1 || LIST.length === 1 ? (TY.find(t => t.k === '84') || TY.find(t => t.k !== '*') || TY[0]).k : '*';
+    LIST.forEach((it, i) => { const o = own[i]; if (!PT[it[2]] || (PT[it[2]] !== 'all' && !o.some(t => t[0] === PT[it[2]]))) PT[it[2]] = o.length ? o[0][0] : 'all'; });
+    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), path: it[2], o: own[i] }));
+    const pick = s => `<select class="pt" data-pt="${esc(s.path)}"><option value="all"${PT[s.path] === 'all' ? ' selected' : ''}>전체</option>${s.o.map(([k, n]) => `<option value="${k}"${PT[s.path] === k ? ' selected' : ''}>${k} (${n}건)</option>`).join('')}</select>`;
     $('body').innerHTML = `<div class="card">${opt()}
-      <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}">${t.k}</button>`).join('')}</div>
-      <div class="lg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}${s.p.length ? '' : ' (거래 없음)'}</span>`).join('')}</div>
+      <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}${t.k === '*' ? ' ind' : ''}">${t.l || t.k}</button>`).join('')}</div>
+      ${TY.length === 1 && TYPE === '*' ? '<div class="hint">공통 평형이 없어 단지별 평형으로 비교해요</div>' : ''}
+      <div class="lg${TYPE === '*' ? ' ind' : ''}">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}${TYPE === '*' ? pick(s) : ''}${s.p.length ? '' : ' (거래 없음)'}</span>`).join('')}</div>
       ${chart(series)}
       <div class="per" id="per">${[[1, '1년'], [3, '3년'], [5, '5년'], [0, '전체']].map(([v, l]) => `<button type="button" data-y="${v}" class="${v === YRS ? 'on' : ''}">${l}</button>`).join('')}</div>
     </div>` + table() + SAVE;
     bind();
     $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { TYPE = b.dataset.t; draw(); } };
+    document.querySelectorAll('select.pt').forEach(x => x.onchange = () => { PT[x.dataset.pt] = x.value; draw(); });
     $('per').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { YRS = +b.dataset.y; draw(); } };
     const svg = $('svg');
     if (svg) {
@@ -240,7 +257,8 @@
       const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
         const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
-        c.querySelectorAll('.opt, .seg').forEach(x => x.remove());   // 제목에 타입·매매/전세가 들어감
+        c.querySelectorAll('.opt, .seg, .hint').forEach(x => x.remove());
+        c.querySelectorAll('select.pt').forEach(x => { const b = doc.createElement('b'); b.className = 'ptx'; b.textContent = x.value === 'all' ? '전체' : x.value; x.replaceWith(b); });   // 단지별 평형은 글자로   // 제목에 타입·매매/전세가 들어감
         c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
         c.querySelectorAll('.chip').forEach(x => { x.style.padding = '6px 12px'; x.style.flex = 'none'; });
         c.querySelectorAll('th').forEach(x => { x.style.whiteSpace = 'normal'; x.style.wordBreak = 'break-all'; });
@@ -249,7 +267,7 @@
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
         c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
-        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE}타입</span>` : ''}</div>${logo}</div>`);
+        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교${TYPE ? ` <span style="font-size:15px;color:#8a94a3;font-weight:800">${TYPE === '*' ? '단지별 평형' : TYPE + '타입'}</span>` : ''}</div>${logo}</div>`);
         const lg = c.querySelector('.brand');   // 이미지용 작은 로고 (부제 한 줄)
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
           lg.style.gap = '5px'; if (ic) { ic.style.width = '24px'; ic.style.height = '18px'; } if (bb) bb.style.fontSize = '12.5px'; if (sm) sm.remove(); }
@@ -262,7 +280,8 @@
   }
   function table() {
     const D = LIST.map(it => DATA[it[2]]);
-    const last = o => (o.d.s || []).find(t => typeOf(t[4]) === TYPE);   // 표는 늘 매매
+    const tyD = o => { const it = LIST.find(x => DATA[x[2]] === o); return it ? tyOf(it) : TYPE; };
+    const last = o => { const ty = tyD(o); return (o.d.s || []).find(t => ty === 'all' || typeOf(t[4]) === ty); };   // 표는 늘 매매
     const ym = s => s && s.length >= 6 ? `${s.slice(0, 4)}.${s.slice(4, 6)}` : (s || '—');
     const pl = p => p ? `${esc(p[0])}${p[1] ? ` ${p[1]}분` : ''}` : '—';
     const rows = [
@@ -271,7 +290,7 @@
       ['주차', o => o.m.pk ? `${o.m.pk}대` : '—'],
       ['초등학교', o => pl(o.m.sc)],
       ['지하철', o => pl(o.m.st)],
-      [`${TYPE || ''} 최근 실거래`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
+      [`${TYPE && TYPE !== '*' ? TYPE : ''} 최근 실거래`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${TYPE === '*' ? `${typeOf(t[4])} · ` : ''}${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
     ];
     return `<div class="card"><div class="tw"><table><colgroup><col class="k">${LIST.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${LIST.map((it, i) => `<th style="color:${COL[i]}"><a href="${esc(it[2])}">${esc(D[i].n)}</a></th>`).join('')}</tr></thead><tbody>`
       + rows.map(([k, f]) => `<tr><td class="k">${k}</td>${D.map(o => `<td>${f(o)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div></div>';
