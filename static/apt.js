@@ -1,3 +1,13 @@
+// 그래프 지점이 바뀔 때 짧은 햅틱 (안드로이드: vibrate / iOS 18+: 숨은 스위치 토글)
+function hapticTick(el, i) {
+  if (el._hi === i) return; const first = el._hi === undefined; el._hi = i; if (first) return;
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    const l = document.createElement('label'), c = document.createElement('input');
+    l.ariaHidden = 'true'; l.style.display = 'none'; c.type = 'checkbox'; c.setAttribute('switch', ''); l.appendChild(c);
+    document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) {}
+}
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 // 단지 페이지: 평형 선택 · 월평균 그래프(한 손가락=그 달, 두 손가락/끌기=기간 수익률) · 매매/전월세 표 · 거래 활발도
 (async function () {
@@ -165,7 +175,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       rngEl.innerHTML = `${K === 's' ? '매매' : '전세'} ${ymL(A.ym)}~${ymL(B.ym)} (${mdiff(A.ym, B.ym)})&nbsp; <b class="${up ? 'up' : 'dn'}">${sg}${(Math.abs(diff) / 10000).toFixed(2)}억 (${sg}${Math.round(Math.abs(pct))}%)</b>`;
       rngEl.style.display = 'block';
     }
-    const touch = e => { const t = e.touches; if (t.length >= 2) { e.preventDefault(); two(idx(t[0].clientX), idx(t[1].clientX)); } else if (t.length === 1) one(idx(t[0].clientX)); };
+    const touch = e => { const t = e.touches; if (t.length >= 2) { e.preventDefault(); two(idx(t[0].clientX), idx(t[1].clientX)); } else if (t.length === 1) { const i = idx(t[0].clientX); hapticTick(svg, i); one(i); } };
     if (!svg._bound) { svg.addEventListener('touchstart', e => svg._h(e), { passive: false }); svg.addEventListener('touchmove', e => svg._h(e), { passive: false }); svg._bound = 1; }
     svg._h = touch;
     let drag = null;

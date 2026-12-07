@@ -1,3 +1,13 @@
+// 그래프 지점이 바뀔 때 짧은 햅틱 (안드로이드: vibrate / iOS 18+: 숨은 스위치 토글)
+function hapticTick(el, i) {
+  if (el._hi === i) return; const first = el._hi === undefined; el._hi = i; if (first) return;
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    const l = document.createElement('label'), c = document.createElement('input');
+    l.ariaHidden = 'true'; l.style.display = 'none'; c.type = 'checkbox'; c.setAttribute('switch', ''); l.appendChild(c);
+    document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) {}
+}
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 // 분양권 페이지: 타입별 분양가·프리미엄 표 · 평형 선택 · 월평균 그래프(분양가 점선) · 거래표
 (function () {
@@ -96,7 +106,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       tip.style.left = Math.max(80, Math.min(W - 80, xs(i))) + 'px'; tip.style.top = Math.max(52, ys(m.avg) + 2) + 'px';
     }
     svg.onmousemove = e => one(idx(e.clientX));
-    svg.ontouchstart = svg.ontouchmove = e => { if (e.touches.length === 1) one(idx(e.touches[0].clientX)); };
+    svg.ontouchstart = svg.ontouchmove = e => { if (e.touches.length === 1) { const i = idx(e.touches[0].clientX); hapticTick(svg, i); one(i); } };
     one(M.length - 1);
   }
 
