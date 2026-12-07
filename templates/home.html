@@ -16,6 +16,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>옆집얼마 | 우리동네 아파트 실거래가 알리미</title>
 <link rel="canonical" href="{{ site_url }}/">
+<link rel="alternate" type="application/rss+xml" title="옆집얼마 아파트 실거래 요약" href="{{ site_url }}/rss.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="옆집얼마">
 <meta property="og:title" content="옆집얼마 | 우리동네 아파트 실거래가 알리미">
@@ -31,6 +32,9 @@
   body{font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;background:#eef1f4;color:var(--ink);padding:18px 14px 40px}
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1080px;margin:0 auto}
+  .about{margin:26px 4px 8px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.75;font-weight:500}
+  .about h2{font-size:13.5px;color:var(--ink-2);font-weight:800;margin:0 0 6px}.about p{margin:0 0 8px;word-break:keep-all}
+  .about a{color:var(--ink-2);text-decoration:none;font-weight:700}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .top{position:sticky;top:0;z-index:15;margin-top:-18px;padding-top:calc(18px - 8px);padding-bottom:8px;background:rgba(238,241,244,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 100vmax rgba(238,241,244,.94);clip-path:inset(0 -100vmax)}
 {{ brand_css() }}
@@ -180,6 +184,12 @@
     <button class="fb" type="button" id="addHome" onclick="addHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/></svg>홈 화면에 추가</button>
     <button class="fb" type="button" id="notiBtn" onclick="openNoti()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16V11a6 6 0 0 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림 설정</button>
   </div>
+  {% set rk = sidos|selectattr('ready')|sort(attribute='cnt', reverse=True)|list %}
+  <section class="about">   <!-- 검색엔진·처음 온 사람용 요약 (매일 갱신) -->
+    <h2>{{ date_label }} 전국 아파트 실거래 요약</h2>
+    <p>오늘 국토교통부에 새로 공개된 전국 아파트 매매 실거래는 {{ "{:,}".format(tot.cnt) }}건(분양권 포함)이고, 이 중 같은 단지·평형의 최고가를 넘어선 신고가는 {{ "{:,}".format(tot.high) }}건, 전월세 신규 계약은 {{ "{:,}".format(tot.rent) }}건입니다.{% if rk and rk[0].cnt %} 지역별로는 {% for s in rk[:5] if s.cnt %}<a href="{{ s.href }}">{{ '전남광주' if s.short == '광주전남' else s.short }}</a> {{ "{:,}".format(s.cnt) }}건{{ ', ' if not loop.last }}{% endfor %} 순으로 거래가 많았습니다.{% endif %}</p>
+    <p>옆집얼마는 국토교통부 실거래가 공개 자료를 매일 모아 우리 동네 아파트 매매·전월세 실거래와 신고가를 알려 드립니다. <a href="major.html">주요거래</a>·<a href="hi.html">최고가</a>·<a href="pop.html">인기단지</a>·<a href="weekly.html">주간변동률</a>·<a href="act.html">거래활발도</a>로 시장을 보고, <a href="sub.html">청약</a>·<a href="cmp.html">단지비교</a>·<a href="school.html">학군</a>·<a href="budget.html">예산</a>·<a href="rate.html">금리</a>로 집을 고를 수 있어요.</p>
+  </section>
 </div>
 <div class="toast" id="toast">준비 중이에요</div>
 <div class="ah-dim" id="ahDim" hidden onclick="closeAH()"></div>

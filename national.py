@@ -517,6 +517,54 @@ def hist_highs(sd, src="sale"):
 POP_ALL = {"cnt": defaultdict(Counter), "meta": {}, "x": defaultdict(dict), "years": set(), "p": None, "pl": None}   # 인기단지 전국 (시도별로 모음)
 
 
+
+def rss_write(home, tot, now, keep):
+    """검색엔진(네이버 서치어드바이저)용 RSS: 날마다 전국 요약 1개 + 시도별 요약.
+    지난 글은 store/rss.json 에 14일치 쌓아 두고 site/rss.xml 로 낸다."""
+    from xml.sax.saxutils import escape
+    from email.utils import format_datetime
+    path = os.path.join(STORE, "rss.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            items = json.load(f)
+    except (OSError, ValueError):
+        items = []
+    day = now.strftime("%Y%m%d")
+    md = f"{now.month}월 {now.day}일"
+    pub = format_datetime(now)
+    nm = lambda h: "전남광주" if h["short"] == "광주전남" else h["short"]
+    ready = sorted([h for h in home if h.get("ready")], key=lambda h: -h["cnt"])
+    top = ", ".join(f"{nm(h)} {h['cnt']:,}건" for h in ready[:5] if h["cnt"])
+    new = [{"id": f"{day}-all", "d": day, "pub": pub, "link": f"{SITE_URL}/",
+            "t": f"{md} 전국 아파트 실거래 신규 {tot['cnt']:,}건 · 신고가 {tot['high']:,}건",
+            "s": f"{md} 국토교통부에 새로 공개된 전국 아파트 매매 실거래 {tot['cnt']:,}건(분양권 포함), 신고가 {tot['high']:,}건, 전월세 {tot['rent']:,}건."
+                 + (f" 지역별로는 {top} 순으로 많았습니다." if top else "")}]
+    for h in ready:
+        if not h["cnt"] and not h["rent"]:
+            continue
+        new.append({"id": f"{day}-{h['key']}", "d": day, "pub": pub, "link": f"{SITE_URL}/{h['href']}",
+                    "t": f"{md} {nm(h)} 아파트 실거래 신규 {h['cnt']:,}건" + (f" · 신고가 {h['high']}건" if h["high"] else ""),
+                    "s": f"{md} {h['sido']} 아파트 매매 실거래 {h['cnt']:,}건(분양권 포함)이 새로 공개됐고, 신고가는 {h['high']:,}건, 전월세는 {h['rent']:,}건입니다."})
+    if not tot["cnt"] and not tot["rent"]:   # 공개 없는 날(주말 등)은 새 글 없이 지난 글만
+        new = []
+    ids = {x["id"] for x in new}
+    items = new + [x for x in items if x["id"] not in ids and x.get("d", "") >= (now - timedelta(days=13)).strftime("%Y%m%d")]
+    if keep:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, separators=(",", ":"))
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<rss version="2.0"><channel>',
+           "<title>옆집얼마 | 우리동네 아파트 실거래가 알리미</title>", f"<link>{SITE_URL}/</link>",
+           "<description>전국 아파트 신규 실거래·신고가를 매일 요약합니다.</description>", "<language>ko</language>",
+           f"<lastBuildDate>{pub}</lastBuildDate>"]
+    for x in items:
+        out.append(f"<item><title>{escape(x['t'])}</title><link>{escape(x['link'])}</link>"
+                   f"<description>{escape(x['s'])}</description><pubDate>{x['pub']}</pubDate>"
+                   f'<guid isPermaLink="false">nextdoorprice-{x["id"]}</guid></item>')
+    out.append("</channel></rss>")
+    with open(os.path.join(SITE, "rss.xml"), "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"📰 RSS: 글 {len(items)}개")
+
 def pop_all_write():
     """site/pop/all.json — 전국 '많이 산 단지' (시도 파일과 같은 모양, 구·군 없음).
     전국 1~3위는 자기 시도에서도 1~3위라 카드 값(평균가·6개월)은 시도에서 계산한 걸 씀."""
@@ -1159,6 +1207,10 @@ def main():
           "max_cnt": max([h["cnt"] for h in home] + [1])}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
+    try:
+        rss_write(home, hc["tot"], now, not args.only)
+    except Exception as e:
+        print(f"⚠ RSS 실패: {type(e).__name__}: {e}")
     import weekly   # 주간변동률 (한국부동산원 주간 아파트 매매·전세가격지수)
     weekly.build(SITE, STORE, datetime.now(D.KST))
     with open(os.path.join(SITE, "weekly.html"), "w", encoding="utf-8") as f:
