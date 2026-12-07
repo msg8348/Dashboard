@@ -159,11 +159,22 @@
     return `<div class="ch"><svg id="svg" viewBox="0 0 ${W} ${H}">${g}<line id="vl" y1="${T}" y2="${H - B}" stroke="#17202c" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div></div>`;
   }
   let CH = null;
+// 그래프 지점이 바뀔 때 짧은 햅틱 (안드로이드: vibrate / iOS 18+: 숨은 스위치 토글)
+  function hapticTick(el, i) {
+    if (el._hi === i) return; const first = el._hi === undefined; el._hi = i; if (first) return;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(8); return; }
+      const l = document.createElement('label'), c = document.createElement('input');
+      l.ariaHidden = 'true'; l.style.display = 'none'; c.type = 'checkbox'; c.setAttribute('switch', ''); l.appendChild(c);
+      document.head.appendChild(l); l.click(); l.remove();
+    } catch (e) {}
+  }
   function tipAt(ev) {
     if (!CH) return;
     const svg = $('svg'), r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * CH.W;
     const i = Math.round(CH.startI + (px - CH.L) / (CH.W - CH.L - CH.R) * (CH.endI - CH.startI));
     if (i < CH.startI || i > CH.endI) return;
+    if (ev.pointerType === 'touch') hapticTick(svg, i);
     const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n.length > 9 ? s.n.slice(0, 9) + '…' : s.n)} ${eok(p[1])}${VOL ? ` · ${p[2]}건` : ''}</div>` : ''; }).join('');
     const vl = $('vl'), tip = $('tip');
     tip.style.top = (ev.clientY - r.top < r.height / 2 ? r.height * .55 : 2) + 'px';   // 손가락 반대쪽에 (선을 덜 가림)
