@@ -256,8 +256,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (pk && l.scrollWidth > l.clientWidth) { const nx = pk.nextElementSibling; if (nx && nx.tagName === 'I') nx.remove(); pk.remove(); }
     for (let n = 0; l.scrollWidth > l.clientWidth && n < 200; n++) {
       const bs = [...l.querySelectorAll('b')].map(b => [b, b.getBoundingClientRect().width]).sort((x, y) => y[1] - x[1]);
-      if (!bs.length || bs[0][1] < 28) break;
-      bs[0][0].style.maxWidth = (bs[0][1] - 4) + 'px';
+      const t = bs.length ? bs[0][0].textContent.replace(/…$/, '') : '';   // 가장 긴 이름을 한 글자씩 줄여 '…' (빈칸 없이 분과 붙게)
+      if (t.length < 3) break;
+      bs[0][0].textContent = t.slice(0, -1) + '…';
     }
   };
   fitL();
