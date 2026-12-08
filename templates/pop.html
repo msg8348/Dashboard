@@ -202,7 +202,11 @@ document.getElementById('save').onclick = async () => {
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
     const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
       const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
-      c.querySelectorAll('.cd .n, .cd .s, .fl .n').forEach(x => { x.style.whiteSpace = 'normal'; x.style.flexWrap = 'wrap'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
+      c.querySelectorAll('.cd .s').forEach(x => { x.style.whiteSpace = 'normal'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
+      c.querySelectorAll('.cd .n, .fl .n').forEach(x => {   // 단지명: 한 줄, 길면 직접 … 으로 줄여 스티커를 옆에 둠
+        const sp = x.querySelector('span'); if (!sp) return; sp.style.textOverflow = 'clip'; const t = sp.textContent; let k = t.length;
+        while (sp.scrollWidth > sp.clientWidth + 0.5 && k > 2) { k--; sp.textContent = t.slice(0, k) + '…'; }
+      });   // 캡처는 말줄임이 잘려서 줄바꿈으로
       doc.head.insertAdjacentHTML('beforeend', '<style>#cap .cd .n,#cap .fl .n{font-size:15.5px}</style>');   // 이미지: 2~10위 단지명 2px 크게
       c.querySelectorAll('.note').forEach(x => { x.textContent = x.textContent.replace(/ · 계약 후 30일.*$/, ''); });   // 이미지엔 집계 중 안내 빼고 기간만
       const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
