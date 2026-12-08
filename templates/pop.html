@@ -170,10 +170,10 @@ async function render() {
     const rs = (d.r[per[0]] || {})[S.g] || [], xs = ((d.x || {})[per[0]] || {})[S.g] || [];
     const place = S.g || sel.options[sel.selectedIndex].text;
     list.innerHTML = rs.length ? board(rs.map(([k, n], i) => { const m = d.m[k] || [k, '', '', 0, 0, 0];
-      return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` + (m[4] ? `<small class="rt">${(n / m[4] * 100).toFixed(1)}%</small>` : '') }; }),   // 세대수 대비 거래 비율
+      return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` + (m[4] && per[0] !== 'lm' ? `<small class="rt">${(n / m[4] * 100).toFixed(1)}%</small>` : '') }; }),   // 세대수 대비 거래 비율 (연도 기준만: 올해·작년·연도 선택)
       `${place} · ${per[1]} 거래 1위`, rs[0][1])
       : '<div class="sec"><div class="empty" style="border:0">이 기간에 거래가 없어요</div></div>';
-    note.textContent = `국토부 실거래 · 계약일 기준 (${range}) · %는 세대수 대비 거래 비율`;
+    note.textContent = `국토부 실거래 · 계약일 기준 (${range})${per[0] !== 'lm' ? ' · %는 세대수 대비 거래 비율' : ''}`;
     fitFill();
   } else {
     list.innerHTML = '<div class="sec"><div class="empty" style="border:0">불러오는 중…</div></div>';
