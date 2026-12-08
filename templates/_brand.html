@@ -13,7 +13,8 @@
 {% macro brand_css() %}
   .topbar>.brand-off{display:none}   /* 메뉴 페이지: 로고 대신 제목 (로고는 이미지 저장용으로 남김) */
   .topbar>.homeb{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;color:var(--ink,#17202c);display:grid;place-items:center;margin-right:8px}.topbar>.homeb svg{width:21px;height:21px}
-  .topbar .menu-btn,.topbar .sbtn{width:38px;height:38px}.topbar .menu-btn svg,.topbar .sbtn svg{width:21px;height:21px}   /* 오른쪽 버튼 = 홈 버튼 크기 */
+  .topbar .menu-btn,.topbar .sbtn{width:38px;height:38px}.topbar .menu-btn svg,.topbar .sbtn svg{width:21px;height:21px}
+  .topbar .tbtns,.topbar .ndm-btns{gap:5px!important}   /* 오른쪽 버튼 = 홈 버튼 크기, 간격 5px */
   .topbar>.ptl,.topbar>.tcrumb{margin-right:auto!important}
   .topbar>.ptl{font-size:23px;font-weight:900;letter-spacing:-.4px;margin:0 2px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;color:var(--ink,#17202c)}
   .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
