@@ -202,9 +202,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const g = { 59: [], 84: [] };
     S.forEach(t => { const ty = Math.floor(t[4]), py = pyOf(t[4]); if (t[0] >= d92 && py && g[ty]) g[ty].push([t[1], py]); });
     if (!g[59].length || !g[84].length) return;
-    const med = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const avg = v => v.reduce((a, b) => a + b, 0) / v.length;   // 평균 (사이트 전체 평균으로 통일)
     const mode = v => { const c = {}; v.forEach(x => { c[x] = (c[x] || 0) + 1; }); return +Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
-    const one = ty => { const v = g[ty]; return { n: v.length, p: med(v.map(x => x[0])), u: Math.round(med(v.map(x => x[0] / x[1]))), py: mode(v.map(x => x[1])) }; };
+    const one = ty => { const v = g[ty]; return { n: v.length, p: avg(v.map(x => x[0])), u: Math.round(avg(v.map(x => x[0] / x[1]))), py: mode(v.map(x => x[1])) }; };
     const a = one(59), b = one(84), hi = a.u > b.u ? 59 : b.u > a.u ? 84 : 0;
     const won = v => Math.round(v).toLocaleString('ko-KR');
     const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
