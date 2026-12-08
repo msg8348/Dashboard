@@ -133,7 +133,16 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   });
 
   draw();
-  const fitL = () => [document.getElementById('lns')].forEach(l => { if (!l) return; l.style.fontSize = ''; for (let f = 13.5; l.scrollWidth > l.clientWidth && f > 11; ) l.style.fontSize = (f -= 0.5) + 'px'; });   // 주차·학교·역 줄: 넘치면 글자 줄여 한 줄
+  const fitL = () => {   // 주차·학교·역 줄: 넘치면 글자를 11px까지 줄이고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
+    const l = document.getElementById('lns'); if (!l) return;
+    l.style.fontSize = ''; l.querySelectorAll('b').forEach(b => b.style.maxWidth = '');
+    for (let f = 13.5; l.scrollWidth > l.clientWidth && f > 11; ) l.style.fontSize = (f -= 0.5) + 'px';
+    for (let n = 0; l.scrollWidth > l.clientWidth && n < 200; n++) {
+      const bs = [...l.querySelectorAll('b')].map(b => [b, b.getBoundingClientRect().width]).sort((x, y) => y[1] - x[1]);
+      if (!bs.length || bs[0][1] < 28) break;
+      bs[0][0].style.maxWidth = (bs[0][1] - 4) + 'px';
+    }
+  };
   fitL();
   let rw = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); draw(); } });
