@@ -38,8 +38,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   S.forEach(t => { const g = grp(t[4]); cnt[g] = (cnt[g] || 0) + 1; });
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
-  let cur = cnt['84'] ? '84' : TYPES.slice().sort((a, b) => cnt[b] - cnt[a])[0];
-  let shown = 10, full = false;   // full = 더보기 누른 뒤 목록 전용 화면 (그래프 숨김)
+  let cur = 'all';   // 처음엔 전체 평형
+  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
   const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
@@ -53,13 +53,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const box = $('types'), sl = box.scrollLeft;
     box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
     box.scrollLeft = sl;
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = full ? 40 : 10; draw(); });
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = full ? 15 : 10; draw(); });
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
   let kind = 'a';   // 'a' 전체(매매+전월세) · 's' 매매 · 'j' 전세 · 'w' 월세
   document.querySelectorAll('#kinds [data-k]').forEach(b => b.onclick = () => {
-    kind = b.dataset.k; shown = full ? 40 : 10; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
+    kind = b.dataset.k; shown = full ? 15 : 10; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
   });
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
@@ -102,8 +102,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
     mb.onclick = () => {
-      if (!full) { setFull(true); shown = 40; draw(); toSale(); }
-      else { shown += 40; draw(); }
+      if (!full) { setFull(true); shown = 15; draw(); toSale(); }
+      else { shown += 15; draw(); }
     };
   }
 
