@@ -64,7 +64,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
     if (!full) chart(R);
-    $('rows').innerHTML = R.slice(0, shown).map(t => `<tr><td>${dL(t[0])}</td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`).join('');
+    let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만
+    $('rows').innerHTML = R.slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = ym !== pym; pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`; }).join('');
     const mb = $('more');
     mb.style.display = shown < R.length ? '' : 'none';
     mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
