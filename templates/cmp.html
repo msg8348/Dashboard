@@ -140,10 +140,11 @@
     return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => [k, c[k]]);
   }
   const tyOf = it => TYPE === '*' ? (PT[it[2]] || 'all') : TYPE;
-  function monthly(s, ty) {   // 계약월 → [월, 평균 금액(보증금), 건수]
+  const med = a => { const v = a.slice().sort((x, y) => x - y), h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; };   // 중앙값 (튀는 거래 한 건에 덜 흔들림)
+  function monthly(s, ty) {   // 계약월 → [월, 중앙값 금액(보증금), 건수]
     const m = {};
     s.forEach(t => { if (ty !== 'all' && typeOf(t[4]) !== ty) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
-    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length, m[ym].length]);
+    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, med(m[ym]), m[ym].length]);
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
