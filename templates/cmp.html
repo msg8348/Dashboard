@@ -48,9 +48,15 @@
   .ch svg{display:block;width:100%;height:auto;touch-action:pan-y}
   .tip{position:absolute;top:2px;pointer-events:none;background:rgba(23,32,44,.92);color:#fff;border-radius:10px;padding:7px 9px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
   .tip[hidden]{display:none}.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-  .per{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
-  .per button{font:inherit;font-size:12.5px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);border-radius:999px;padding:5px 11px;cursor:pointer}
-  .per button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .per{display:flex;align-items:center;gap:10px;margin-top:10px}   /* 기간: 양쪽 손잡이 슬라이드 */
+  .per .pl{font-size:12.5px;font-weight:800;color:var(--ink-2);flex:none}
+  .per .pv{font-size:12px;font-weight:800;color:var(--navy);flex:none;min-width:86px;text-align:right;font-variant-numeric:tabular-nums}
+  .rw{position:relative;flex:1;height:28px;margin:0 11px}
+  .rw .rt,.rw .rf{position:absolute;top:12px;height:4px;border-radius:2px}.rw .rt{left:0;right:0;background:#e3e7ee}.rw .rf{background:var(--navy)}
+  .rw input{position:absolute;left:-11px;width:calc(100% + 22px);top:0;height:28px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+  .rw input::-webkit-slider-runnable-track{background:none;border:0}.rw input::-moz-range-track{background:none;border:0}
+  .rw input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-sizing:border-box;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .rw input::-moz-range-thumb{pointer-events:auto;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-sizing:border-box;cursor:pointer}
   .none{color:var(--muted);font-size:13.5px;font-weight:700;text-align:center;padding:30px 0;line-height:1.7}.none small{font-size:12.5px;font-weight:600}
   .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
@@ -87,7 +93,7 @@
   const qc = new URLSearchParams(location.search).get('c');
   let LIST = qc ? qc.split(',').filter(p => /^[\w\-/]+\.html$/.test(p)).slice(0, MAX).map(p => [p.split('/').pop().replace('.html', ''), '', p]) : get();
   const DATA = {};   // 경로 → {d: 거래, m: 단지정보, n: 이름}
-  let TYPE = null, YRS = 5, KIND = 's', VOL = true;    // TYPE '*' = 단지별로 평형 따로
+  let TYPE = null, YRS = 5, KIND = 's', VOL = true, RS = null, RE = null;   // RS·RE: 슬라이드로 고른 시작·끝 달 (null = 최근 5년~이번 달)    // TYPE '*' = 단지별로 평형 따로
   const PT = {};   // 단지별 모드: 경로 → 평형 ('all' = 전체 평형)
   const rowsOf = o => KIND === 's' ? (o.d.s || []) : (o.d.r || []).filter(t => !t[2]);   // 전세: 월세 0
 
@@ -141,11 +147,24 @@
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
+  const nowI = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+  const minI = series => Math.min(nowI() - 11, ...series.flatMap(s => s.p.map(p => mi(p[0]))));   // 슬라이드 맨 왼쪽 = 가장 오래된 거래 달
+  function span(series) {   // 지금 보는 기간 [시작 달, 끝 달]
+    const lo = minI(series), hi = nowI();
+    let a = RS === null ? hi - YRS * 12 + 1 : RS, b = RE === null ? hi : RE;
+    a = Math.max(lo, Math.min(a, hi - 2)); b = Math.max(a + 2, Math.min(b, hi));
+    return [a, b];
+  }
+  const ymL = i => `${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}`;
+  function per(series) {
+    const lo = minI(series), hi = nowI(), [a, b] = span(series);
+    return `<div class="per" id="per"><span class="pl">기간</span><div class="rw"><div class="rt"></div><div class="rf" id="rf"></div><input type="range" id="r0" min="${lo}" max="${hi}" value="${a}" aria-label="시작"><input type="range" id="r1" min="${lo}" max="${hi}" value="${b}" aria-label="끝"></div><span class="pv" id="pv">${ymL(a)} ~ ${ymL(b)}</span></div>`;
+  }
   function chart(series) {
     const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 32, R = 6, T = 12, B = 24;
-    const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
-    let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
-    const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI), t: (s.t || []).filter(t => mi(Math.floor(t[0] / 100)) >= startI) }));
+    const [startI, endI] = span(series);
+    const inR = i => i >= startI && i <= endI;
+    const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => inR(mi(p[0]))), t: (s.t || []).filter(t => inR(mi(Math.floor(t[0] / 100)))) }));
     const vals = pts.flatMap(s => s.p.map(p => p[1]).concat(s.t.map(t => t[1])));
     if (!vals.length) return `<div class="none">이 기간에 이 타입 ${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div>`;
     let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -154,8 +173,13 @@
     const x = i => L + (i - startI) / Math.max(1, endI - startI) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
     let g = '';
     for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="end">${v / 10000}억</text>`;
-    const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
-    for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
+    if (endI - startI < 30) {   // 2년 남짓 이하: 달 단위 눈금 (25.03)
+      const ms = [1, 2, 3, 6].find(m => (endI - startI) / m <= 5) || 6;
+      for (let i = startI; i <= endI; i++) if ((i % 12) % ms === 0 || i === startI) { if (i !== startI && i - startI < ms * .6) continue; g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : i > endI - ms * .6 ? 'end' : 'middle'}">${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}</text>`; }
+    } else {
+      const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
+      for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
+    }
     if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대를 나란히 (오른쪽 축 = 건수)
       const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
       const bh = (H - T - B) * .35, ch = c => c / ctop * bh;
@@ -228,18 +252,30 @@
       ${TY.length === 1 && TYPE === '*' ? '<div class="hint">공통 평형이 없어 단지별 평형으로 비교해요</div>' : ''}
       <div class="lg${TYPE === '*' ? ' ind' : ''}">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.n)}${TYPE === '*' ? pick(s) : ''}${s.p.length ? '' : ' (거래 없음)'}</span>`).join('')}</div>
       ${chart(series)}
-      <div class="per" id="per">${[[1, '1년'], [3, '3년'], [5, '5년'], [0, '전체']].map(([v, l]) => `<button type="button" data-y="${v}" class="${v === YRS ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${per(series)}
     </div>` + table() + SAVE;
     bind();
     $('seg').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === '*') { openPT(series); return; } TYPE = b.dataset.t; draw(); };
     document.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => openPT(series));
-    $('per').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { YRS = +b.dataset.y; draw(); } };
-    const svg = $('svg');
-    if (svg) {
+    const bindSvg = () => { const svg = $('svg'); if (!svg) return;
       svg.addEventListener('pointermove', tipAt);
       svg.addEventListener('pointerdown', tipAt);
       svg.addEventListener('pointerleave', () => { $('tip').hidden = true; $('vl').setAttribute('visibility', 'hidden'); });
-    }
+    };
+    bindSvg();
+    const r0 = $('r0'), r1 = $('r1'), lo = +r0.min, hi = +r0.max;
+    const fill = () => { const [a, b] = span(series), w = Math.max(1, hi - lo); $('rf').style.left = (a - lo) / w * 100 + '%'; $('rf').style.right = (hi - b) / w * 100 + '%'; $('pv').textContent = `${ymL(a)} ~ ${ymL(b)}`; };
+    const slide = e => {   // 손잡이 끌면 그래프만 다시 그림
+      let a = +r0.value, b = +r1.value;
+      if (b - a < 2) { if (e.target === r0) a = b - 2; else b = a + 2; }
+      a = Math.max(lo, a); b = Math.min(hi, b); r0.value = a; r1.value = b;
+      RS = a; RE = b === hi ? null : b;   // 끝을 맨 오른쪽에 두면 다음 달에도 이번 달까지
+      const ch = document.querySelector('#body .ch, #body .none'); if (ch) { ch.outerHTML = chart(series); bindSvg(); }
+      fill();
+    };
+    r0.oninput = r1.oninput = slide;
+    r0.style.zIndex = +r0.value > hi - 3 ? 3 : 1;   // 두 손잡이가 오른쪽 끝에 몰리면 시작 손잡이를 위로
+    fill();
   }
 
   const SAVE = '<button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>';
