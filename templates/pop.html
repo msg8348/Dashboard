@@ -30,10 +30,10 @@
   .f .sels{display:flex;gap:6px}
   /* 기간 버튼 + 시도·구 한 줄 */
   .sec{padding:12px 10px}
-  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}   /* 좁은 폰은 시도·구가 다음 줄로 */
-  .row .per{margin:0;gap:4px;overflow:visible;flex:none}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 3px}   /* 좁은 폰은 시도·구가 다음 줄로 */
+  .row .per{margin:0;gap:3px;overflow:visible;flex:none}
   .row .per button{padding:7px 8px;font-size:12.5px}.row .per select{font-size:12.5px;padding:0 17px 0 8px;background-position:right 6px center}
-  .row .sels{display:flex;gap:4px;flex:none}
+  .row .sels{display:flex;gap:3px;flex:none}
   .row .sels select{font:inherit;font-size:12.5px;font-weight:800;height:31px;border:1px solid #d6dbe2;border-radius:999px;padding:0 17px 0 8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 6px center/9px 6px;color:var(--ink);-webkit-appearance:none;appearance:none}
   .f select{font:inherit;font-size:14px;font-weight:700;height:36px;border:1px solid #d6dbe2;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink)}
   .f .sub{font-size:12px;color:var(--muted);font-weight:600;text-align:right}
@@ -147,13 +147,15 @@ async function render() {
   if (buy) S.pb = per[0]; else S.pl = per[0];
   const isY = buy && per[0][0] === 'y';
   document.getElementById('per').innerHTML = (buy ? d.p : plist).map(x => `<button type="button" data-p="${x[0]}" class="${x[0] === per[0] ? 'on' : ''}">${x[1]}</button>`).join('')
-    + (buy && ys.length ? `<select id="yr" aria-label="연도 선택" class="${isY ? 'on' : ''}"><option value="">선택</option>${ys.map(y => `<option value="y${y}"${'y' + y === per[0] ? ' selected' : ''}>${y}년</option>`).join('')}</select>` : '');
+    + (buy && ys.length ? `<select id="yr" aria-label="연도 선택" class="${isY ? 'on' : ''}"><option value="">연도 선택</option>${ys.map(y => `<option value="y${y}"${'y' + y === per[0] ? ' selected' : ''}>${y}년</option>`).join('')}</select>` : '');
   const yr = document.getElementById('yr');
   if (yr) yr.onchange = () => { if (yr.value) { S.pb = yr.value; render(); } };
   const gu = document.getElementById('gu');
   gu.hidden = all || !d.g.length;
   gu.innerHTML = `<option value="">전체</option>` + d.g.map(g => `<option ${g === S.g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   [yr, sel, gu].forEach(fitSel);
+  { const row = document.querySelector('.row');   // 한 줄에 안 들어가면 '연도 선택' → '선택'
+    if (yr && !yr.value && row && row.offsetHeight > yr.offsetHeight + 8) { yr.options[0].textContent = '선택'; fitSel(yr); } }
   const list = document.getElementById('list'), note = document.getElementById('note');
   const range = isY ? `${per[2].slice(0, 4)}년` : per[2] === per[3] ? dlab(per[2]) : `${dlab(per[2])}~${dlab(per[3])}`;
   if (S.t === 'buy') {
