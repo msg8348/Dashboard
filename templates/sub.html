@@ -50,9 +50,8 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">청약단지</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div id="list">
-  <h1>청약단지</h1>
   <div class="rg" id="rg">{% for s in sidos %}<button type="button" data-v="{{ s[1] }}">{{ s[0] }}<small>{{ s[2] }}</small></button>{% endfor %}</div>
   <div class="pf" id="pf"><button type="button" data-p="">전체</button><button type="button" data-p="w">이번 주 청약</button><button type="button" data-p="m">이번 달 청약</button></div>
   <div id="cards"></div>

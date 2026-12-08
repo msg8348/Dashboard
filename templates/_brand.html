@@ -1,6 +1,6 @@
 {# 옆집얼마 로고 (클릭 → 전국 홈) #}
-{% macro brand(href) %}
-<a class="brand" href="{{ href }}" aria-label="옆집얼마 홈">
+{% macro brand(href, off=False) %}
+<a class="brand{{ ' brand-off' if off }}" href="{{ href }}" aria-label="옆집얼마 홈">
   <svg class="brand-ic" viewBox="0 0 60 44" aria-hidden="true">
     <path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2c3563" stroke="#2c3563" stroke-width="4" stroke-linejoin="round"/>
     <rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/>
@@ -11,6 +11,8 @@
 </a>
 {% endmacro %}
 {% macro brand_css() %}
+  .topbar>.brand-off{display:none}   /* 메뉴 페이지: 로고 대신 제목 (로고는 이미지 저장용으로 남김) */
+  .topbar>.ptl{font-size:23px;font-weight:900;letter-spacing:-.4px;margin:0 2px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;color:var(--ink,#17202c)}
   .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
   .brand-ic{width:50px;height:37px;flex:none}
   .brand-tx{display:flex;flex-direction:column;line-height:1.05}

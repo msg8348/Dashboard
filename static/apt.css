@@ -124,3 +124,5 @@ table{width:100%;border-collapse:collapse}
 #sale .types button{font-size:12.5px;padding:5px 11px}
 #sale.full .chart,#sale.full .lgd{display:none}#sale .kinds .back{display:none}
 #sale.full .kinds .back{display:inline-block;margin-left:auto;background:none;color:var(--muted);font-weight:700;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
+.topbar>.tcrumb{flex-wrap:nowrap;min-width:0;margin:0 2px;font-size:15px;white-space:nowrap;overflow:hidden}
+.topbar>.tcrumb a,.topbar>.tcrumb .sep{flex:none}.topbar>.tcrumb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:900}

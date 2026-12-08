@@ -43,8 +43,7 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
-<h1>{{ title }}</h1>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">{{ title }}</h1><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
 {% if kind != "contact" %}<div class="sub">시행일 2026년 12월 1일</div>{% else %}<div class="sub">사이트 개선 제안 · 비즈니스 협업</div>{% endif %}
 <div class="tabs"><a href="privacy.html" class="{{ 'on' if kind == 'privacy' }}">개인정보처리방침</a><a href="terms.html" class="{{ 'on' if kind == 'terms' }}">이용안내·저작권</a><a href="contact.html" class="{{ 'on' if kind == 'contact' }}">문의하기</a></div>
 

@@ -148,7 +148,7 @@
         fav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
         search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
         menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' };
-      const old = [...bar.querySelectorAll('a, button')].filter(x => !x.closest('.brand'));
+      const old = [...bar.querySelectorAll('a, button')].filter(x => !x.closest('.brand, .ptl, .tcrumb'));   // 로고·제목(?버튼)·경로 줄 링크는 그대로
       const cls = ((old[0] && old[0].className) || 'menu-btn').replace(/\bon\b/, '').trim();
       const holder = (old[0] && old[0].parentElement !== bar) ? old[0].parentElement : null;
       old.forEach(x => x.remove());
