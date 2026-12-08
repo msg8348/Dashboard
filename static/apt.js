@@ -249,10 +249,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   $('back').onclick = () => { setFull(false); shown = 10; draw(); toSale(); };
 
   if (location.hash === '#a') setTab('a'); else draw();
-  const fitL = () => {   // 주차·학교·역 줄: 넘치면 글자를 11px까지 줄이고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
+  const fitL = () => {   // 주차·학교·역 줄: 넘치면 주차를 빼고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
     const l = $('lns'); if (!l) return;
-    l.style.fontSize = ''; l.querySelectorAll('b').forEach(b => b.style.maxWidth = '');
-    for (let f = 13.5; l.scrollWidth > l.clientWidth && f > 11; ) l.style.fontSize = (f -= 0.5) + 'px';
+    if (l.dataset.h === undefined) l.dataset.h = l.innerHTML; else l.innerHTML = l.dataset.h;   // 화면 폭이 바뀌면 원래대로 되돌린 뒤 다시 맞춤
+    const pk = l.querySelector('.pk');   // 넘치면 주차부터 뺌 (글자 크기는 그대로)
+    if (pk && l.scrollWidth > l.clientWidth) { const nx = pk.nextElementSibling; if (nx && nx.tagName === 'I') nx.remove(); pk.remove(); }
     for (let n = 0; l.scrollWidth > l.clientWidth && n < 200; n++) {
       const bs = [...l.querySelectorAll('b')].map(b => [b, b.getBoundingClientRect().width]).sort((x, y) => y[1] - x[1]);
       if (!bs.length || bs[0][1] < 28) break;
