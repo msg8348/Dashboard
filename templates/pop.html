@@ -28,6 +28,13 @@
   .per select.on{background-color:var(--navy);color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
   .f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
   .f .sels{display:flex;gap:6px}
+  /* 기간 버튼 + 시도·구 한 줄 */
+  .sec{padding:12px 10px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}   /* 좁은 폰은 시도·구가 다음 줄로 */
+  .row .per{margin:0;gap:4px;overflow:visible;flex:none}
+  .row .per button{padding:7px 8px;font-size:12.5px}.row .per select{font-size:12.5px;padding:0 17px 0 8px;background-position:right 6px center}
+  .row .sels{display:flex;gap:4px;flex:none}
+  .row .sels select{font:inherit;font-size:12.5px;font-weight:800;height:31px;border:1px solid #d6dbe2;border-radius:999px;padding:0 17px 0 8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 6px center/9px 6px;color:var(--ink);-webkit-appearance:none;appearance:none}
   .f select{font:inherit;font-size:14px;font-weight:700;height:36px;border:1px solid #d6dbe2;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink)}
   .f .sub{font-size:12px;color:var(--muted);font-weight:600;text-align:right}
   .r{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #f0f2f5}
@@ -81,8 +88,7 @@
 <div class="head"><h1>인기단지</h1></div>
 <div class="tabs" id="tabs"><button type="button" data-t="buy" class="on">많이 산 단지</button><button type="button" data-t="live">실시간 검색</button></div>
 <div class="sec">
-  <div class="per" id="per"></div>
-  <div class="f"><span class="sels"><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span><span class="sub" id="sub"></span></div>
+  <div class="row"><div class="per" id="per"></div><span class="sels"><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span></div>
 </div>
 <div id="cap"><div id="list"></div>
 <div class="note" id="note"></div></div>
@@ -121,6 +127,12 @@ function board(items, title, max) {
   if (more.length) h += '<div class="lh">4위 ~</div>' + more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:${Math.round(r.n / max * 100)}%"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span><small>${esc(r.l2)}</small>${pt(r.pre)}</span><span class="v">${r.val}</span>`)).join('');
   return h;
 }
+const FITC = document.createElement('canvas').getContext('2d');
+function fitSel(x) {   // 선택 상자 폭 = 지금 고른 글자 폭 (가장 긴 항목 폭 대신) → 기간·지역이 한 줄에
+  if (!x || x.hidden) return; const cs = getComputedStyle(x), o = x.options[x.selectedIndex]; if (!o) return;
+  FITC.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  x.style.width = Math.ceil(FITC.measureText(o.textContent).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1) + 'px';
+}
 async function render() {
   try { sessionStorage.setItem('ndp_pop', JSON.stringify(S)); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
@@ -135,16 +147,16 @@ async function render() {
   if (buy) S.pb = per[0]; else S.pl = per[0];
   const isY = buy && per[0][0] === 'y';
   document.getElementById('per').innerHTML = (buy ? d.p : plist).map(x => `<button type="button" data-p="${x[0]}" class="${x[0] === per[0] ? 'on' : ''}">${x[1]}</button>`).join('')
-    + (buy && ys.length ? `<select id="yr" aria-label="연도 선택" class="${isY ? 'on' : ''}"><option value="">연도 선택</option>${ys.map(y => `<option value="y${y}"${'y' + y === per[0] ? ' selected' : ''}>${y}년</option>`).join('')}</select>` : '');
+    + (buy && ys.length ? `<select id="yr" aria-label="연도 선택" class="${isY ? 'on' : ''}"><option value="">선택</option>${ys.map(y => `<option value="y${y}"${'y' + y === per[0] ? ' selected' : ''}>${y}년</option>`).join('')}</select>` : '');
   const yr = document.getElementById('yr');
   if (yr) yr.onchange = () => { if (yr.value) { S.pb = yr.value; render(); } };
   const gu = document.getElementById('gu');
   gu.hidden = all || !d.g.length;
   gu.innerHTML = `<option value="">전체</option>` + d.g.map(g => `<option ${g === S.g ? 'selected' : ''}>${esc(g)}</option>`).join('');
+  [yr, sel, gu].forEach(fitSel);
   const list = document.getElementById('list'), note = document.getElementById('note');
   const range = isY ? `${per[2].slice(0, 4)}년` : per[2] === per[3] ? dlab(per[2]) : `${dlab(per[2])}~${dlab(per[3])}`;
   if (S.t === 'buy') {
-    document.getElementById('sub').textContent = '매매·분양권 · 거래 건수 순';
     const rs = (d.r[per[0]] || {})[S.g] || [], xs = ((d.x || {})[per[0]] || {})[S.g] || [];
     const place = S.g || sel.options[sel.selectedIndex].text;
     list.innerHTML = rs.length ? board(rs.map(([k, n], i) => { const m = d.m[k] || [k, '', '', 0, 0, 0];
@@ -153,7 +165,6 @@ async function render() {
       : '<div class="sec"><div class="empty" style="border:0">이 기간에 거래가 없어요</div></div>';
     note.textContent = `국토부 실거래 · 계약일 기준 (${range})${per[0] === 'ty' ? ' · 계약 후 30일 안에 신고돼 최근 거래는 아직 집계 중' : ''}`;
   } else {
-    document.getElementById('sub').textContent = '옆집얼마 단지 조회 순';
     list.innerHTML = '<div class="sec"><div class="empty" style="border:0">불러오는 중…</div></div>';
     let items = [];
     try {
