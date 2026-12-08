@@ -1,7 +1,22 @@
 // 단지 검색: 아래에서 올라오는 검색창 + 최근 검색 기록(이 기기에만 저장). 모든 페이지 공용.
+// 복제 방지: 다른 주소에 복사본이 올라가면 원래 사이트 같은 페이지로 이동 (미리보기·로컬·번역은 제외)
+(function () {
+  const h = location.hostname;
+  if (!h || /(^|\.)nextdoorprice\.com$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$|^\[?::1\]?$|\.translate\.goog$|googleusercontent\.com$/.test(h)) return;
+  try { location.replace('https://nextdoorprice.com' + location.pathname + location.search + location.hash); } catch (e) {}
+})();
 (function () {
   const me = document.currentScript, ROOT = me ? me.src.replace(/search\.js(\?.*)?$/, '') : '/';
   const KEY = 'ndp_recent';
+  const copy = () => {
+    if (document.querySelector('.ndp-copy')) return;
+    const d = document.createElement('div');
+    d.className = 'ndp-copy';
+    d.textContent = '© ' + new Date().getFullYear() + ' 옆집얼마 · nextdoorprice.com · 무단 복제·배포 금지';
+    d.style.cssText = 'text-align:center;font-size:11px;color:#9aa3b0;font-weight:500;padding:18px 16px 22px;font-family:inherit;letter-spacing:-.1px';
+    document.body.appendChild(d);
+  };
+  if (document.body) copy(); else document.addEventListener('DOMContentLoaded', copy);
   const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
   const HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
   const css = `
