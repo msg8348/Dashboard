@@ -160,8 +160,8 @@
     const lo = minI(series), hi = nowI(), [a, b] = span(series);
     return `<div class="per" id="per"><span class="pl">기간</span><div class="rw"><div class="rt"></div><div class="rf" id="rf"></div><input type="range" id="r0" min="${lo}" max="${hi}" value="${a}" aria-label="시작"><input type="range" id="r1" min="${lo}" max="${hi}" value="${b}" aria-label="끝"></div><span class="pv" id="pv">${ymL(a)} ~ ${ymL(b)}</span></div>`;
   }
-  function chart(series) {
-    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 32, R = 6, T = 12, B = 24;
+  function chart(series, hx = 0) {   // hx: 이미지 저장 때 그래프를 더 높게
+    const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = (VOL ? 260 : 230) + hx, L = 32, R = 6, T = 12, B = 24;
     const [startI, endI] = span(series);
     const inR = i => i >= startI && i <= endI;
     const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => inR(mi(p[0]))), t: (s.t || []).filter(t => inR(mi(Math.floor(t[0] / 100)))) }));
@@ -202,7 +202,7 @@
     CH = { pts, x, y, startI, endI, W, L, R };
     return `<div class="ch"><svg id="svg" viewBox="0 0 ${W} ${H}">${g}<line id="vl" y1="${T}" y2="${H - B}" stroke="#17202c" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div></div>`;
   }
-  let CH = null;
+  let CH = null, SER = null;
 // 그래프 지점이 바뀔 때 짧은 햅틱 (안드로이드: vibrate / iOS 18+: 숨은 스위치 토글)
   function hapticTick(el, i) {
     if (el._hi === i) return; const first = el._hi === undefined; el._hi = i; if (first) return;
@@ -245,7 +245,7 @@
     if (LIST.length > 1) TY.push({ k: '*', l: '단지별' });   // 단지마다 평형 따로
     if (!TY.some(t => t.k === TYPE)) TYPE = TY.length > 1 || LIST.length === 1 ? (TY.find(t => t.k === '84') || TY.find(t => t.k !== '*') || TY[0]).k : '*';
     LIST.forEach((it, i) => { const o = own[i]; if (!PT[it[2]] || (PT[it[2]] !== 'all' && !o.some(t => t[0] === PT[it[2]]))) PT[it[2]] = o.length ? o[0][0] : 'all'; });
-    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), t: rowsOf(DATA[it[2]]).filter(t => tyOf(it) === 'all' || typeOf(t[4]) === tyOf(it)).map(t => [t[0], t[1]]), path: it[2], o: own[i] }));
+    const series = SER = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), t: rowsOf(DATA[it[2]]).filter(t => tyOf(it) === 'all' || typeOf(t[4]) === tyOf(it)).map(t => [t[0], t[1]]), path: it[2], o: own[i] }));
     const pick = s => `<button type="button" class="ptb" data-pp>${PT[s.path] === 'all' ? '전체' : PT[s.path]}</button>`;   // 누르면 평형 선택 팝업
     $('body').innerHTML = `<div class="card">${opt()}
       <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}${t.k === '*' ? ' ind' : ''}">${t.l || t.k}</button>`).join('')}</div>
@@ -312,8 +312,14 @@
     try {
       const d = new Date(), td = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
       if ($('vl')) $('vl').setAttribute('visibility', 'hidden'); if ($('tip')) $('tip').hidden = true;   // 터치 세로줄·말풍선 숨김
+      let tall = '';   // 이미지용: 아래 여백을 줄인 만큼 그래프를 더 높게 (그래프 우선)
+      if (SER) { const keep = CH; tall = chart(SER, 56); CH = keep; }
       const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
-        const c = doc.getElementById('cap'); c.style.padding = '18px 16px 14px';
+        const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px';
+        if (tall) c.querySelectorAll('.ch').forEach(x => { x.outerHTML = tall; });
+        c.querySelectorAll('#svg').forEach(x => { x.style.fontFamily = getComputedStyle(document.body).fontFamily; });   // 새로 그린 그래프 글꼴
+        c.querySelectorAll('.card').forEach(x => { x.style.marginBottom = '8px'; });   // 위아래 영역 사이 여백 줄임
+        c.querySelectorAll('.tw').forEach(x => { const cd = x.closest('.card'); if (cd) cd.style.paddingTop = '8px'; });   // 표: 단지명 위 여백 줄임
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
         c.querySelectorAll('.opt, .seg, .hint').forEach(x => x.remove());
         c.querySelectorAll('.ptb').forEach(x => { const b = doc.createElement('b'); b.className = 'ptx'; b.textContent = x.textContent; x.replaceWith(b); });   // 단지별 평형은 글자로   // 제목에 타입·매매/전세가 들어감
@@ -325,7 +331,7 @@
         if (TYPE && TYPE !== '*') c.querySelectorAll('.lg > span').forEach(x => { const i = x.querySelector('i'); if (i && i.nextSibling) i.nextSibling.textContent += ' ' + TYPE; });   // 범례: 단지명 뒤에 평형
         c.querySelectorAll('#svg').forEach(x => { const w = x.parentElement.clientWidth; x.setAttribute('width', w); x.setAttribute('height', Math.round(w * x.viewBox.baseVal.height / x.viewBox.baseVal.width)); x.style.width = w + 'px'; x.style.height = 'auto'; });   // 이미지 폭에 맞춰 그래프 줄임 (오른쪽 넘침 방지)
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
-        c.querySelectorAll('th').forEach(x => { x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
+        c.querySelectorAll('th').forEach(x => { x.style.paddingTop = '0'; x.style.paddingBottom = '6px'; x.style.paddingLeft = x.style.paddingRight = '1px'; x.style.fontSize = '12px'; x.style.letterSpacing = '-.4px'; });
         { const cx = document.createElement('canvas').getContext('2d');   // 한 줄에 안 들어갈 때만 펫네임 앞에서 줄바꿈
           c.querySelectorAll('th a').forEach(x => { const th = x.closest('th'), cs = doc.defaultView.getComputedStyle(x); cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
             const t = x.textContent, need = cx.measureText(t).width + t.length * -0.4, room = th.clientWidth - 2;
@@ -336,7 +342,7 @@
         const lg = c.querySelector('.brand');   // 이미지용 로고
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
           if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }   // 옆집얼마 로고 그대로 (부제 포함)
-        c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;margin:2px 0 0">nextdoorprice.com</div>');
+        c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:0">nextdoorprice.com</div>');
       } });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
