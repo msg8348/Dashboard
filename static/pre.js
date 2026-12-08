@@ -56,10 +56,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;
     const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92), ap = avg(rec.map(t => t[1] - t[4]));
-    $('stats').innerHTML = `<div class="rt"><small>최근 거래</small><b>${won(last[1])}</b><em>${dL(last[0])} · ${last[2]}층 · ${last[3]}</em></div>` +
-      `<div class="rt"><small>최고가</small><b class="r">${won(max[1])}</b><em>${dL(max[0])} · ${max[2]}층 · ${max[3]}</em></div>` +
-      `<div><small>분양 이후 거래</small><b class="k">${R.length.toLocaleString()}건</b><em>분양 ${sup.toLocaleString()}세대 중 <b class="pct">${sup ? Math.round(R.length / sup * 100) : 0}%</b></em></div>` +
-      `<div><small>평균 프리미엄</small><b class="p ${ap < 0 ? 'n' : ''}">${rec.length ? pm(r100(ap)) : '-'}</b><em>최근 3개월 · ${R.every(t => t[5]) ? '분양가 대비' : '추정 분양가 대비'}</em></div>`;
+    const st = $('stats');   // 한 줄: 최고가 ○억 yy.mm · 평균 프리미엄(최근 3개월) · 손바뀜 n% (넘치면 글자 줄여 한 줄)
+    st.style.fontSize = '';
+    st.innerHTML = `최고가 <b class="r">${won(max[1])}</b> <i>${String(max[0]).slice(2, 4)}.${String(max[0]).slice(4, 6)}</i><span>·</span>` +
+      `평균 프리미엄 <b class="${ap < 0 ? 'n' : 'p'}">${rec.length ? pm(r100(ap)) : '-'}</b><span>·</span>` +
+      `손바뀜 <b>${sup ? Math.round(R.length / sup * 100) : 0}%</b>`;
+    for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
     if (!full) chart(R);
     $('rows').innerHTML = R.slice(0, shown).map(t => `<tr><td>${dL(t[0])}</td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`).join('');
