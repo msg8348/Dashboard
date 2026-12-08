@@ -173,12 +173,14 @@
     const x = i => L + (i - startI) / Math.max(1, endI - startI) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
     let g = '';
     for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="end">${v / 10000}억</text>`;
-    if (endI - startI < 30) {   // 2년 남짓 이하: 달 단위 눈금 (25.03)
-      const ms = [1, 2, 3, 6].find(m => (endI - startI) / m <= 5) || 6;
-      for (let i = startI; i <= endI; i++) if ((i % 12) % ms === 0 || i === startI) { if (i !== startI && i - startI < ms * .6) continue; g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : i > endI - ms * .6 ? 'end' : 'middle'}">${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}</text>`; }
+    if (endI - startI < 30) {   // 2년 남짓 이하: 매년 1월·7월만 (25.01 · 25.07) — 사이에 없으면 시작 달 하나
+      const tk = []; for (let i = startI; i <= endI; i++) if (i % 12 === 0 || i % 12 === 6) tk.push(i);
+      if (!tk.length) tk.push(startI);
+      tk.forEach(i => { const ax = x(i), an = ax - L < 16 ? 'start' : W - R - ax < 16 ? 'end' : 'middle'; g += `<text x="${ax}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${an}">${String(Math.floor(i / 12)).slice(2)}.${String(i % 12 + 1).padStart(2, '0')}</text>`; });
     } else {
       const y0 = Math.floor(startI / 12), y1 = Math.floor(endI / 12), ys = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
-      for (let yr = y0; yr <= y1; yr += ys) { const i = Math.max(startI, yr * 12); g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
+      for (let yr = y0 + (y0 * 12 < startI ? 1 : 0); yr <= y1; yr += ys) { const i = yr * 12;   // 1월 자리에만 (시작 달에 억지로 붙이지 않음)
+        g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="#8a94a3" font-weight="700" text-anchor="${i === startI ? 'start' : 'middle'}">${String(yr).slice(2)}년</text>`; }
     }
     if (VOL) {   // 거래량: 아래쪽 35% 높이에 단지별 막대를 나란히 (오른쪽 축 = 건수)
       const cmax = Math.max(1, ...pts.flatMap(s => s.p.map(p => p[2]))), cs = cmax <= 4 ? 1 : cmax <= 10 ? 2 : cmax <= 25 ? 5 : cmax <= 50 ? 10 : 20, ctop = Math.ceil(cmax / cs) * cs;
