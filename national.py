@@ -963,6 +963,7 @@ def main():
                 py = bldg.py_of(CX.BLDG["cache"], t["c"], CX.BLDG["name"]({"c": t["c"], "u": t.get("u", "")}), t["j"], t["a"])
             return py
         D.TYPE_PY = tpy
+        aptn = {}   # 단지명 → [(주소 낱말, 단지 페이지)] — 청약홈 공고를 못 찾은 분양권 거래를 같은 이름 단지 페이지로
         if key in APT_SIDOS:   # 단지 페이지 (과거 실거래가 있는 시도)
             pby = PS.group(sd, sdb, HIST, months[-1], houses, match_house)
             done, srch, aurls, moved, alias = CX.build(sd, sdir, sdb, HIST, months[-1], now, env, SITE, l2slug, l2_of, ckey, SITE_URL, STORE,
@@ -970,6 +971,8 @@ def main():
             D.APT_PAGES |= done
             D.APT_ALIAS.update(alias)
             D.PRE_MOVED.update(moved)
+            for x in srch:
+                aptn.setdefault(ckey(x[0]), []).append((x[1].split(), x[2][len(sdir) + 1:-5]))
             sm = {x[2]: x for x in srch}   # 입주 후 매매 단지로 옮겨 간 분양권: 관심단지에 남은 예전 주소 → 새 주소 (moved.json)
             for hid, k in moved.items():
                 np_ = f"{sdir}/apt/{k}.html"
@@ -998,7 +1001,7 @@ def main():
             pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
         pcache = {}
 
-        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache):
+        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache, aptn=aptn):
             """실거래 카드용 단지 세대수·사용승인일 (K-apt). 분양권은 청약홈 입주예정월·공급세대수 + 분양 이후 누적 거래."""
             if t.get("src") == "pre":
                 ck = (t.get("c"), ckey(t["n"]), D.area_type(t["a"]) if D.area_type(t["a"]) != "기타" else round(t["a"]))
@@ -1012,6 +1015,8 @@ def main():
                         extra["h"] = f"pre/{h['id']}"   # 분양권 페이지
                     elif h and h["id"] in D.PRE_MOVED:
                         extra["h"] = f"apt/{D.PRE_MOVED[h['id']]}"   # 입주 후 매매 단지로 옮겨 간 곳
+                    elif (ap := next((r for w, r in aptn.get(ckey(t["n"]), []) if (t.get("d") or "-").split()[-1] in w), None)):
+                        extra["h"] = ap   # 옛 공고라 청약홈에 없지만 같은 구·군에 같은 이름 단지 페이지가 있음
                     if h:
                         sup = sum(n for a, n, *_ in h["types"] if same_type(a, t["a"]))
                         if sup:

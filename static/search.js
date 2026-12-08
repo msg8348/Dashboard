@@ -313,7 +313,7 @@
   const DOWN = 140, UP = 300;   // 작아지는 시간 · 돌아오는 시간 (ms)
   let cur = null, downA = null, t0 = 0;
   const LIVE = new Set(), TIMERS = new Set();   // 진행 중인 효과 (다른 페이지로 갈 때 모두 정리)
-  const track = a => { LIVE.add(a); const done = () => LIVE.delete(a); a.addEventListener('finish', done); a.addEventListener('cancel', done); return a; };
+  const track = a => { LIVE.add(a); a.addEventListener('cancel', () => LIVE.delete(a)); return a; };   // 다 작아진 뒤(finish)에도 크기가 남아 있으니 cancel 될 때만 목록에서 뺌
   const scaleOf = el => { const s = getComputedStyle(el).scale; return s && s !== 'none' ? s.split(' ')[0] : '1'; };
   document.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
@@ -341,7 +341,8 @@
   window.addEventListener('blur', release);
   // 카드를 눌러 다른 페이지로 갔다가 '뒤로'로 돌아오면, 브라우저가 그 순간 화면을 그대로 보관해 둬서
   // 작아진 채로 남거나 늦게 돌아오던 문제 → 페이지를 떠날 때·돌아올 때 효과를 모두 지워 원래 크기로
-  const reset = () => { cur = downA = null; TIMERS.forEach(clearTimeout); TIMERS.clear(); [...LIVE].forEach(a => a.cancel()); };
+  const reset = () => { cur = downA = null; TIMERS.forEach(clearTimeout); TIMERS.clear(); [...LIVE].forEach(a => a.cancel());
+    if (document.getAnimations) document.getAnimations().forEach(a => { const k = a.effect && a.effect.getKeyframes && a.effect.getKeyframes(); if (k && k.some(f => f.scale)) a.cancel(); }); };
   window.addEventListener('pagehide', reset);
   window.addEventListener('pageshow', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
