@@ -203,8 +203,9 @@ document.getElementById('save').onclick = async () => {
     const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
       const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
       c.querySelectorAll('.cd .n, .cd .s, .fl .n').forEach(x => { x.style.whiteSpace = 'normal'; x.style.flexWrap = 'wrap'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
+      c.querySelectorAll('.note').forEach(x => { x.textContent = x.textContent.replace(/ · 계약 후 30일.*$/, ''); });   // 이미지엔 집계 중 안내 빼고 기간만
       const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
-      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}</div>${logo}</div>`);
+      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 16px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}</div>${logo}</div>`);
       const lg = c.querySelector('.brand');
       if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
         if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
