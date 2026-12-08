@@ -63,6 +63,7 @@
   .hero .e{font-size:12.5px;color:#fff;font-weight:700;margin-top:9px}
   .hero .c{position:absolute;right:16px;bottom:12px;text-align:right}.hero .c b{font-size:42px;font-weight:900;color:#ffd43b;letter-spacing:-1px}.hero .c small{font-size:14px;opacity:.8;font-weight:700}
   .hero .c .chg{font-size:18px}
+  small.rt{margin-left:5px!important;font-weight:700!important}
   .hero .spark{top:16px;bottom:auto;right:16px;height:30px;gap:3px}.hero .spark i{width:7px;background:rgba(255,255,255,.45)}.hero .spark i:last-child{background:#ffd43b}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .cd{display:block;background:#fff;border-radius:16px;padding:12px;border:1px solid #e3e8ee;position:relative;min-width:0}
@@ -126,8 +127,13 @@ function board(items, title, max) {
   if (two.length) h += '<div class="cards">' + two.map((b, j) => tag(b.href, 'cd', `<span class="md">${j + 2}</span><div class="n"><span>${esc(b.name)}</span>${pt(b.pre)}</div><div class="s">${esc(b.sub)}</div><div class="c">${b.val}</div>`
     + spark(b.x && b.x[2], 24))).join('') + '</div>';
   const more = rest.slice(2);
-  if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:${Math.round(r.n / max * 100)}%"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
+  if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:calc((100% - var(--vw, 0px)) * ${(r.n / max).toFixed(3)})"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
   return h;
+}
+function fitFill() {   // 막대가 오른쪽 건수·비율 칸을 넘지 않게: 가장 긴 값 칸 + 여백만큼 비움
+  const vs = [...document.querySelectorAll('.fl .v')]; if (!vs.length) return;
+  const w = Math.max(...vs.map(v => v.getBoundingClientRect().width));
+  document.querySelectorAll('.fl').forEach(f => f.style.setProperty('--vw', (w + 20) + 'px'));
 }
 const FITC = document.createElement('canvas').getContext('2d');
 function fitSel(x) {   // 선택 상자 폭 = 지금 고른 글자 폭 (가장 긴 항목 폭 대신) → 기간·지역이 한 줄에
@@ -164,10 +170,11 @@ async function render() {
     const rs = (d.r[per[0]] || {})[S.g] || [], xs = ((d.x || {})[per[0]] || {})[S.g] || [];
     const place = S.g || sel.options[sel.selectedIndex].text;
     list.innerHTML = rs.length ? board(rs.map(([k, n], i) => { const m = d.m[k] || [k, '', '', 0, 0, 0];
-      return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` }; }),
+      return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` + (m[4] ? `<small class="rt">${(n / m[4] * 100).toFixed(1)}%</small>` : '') }; }),   // 세대수 대비 거래 비율
       `${place} · ${per[1]} 거래 1위`, rs[0][1])
       : '<div class="sec"><div class="empty" style="border:0">이 기간에 거래가 없어요</div></div>';
-    note.textContent = `국토부 실거래 · 계약일 기준 (${range})${per[0] === 'ty' ? ' · 계약 후 30일 안에 신고돼 최근 거래는 아직 집계 중' : ''}`;
+    note.textContent = `국토부 실거래 · 계약일 기준 (${range}) · %는 세대수 대비 거래 비율`;
+    fitFill();
   } else {
     list.innerHTML = '<div class="sec"><div class="empty" style="border:0">불러오는 중…</div></div>';
     let items = [];
