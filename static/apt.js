@@ -39,7 +39,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
   let cur = cnt['84'] ? '84' : TYPES.slice().sort((a, b) => cnt[b] - cnt[a])[0];
-  let shown = 10;
+  let shown = 10, full = false;   // full = 더보기 누른 뒤 목록 전용 화면 (그래프 숨김)
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
   const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
@@ -53,13 +53,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const box = $('types'), sl = box.scrollLeft;
     box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
     box.scrollLeft = sl;
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 10; draw(); });
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = full ? 40 : 10; draw(); });
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
   let kind = 'a';   // 'a' 전체(매매+전월세) · 's' 매매 · 'j' 전세 · 'w' 월세
   document.querySelectorAll('#kinds [data-k]').forEach(b => b.onclick = () => {
-    kind = b.dataset.k; shown = 10; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
+    kind = b.dataset.k; shown = full ? 40 : 10; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
   });
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
@@ -69,7 +69,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const RT = R.filter(isCur), J = RT.filter(t => !t[2]);   // 전월세 · 전세만
     hiLine(T, J);
     list(T, RT);
-    chart(T, J);
+    if (!full) chart(T, J);
   }
   const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? `${t[4]}㎡` : grp(t[4]));   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
 
@@ -101,7 +101,10 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const mb = $('more');
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { shown += 20; draw(); };
+    mb.onclick = () => {
+      if (!full) { setFull(true); shown = 40; draw(); toSale(); }
+      else { shown += 40; draw(); }
+    };
   }
 
   // ---- 그래프: 매매 월평균(파랑) + 전세 월평균(초록) 동시, 아래 = 선택한 쪽 거래량 막대 (가로축은 실제 시간)
@@ -238,6 +241,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (window.scrollY > y) window.scrollTo(0, y);   // 탭 줄이 위에 붙어 있을 때 바꾸면 내용 맨 위부터
   });
   if (tb) tabs.style.top = tb.offsetHeight + 'px';
+  function setFull(f) { full = f; $('sale').classList.toggle('full', f); }
+  function toSale() {   // 실거래 카드 맨 위(필터)가 탭 줄 바로 아래 오도록
+    const y = $('sale').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - tabs.offsetHeight - 6;
+    window.scrollTo(0, Math.max(0, y));
+  }
+  $('back').onclick = () => { setFull(false); shown = 10; draw(); toSale(); };
 
   if (location.hash === '#a') setTab('a'); else draw();
   let rw = window.innerWidth;
