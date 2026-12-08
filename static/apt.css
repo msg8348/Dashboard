@@ -122,3 +122,5 @@ table{width:100%;border-collapse:collapse}
 #sale .kinds button[data-k="s"]{color:#2754d6}#sale .kinds button[data-k="j"]{color:#0f8a74}#sale .kinds button[data-k="w"]{color:#b86e0a}
 #sale .kinds button.on{color:#fff;background:var(--navy)}#sale .kinds button.on[data-k="s"]{background:#2754d6}#sale .kinds button.on[data-k="j"]{background:#0f8a74}#sale .kinds button.on[data-k="w"]{background:#b86e0a}
 #sale .types button{font-size:12.5px;padding:5px 11px}
+#sale.full .chart,#sale.full .lgd{display:none}#sale .kinds .back{display:none}
+#sale.full .kinds .back{display:inline-block;margin-left:auto;background:none;color:var(--muted);font-weight:700;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
