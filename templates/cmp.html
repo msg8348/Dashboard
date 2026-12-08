@@ -145,8 +145,8 @@
     const W = Math.max(280, Math.round(($('chips').clientWidth || 360) - 34)), H = VOL ? 260 : 230, L = 32, R = 6, T = 12, B = 24;
     const now = new Date(), endI = now.getFullYear() * 12 + now.getMonth();
     let startI = YRS ? endI - YRS * 12 + 1 : Math.min(...series.flatMap(s => s.p.map(p => mi(p[0]))).concat(endI));
-    const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI) }));
-    const vals = pts.flatMap(s => s.p.map(p => p[1]));
+    const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => mi(p[0]) >= startI), t: (s.t || []).filter(t => mi(Math.floor(t[0] / 100)) >= startI) }));
+    const vals = pts.flatMap(s => s.p.map(p => p[1]).concat(s.t.map(t => t[1])));
     if (!vals.length) return `<div class="none">이 기간에 이 타입 ${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div>`;
     let lo = Math.min(...vals), hi = Math.max(...vals);
     const step = [5000, 10000, 20000, 50000, 100000].find(s => (hi - lo) / s <= 5) || 100000;
@@ -163,6 +163,10 @@
       pts.forEach((s, k) => s.p.forEach(p => { const h = ch(p[2]), xi = x(mi(p[0])) - mw * .45 + k * bw;
         g += `<rect x="${xi.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${s.c}" opacity=".72"/>`; }));
     }
+    pts.forEach(s => s.t.forEach(t => {   // 거래 한 건씩 점 (선보다 옅게) — 그 달 안에서 날짜만큼 옆으로
+      const i = mi(Math.floor(t[0] / 100)) + ((t[0] % 100 || 15) - 16) / 31, cx = Math.min(W - R, Math.max(L, x(i)));
+      g += `<circle cx="${cx.toFixed(1)}" cy="${y(t[1]).toFixed(1)}" r="2.6" fill="${s.c}" fill-opacity=".28"/>`;
+    }));
     pts.forEach(s => {
       if (!s.p.length) return;
       // 거래 없는 달은 건너뛰고 선을 이어서 그림
@@ -217,7 +221,7 @@
     if (LIST.length > 1) TY.push({ k: '*', l: '단지별' });   // 단지마다 평형 따로
     if (!TY.some(t => t.k === TYPE)) TYPE = TY.length > 1 || LIST.length === 1 ? (TY.find(t => t.k === '84') || TY.find(t => t.k !== '*') || TY[0]).k : '*';
     LIST.forEach((it, i) => { const o = own[i]; if (!PT[it[2]] || (PT[it[2]] !== 'all' && !o.some(t => t[0] === PT[it[2]]))) PT[it[2]] = o.length ? o[0][0] : 'all'; });
-    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), path: it[2], o: own[i] }));
+    const series = LIST.map((it, i) => ({ c: COL[i], n: DATA[it[2]].n, p: monthly(rowsOf(DATA[it[2]]), tyOf(it)), t: rowsOf(DATA[it[2]]).filter(t => tyOf(it) === 'all' || typeOf(t[4]) === tyOf(it)).map(t => [t[0], t[1]]), path: it[2], o: own[i] }));
     const pick = s => `<button type="button" class="ptb" data-pp>${PT[s.path] === 'all' ? '전체' : PT[s.path]}</button>`;   // 누르면 평형 선택 팝업
     $('body').innerHTML = `<div class="card">${opt()}
       <div class="seg" id="seg">${TY.map(t => `<button type="button" data-t="${t.k}" class="${t.k === TYPE ? 'on' : ''}${t.k === '*' ? ' ind' : ''}">${t.l || t.k}</button>`).join('')}</div>
