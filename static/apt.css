@@ -138,3 +138,4 @@ table{width:100%;border-collapse:collapse}
 #ptr .sec-t small{margin-left:auto}
 .hil b.r{color:#e0472c}.hil b.p{color:#e0472c}.hil b.n{color:var(--blue)}
 #ptr td.dt{white-space:nowrap}#ptr td.dt b{display:inline-block;width:40px;font-weight:900;color:var(--ink)}#ptr td.dt span{color:var(--ink-2)}#ptr tr.m1 td{border-top:1.5px solid #dfe4ea}#ptr tbody tr:first-child td{border-top:0}
+.tt2 tbody td,#ptr tbody td{border-bottom:0}.tt2 tbody tr.m1 td,#ptr tbody tr.m1 td{border-top:1px solid #e3e7ee}.tt2 tbody tr:first-child td,#ptr tbody tr:first-child td{border-top:0}   /* 같은 달 안 가로줄 생략, 달이 바뀔 때만 구분선 */
