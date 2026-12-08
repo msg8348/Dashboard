@@ -62,7 +62,7 @@
   .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
   th{font-size:12.5px;font-weight:800;padding:4px 4px 10px;text-align:center;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  th a{color:inherit;text-decoration:none}
+  th a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}   /* 눌러서 단지 페이지로 — 이미지 저장 땐 밑줄 뺌 */
   td{text-align:center;padding:11px 3px;border-top:1px solid #f0f2f5;font-weight:500}
   td.k{text-align:left;color:var(--muted);word-break:keep-all}
   col.k{width:74px}
@@ -323,6 +323,7 @@
         c.querySelectorAll('.card').forEach(x => { x.style.marginBottom = '8px'; });   // 위아래 영역 사이 여백 줄임
         c.querySelectorAll('.tw').forEach(x => { const cd = x.closest('.card'); if (cd) cd.style.paddingTop = '8px'; });   // 표: 단지명 위 여백 줄임
         c.querySelectorAll('[data-rm], .add, .per, .save, #tip').forEach(x => x.remove());
+        c.querySelectorAll('th a').forEach(x => { x.style.textDecoration = 'none'; });
         c.querySelectorAll('.opt, .seg, .hint').forEach(x => x.remove());
         c.querySelectorAll('.ptb').forEach(x => { const b = doc.createElement('b'); b.className = 'ptx'; b.textContent = x.textContent; x.replaceWith(b); });   // 단지별 평형은 글자로   // 제목에 타입·매매/전세가 들어감
         c.querySelectorAll('.chips').forEach(x => x.remove());          // 단지명은 그래프 범례에 있음
