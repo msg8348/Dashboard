@@ -126,3 +126,5 @@ table{width:100%;border-collapse:collapse}
 #sale.full .kinds .back{display:inline-block;margin-left:auto;background:none;color:var(--muted);font-weight:700;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
 .topbar>.tcrumb{flex-wrap:nowrap;min-width:0;margin:0 2px;font-size:15px;white-space:nowrap;overflow:hidden}
 .topbar>.tcrumb a,.topbar>.tcrumb .sep{flex:none}.topbar>.tcrumb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:900}
+.topbar>.homeb{margin-right:-4px}
+.topbar>.tcrumb>a:first-child,.topbar>.tcrumb>a:first-child+.sep{display:none}   /* 홈 버튼이 있으니 '전국' 생략 */

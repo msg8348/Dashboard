@@ -8,10 +8,12 @@
     <rect x="36" y="27" width="8" height="8" rx="1.5" fill="#d7a77a"/>
   </svg>
   <span class="brand-tx"><b><i>옆집</i><em>얼마</em></b><small>우리동네 아파트 실거래가 알리미</small></span>
-</a>
+</a>{% if off %}<a class="homeb" href="{{ href }}" aria-label="홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.8v-5.8h3.4v5.8h4.8V9"/></svg></a>{% endif %}
 {% endmacro %}
 {% macro brand_css() %}
   .topbar>.brand-off{display:none}   /* 메뉴 페이지: 로고 대신 제목 (로고는 이미지 저장용으로 남김) */
+  .topbar>.homeb{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid #d6dbe2;background:#fff;color:var(--ink,#17202c);display:grid;place-items:center;margin-right:8px}.topbar>.homeb svg{width:21px;height:21px}
+  .topbar>.ptl,.topbar>.tcrumb{margin-right:auto!important}
   .topbar>.ptl{font-size:23px;font-weight:900;letter-spacing:-.4px;margin:0 2px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;color:var(--ink,#17202c)}
   .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
   .brand-ic{width:50px;height:37px;flex:none}
