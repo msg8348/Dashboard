@@ -127,3 +127,7 @@ table{width:100%;border-collapse:collapse}
 .topbar>.tcrumb{flex-wrap:nowrap;min-width:0;margin:0 2px;font-size:15px;white-space:nowrap;overflow:hidden}
 .topbar>.tcrumb a,.topbar>.tcrumb .sep{flex:none}.topbar>.tcrumb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:900}
 .topbar>a.homeb{margin-right:-4px}   /* 단지·분양권 페이지: 홈 버튼 + '시도 › 단지명' */
+.acard .h1row h1{font-size:24px}.acard>.addr{font-weight:500;margin-top:4px}
+.lns{font-size:13.5px;font-weight:500;color:var(--ink-2);line-height:1.5;margin-top:2px;white-space:nowrap;overflow:hidden}
+.lns b{font-weight:800;color:var(--ink)}.lns i{font-style:normal;color:#c3cad5;margin:0 7px}.lns .asg{font-size:11px;padding:2px 5px;vertical-align:1px}
+@media(max-width:600px){.acard .h1row h1{font-size:22px}}
