@@ -70,6 +70,10 @@
   .fl .n{flex:1;min-width:0;display:flex;align-items:baseline;gap:5px;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden}
   .fl .n span{overflow:hidden;text-overflow:ellipsis}.fl .n small{font-size:11.5px;color:var(--muted);font-weight:600;flex:none}
   .fl .v{font-size:16px;font-weight:900;color:var(--ink)}.fl .v small{font-size:11px;color:var(--muted);font-weight:600}
+  /* 화면도 이미지 저장과 같은 크기 (한눈에 더 많이) */
+  .hero{padding:13px 15px}.hero .n{font-size:20px;margin:6px 0 2px}.hero .t,.hero .s,.hero .e{font-size:12px}.hero .c b{font-size:34px}.hero .c small{font-size:12.5px}
+  .cd{padding:10px 12px}.cd .n{font-size:13.5px}.cd .s{font-size:11px}.cd .c{font-size:21px;margin-top:5px}
+  .fl{padding:7px 12px;margin-bottom:5px;border-radius:11px}.fl .n{font-size:13.5px}.fl .rk2{font-size:13.5px}.fl .v{font-size:14.5px}.lh{font-size:12.5px}.note{font-size:10.5px}
 </style>
 </head>
 <body><div class="wrap">
@@ -184,13 +188,14 @@ document.getElementById('save').onclick = async () => {
     const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g ? ' ' + S.g : '');
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
     const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
-      const c = doc.getElementById('cap'); c.style.padding = '18px 16px 12px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
-      doc.head.insertAdjacentHTML('beforeend', `<style>#cap .hero{padding:13px 15px}#cap .hero .n{font-size:20px;margin:6px 0 2px}#cap .hero .t,#cap .hero .s,#cap .hero .e{font-size:12px}#cap .hero .c b{font-size:34px}#cap .hero .c small{font-size:12.5px}
-        #cap .cd{padding:10px 12px}#cap .cd .n{font-size:13.5px}#cap .cd .s{font-size:11px}#cap .cd .c{font-size:21px;margin-top:5px}
-        #cap .fl{padding:7px 12px;margin-bottom:5px;border-radius:11px}#cap .fl .n{font-size:13.5px}#cap .fl .rk2{font-size:13.5px}#cap .fl .v{font-size:14.5px}#cap .lh{font-size:12.5px}#cap .note{font-size:10.5px}</style>`);
+      const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
       c.querySelectorAll('.cd .n, .cd .s, .fl .n').forEach(x => { x.style.whiteSpace = 'normal'; x.style.flexWrap = 'wrap'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
-      c.insertAdjacentHTML('afterbegin', `<div style="margin:0 2px 4px"><div style="font-size:11.5px;font-weight:800;color:#f03e3e">옆집얼마 인기단지</div><div style="font-size:18px;font-weight:900;margin-top:2px">${esc(where)} ${esc(per)} ${kind}</div></div>`);
-      c.insertAdjacentHTML('beforeend', '<div style="text-align:right;font-size:11px;font-weight:800;color:#2b3a67;margin:4px 4px 0">nextdoorprice.com</div>');
+      const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
+      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}</div>${logo}</div>`);
+      const lg = c.querySelector('.brand');
+      if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
+        if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
+      c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:4px 0 0">nextdoorprice.com</div>');   // 다른 이미지와 같은 주소 줄
     } });
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `인기단지_${where}_${per}.png`.replace(/\s+/g, ''), { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
