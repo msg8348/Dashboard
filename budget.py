@@ -57,7 +57,7 @@ def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today,
                        "ac": p.get("ac"), "fd": p.get("fd"), "mt": p.get("mt")}
     for (s, ty), ts in by.items():
         ts.sort(key=lambda x: -int(x["dt"]))
-        meta[s]["t"][str(ty)] = [round(statistics.median(x["p"] for x in ts)), len(ts),
+        meta[s]["t"][str(ty)] = [round(statistics.mean(x["p"] for x in ts)), len(ts),
                                  [[str(x["dt"]), x["p"], x.get("f", "")] for x in ts[:3]]]
     os.makedirs(os.path.join(site, "bud"), exist_ok=True)
     with open(os.path.join(site, "bud", f"{sdir}.json"), "w", encoding="utf-8") as f:
