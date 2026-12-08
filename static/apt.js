@@ -16,10 +16,10 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     D = typeof DATA_URL !== 'undefined' ? await fetch(DATA_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       : JSON.parse(document.getElementById('adata').textContent);
   } catch (e) {
-    document.querySelectorAll('#stats, #actb').forEach(x => x.innerHTML = '<div class="none">거래 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</div>');
+    document.querySelectorAll('#hil, #actb').forEach(x => x.innerHTML = '<div class="none">거래 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</div>');
     return;
   }
-  const S = D.s || [], R = D.r || [];                      // S: [계약일, 금액, 층, 동, 면적, 등기]  R: [계약일, 보증금, 월세, 층, 면적]
+  const S = D.s || [], R = D.r || [];                      // S: [계약일, 금액, 층, 동, 면적, 등기]  R: [계약일, 보증금, 월세, 층, 면적, 갱신(1)]
   const $ = id => document.getElementById(id);
   const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
   const eok = v => (Math.round(v / 1000) / 10).toFixed(1) + '억';
@@ -39,7 +39,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
   let cur = cnt['84'] ? '84' : TYPES.slice().sort((a, b) => cnt[b] - cnt[a])[0];
-  let shown = 10, rshown = 10;
+  let shown = 10;
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
   const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
@@ -50,13 +50,16 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   S.concat(R).forEach(t => (AREAS[grp(t[4])] = AREAS[grp(t[4])] || new Set()).add(t[4]));
 
   function drawTypes() {
-    $('types').innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
-    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = rshown = 10; draw(); });
+    const box = $('types'), sl = box.scrollLeft;
+    box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
+    box.scrollLeft = sl;
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 10; draw(); });
+    if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
-  let kind = 's';   // 's' 매매 · 'r' 전월세
+  let kind = 'a';   // 'a' 전체(매매+전월세) · 's' 매매 · 'r' 전월세
   document.querySelectorAll('#kinds [data-k]').forEach(b => b.onclick = () => {
-    kind = b.dataset.k; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
+    kind = b.dataset.k; shown = 10; document.querySelectorAll('#kinds [data-k]').forEach(x => x.classList.toggle('on', x === b)); draw();
   });
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
@@ -64,51 +67,39 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     drawTypes();
     const T = S.filter(isCur);              // 매매 (최신순, 전체 = 모든 평형)
     const RT = R.filter(isCur), J = RT.filter(t => !t[2]);   // 전월세 · 전세만
-    $('tbl-s').hidden = kind !== 's';
-    $('tbl-r').hidden = kind !== 'r';
-    if (kind === 's') saleView(T); else rentView(T, RT, J);
+    hiLine(T, J);
+    list(T, RT);
     chart(T, J);
   }
+  const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? `${t[4]}㎡` : grp(t[4]));   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
 
-  function saleView(T) {
-    const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? `${t[4]}㎡` : grp(t[4]));   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
-    if (T.length) {
-      const last = T[0], max = T.reduce((a, b) => b[1] > a[1] ? b : a), y1 = T.filter(t => t[0] >= d365).length;
-      const first = T[T.length - 1][0];
-      $('stats').innerHTML = `<div class="rt"><small>최근 거래</small><b>${won(last[1])}</b><em>${dL(last[0])} · ${last[2]}층</em></div>` +
-        `<div class="rt"><small>최고가</small><b class="r">${won(max[1])}</b><em>${dL(max[0])} · ${max[2]}층</em></div>` +
-        `<div><small>1년 거래</small><b class="k">${y1}건</b><em>최근 12개월</em></div>` +
-        `<div><small>전체 거래</small><b class="k">${T.length.toLocaleString()}건</b><em>${String(first).slice(0, 4)}년 이후</em></div>`;
-      $('srange').textContent = `${String(first).slice(0, 4)}.${String(first).slice(4, 6)} ~ ${String(last[0]).slice(0, 4)}.${String(last[0]).slice(4, 6)}`;
-    } else { $('stats').innerHTML = ''; $('srange').textContent = ''; }
-    $('rows').innerHTML = T.length ? T.slice(0, shown).map(t => `<tr><td>${dL(t[0])}</td><td class="p">${t[6] ? '<span class="ptg">분양권</span>' : ''}${HI.has(t) ? '<span class="stk">신고가</span>' : ''}${won(t[1])}</td>` +
-      `<td>${dong(t[3])}${t[2]}층</td><td class="ty">${tyL(t)}</td><td class="g">${t[5] ? '<span class="ok">✓</span>' : ''}</td></tr>`).join('')
-      : `<tr><td colspan="5" class="none">${curL()} 매매 거래가 없습니다</td></tr>`;
-    const mb = $('more');
-    mb.style.display = shown < T.length ? '' : 'none';
-    mb.textContent = `더보기 (${(T.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { shown += 20; draw(); };
+  function hiLine(T, J) {   // 한 줄: 매매 최고 ○억 yy.mm · 전세 최고 ○억 yy.mm (넘치면 글자를 줄여 한 줄 유지)
+    const mx = a => a.reduce((x, y) => !x || y[1] > x[1] ? y : x, null);
+    const part = (lab, t, c) => `${lab} 최고 ` + (t ? `<b class="${c}">${won(t[1])}</b> <i>${ymL(ymOf(t[0]))}</i>` : '<b>-</b>');
+    const el = $('hil');
+    el.style.fontSize = '';
+    el.innerHTML = part('매매', mx(T), 's') + '<span>·</span>' + part('전세', mx(J), 'j');
+    for (let f = 13; el.scrollWidth > el.clientWidth && f > 10; ) el.style.fontSize = (f -= 0.5) + 'px';
   }
 
-  function rentView(T, RT, J) {   // 전월세 (2011년~ 과거 거래 + 최근)
-    let ja = avg(J.filter(t => t[0] >= d92).map(t => t[1])), sa = avg(T.filter(t => t[0] >= d92).map(t => t[1]));
-    if (!ja || !sa) { ja = avg(J.map(t => t[1])); sa = avg(T.filter(t => t[0] >= d365).map(t => t[1])); }
-    const jmax = J.reduce((a, b) => !a || b[1] > a[1] ? b : a, null);
-    const y1 = RT.filter(t => t[0] >= d365);
-    const rf = RT.length ? RT[RT.length - 1][0] : 0;
-    $('srange').textContent = RT.length ? `${String(rf).slice(0, 4)}.${String(rf).slice(4, 6)} ~ ${String(RT[0][0]).slice(0, 4)}.${String(RT[0][0]).slice(4, 6)}` : '';
-    $('stats').innerHTML = RT.length ? (
-      `<div class="rt"><small>최근 전세</small><b class="t">${J.length ? won(J[0][1]) : '-'}</b>${J.length ? `<em>${dL(J[0][0])} · ${J[0][3]}층</em>` : ''}</div>` +
-      `<div class="rt"><small>전세 최고가</small><b class="t">${jmax ? won(jmax[1]) : '-'}</b>${jmax ? `<em>${dL(jmax[0])} · ${jmax[3]}층</em>` : ''}</div>` +
-      `<div><small>전세가율</small><b class="k">${ja && sa ? Math.round(ja / sa * 100) + '%' : '-'}</b><em>전세÷매매</em></div>` +
-      `<div><small>1년 거래</small><b class="k">${y1.length}건</b><em>전세 ${y1.filter(t => !t[2]).length} · 월세 ${y1.filter(t => t[2]).length}</em></div>`) : '';
-    $('rrows').innerHTML = RT.length ? RT.slice(0, rshown).map(t => `<tr><td>${dL(t[0])}</td><td>${t[3]}층</td>` +
-      (t[2] ? `<td class="p w">월 ${won(t[1])}/${t[2].toLocaleString()}</td>` : `<td class="p">${HIJ.has(t) ? '<span class="stk">신고가</span>' : ''}${won(t[1])}</td>`) + '</tr>').join('')
-      : `<tr><td colspan="3" class="none">${curL()} 전월세 거래가 없습니다</td></tr>`;
-    const mb = $('rmore');
-    mb.style.display = rshown < RT.length ? '' : 'none';
-    mb.textContent = `더보기 (${(RT.length - rshown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { rshown += 20; draw(); };
+  function list(T, RT) {   // 계약일(그 달 첫 거래만 yy.mm) · 구분 · 타입 · 금액 · 동/층 · 비고(등기 / 갱신)
+    const L = kind === 's' ? T.map(t => ['s', t]) : kind === 'r' ? RT.map(t => ['r', t])
+      : T.map(t => ['s', t]).concat(RT.map(t => ['r', t])).sort((a, b) => b[1][0] - a[1][0]);
+    let prev = 0;
+    $('rows').innerHTML = L.length ? L.slice(0, shown).map(([k, t]) => {
+      const ym = ymOf(t[0]), nm = ym !== prev; prev = ym;
+      const d = `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
+      if (k === 's') return d + `<td><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span></td><td class="ty">${tyL(t)}</td>` +
+        `<td class="p">${HI.has(t) ? '<span class="stk">신고가</span>' : ''}${won(t[1])}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
+      const w = t[2] > 0;
+      return d + `<td><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span></td><td class="ty">${tyL(t)}</td>` +
+        `<td class="p ${w ? 'w' : 'j'}">${w ? won(t[1]) + '/' + t[2].toLocaleString() : (HIJ.has(t) ? '<span class="stk">신고가</span>' : '') + won(t[1])}</td>` +
+        `<td class="df">${t[3]}층</td><td class="nt">${t[5] ? '<span class="nb">갱신</span>' : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="6" class="none">${curL()} ${kind === 's' ? '매매 ' : kind === 'r' ? '전월세 ' : ''}거래가 없습니다</td></tr>`;
+    const mb = $('more');
+    mb.style.display = shown < L.length ? '' : 'none';
+    mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
+    mb.onclick = () => { shown += 20; draw(); };
   }
 
   // ---- 그래프: 매매 월평균(파랑) + 전세 월평균(초록) 동시, 아래 = 선택한 쪽 거래량 막대 (가로축은 실제 시간)
@@ -121,7 +112,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       .map(ym => ({ ym, s: bs[ym] ? avg(bs[ym]) : null, sn: (bs[ym] || []).length, j: bj[ym] ? avg(bj[ym]) : null, jn: (bj[ym] || []).length }));
     if (!M.length) { box.classList.add('empty'); svg.innerHTML = ''; tip.style.display = rngEl.style.display = 'none'; svg.style.display = 'none'; if (!box.querySelector('.msg')) box.insertAdjacentHTML('beforeend', '<div class="msg">거래가 없습니다</div>'); return; }
     box.classList.remove('empty'); svg.style.display = ''; const msg = box.querySelector('.msg'); if (msg) msg.remove();
-    const K = kind === 's' ? 's' : 'j', KN = K + 'n';
+    const K = kind === 'r' ? 'j' : 's', KN = K + 'n', ALL = kind === 'a';
     const W = svg.clientWidth || 660, H = svg.clientHeight || 250;
     const P = { l: 44, r: 12, t: 40, b: 22 }, VH = 40, PB = H - P.b - VH - 10, vb = H - P.b;
     const m0 = mIdx(M[0].ym), m1 = Math.max(mIdx(M[M.length - 1].ym), m0 + 1);
@@ -132,16 +123,18 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (mx - mn < mx * 0.1) { mn -= mx * 0.05; mx += mx * 0.05; }
     mn *= 0.97; mx *= 1.02;
     const ys = v => P.t + (PB - P.t) * (1 - (v - mn) / (mx - mn));
-    const nmax = Math.max(1, ...M.map(m => m[KN])), vs = n => VH * n / nmax;
+    const cntOf = m => ALL ? m.sn + m.jn : m[KN], nmax = Math.max(1, ...M.map(cntOf)), vs = n => VH * n / nmax;
     let g = '';
     for (let k = 0; k < 4; k++) { const v = mn + (mx - mn) * k / 3; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="#eef0f4"/><text x="${P.l - 6}" y="${ys(v) + 4}" font-size="10" text-anchor="end" fill="#8a94a3">${eok(v)}</text>`; }
     g += `<text x="${P.l - 6}" y="${vb - 2}" font-size="10" text-anchor="end" fill="#8a94a3">거래량</text><line x1="${P.l}" x2="${W - P.r}" y1="${vb}" y2="${vb}" stroke="#e3e7ee"/>`;
     const y0 = Math.floor(M[0].ym / 100), y1 = Math.floor(M[M.length - 1].ym / 100), step = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
     for (let y = y0 + (M[0].ym % 100 > 1 ? 1 : 0); y <= y1; y += step) { const x = xm(y * 12); if (x >= P.l && x <= W - P.r) g += `<line x1="${x}" x2="${x}" y1="${vb}" y2="${vb + 4}" stroke="#c9d0da"/><text x="${x}" y="${H - 6}" font-size="10" text-anchor="middle" fill="#8a94a3">${String(y).slice(2)}년</text>`; }
     const bw = Math.max(1.2, Math.min(8, (W - P.l - P.r) / (m1 - m0 + 1) * 0.7));
-    const bars = M.map((m, i) => m[KN] ? `<rect class="vb" data-i="${i}" x="${xs(i) - bw / 2}" y="${vb - vs(m[KN])}" width="${bw}" height="${vs(m[KN])}" rx="1" fill="#c9d2e4"/>` : '').join('');
+    const bar = (i, y, h, c) => `<rect class="vb" data-i="${i}" data-c="${c}" x="${xs(i) - bw / 2}" y="${y}" width="${bw}" height="${h}" rx="1" fill="${c}"/>`;
+    const bars = M.map((m, i) => ALL ? (m.sn ? bar(i, vb - vs(m.sn), vs(m.sn), '#c9d2e4') : '') + (m.jn ? bar(i, vb - vs(m.sn + m.jn), vs(m.jn), '#c4e3d9') : '')
+      : m[KN] ? bar(i, vb - vs(m[KN]), vs(m[KN]), '#c9d2e4') : '').join('');
     const line = (key, col, w) => { const pts = M.map((m, i) => m[key] === null ? null : [xs(i), ys(m[key])]).filter(Boolean); return pts.length ? `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>` : ''; };
-    const front = K === 's' ? line('j', '#0f9b7a', 1.6) + line('s', '#2754d6', 2.2) : line('s', '#2754d6', 1.6) + line('j', '#0f9b7a', 2.2);
+    const front = ALL ? line('j', '#0f9b7a', 2.1) + line('s', '#2754d6', 2.2) : K === 's' ? line('j', '#0f9b7a', 1.6) + line('s', '#2754d6', 2.2) : line('s', '#2754d6', 1.6) + line('j', '#0f9b7a', 2.2);
     svg.innerHTML = g + '<path id="area" d=""/>' + bars + front +
       '<line id="vl" stroke="#2c3563" stroke-dasharray="3 3" style="display:none"/><line id="vl2" stroke="#2c3563" stroke-dasharray="3 3" style="display:none"/>' +
       '<circle id="dot" r="5" fill="#2754d6" stroke="#fff" stroke-width="2" style="display:none"/><circle id="dotj" r="5" fill="#0f9b7a" stroke="#fff" stroke-width="2" style="display:none"/><circle id="dot2" r="5" fill="#2c3563" stroke="#fff" stroke-width="2" style="display:none"/>';
@@ -149,10 +142,10 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const idx = cx => { const r = svg.getBoundingClientRect(), x = cx - r.left; let bi = 0, bd = 1e9; M.forEach((m, i) => { const d = Math.abs(xs(i) - x); if (d < bd) { bd = d; bi = i; } }); return bi; };
     const vline = (i, vl) => { const l = q(vl); l.setAttribute('x1', xs(i)); l.setAttribute('x2', xs(i)); l.setAttribute('y1', P.t - 6); l.setAttribute('y2', vb); l.style.display = ''; };
     const dot = (id, i, v) => { const d = q(id); if (v === null) { d.style.display = 'none'; return; } d.setAttribute('cx', xs(i)); d.setAttribute('cy', ys(v)); d.style.display = ''; };
-    const paint = f => svg.querySelectorAll('.vb').forEach(b => b.setAttribute('fill', f(+b.dataset.i)));
+    const paint = f => svg.querySelectorAll('.vb').forEach(b => b.setAttribute('fill', f(+b.dataset.i) || b.dataset.c));
     function one(i) {                                       // 그 달 매매·전세 평균
       q('dot2').style.display = q('vl2').style.display = 'none'; q('area').setAttribute('d', ''); rngEl.style.display = 'none';
-      paint(j => j === i ? '#2c3563' : '#c9d2e4');
+      paint(j => j === i ? '#2c3563' : null);
       const m = M[i]; vline(i, 'vl'); dot('dot', i, m.s); dot('dotj', i, m.j);
       tip.innerHTML = `${String(m.ym).slice(0, 4)}년 ${+String(m.ym).slice(4)}월` +
         (m.s !== null ? `<b>매매 ${eok(m.s)} <small>${m.sn}건</small></b>` : '') + (m.j !== null ? `<b class="jt">전세 ${eok(m.j)} <small>${m.jn}건</small></b>` : '');
@@ -229,9 +222,24 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
   });
 
-  draw();
+  // 탭: 실거래 · 단지분석 (주소 #a 로 단지분석 바로 열기)
+  const tabs = $('tabs'), tb = document.querySelector('.topbar');
+  const setTab = t => {
+    tabs.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+    $('pane-a').hidden = t !== 'a'; $('sale').hidden = t === 'a';
+    if (t !== 'a') draw();
+  };
+  tabs.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    setTab(b.dataset.t);
+    try { history.replaceState(null, '', b.dataset.t === 'a' ? '#a' : location.pathname + location.search); } catch (e) {}
+    const y = tabs.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0);
+    if (window.scrollY > y) window.scrollTo(0, y);   // 탭 줄이 위에 붙어 있을 때 바꾸면 내용 맨 위부터
+  });
+  if (tb) tabs.style.top = tb.offsetHeight + 'px';
+
+  if (location.hash === '#a') setTab('a'); else draw();
   let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; draw(); } });
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; if (tb) tabs.style.top = tb.offsetHeight + 'px'; if (!$('sale').hidden) draw(); } });
 })();
 
 // 단지 정보(기본정보·매매가 순위·거래 활발도)를 한 장 이미지로 공유
@@ -245,6 +253,8 @@ async function shareSummary(btn) {
       scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
       onclone: doc => {
         const c = doc.getElementById('summary');
+        c.querySelectorAll('#tabs, #sale').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만
+        const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
         c.style.width = '400px'; c.style.padding = '16px';
         const br = doc.querySelector('.topbar .brand');
         if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }

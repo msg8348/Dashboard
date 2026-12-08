@@ -113,7 +113,7 @@ def collect(hist, sale, rent, oldest_ym, rhist=None):
         if not k:
             continue
         a = apts.setdefault(k, {"n": t["n"], "c": t.get("c", ""), "u": t.get("u", ""), "j": "", "by": "", "s": [], "r": []})
-        a["r"].append([int(t["dt"]), t["p"], t.get("m") or 0, _fl(t["f"]), t["a"]])
+        a["r"].append([int(t["dt"]), t["p"], t.get("m") or 0, _fl(t["f"]), t["a"]] + ([1] if t.get("ct") == "갱신" else []))   # 끝 1 = 갱신 계약 (최근 자료만 있음)
     for k, a in (rhist or {}).items():   # 과거 전월세 (2011년~, history 브랜치) — 매매·최근 거래가 있는 단지에만 붙임
         if k in apts:
             apts[k]["r"].extend([int(x[0]), x[1], (x[5] if len(x) > 5 else 0) or 0, _fl(x[2]), x[4]] for x in a["t"] if str(x[0])[:6] < oldest_ym)
