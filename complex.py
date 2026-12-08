@@ -404,7 +404,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
-               "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], built, age) if x),
+               "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], f"{built}({age})" if built and age else built or age) if x),   # 20년 8월(7년차)
                "crumbs": crumbs, "root": "../../", "data": data, "today": now.strftime("%Y%m%d"),
                "map_q": (" ".join(x for x in (sd["sido"], "" if gu == "세종시" else gu, a["u"], a["j"]) if x) if re.fullmatch(r"(산\s*)?\d+(-\d+)?", (a["j"] or "").strip())
                          else f"{sd['short']} {gu} {a['u']} {a['n']}".replace("  ", " ")),   # 지번 주소로 찾으면 그 단지만 (이름으로 찾으면 주변 상가·중개업소까지)
