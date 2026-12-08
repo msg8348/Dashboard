@@ -124,7 +124,7 @@ function board(items, title, max) {
   if (two.length) h += '<div class="cards">' + two.map((b, j) => tag(b.href, 'cd', `<span class="md">${j + 2}</span><div class="n"><span>${esc(b.name)}</span>${pt(b.pre)}</div><div class="s">${esc(b.sub)}</div><div class="c">${b.val}</div>`
     + spark(b.x && b.x[2], 24))).join('') + '</div>';
   const more = rest.slice(2);
-  if (more.length) h += '<div class="lh">4위 ~</div>' + more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:${Math.round(r.n / max * 100)}%"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
+  if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:${Math.round(r.n / max * 100)}%"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
   return h;
 }
 const FITC = document.createElement('canvas').getContext('2d');
@@ -202,7 +202,6 @@ document.getElementById('save').onclick = async () => {
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
     const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
       const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
-      c.querySelectorAll('.lh').forEach(x => x.remove());   // 이미지엔 '4위 ~' 제목 없음
       c.querySelectorAll('.cd .s').forEach(x => { x.style.whiteSpace = 'normal'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
       c.querySelectorAll('.cd .n, .fl .n').forEach(x => {   // 단지명: 한 줄, 길면 직접 … 으로 줄여 스티커를 옆에 둠
         const sp = x.querySelector('span'); if (!sp) return; sp.style.textOverflow = 'clip'; const t = sp.textContent; let k = t.length;
