@@ -133,8 +133,10 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   });
 
   draw();
+  const fitL = () => [document.getElementById('lns'), document.querySelector('.acard>.addr .t')].forEach(l => { if (!l) return; l.style.fontSize = ''; for (let f = 13.5; l.scrollWidth > l.clientWidth && f > 11; ) l.style.fontSize = (f -= 0.5) + 'px'; });   // 주소·세대 줄, 주차·학교·역 줄: 넘치면 글자 줄여 한 줄
+  fitL();
   let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; draw(); } });
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); draw(); } });
 })();
 
 // 기본정보 + 거래 활발도를 한 장 이미지로 공유
