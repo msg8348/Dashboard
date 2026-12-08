@@ -73,8 +73,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       gu.hidden = !ix.g.length || !!o.g;
       gu.innerHTML = opt('', '구전체', !S.g) + ix.g.map(g => opt(g, g, g === S.g)).join('');
       const ds = ix.d[S.g] || [];
-      if (!ds.includes(S.d)) S.d = '';
-      dong.hidden = !S.g;
+      S.d = '';   // 동 단위 선택은 안 씀 (시도·구까지만)
+      dong.hidden = true;
       { const sb = el.querySelector('.sels2'), n = 3 + (sel.hidden ? 0 : 1) + (gu.hidden ? 0 : 1) + (dong.hidden ? 0 : 1) + (S.y === 'r1' ? -1 : 0);   // 보이는 선택 상자 수
         sb.classList.toggle('five', n === 5); sb.classList.toggle('six', n >= 6); }
       dong.innerHTML = opt('', '동전체', !S.d) + ds.map(d => opt(d, d, d === S.d)).join('');
