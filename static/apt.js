@@ -89,13 +89,15 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     $('rows').innerHTML = L.length ? L.slice(0, shown).map(([k, t]) => {
       const ym = ymOf(t[0]), nm = ym !== prev; prev = ym;
       const d = `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
-      if (k === 's') return d + `<td><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span></td><td class="ty">${tyL(t)}</td>` +
-        `<td class="p">${HI.has(t) ? '<span class="stk">신고가</span>' : ''}${won(t[1])}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
+      if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +
+        `<td class="ty">${tyL(t)}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
       const w = t[2] > 0;
-      return d + `<td><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span></td><td class="ty">${tyL(t)}</td>` +
-        `<td class="p ${w ? 'w' : 'j'}">${w ? won(t[1]) + '/' + t[2].toLocaleString() : (HIJ.has(t) ? '<span class="stk">신고가</span>' : '') + won(t[1])}</td>` +
-        `<td class="df">${t[3]}층</td><td class="nt">${t[5] ? '<span class="nb">갱신</span>' : ''}</td></tr>`;
-    }).join('') : `<tr><td colspan="6" class="none">${curL()} ${kind === 's' ? '매매 ' : kind === 'r' ? '전월세 ' : ''}거래가 없습니다</td></tr>`;
+      return d + `<td class="p ${w ? 'w' : 'j'}"><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span>${w ? won(t[1]) + '/' + t[2].toLocaleString() : '<span class="pv">' + won(t[1]) + '</span>' + (HIJ.has(t) ? '<span class="stk">신고가</span>' : '')}</td>` +
+        `<td class="ty">${tyL(t)}</td><td class="df">${t[3]}층</td><td class="nt">${t[5] ? '<span class="nb">갱신</span>' : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="none">${curL()} ${kind === 's' ? '매매 ' : kind === 'r' ? '전월세 ' : ''}거래가 없습니다</td></tr>`;
+    const tb = $('rows').closest('table');   // 신고가 스티커 열 맞춤: 보이는 금액 중 가장 긴 폭
+    tb.style.setProperty('--pvw', '0px');
+    tb.style.setProperty('--pvw', Math.max(0, ...[...tb.querySelectorAll('.pv')].map(e => e.getBoundingClientRect().width)) + 'px');
     const mb = $('more');
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
