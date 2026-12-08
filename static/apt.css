@@ -137,3 +137,4 @@ table{width:100%;border-collapse:collapse}
 #ptr.full .chart,#ptr.full .lg{display:none}
 #ptr .sec-t small{margin-left:auto}
 .hil b.r{color:#e0472c}.hil b.p{color:#e0472c}.hil b.n{color:var(--blue)}
+#ptr td.dt{white-space:nowrap}#ptr td.dt b{display:inline-block;width:40px;font-weight:900;color:var(--ink)}#ptr td.dt span{color:var(--ink-2)}#ptr tr.m1 td{border-top:1.5px solid #dfe4ea}#ptr tbody tr:first-child td{border-top:0}
