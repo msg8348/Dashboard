@@ -440,7 +440,7 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
     key = t.get("s") or t["n"]
     ty = area_type(t["a"])
     r = {"k": t["src"], "n": t["n"], "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
-         "a": round(t["a"], 2), "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
+         "a": int(t["a"] * 100 + 1e-6) / 100, "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
     if t.get("m"):
         r["m"] = t["m"]
     if TYPE_LABEL:
