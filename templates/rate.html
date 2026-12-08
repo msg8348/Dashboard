@@ -42,12 +42,13 @@
   .btn{background:#fff;color:#111;border:1.5px solid #cfd6de;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}.btn:disabled{opacity:.5}
   .note{font-size:11px;color:var(--muted);text-align:right;padding:4px 2px}
   .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+  .scr-hide{display:none}
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">금리</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 {% if rate and rate.base %}<div id="cap">
-<h1>금리</h1>
+<h1 class="scr-hide">금리</h1>
 <div class="hero"><div class="k">한국은행 기준금리</div><div class="v" id="bv"></div><div class="s" id="bs"></div><div class="nx" id="nx" hidden></div></div>
 <div class="g">
   <div class="b"><div class="k">주담대 평균<small id="mm"></small></div><div class="v" id="mv"></div><div class="c" id="mc"></div></div>
@@ -212,7 +213,6 @@ document.getElementById('shareBtn').onclick = () => act('share');
 document.getElementById('saveBtn').onclick = () => act('save');
 </script>
 {% else %}
-<h1>금리</h1>
 <div class="sec"><div class="empty">금리 정보를 준비하고 있어요</div></div>
 {% endif %}
 </div>

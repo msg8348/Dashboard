@@ -64,8 +64,7 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="ahead"><h1>거래활발도<button class="aq" type="button" aria-label="거래활발도 설명" onclick="actHelp()">?</button></h1></div>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">거래활발도<button class="aq" type="button" aria-label="거래활발도 설명" onclick="actHelp()">?</button></h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div class="ah-dim" id="ahDim" hidden onclick="closeAH()"></div><div class="ah" id="ah" hidden></div>
 <div class="atabs" id="atabs"><button type="button" data-t="5" class="on">단지별순위</button><button type="button" data-t="6">전국단지순위</button><button type="button" data-t="1">시도별순위</button><button type="button" data-t="2">시군구순위</button><button type="button" data-t="4">시도별상세</button></div>
 {% macro trendb(a) %}{% if a.trend == 'strong' %}<span class="trend strong">강세 +{{ a.change }}%</span>{% elif a.trend == 'up' %}<span class="trend up">증가 +{{ a.change }}%</span>{% elif a.trend == 'weak' %}<span class="trend weak">약세 {{ a.change }}%</span>{% elif a.trend == 'down' %}<span class="trend down">감소 {{ a.change }}%</span>{% else %}<span class="trend none">보합</span>{% endif %}{% endmacro %}

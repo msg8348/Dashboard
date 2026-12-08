@@ -73,8 +73,7 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html') }}<button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<h1>학군</h1>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">학군</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div class="sub" id="sub">학교알리미 공시</div>
 <div class="seg" id="lv"><button type="button" data-l="e">초등학교</button><button type="button" data-l="m" class="on">중학교</button></div>
 <div class="sels"><select id="sido" aria-label="시도">{% for d, n in sidos %}<option value="{{ d }}">{{ n }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></div>
