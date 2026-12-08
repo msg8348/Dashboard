@@ -199,8 +199,10 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   (function pp() {   // 59·84 평당가 — 최근 3개월 매매, 공급면적 평형을 아는 거래만 (둘 중 하나라도 없으면 칸을 숨김)
     const PY = D.py || {};
     const pyOf = a => { for (const k in PY) if (Math.abs(+k - a) < 0.006) return PY[k]; return 0; };
-    const g = { 59: [], 84: [] };
-    S.forEach(t => { const ty = Math.floor(t[4]), py = pyOf(t[4]); if (t[0] >= d92 && py && g[ty]) g[ty].push([t[1], py]); });
+    const est = a => Math.round(a / 0.75 / 3.3058);   // 공급면적을 모르면 실거래 카드와 같은 추정 평형 (전용률 75%)
+    const pick = f => { const g = { 59: [], 84: [] }; S.forEach(t => { const ty = Math.floor(t[4]), py = f(t[4]); if (t[0] >= d92 && py && g[ty]) g[ty].push([t[1], py]); }); return g; };
+    let g = pick(pyOf), EST = false;
+    if (!g[59].length || !g[84].length) { g = pick(est); EST = true; }   // 둘 중 하나라도 모르면 두 평형 모두 추정 평형으로 (섞지 않음)
     if (!g[59].length || !g[84].length) return;
     const avg = v => v.reduce((a, b) => a + b, 0) / v.length;   // 평균 (사이트 전체 평균으로 통일)
     const mode = v => { const c = {}; v.forEach(x => { c[x] = (c[x] || 0) + 1; }); return +Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
@@ -211,7 +213,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const box = (ty, x) => `<div class="${hi === ty ? 'h' + ty : ''}"><small>${ty}타입<i>${x.py}평</i></small><b>${won(x.u)}<em>만</em></b><div class="sub">${eok(x.p)} · ${x.n}건</div></div>`;
     const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0;
     $('ppb').innerHTML = box(59, a) + box(84, b) +
-      (hi ? `<div class="gap g${hi}">${hi}가 평당 ${r.toFixed(1)}% 비싸요<span>평당 +${won(Math.abs(a.u - b.u))}만</span></div>` : '<div class="gap g0">59·84 평당가가 같아요</div>');
+      (hi ? `<div class="gap g${hi}">${hi}가 평당 ${r.toFixed(1)}% 비싸요<span>평당 +${won(Math.abs(a.u - b.u))}만</span></div>` : '<div class="gap g0">59·84 평당가가 같아요</div>') +
+      (EST ? '<div class="est">평형은 전용면적으로 추정 (공급면적 미확인)</div>' : '');
     const c = $('ppc'); c.hidden = false;
     c.appendChild($('actf'));   // 공유 버튼은 평당가 칸 아래로 (이미지에 평당가까지 들어감)
   })();
