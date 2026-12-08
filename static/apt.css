@@ -133,3 +133,6 @@ table{width:100%;border-collapse:collapse}
 @media(max-width:600px){.acard .h1row h1{font-size:22px}}
 .acard .nmap{width:21px;padding:0;justify-content:center}.acard .nmap b{font-size:12.5px}   /* N 만 */
 #sale.full .kinds .back{background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-decoration:none;align-self:center}   /* 그래프 보기: 분홍 스티커 */
+#ptr .back{display:none}#ptr.full .back{display:inline-block;margin-left:8px;border:0;font:inherit;background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer}
+#ptr.full .chart,#ptr.full .lg{display:none}
+#ptr .sec-t small{margin-left:auto}

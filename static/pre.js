@@ -46,26 +46,27 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : (D.bin ? ' 이 단지는 발코니 확장이 분양가에 이미 포함돼 있어(일괄 확장) 확장비를 따로 빼지 않았어요.' : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.'));
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
-  let cur = G.includes('84') ? '84' : G.slice().sort((a, b) => T.filter(t => grp(t[3]) === b).length - T.filter(t => grp(t[3]) === a).length)[0];
-  let shown = 10;
+  let cur = 'all';   // 처음엔 전체 평형
+  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩
+  const inCur = g => cur === 'all' || g === cur;
 
   function draw() {
-    $('types').innerHTML = G.length > 1 ? G.map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g}㎡</button>`).join('') : '';
-    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 10; draw(); });
-    const R = T.filter(t => grp(t[3]) === cur), sup = TY.filter(t => grp(t[0]) === cur).reduce((s, t) => s + t[1], 0);
+    $('types').innerHTML = G.length > 1 ? ['all', ...G].map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g === 'all' ? '전체' : g + '㎡'}</button>`).join('') : '';
+    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = full ? 15 : 10; draw(); });
+    const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;
     const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92), ap = avg(rec.map(t => t[1] - t[4]));
     $('stats').innerHTML = `<div class="rt"><small>최근 거래</small><b>${won(last[1])}</b><em>${dL(last[0])} · ${last[2]}층 · ${last[3]}</em></div>` +
       `<div class="rt"><small>최고가</small><b class="r">${won(max[1])}</b><em>${dL(max[0])} · ${max[2]}층 · ${max[3]}</em></div>` +
       `<div><small>분양 이후 거래</small><b class="k">${R.length.toLocaleString()}건</b><em>분양 ${sup.toLocaleString()}세대 중 <b class="pct">${sup ? Math.round(R.length / sup * 100) : 0}%</b></em></div>` +
       `<div><small>평균 프리미엄</small><b class="p ${ap < 0 ? 'n' : ''}">${rec.length ? pm(r100(ap)) : '-'}</b><em>최근 3개월 · ${R.every(t => t[5]) ? '분양가 대비' : '추정 분양가 대비'}</em></div>`;
-    $('miss').hidden = TY.filter(t => grp(t[0]) === cur).every(t => SCAN.has(t[0]));
-    chart(R);
+    $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
+    if (!full) chart(R);
     $('rows').innerHTML = R.slice(0, shown).map(t => `<tr><td>${dL(t[0])}</td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`).join('');
     const mb = $('more');
     mb.style.display = shown < R.length ? '' : 'none';
     mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { shown += 20; draw(); };
+    mb.onclick = () => { if (!full) { setFull(true); shown = 15; draw(); toSale(); } else { shown += 15; draw(); } };
   }
 
   function chart(R) {
@@ -132,6 +133,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
   });
 
+  function setFull(f) { full = f; $('ptr').classList.toggle('full', f); }
+  function toSale() {   // 분양권 실거래 카드 맨 위가 상단바 바로 아래 오도록
+    const tb = document.querySelector('.topbar'), y = $('ptr').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6;
+    window.scrollTo(0, Math.max(0, y));
+  }
+  $('back').onclick = () => { setFull(false); shown = 10; draw(); toSale(); };
   draw();
   const fitL = () => {   // 주차·학교·역 줄: 넘치면 주차를 빼고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
     const l = document.getElementById('lns'); if (!l) return;
@@ -147,7 +154,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   };
   fitL();
   let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); draw(); } });
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!full) draw(); } });
 })();
 
 // 기본정보 + 거래 활발도를 한 장 이미지로 공유
