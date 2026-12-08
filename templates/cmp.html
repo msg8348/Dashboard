@@ -331,8 +331,15 @@
         if (TYPE && TYPE !== '*') c.querySelectorAll('.lg > span').forEach(x => { const i = x.querySelector('i'); if (i && i.nextSibling) i.nextSibling.textContent += ' ' + TYPE; });   // 범례: 단지명 뒤에 평형
         c.querySelectorAll('.lg').forEach(x => {   // 범례 단지명은 한 줄로 — 넘치면 글자를 줄임
           x.style.flexWrap = 'nowrap'; x.style.whiteSpace = 'nowrap'; x.style.columnGap = '10px';
+          const over = () => [...x.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + parseFloat(x.style.columnGap) * (x.children.length - 1) > x.clientWidth;   // 한 줄 폭이 넘치나
           let fs = 12.5; x.style.fontSize = fs + 'px';
-          while (x.scrollWidth > x.clientWidth + 0.5 && fs > 8) { fs -= .5; x.style.fontSize = fs + 'px'; x.style.columnGap = Math.max(6, fs * .8) + 'px'; }
+          while (over() && fs > 10.5) { fs -= .5; x.style.fontSize = fs + 'px'; x.style.columnGap = Math.max(6, fs * .8) + 'px'; }
+          // 최소 글자(10.5px)에서도 넘치면 가장 긴 단지명부터 뒷부분을 … 으로 (평형은 남김)
+          const nm = [...x.children].map(sp => { const i = sp.querySelector('i'), t = i && i.nextSibling; if (!t || t.nodeType !== 3) return null;
+            const m = t.textContent.match(/^(.*?)((?: \d+)?)$/); return { t, base: m[1], suf: m[2], n: m[1].length }; }).filter(Boolean);
+          while (over() && nm.some(o => o.n > 4)) {
+            const o = nm.reduce((a, b) => b.n > a.n ? b : a); o.n--; o.t.textContent = o.base.slice(0, o.n) + '…' + o.suf;
+          }
         });
         c.querySelectorAll('#svg').forEach(x => { const w = x.parentElement.clientWidth; x.setAttribute('width', w); x.setAttribute('height', Math.round(w * x.viewBox.baseVal.height / x.viewBox.baseVal.width)); x.style.width = w + 'px'; x.style.height = 'auto'; });   // 이미지 폭에 맞춰 그래프 줄임 (오른쪽 넘침 방지)
         c.querySelectorAll('td').forEach(x => { x.style.paddingTop = x.style.paddingBottom = '6px'; });   // 표 세로 간격 줄여 이미지 높이 축소
