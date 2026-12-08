@@ -10,6 +10,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .sels2 .h-gu,.hiw .sels2 .h-dong{flex-grow:1.3}.hiw .sels2 .h-sido,.hiw .sels2 .h-yr{flex-grow:.8}
 .hiw .sels2.five select{font-size:12.5px;padding:0 12px 0 5px;background-position:right 4px center}
 .hiw .sels2 select[hidden]{display:none}
+.hiw .sels2 .h-k{flex:none;width:62px;border:0;color:#fff;background-color:#2b3a67;font-weight:800;padding:0 15px 0 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.hiw .sels2 .h-k.j{background-color:#0f8a74}
+.hiw .sels2.six{flex-wrap:wrap;row-gap:6px}.hiw .sels2.six select{flex:1 1 calc(33.3% - 4px);font-size:13px}.hiw .sels2.six .h-k{width:auto}   /* 6칸이면 3칸씩 두 줄 */   /* 매매(남색)·전세(초록)를 눈에 띄게 */
 .hiw .seg{display:flex;background:#e6e9ef;border-radius:12px;padding:3px;margin-bottom:8px}
 .hiw .seg button{flex:1;font:inherit;font-size:13.5px;font-weight:800;color:#4a5566;border:0;background:none;border-radius:9px;padding:7px 0;cursor:pointer}
 .hiw .seg button.on{background:#fff;color:#17202c;box-shadow:0 1px 3px rgba(20,30,60,.12)}
@@ -49,8 +52,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (o.s) S.s = o.s;
     if (o.g) S.g = o.g;
     el.classList.add('hiw');
-    el.innerHTML = `<div class="sels2"><select class="h-sido" aria-label="시도"${o.s ? ' hidden' : ''}>${(o.sidos || []).map(x => opt(x[1], x[0])).join('')}</select><select class="h-gu" aria-label="구·군"></select><select class="h-dong" aria-label="동"></select><select class="h-yr" aria-label="연도"></select><select class="h-mo" aria-label="월"></select></div>
-      <div class="seg h-kind"><button type="button" data-k="s">매매</button><button type="button" data-k="j">전세</button></div>
+    el.innerHTML = `<div class="sels2"><select class="h-k" aria-label="매매·전세"><option value="s">매매</option><option value="j">전세</option></select><select class="h-sido" aria-label="시도"${o.s ? ' hidden' : ''}>${(o.sidos || []).map(x => opt(x[1], x[0])).join('')}</select><select class="h-gu" aria-label="구·군"></select><select class="h-dong" aria-label="동"></select><select class="h-yr" aria-label="연도"></select><select class="h-mo" aria-label="월"></select></div>
       <div class="seg h-ty"><button type="button" data-t="84">84</button><button type="button" data-t="59">59</button><button type="button" data-t="74">74</button><button type="button" data-t="0">전체</button></div>
       <div class="h-cap"></div><div class="h-list"></div><div class="note h-note"></div><div class="h-sh"><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button></div>`;
     const $ = c => el.querySelector(c);
@@ -73,12 +75,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       const ds = ix.d[S.g] || [];
       if (!ds.includes(S.d)) S.d = '';
       dong.hidden = !S.g;
-      el.querySelector('.sels2').classList.toggle('five', !S.g ? false : !o.g && !o.s);
+      { const sb = el.querySelector('.sels2'), n = 3 + (sel.hidden ? 0 : 1) + (gu.hidden ? 0 : 1) + (dong.hidden ? 0 : 1) + (S.y === 'r1' ? -1 : 0);   // 보이는 선택 상자 수
+        sb.classList.toggle('five', n === 5); sb.classList.toggle('six', n >= 6); }
       dong.innerHTML = opt('', '동전체', !S.d) + ds.map(d => opt(d, d, d === S.d)).join('');
       $('.h-yr').innerHTML = opt('r1', '최근1년', S.y === 'r1') + ix.y.slice().reverse().map(y => opt(y, y.slice(2) + '년', y === S.y)).join('');
       $('.h-mo').hidden = S.y === 'r1';
       $('.h-mo').innerHTML = opt('', '월전체', !S.m) + Array.from({ length: 12 }, (_, i) => opt(String(i + 1), (i + 1) + '월', String(i + 1) === S.m)).join('');
-      el.querySelectorAll('.h-kind button').forEach(b => b.classList.toggle('on', b.dataset.k === S.k));
+      $('.h-k').value = S.k === 'j' ? 'j' : 's'; $('.h-k').classList.toggle('j', S.k === 'j');
       el.querySelectorAll('.h-ty button').forEach(b => b.classList.toggle('on', +b.dataset.t === +S.t));
       const list = $('.h-list');
       if (!S.y) { list.innerHTML = '<div class="empty">데이터가 없어요</div>'; return; }
@@ -174,7 +177,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     $('.h-dong').onchange = e => { S.d = e.target.value; render(); };
     $('.h-yr').onchange = e => { S.y = e.target.value; render(); };
     $('.h-mo').onchange = e => { S.m = e.target.value; render(); };
-    $('.h-kind').onclick = e => { const b = e.target.closest('button'); if (b) { S.k = b.dataset.k; render(); } };
+    $('.h-k').onchange = e => { S.k = e.target.value; render(); };
     $('.h-ty').onclick = e => { const b = e.target.closest('button'); if (b) { S.t = +b.dataset.t; render(); } };
     render();
   };
