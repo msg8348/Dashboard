@@ -118,3 +118,7 @@ table{width:100%;border-collapse:collapse}
 .tt2 th,.tt2 th.p,.tt2 th.nt{text-align:center}
 .tt2 td.p{text-align:left}.tt2 td.p .kd{font-size:10px;margin-right:5px;vertical-align:1px}.tt2 td.p .stk{margin:0 0 0 4px}
 .tt2 .pv{display:inline-block;min-width:var(--pvw,0)}   /* 신고가 스티커가 금액 길이와 상관없이 같은 열에 (가장 긴 금액 폭) */
+#sale .kinds{gap:5px;justify-content:flex-start}#sale .kinds button{flex:none;font-size:12.5px;padding:6px 12px;border-radius:8px;background:#f0f2f5;color:var(--ink-2)}
+#sale .kinds button[data-k="s"]{color:#2754d6}#sale .kinds button[data-k="j"]{color:#0f8a74}#sale .kinds button[data-k="w"]{color:#b86e0a}
+#sale .kinds button.on{color:#fff;background:var(--navy)}#sale .kinds button.on[data-k="s"]{background:#2754d6}#sale .kinds button.on[data-k="j"]{background:#0f8a74}#sale .kinds button.on[data-k="w"]{background:#b86e0a}
+#sale .types button{font-size:12.5px;padding:5px 11px}
