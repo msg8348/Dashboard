@@ -347,3 +347,45 @@
   window.addEventListener('pageshow', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
+// 세그먼트 버튼(회색 바탕 + 흰 선택칸): 선택칸이 미끄러지듯 이동
+(function () {
+  if (!window.MutationObserver) return;
+  const st = document.createElement('style');
+  st.textContent = '.sgs{position:relative;isolation:isolate}.sgs>button{position:relative;z-index:1}.sgs>button.on{background:transparent!important;box-shadow:none!important}'
+    + '.sgth{position:absolute;left:0;top:0;z-index:0;background:#fff;pointer-events:none;transition:transform .28s cubic-bezier(.3,.7,.2,1),width .28s cubic-bezier(.3,.7,.2,1),height .28s;will-change:transform}'
+    + '@media (prefers-reduced-motion:reduce){.sgth{transition:none}}';
+  document.head.appendChild(st);
+  const segs = new Set();
+  const white = c => /^rgba?\(255, 255, 255(, 1)?\)$/.test(c);
+  function scan() {
+    document.querySelectorAll('button.on').forEach(b => {
+      const p = b.parentElement;
+      if (!p || segs.has(p) || p.querySelectorAll(':scope>button').length < 2) return;
+      const cs = getComputedStyle(b);
+      if (!white(cs.backgroundColor) || white(getComputedStyle(p).backgroundColor)) return;
+      const th = document.createElement('i');
+      th.className = 'sgth'; th.setAttribute('aria-hidden', 'true');
+      th.style.borderRadius = cs.borderRadius; th.style.boxShadow = cs.boxShadow === 'none' ? '0 1px 3px rgba(20,30,60,.12)' : cs.boxShadow;
+      p.classList.add('sgs'); p.insertBefore(th, p.firstChild); p._th = th; segs.add(p);
+    });
+  }
+  function place() {
+    segs.forEach(p => {
+      if (!p.isConnected) { segs.delete(p); return; }
+      const th = p._th, b = p.querySelector(':scope>button.on');
+      if (!b || !b.offsetWidth) { th.style.opacity = '0'; return; }
+      const first = !th._ok || th.style.opacity === '0';
+      if (first) th.style.transition = 'none';
+      th.style.opacity = '1';
+      th.style.width = b.offsetWidth + 'px'; th.style.height = b.offsetHeight + 'px';
+      th.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+      if (first) { th.offsetWidth; th.style.transition = ''; th._ok = 1; }
+    });
+  }
+  let q = 0;
+  const run = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; scan(); place(); }); };
+  new MutationObserver(run).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  addEventListener('resize', run); addEventListener('load', run);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  run();
+})();
