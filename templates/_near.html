@@ -14,6 +14,18 @@
   </div>
   {% if ha or P.mt %}<p class="note">학원·음식점·카페는 반경 500m, 대형마트는 가장 가까운 곳</p>{% endif %}
 </section>{% endif %}
+{% if mid %}<section class="card" id="mid">
+  <div class="sec-t"><h2>중학교 진학실적</h2><small>{{ mid.y % 100 }}년 공시 · 졸업생 진로</small></div>
+  {%- set one = mid.t == '학구' and mid.ms|length == 1 %}
+  <div class="zt"><i>{{ '배정' if one else '학교군' }}</i>{{ mid.n }}{% if not one %} · 추첨 배정 · 가까운 순{% endif %}</div>
+  {%- for m in mid.ms %}
+  <div class="ms"><div class="mh"><b>{{ m[0] }}</b><small>도보 {{ m[1] }}분 · 졸업 {{ "{:,}".format(m[2]) }}명</small><span class="tot">{{ "%.1f"|format(m[3] + m[4] + m[5]) }}%<small>특목·자사</small></span></div>
+    <div class="bar"><span class="s" style="width:{{ (m[3] / mid.mx * 100)|round(1) }}%"></span><span class="l" style="width:{{ (m[4] / mid.mx * 100)|round(1) }}%"></span><span class="j" style="width:{{ (m[5] / mid.mx * 100)|round(1) }}%"></span></div>
+    <div class="kv"><span><i class="s"></i>과학고 <b>{{ m[3] }}%</b></span><span><i class="l"></i>외고·국제 <b>{{ m[4] }}%</b></span><span><i class="j"></i>자사고 <b>{{ m[5] }}%</b></span></div></div>
+  {%- endfor %}
+  {% if mid.avg is not none %}<div class="avg">{{ mid.g }} 중학교 평균 특목·자사 진학률 <b>{{ mid.avg }}%</b></div>{% endif %}
+  <p class="note">진학률 = 진학자 ÷ 졸업생 · 학교알리미 · 학교군은 추첨이라 배정 학교가 달라질 수 있어요</p>
+</section>{% endif %}
 {% if near %}<section class="card" id="nprc" hidden data-src="{{ near }}" data-self="{{ self or '' }}" data-base="{{ near_base or '' }}">
   <div class="sec-t"><h2>주변 시세</h2><small id="nprg"></small></div>
   <div class="nseg" id="nseg"></div>
