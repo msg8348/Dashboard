@@ -166,3 +166,5 @@ table{width:100%;border-collapse:collapse}
 /* 실거래 필터(거래유형·평형)는 스크롤해도 상단 탭 아래에 붙어 있게 */
 .fwrap{position:sticky;z-index:11;top:var(--fwt,100px)}
 .fwrap.stuck{border-radius:0;box-shadow:0 6px 10px -8px rgba(20,30,60,.25)}
+/* 실거래 표 머리(계약일·금액…)도 필터 바로 아래에 고정 */
+.thfix thead th{position:sticky;top:var(--tht,150px);z-index:10;background:#fff;box-shadow:inset 0 -1px 0 var(--line)}
