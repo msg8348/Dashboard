@@ -31,7 +31,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const ago = days => { const t = new Date(+TODAY.slice(0, 4), +TODAY.slice(4, 6) - 1, +TODAY.slice(6, 8) - days); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const d365 = ago(365), d92 = ago(92);
   const grp = a => String(Math.floor(a));
-  const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : v + ' ';
+  const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
 
   // ---- 평형(전용면적 정수) 목록: 기본은 84
   const cnt = {};
