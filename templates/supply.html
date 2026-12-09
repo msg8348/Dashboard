@@ -49,6 +49,8 @@
   a.pl{display:inline-flex;align-items:baseline;gap:5px;color:var(--ink)}a.pl b{text-decoration:underline;text-decoration-color:#c9d0da;text-underline-offset:3px}a.pl i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--blue)}
   .yt button small{font-size:11px;font-weight:700;opacity:.65;margin-left:2px}
   .yt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .save{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:inherit;font-size:14px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink);border-radius:14px;padding:12px;cursor:pointer;margin:0 0 12px}
+  .save svg{width:18px;height:18px}.save:disabled{opacity:.5}
 </style>
 </head>
 <body><div class="wrap">
@@ -75,6 +77,7 @@
 <div id="l2"></div>
 <div class="note">국토교통부 '주택 미분양 현황' (매월 말 전월분 발표) · 통계청 KOSIS</div></section>
 </div>
+<button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>
 </div>
 <script>
 const S = { t: 'in', s: '', g: '', p: 36, py: '' };
@@ -173,6 +176,37 @@ $('gu').onchange = e => { S.g = e.target.value; more = false; render(); };
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.t = b.dataset.t; history.replaceState(null, '', S.t === 'un' ? '#unsold' : location.pathname); render(); });
 document.querySelectorAll('#per button').forEach(b => b.onclick = () => { S.p = +b.dataset.p; render(); });
 render();
+// 이미지 저장: 지금 보는 탭(입주물량/미분양) 한 장 — 제목·로고 붙이고 버튼류는 뺌
+const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+$('save').onclick = async () => {
+  const btn = $('save'); btn.disabled = true;
+  try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|supply'); } catch (e) {}
+  try {
+    await loadH2C();
+    const d = new Date(), td = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    const un = S.t === 'un', sd = $('sido').selectedOptions[0].text, ttl = `${sd}${S.g ? ' ' + S.g : ''} ${un ? '미분양' : '입주물량'}`;
+    const pane = $(un ? 'pun' : 'pin'), br = document.querySelector('.topbar .brand');
+    const cap = document.createElement('div'); cap.id = 'cap';
+    cap.style.cssText = `position:absolute;left:-9999px;top:0;width:${Math.min(460, pane.clientWidth + 32)}px;padding:18px 16px 10px;background:#eef1f4;box-sizing:border-box`;
+    cap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(ttl)}</div>${br ? br.outerHTML : ''}</div>`;
+    const cl = pane.cloneNode(true); cl.hidden = false; cl.removeAttribute('id'); cap.appendChild(cl);
+    cl.querySelectorAll('.more').forEach(x => x.remove());
+    cl.querySelectorAll('a, a b').forEach(x => { x.style.textDecoration = 'none'; });   // 단지 링크 밑줄 (이미지에선 취소선처럼 보임)
+    cl.querySelectorAll('a.pl i').forEach(x => x.remove());
+    cl.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    cl.querySelectorAll('.card').forEach(x => { x.style.marginBottom = '8px'; });
+    const lg = cap.querySelector('.brand');
+    if (lg) { lg.classList.remove('brand-off'); lg.style.display = 'inline-flex'; lg.style.flex = 'none'; lg.style.gap = '7px';
+      const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
+      if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
+    cap.insertAdjacentHTML('beforeend', `<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:2px 0 0">nextdoorprice.com · ${td}</div>`);
+    document.querySelector('.wrap').appendChild(cap);
+    let cv; try { cv = await html2canvas(cap, { scale: 2, backgroundColor: '#eef1f4', useCORS: true, scrollX: 0, scrollY: 0 }); } finally { cap.remove(); }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `${ttl.replace(/\s+/g, '_')}_${td}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { alert('이미지를 만들지 못했어요'); } finally { btn.disabled = false; }
+};
 </script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 </body>
