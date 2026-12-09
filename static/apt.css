@@ -168,3 +168,8 @@ table{width:100%;border-collapse:collapse}
 .fwrap.stuck{border-radius:0;box-shadow:0 6px 10px -8px rgba(20,30,60,.25)}
 /* 실거래 표 머리(계약일·금액…)도 필터 바로 아래에 고정 */
 .thfix thead th{position:sticky;top:var(--tht,150px);z-index:10;background:#fff;box-shadow:inset 0 -1px 0 var(--line)}
+/* 실거래/단지분석: 인기단지와 같은 회색 바 세그먼트 (바 40px · 안쪽 32px) — 뒤 배경 띠는 고정될 때 내용 가림용 */
+.tabs{margin:-6px -14px 4px;padding:6px 18px 6px;isolation:isolate}
+.tabs::before{content:'';position:absolute;inset:2px 14px 2px;background:#e2e6ec;border-radius:14px;z-index:-1}
+.tabs button{height:32px;padding:0;font-size:15px;font-weight:800;color:var(--ink-2);border-radius:10px}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
