@@ -156,3 +156,7 @@ table{width:100%;border-collapse:collapse}
 #mid .kv i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}#mid .kv b{font-weight:800;color:var(--ink)}
 #mid .avg{background:#f6f7f9;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-top:4px}#mid .avg b{color:var(--ink);font-weight:800}
 #mid .note{font-size:11.5px;color:var(--muted);margin-top:8px}
+/* 실거래 카드 윗부분(거래유형·평형 필터)을 머리처럼 구분 — 위아래 여백 같게 */
+.fwrap{background:#f7f8fb;border-bottom:1px solid #e6e9ef;border-radius:21px 21px 0 0;margin:-20px -20px 14px;padding:16px 20px 15px}
+.fwrap>*:last-child{margin-bottom:0!important}
+@media(max-width:600px){.fwrap{margin:-18px -16px 14px;padding:16px 16px 15px}}
