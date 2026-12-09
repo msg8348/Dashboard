@@ -34,9 +34,9 @@ def _kget(key, path, **q):
     """KOSIS 호출 (오류 메시지에 키가 섞이지 않게 예외를 감춤)"""
     q.update(apiKey=key, format="json", jsonVD="Y")
     msg = ""
-    for a in range(3):
+    for a in range(5):
         try:
-            r = requests.get(KB + path, params=q, timeout=(10, 120))
+            r = requests.get(KB + path, params=q, timeout=(30, 120), headers={"User-Agent": "Mozilla/5.0"})
             if r.status_code == 200:
                 j = r.json()
                 if isinstance(j, dict) and j.get("err"):
@@ -49,7 +49,7 @@ def _kget(key, path, **q):
                 msg = f"HTTP {r.status_code}"
         except (requests.RequestException, ValueError) as e:
             msg = type(e).__name__
-        time.sleep(3 * (a + 1))
+        time.sleep(5 * (a + 1))
     raise RuntimeError(f"KOSIS {path} 실패: {msg}")
 
 
@@ -161,7 +161,7 @@ def build(site, store, key, sidos, houses, now):
         for h in houses or ():   # 입주 예정 (청약홈)
             w = (h.get("addr") or "").split()
             mv = h.get("mvn") or ""
-            if len(w) < 2 or len(mv) != 6 or mv <= ym or not h.get("total"):
+            if len(w) < 2 or len(mv) != 6 or mv < ym or not h.get("total"):
                 continue
             if regions.short(w[0]) not in kn and regions.short(w[0]) != sd["short"]:
                 continue
