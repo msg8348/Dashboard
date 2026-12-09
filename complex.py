@@ -141,8 +141,13 @@ def merge_split(apts, ckey):
         plain = [k for k in ks if k not in numbered]
         if not numbered or not plain:
             continue
-        to = max(numbered, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
+        lot = lambda k: (apts[k]["j"] or "").split("-")[0]   # 본번 (지번 앞자리)
         for k in plain:
+            # 지번(본번)이 같은 번호 단지에만 합침 — 대연SKVIEWHills(1903) 과 대연SKVIEWHills(2단지)(1909) 처럼 지번이 다르면 다른 단지
+            same = [n for n in numbered if lot(n) and lot(n) == lot(k)]
+            if lot(k) and not same and all(lot(n) for n in numbered):
+                continue
+            to = max(same or numbered, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
             a, b = apts.pop(k), apts[to]
             b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
             b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
