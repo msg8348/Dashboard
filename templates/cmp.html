@@ -102,11 +102,15 @@
     const o = { d: { s: [] }, m: {}, n: it[0] };
     try {
       const t = await fetch(it[2]).then(r => r.ok ? r.text() : '');
-      const nm = t.match(/<h1>([^<]+)<\/h1>/); if (nm) o.n = nm[1].replace(/&amp;/g, '&');
+      const nm = t.match(/<h1>([^<]+)</); if (nm) o.n = nm[1].replace(/&amp;/g, '&');   // 분양권은 이름 뒤에 '분양권' 꼬리표
       const cm = t.match(/<script type="application\/json" id="cmeta">([\s\S]*?)<\/script>/); if (cm) o.m = JSON.parse(cm[1]);
       const du = t.match(/const DATA_URL = '([^']+)'/), ad = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/);
       if (du) o.d = await fetch(du[1]).then(r => r.ok ? r.json() : { s: [] });
       else if (ad) o.d = JSON.parse(ad[1]);
+      else {   // 분양권 페이지: [계약일, 금액, 층, 약식표기(84A), 분양가, …] → 매매 형식 [계약일, 금액, 층, 동, 면적, 등기, 분양권]
+        const pd = t.match(/<script type="application\/json" id="pdata">([\s\S]*?)<\/script>/);
+        if (pd) o.d = { s: (JSON.parse(pd[1]).t || []).map(r => [r[0], r[1], r[2], '', parseFloat(r[3]) || 0, 0, 1]) };
+      }
     } catch (e) {}
     return (DATA[it[2]] = o);
   }
