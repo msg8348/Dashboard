@@ -60,7 +60,7 @@
 
 <!-- ============ 2. 실거래 (매매·분양권·전월세 통합) ============ -->
 <div class="report page trd" id="page2">
-  <div class="head"><h1>{{ RG }} 아파트 실거래{{ dsel() }}</h1></div>
+  <div class="head"><h1>{{ RG }} 실거래{{ dsel() }}</h1></div>
   <script>{ const h = document.currentScript.previousElementSibling.firstElementChild; h.style.whiteSpace = 'nowrap'; for (let f = parseFloat(getComputedStyle(h).fontSize); h.scrollWidth > h.clientWidth && f > 15; ) h.style.fontSize = (f -= 1) + 'px'; }</script>   {#- 제목+날짜 한 줄: 넘치면 제목 글자만 줄임 #}
   <div class="vtabs" id="vtabs"><button type="button" data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>리스트형</button><button type="button" data-v="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="4.5" width="14" height="6" rx="1.6"/><rect x="5" y="13.5" width="14" height="6" rx="1.6"/></svg>카드형</button></div>
   {{ notices_box() }}
