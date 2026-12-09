@@ -48,7 +48,7 @@
 {% set colcolor = {'84타입': 'var(--blue)', '59타입': 'var(--teal)', '기타': '#6b7686'} %}
 
 <div class="wrap">
-<div class="topbar">{{ brand(home_href|default('./')) }}<span class="tbtns"><a class="menu-btn" href="{{ root|default('') }}fav.html" aria-label="관심단지">{{ ic('star') }}</a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()">{{ ic('menu') }}</button></span></div>
+<div class="topbar">{{ brand(home_href|default('./'), True) }}<span class="tbtns"><a class="menu-btn" href="{{ root|default('') }}fav.html" aria-label="관심단지">{{ ic('star') }}</a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()">{{ ic('menu') }}</button></span></div>
 {% if crumbs %}<nav class="crumb">{% for c in crumbs %}{% if loop.last and l2opts and level == 2 %}{% elif c[1] %}<a href="{{ c[1] }}">{{ c[0] }}</a><span class="sep">›</span>{% else %}<b>{{ c[0] }}</b>{% endif %}{% endfor %}
 {%- if l2opts %}{% if level == 1 %}<span class="sep">›</span>{% endif %}<label class="l2sel"><select aria-label="{{ L2W }} 선택" onchange="if (this.value) location.href = this.value">
 <option value="{{ 'index.html' if level == 2 else '' }}"{% if level == 1 %} selected{% endif %}>{{ L2W }} 전체</option>
