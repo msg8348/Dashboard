@@ -351,7 +351,8 @@
 (function () {
   if (!window.MutationObserver) return;
   const st = document.createElement('style');
-  st.textContent = '.sgs{position:relative;isolation:isolate}.sgs>button{position:relative;z-index:1}.sgs>button.on{background:transparent!important;box-shadow:none!important}'
+  st.textContent = '.sgs{position:relative;isolation:isolate;touch-action:pan-y;-webkit-user-select:none;user-select:none}.sgs.sgdr>.sgth{transition:none}'
+    + '.sgs>button{position:relative;z-index:1}.sgs>button.on{background:transparent!important;box-shadow:none!important}'
     + '.sgth{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.2,1.15),width .32s cubic-bezier(.3,.7,.2,1),height .32s;will-change:transform}'
     + '.sgth>b{position:absolute;inset:0;border-radius:inherit;background:#fff;box-shadow:0 4px 12px rgba(20,30,60,.16),0 1px 2px rgba(20,30,60,.08);transition:transform .16s ease-out}.sgmv>.sgth>b{transform:scale(1.07)}'
     + '@media (prefers-reduced-motion:reduce){.sgth,.sgth>b{transition:none}.sgmv>.sgth>b{transform:none}}';
@@ -387,6 +388,46 @@
   let q = 0;
   const run = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; scan(); place(); }); };
   new MutationObserver(run).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  // 선택칸을 손가락으로 끌어 옮기기: 놓은 자리에서 가장 가까운 버튼이 선택됨
+  let dr = null;
+  document.addEventListener('pointerdown', e => {
+    const p = e.target.closest && e.target.closest('.sgs');
+    if (!p || !segs.has(p) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const on = p.querySelector(':scope>button.on'); if (!on) return;
+    dr = { p, x0: e.clientX, y0: e.clientY, bx: on.offsetLeft - 3, go: false, id: e.pointerId };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!dr || e.pointerId !== dr.id) return;
+    const dx = e.clientX - dr.x0, dy = e.clientY - dr.y0;
+    if (!dr.go) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dr = null; return; }   // 세로 스크롤
+      if (Math.abs(dx) < 8) return;
+      dr.go = true; dr.p.classList.add('sgdr');
+      try { dr.p.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    const p = dr.p, th = p._th, bs = [...p.querySelectorAll(':scope>button')];
+    const lo = Math.min(...bs.map(b => b.offsetLeft)) - 3, hi = Math.max(...bs.map(b => b.offsetLeft + b.offsetWidth)) + 3 - th.offsetWidth;
+    const x = Math.max(lo, Math.min(hi, dr.bx + dx));
+    dr.x = x; th.style.transform = th.style.transform.replace(/translate\(\s*[-\d.]+px/, `translate(${x}px`);
+  });
+  const end = e => {
+    if (!dr || e.pointerId !== dr.id) return;
+    const d = dr; dr = null;
+    if (!d.go) return;
+    d.p.classList.remove('sgdr');
+    const th = d.p._th, c = d.x + th.offsetWidth / 2;
+    let best = null, bd = 1e9;
+    d.p.querySelectorAll(':scope>button').forEach(b => { const m = Math.abs(b.offsetLeft + b.offsetWidth / 2 - c); if (m < bd) { bd = m; best = b; } });
+    d.p._nc = Date.now();   // 끌기 끝의 click 은 무시
+    th._tf = '';
+    if (best && !best.classList.contains('on')) best.click(); else run();
+    d.p._nc = Date.now();
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => {   // 끌기 직후 손을 뗀 자리 버튼의 click 막기 (끌어서 고른 버튼은 위에서 직접 누름)
+    const p = e.target.closest && e.target.closest('.sgs');
+    if (p && p._nc && Date.now() - p._nc < 60 && e.isTrusted) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   addEventListener('resize', run); addEventListener('load', run);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   run();
