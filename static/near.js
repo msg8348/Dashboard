@@ -1,0 +1,22 @@
+// 단지분석 '주변 시세': 같은 시군구 최근 1년 59·84타입 단지별 최고가 Top 5 (near/{시군구}.json)
+(() => {
+  const s = document.getElementById('nprc'); if (!s) return;
+  const $ = id => document.getElementById(id);
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
+  const me = s.dataset.self, base = s.dataset.base || '';
+  const v = typeof TODAY !== 'undefined' ? TODAY : '';
+  fetch(s.dataset.src + '?v=' + v).then(r => r.ok ? r.json() : null).then(d => {
+    const tys = d ? ['59', '84'].filter(t => (d[t] || []).length) : [];
+    if (!tys.length) return;
+    let T = tys.find(t => d[t].some(r => r[4] === me)) || (tys.includes('84') ? '84' : tys[0]);
+    $('nprg').textContent = `${d.g ? d.g + ' · ' : ''}최근 1년 최고가 순`;
+    const draw = () => {
+      $('nseg').innerHTML = tys.map(t => `<button type="button" data-t="${t}" class="${t === T ? 'on' : ''}">${t}타입</button>`).join('');
+      $('nrows').innerHTML = d[T].map((r, i) => `<tr${r[4] === me ? ' class="me"' : ''}><td><a href="${base}${esc(r[4])}.html">${i + 1}. ${esc(r[0])}</a><small>${[r[1], r[5] ? r[5].toLocaleString() + '세대' : '', r[6]].filter(Boolean).map(esc).join(' · ')}</small></td>`
+        + `<td class="p"><b>${won(r[2])}</b><small>${r[3].slice(2, 4)}.${r[3].slice(4, 6)}.${r[3].slice(6)}</small></td></tr>`).join('');
+      $('nseg').querySelectorAll('button').forEach(b => b.onclick = () => { T = b.dataset.t; draw(); });
+    };
+    draw(); s.hidden = false;
+  }).catch(() => {});
+})();

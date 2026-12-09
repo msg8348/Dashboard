@@ -52,6 +52,7 @@
   <div class="turn" id="turn"></div>
   <div class="actf"><span class="asof">{{ today[2:4] }}.{{ today[4:6] }}.{{ today[6:8] }} 기준</span><button class="pshr" id="sumshare" type="button" onclick="shareSummary(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button></div>
 </section>
+{% include "_near.html" %}
 </div>
 </div>
 
@@ -81,6 +82,7 @@
 <script>const TODAY = '{{ today }}';</script>
 <script src="/html2canvas.min.js"></script>
 <script src="{{ root }}pre.js?v={{ today }}{{ AV }}"></script>
+<script src="{{ root }}near.js?v={{ today }}{{ AV }}"></script>
 <script>window.PAGE_META = {{ pm|tojson }};</script>
 <script src="{{ root }}search.js?v={{ today }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->

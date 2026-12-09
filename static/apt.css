@@ -138,3 +138,10 @@ table{width:100%;border-collapse:collapse}
 #ptr .sec-t small{margin-left:auto}
 .hil b.r{color:#e0472c}.hil b.p{color:#e0472c}.hil b.n{color:var(--blue)}
 #ptr td.dt{white-space:nowrap}#ptr td.dt b{display:inline-block;width:40px;font-weight:900;color:var(--ink)}#ptr td.dt span{color:var(--ink-2)}#ptr tr.m1 td{border-top:1.5px solid #dfe4ea}#ptr tbody tr:first-child td{border-top:0}
+
+/* 단지분석: 주변 정보 · 주변 시세 */
+.npoi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.npoi div{background:#f4f6f9;border-radius:10px;padding:9px 4px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;word-break:keep-all}
+#npoi .note,#nprc .note{font-size:11.5px;color:var(--muted);margin-top:8px}
+.nseg{display:flex;background:#e6e9ef;border-radius:10px;padding:3px;margin-bottom:6px}.nseg button{flex:1;font:inherit;font-size:13.5px;font-weight:800;border:0;background:none;color:var(--ink-2);padding:7px 0;border-radius:8px;cursor:pointer}.nseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ntb td{padding:9px 2px;vertical-align:top}.ntb td a{color:var(--ink);font-weight:700;text-decoration:none}.ntb td small{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.ntb td.p{text-align:right;white-space:nowrap}.ntb td.p b{color:#2754d6;font-weight:800}.ntb tr.me td{background:#f3f6ff}.ntb tr.me td a{color:#2754d6}
