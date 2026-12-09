@@ -186,8 +186,9 @@
   let LIST = null, hits = [];
   // 영문·한글 브랜드 표기를 하나로 (SK뷰 = 에스케이뷰, e편한세상 = 이편한세상 …) — 단지명·검색어 모두에 적용
   const ALIAS = [['에스케이', 'sk'], ['이편한', 'e편한'], ['아이파크', 'ipark'], ['지에스', 'gs'], ['엘에이치', 'lh'], ['케이씨씨', 'kcc'],
-    ['더샵', 'thesharp'], ['자이', 'xi'], ['힐스테이트', 'hillstate'], ['푸르지오', 'prugio'], ['래미안', 'raemian'],
-    ['롯데캐슬', 'lottecastle'], ['뷰', 'view'], ['파크', 'park'], ['시티', 'city'], ['타워', 'tower']];
+    ['더샵', 'thesharp'], ['자이', 'xi'], ['힐스테이트', 'hillstate'], ['힐스', 'hills'], ['푸르지오', 'prugio'], ['래미안', 'raemian'],
+    ['롯데캐슬', 'lottecastle'], ['뷰', 'view'], ['파크', 'park'], ['시티', 'city'], ['타워', 'tower'],
+    ['캐슬', 'castle'], ['센트럴', 'central'], ['팰리스', 'palace'], ['하이츠', 'heights'], ['리버', 'river'], ['포레스트', 'forest'], ['스퀘어', 'square'], ['스카이', 'sky']];
   const norm = s => {
     let t = s.replace(/[\s()\-·.,_]/g, '').toLowerCase();
     for (const [ko, en] of ALIAS) t = t.split(en).join(ko);
