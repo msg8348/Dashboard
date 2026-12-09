@@ -85,7 +85,7 @@ def kosis_load(store, key, now):
                         pass
                 time.sleep(0.3)
         if u:
-            out["u"] = u
+            out["u"], out["ts"] = u, time.time()   # 실패하면 다음 실행에 다시 시도
         print(f"KOSIS 미분양: 시도 {len(u)}곳 · 최근 {max((m for d in u.values() for m in d.get('계', {})), default='-')}")
     except Exception as e:
         print(f"⚠ KOSIS 미분양 실패(저장본 사용): {e}")
@@ -114,7 +114,6 @@ def kosis_load(store, key, now):
         print(f"KOSIS 인구: 시도 {len(pop)}곳 ({out.get('pym')})")
     except Exception as e:
         print(f"⚠ KOSIS 인구 실패(저장본 사용): {e}")
-    out["ts"] = time.time()
     os.makedirs(store, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
@@ -123,7 +122,12 @@ def kosis_load(store, key, now):
 
 def _knames(sd):
     """KOSIS 시도 이름 (전남광주 통합 → 광주·전남 합산)"""
-    return ["광주", "전남"] if sd["short"] == "광주전남" else [sd["short"]]
+    return ["광주", "전남", "광주전남"] if sd["short"] == "광주전남" else [sd["short"]]   # 26년 7월부터 통합 이름
+
+
+# 행정구역 개편 전 이름 → 지금 이름 (미분양 시계열 이어 붙이기)
+RENAMED = {"인천": {"남구": "미추홀구"}, "경기": {"여주군": "여주시"}, "충남": {"당진군": "당진시"},
+           "충북": {"청원군": "청주시"}, "경남": {"마산시": "창원시", "진해시": "창원시"}}
 
 
 def _gu(word, metro=True):
@@ -185,10 +189,15 @@ def build(site, store, key, sidos, houses, now):
         months = sorted({m for d in us for m in d.get("계", {})})
         ut = [sum(d.get("계", {}).get(m, 0) for d in us) for m in months]
         ug = {}
+        rn = {}
+        for n in kn:
+            rn.update(RENAMED.get(n, {}))
         for d in us:
             for g, s in d.items():
                 if g != "계" and any(s.values()):
-                    ug[g] = [s.get(m, 0) for m in months]
+                    a = ug.setdefault(rn.get(g, g), [0] * len(months))
+                    for i, m in enumerate(months):
+                        a[i] += s.get(m, 0)
         if not y and not months:
             continue
         yrs = sorted(y)
