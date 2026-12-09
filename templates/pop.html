@@ -111,7 +111,7 @@ async function data(s) {
 }
 function sub(name, l2, dong, yr, hh, pre) {   // 지역 전체: 구·군 / 구·군 선택: 동
   const y = yr ? (String(yr).slice(2) + '년' + (pre ? ' 예정' : '')) : '';
-  return [S.g ? dong : l2, y, hh ? `${(+hh).toLocaleString()}세대` : ''].filter(Boolean).join(' · ');
+  return [S.g && S.t === 'buy' ? dong : l2, y, hh ? `${(+hh).toLocaleString()}세대` : ''].filter(Boolean).join(' · ');
 }
 const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000 / 1000) / 10; return e ? (e + m) + '억' : Math.round(v).toLocaleString() + '만'; };
 const tag = (href, cls, inner) => href ? `<a class="${cls}" href="${esc(href)}">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
@@ -147,9 +147,10 @@ async function render() {
   sel.value = S.s;
   const all = S.s === 'all';
   const d = await data(all ? 'all' : S.s);   // 전국: pop/all.json (많이 산 단지 전국 10위 · 기간 목록)
-  // 많이 산 단지: 지난달 · 올해 · 작년 · 연도 선택 / 실시간 검색: 어제 · 지난주 · 이번달 · 지난달
+  // 많이 산 단지: 지난달 · 올해 · 작년 · 연도 선택 / 실시간 검색: 오늘 · 어제 · 지난주 · 이번달 · 지난달
   const buy = S.t === 'buy', ys = d.y || [];
-  const plist = buy ? d.p.concat(ys.map(y => [`y${y}`, `${y.slice(2)}년`, `${y}0101`, `${y}1231`])) : (d.pl || []);
+  const td = (() => { const k = new Date(Date.now() + 9 * 3600e3); return k.toISOString().slice(0, 10).replace(/-/g, ''); })();   // 오늘 (KST, 보는 시점 기준)
+  const plist = buy ? d.p.concat(ys.map(y => [`y${y}`, `${y.slice(2)}년`, `${y}0101`, `${y}1231`])) : [['td', '오늘', td, td]].concat(d.pl || []);
   const cur = buy ? S.pb : S.pl;
   const per = plist.find(x => x[0] === cur) || plist[0];
   if (buy) S.pb = per[0]; else S.pl = per[0];
@@ -159,7 +160,7 @@ async function render() {
   const yr = document.getElementById('yr');
   if (yr) yr.onchange = () => { if (yr.value) { S.pb = yr.value; render(); } };
   const gu = document.getElementById('gu');
-  gu.hidden = all || !d.g.length;
+  gu.hidden = all || !d.g.length || !buy;   // 실시간 검색은 시도까지만
   gu.innerHTML = `<option value="">전체</option>` + d.g.map(g => `<option ${g === S.g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   [yr, sel, gu].forEach(fitSel);
   { const row = document.querySelector('.row');   // 한 줄에 안 들어가면 '연도 선택' → '선택'
@@ -180,14 +181,13 @@ async function render() {
     let items = [];
     try {
       const q = new URLSearchParams({ s: S.s, from: per[2], to: per[3] });
-      if (S.g && !all) q.set('g', S.g);
       items = (await (await fetch(`${PUSH_API}/rank?${q}`)).json()).items || [];
     } catch (e) {}
     const chg = r => r.chg === 'new' ? '<span class="chg nw">NEW</span>' : r.chg == null ? '' : r.chg > 0 ? `<span class="chg up">▲${r.chg}</span>` : r.chg < 0 ? `<span class="chg dn">▼${-r.chg}</span>` : '<span class="chg eq">-</span>';
     list.innerHTML = items.length ? board(items.map(r => {
       const l2 = all ? [(SIDO_NAME.find(x => x[1] === r.sido) || [''])[0], r.l2].filter(Boolean).join(' ') : r.l2;   // 전국: '부산 해운대구'
-      return { href: r.path, name: r.name, sub: sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), l2: S.g ? r.dong : l2, pre: r.pre, val: chg(r) };
-    }), `${all ? '전국' : (S.g || sel.options[sel.selectedIndex].text)} · ${per[1]} 조회 1위`, 0)
+      return { href: r.path, name: r.name, sub: sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), l2, pre: r.pre, val: chg(r) };
+    }), `${all ? '전국' : sel.options[sel.selectedIndex].text} · ${per[1]} 조회 1위`, 0)
       : '<div class="sec"><div class="empty" style="border:0">아직 집계된 조회가 없어요<br><small>단지 페이지를 볼 때마다 순위가 쌓여요</small></div></div>';
     note.textContent = `${range} · 순위 변동은 어제 대비`;
   }
@@ -207,7 +207,7 @@ document.getElementById('save').onclick = async () => {
   try {
     const on = q => (document.querySelector(q) || {}).textContent || '';
     const per = on('#per button.on') || ((document.getElementById('yr') || {}).selectedOptions || [{}])[0].textContent || '';
-    const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g ? ' ' + S.g : '');
+    const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g && S.t === 'buy' ? ' ' + S.g : '');
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
     const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
       const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
