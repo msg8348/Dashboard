@@ -190,7 +190,7 @@ async function shareSummary(btn) {
         c.style.width = '400px'; c.style.padding = '16px';
         const br = doc.querySelector('.topbar .brand');
         if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
-        c.querySelectorAll('.favb, .nmap, .pshr').forEach(x => x.style.display = 'none');
+        c.querySelectorAll('.favb, .nmap, .nland, .pshr').forEach(x => x.style.display = 'none');
         siteMark(doc, c);
       }
     });
