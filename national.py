@@ -1303,6 +1303,14 @@ def main():
                         sidos=[[d, sch[d]["name"]] for d in order if d in sch]))
     except Exception as e:
         print(f"⚠ 학군 페이지 실패: {type(e).__name__}: {e}")
+    try:   # 입주·미분양 (K-apt 사용승인 · 청약홈 입주예정 · KOSIS 미분양·인구)
+        import supply
+        sup = supply.build(SITE, STORE, os.environ.get("KOSIS_API_KEY", ""), sidos, houses, now)
+        if sup:
+            with open(os.path.join(SITE, "supply.html"), "w", encoding="utf-8") as f:
+                f.write(env.get_template("supply.html").render(today=now.strftime("%Y%m%d"), sidos=sup))
+    except Exception as e:
+        print(f"⚠ 입주·미분양 페이지 실패: {type(e).__name__}: {e}")
     try:
         pop_all_write()
     except Exception as e:
@@ -1315,7 +1323,7 @@ def main():
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt
     today_iso = now.strftime("%Y-%m-%d")
-    menus = [f"{SITE_URL}/{m}" for m in ("major", "hi", "weekly", "act", "pop", "cmp", "school", "sub", "rate", "budget")   # 홈 메뉴 페이지
+    menus = [f"{SITE_URL}/{m}" for m in ("major", "hi", "weekly", "act", "pop", "cmp", "school", "sub", "rate", "budget", "supply")   # 홈 메뉴 페이지
              if os.path.exists(os.path.join(SITE, f"{m}.html"))]
     allu = list(dict.fromkeys([f"{SITE_URL}/"] + menus + urls))
     parts = [allu[i:i + 20000] for i in range(0, len(allu), 20000)]   # 사이트맵 한 파일 2만 개씩 (네이버·구글 한도 5만 개 아래로)

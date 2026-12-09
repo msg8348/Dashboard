@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: '실행할 확인 스크립트 (notice_probe / notice_batch / permit_probe / old_supply)'
+        description: '실행할 확인 스크립트 (notice_probe / notice_batch / permit_probe / old_supply / kosis_probe)'
         default: 'notice_probe'
       args:
         description: '인자 (notice_probe: 청약홈 주택관리번호, permit_probe: "주소" 번 지)'
@@ -23,4 +23,5 @@ jobs:
       - env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           KAKAO_API_KEY: ${{ secrets.KAKAO_API_KEY }}
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
         run: python tools/${{ inputs.script }}.py ${{ inputs.args }}

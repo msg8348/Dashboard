@@ -1,0 +1,165 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>입주·미분양 | 옆집얼마</title>
+<link rel="canonical" href="https://nextdoorprice.com/supply.html">
+<meta name="description" content="시도·구군별 아파트 입주물량(연도별·입주 예정 단지)과 미분양 추이 — 옆집얼마">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef; --navy:#2b3a67; --blue:#2754d6; --red:#e0472c; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 14px 40px;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto}
+{{ brand_css() }}
+  .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between}
+  .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
+  .tabs{display:flex;background:#e2e6ec;border-radius:14px;padding:4px;margin-bottom:8px}
+  .tabs button{flex:1;font:inherit;font-size:15px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:10px;height:32px;padding:0;cursor:pointer}
+  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
+  .row{display:flex;gap:6px;margin-bottom:10px;align-items:center}
+  .row select{font:inherit;font-size:14px;font-weight:800;height:40px;border:1px solid #d6dbe2;border-radius:10px;padding:0 28px 0 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px;-webkit-appearance:none;appearance:none;color:var(--ink);min-width:0}
+  .chips{display:flex;gap:4px;margin-left:auto;flex:none}
+  .chips button{font:inherit;font-size:13px;font-weight:800;height:36px;padding:0 11px;border-radius:999px;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);cursor:pointer}
+  .chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .card{background:#fff;border:1px solid #dfe5ea;border-radius:22px;padding:18px 16px;margin-bottom:12px}
+  .sec-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.sec-t h2{font-size:18px;font-weight:900}.sec-t small{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.kp div{background:#f6f8fa;border-radius:12px;padding:9px 10px;min-width:0}
+  .kp small{display:block;font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}.kp b{font-size:17px;font-weight:900}.kp em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+  .lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--ink-2);font-weight:700;margin:6px 0 0}.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  svg text{font-family:inherit}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+  td{padding:10px 4px;border-bottom:1px solid #f0f2f5;vertical-align:middle}td.r,th.r{text-align:right}td b{font-weight:800}td small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  td.w{white-space:nowrap}
+  .more{display:block;width:100%;font:inherit;font-size:13.5px;font-weight:800;color:var(--ink-2);background:#f6f8fa;border:0;border-radius:12px;height:40px;margin-top:10px;cursor:pointer}
+  .note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 0}
+  .up{color:var(--red)}.dn{color:var(--blue)}
+  tr.pick td{background:#f6f8fb}
+  .gl{cursor:pointer}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body><div class="wrap">
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">입주·미분양</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<div class="tabs" id="tabs"><button type="button" data-t="in" class="on">입주물량</button><button type="button" data-t="un">미분양</button></div>
+<div class="row"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select><div class="chips" id="per" hidden><button type="button" data-p="12">1년</button><button type="button" data-p="36">3년</button><button type="button" data-p="0">전체</button></div></div>
+<div id="pin">
+<section class="card"><div class="sec-t"><h2>연도별 입주물량</h2><small>세대 · 아파트</small></div>
+<div class="kp" id="k1"></div>
+<svg id="c1" viewBox="0 0 340 190" width="100%"></svg>
+<div class="lg"><span><i style="background:#8fa6ee"></i>입주 완료</span><span><i style="background:#f08b74"></i>입주 예정</span><span id="lgn"><i style="background:none;border-top:2px dashed var(--red);height:0;border-radius:0"></i>적정 수요</span></div>
+</section>
+<section class="card"><div class="sec-t"><h2>입주 예정 단지</h2><small id="pn"></small></div>
+<div id="l1"></div>
+<div class="note">입주 완료 = K-apt 단지 사용승인일 기준(관리 대상 단지라 소규모 단지는 빠질 수 있음) · 입주 예정 = 청약홈 입주자모집공고의 입주예정월(분양한 단지만) · 적정 수요 = 주민등록인구 × 0.5% (업계에서 흔히 쓰는 어림값이라 지역 특성에 따라 다를 수 있어요)</div></section>
+</div>
+<div id="pun" hidden>
+<section class="card"><div class="sec-t"><h2>미분양 추이</h2><small id="un"></small></div>
+<div class="kp" id="k2"></div>
+<svg id="c2" viewBox="0 0 340 170" width="100%"></svg>
+</section>
+<section class="card" id="gcard"><div class="sec-t"><h2>구·군별 미분양</h2><small id="gm"></small></div>
+<div id="l2"></div>
+<div class="note">국토교통부 '주택 미분양 현황' (매월 말 전월분 발표) · 통계청 KOSIS</div></section>
+</div>
+</div>
+<script>
+const S = { t: 'in', s: '', g: '', p: 36 };
+try { Object.assign(S, JSON.parse(sessionStorage.getItem('ndp_sup')) || {}); } catch (e) {}
+if (location.hash === '#unsold') S.t = 'un';
+const cache = {}, $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const n = v => Math.round(v).toLocaleString();
+const man = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '만' : v >= 1000 ? (Math.round(v / 100) / 10) + '천' : String(Math.round(v));
+const ymL = m => `${m.slice(2, 4)}.${m.slice(4, 6)}`;
+const ymK = m => `${m.slice(2, 4)}년 ${+m.slice(4, 6)}월`;
+function nice(v) { const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+async function data(s) { if (!cache[s]) cache[s] = fetch(`supply/${s}.json?v={{ today }}`).then(r => r.json()); return cache[s]; }
+const kpi = a => a.map(([l, v, u, c]) => `<div><small>${l}</small><b class="${c || ''}">${v}</b><em> ${u}</em></div>`).join('');
+let more = false;
+
+function inPane(D) {
+  const G = S.g ? D.g[S.g] : null, cy = +D.ym.slice(0, 4);
+  const ys = G ? G.y : D.ys, vs = G ? G.v : D.y, need = G ? G.need : D.need;
+  const M = {}; ys.forEach((y, i) => M[y] = vs[i]);
+  const y0 = Math.max(cy - 15, Math.min(...ys.filter(y => y >= 2000), cy)), y1 = Math.max(cy + 2, ...ys);
+  const yrs = []; for (let y = y0; y <= y1; y++) yrs.push(y);
+  const tot = y => (M[y] || [0, 0])[0] + (M[y] || [0, 0])[1];
+  $('k1').innerHTML = kpi([[`${String(cy).slice(2)}년 입주`, n(tot(cy)), '세대'], [`${String(cy + 1).slice(2)}년 입주 예정`, n(tot(cy + 1)), '세대', tot(cy + 1) > need && need ? 'up' : ''],
+    ['적정 수요', need ? n(need) : '-', '세대']]);
+  const W = 340, H = 190, L = 30, B = 20, mx = nice(Math.max(need * 1.15, ...yrs.map(tot), 10)), bw = (W - L - 4) / yrs.length;
+  const yy = v => H - B - (H - B - 8) * v / mx;
+  let s = '';
+  [0, mx / 2, mx].forEach(v => s += `<line x1="${L}" x2="${W}" y1="${yy(v)}" y2="${yy(v)}" stroke="#eef1f4"/><text x="${L - 4}" y="${yy(v) + 3}" font-size="9" fill="#8a94a3" text-anchor="end">${v ? man(v) : 0}</text>`);
+  const step = yrs.length > 12 ? 3 : yrs.length > 7 ? 2 : 1;
+  yrs.forEach((y, i) => {
+    const [a, b] = M[y] || [0, 0], x = L + 2 + i * bw, w = Math.max(2, bw - 3);
+    if (a) s += `<rect x="${x + 1.5}" y="${yy(a)}" width="${w}" height="${H - B - yy(a)}" rx="2" fill="#8fa6ee"><title>${y}년 입주 완료 ${n(a)}세대</title></rect>`;
+    if (b) s += `<rect x="${x + 1.5}" y="${yy(a + b)}" width="${w}" height="${yy(a) - yy(a + b)}" rx="2" fill="#f08b74"><title>${y}년 입주 예정 ${n(b)}세대</title></rect>`;
+    if (y === cy || ((y1 - y) % step === 0 && Math.abs(y - cy) >= step)) s += `<text x="${x + bw / 2}" y="${H - 6}" font-size="9" fill="${y === cy ? '#17202c' : '#8a94a3'}" font-weight="${y === cy ? 800 : 400}" text-anchor="middle">${String(y).slice(2)}년</text>`;
+  });
+  if (need) s += `<line x1="${L}" x2="${W}" y1="${yy(need)}" y2="${yy(need)}" stroke="#e0472c" stroke-dasharray="4 3"/><text x="${W - 2}" y="${yy(need) - 4}" font-size="9.5" font-weight="700" fill="#e0472c" text-anchor="end">적정 수요 ${man(need)}</text>`;
+  $('c1').innerHTML = s; $('lgn').hidden = !need;
+  const P = D.plan.filter(r => !S.g || r[1].split(' ')[0] === S.g);
+  $('pn').textContent = P.length ? `입주 빠른 순 · ${P.length}곳` : '';
+  const show = more ? P : P.slice(0, 10);
+  $('l1').innerHTML = P.length ? `<table><thead><tr><th>단지</th><th>입주</th><th class="r">세대</th></tr></thead><tbody>${show.map(r => `<tr><td><b>${esc(r[0])}</b><small>${esc(r[1])}</small></td><td class="w">${ymL(r[2])}</td><td class="r"><b>${n(r[3])}</b></td></tr>`).join('')}</tbody></table>`
+    + (P.length > 10 && !more ? `<button class="more" type="button" onclick="more=true;render()">${P.length - 10}곳 더 보기</button>` : '')
+    : '<div class="empty">청약홈에 올라온 입주 예정 단지가 없어요</div>';
+}
+
+function unPane(D) {
+  const ms = D.um, ser = S.g ? D.ug[S.g] : D.ut;
+  $('gcard').hidden = !Object.keys(D.ug).length;
+  if (!ms.length || !ser) { $('k2').innerHTML = ''; $('c2').innerHTML = ''; $('un').textContent = ''; $('l2').innerHTML = '<div class="empty">미분양 통계가 없어요</div>'; return; }
+  const k = ms.length - 1, last = ser[k], prev = k ? ser[k - 1] : last;
+  const from = S.p ? Math.max(0, ms.length - S.p - 1) : 0, M = ms.slice(from), V = ser.slice(from);
+  let hi = 0; V.forEach((v, i) => { if (v >= V[hi]) hi = i; });
+  $('un').textContent = '호 · 매월';
+  const dd = last - prev;
+  $('k2').innerHTML = kpi([[ymK(ms[k]), n(last), '호'], ['전월 대비', dd ? (dd > 0 ? '▲' : '▼') + n(Math.abs(dd)) : '-', '호', dd > 0 ? 'up' : dd < 0 ? 'dn' : ''],
+    [S.p ? `${S.p / 12}년 최고` : '전체 최고', n(V[hi]), ymL(M[hi])]]);
+  const W = 340, H = 170, L = 30, B = 20, mx = nice(Math.max(...V, 10) * 1.05), yy = v => H - B - (H - B - 8) * v / mx;
+  const xs = i => L + 6 + (M.length > 1 ? i * (W - L - 12) / (M.length - 1) : (W - L - 12) / 2);
+  let t = '';
+  [0, mx / 2, mx].forEach(v => t += `<line x1="${L}" x2="${W}" y1="${yy(v)}" y2="${yy(v)}" stroke="#eef1f4"/><text x="${L - 4}" y="${yy(v) + 3}" font-size="9" fill="#8a94a3" text-anchor="end">${v ? man(v) : 0}</text>`);
+  const pts = V.map((v, i) => `${xs(i).toFixed(1)},${yy(v).toFixed(1)}`).join('L');
+  t += `<path d="M${pts}L${xs(V.length - 1)},${H - B}L${xs(0)},${H - B}Z" fill="rgba(224,71,44,.12)"/><path d="M${pts}" fill="none" stroke="#e0472c" stroke-width="2" stroke-linejoin="round"/>`;
+  const nl = 4; for (let j = 0; j < nl; j++) { const i = Math.round(j * (M.length - 1) / (nl - 1)); t += `<text x="${xs(i)}" y="${H - 6}" font-size="9" fill="#8a94a3" text-anchor="${j === 0 ? 'start' : j === nl - 1 ? 'end' : 'middle'}">${ymL(M[i])}</text>`; }
+  t += `<circle cx="${xs(V.length - 1)}" cy="${yy(V[V.length - 1])}" r="3.5" fill="#e0472c"/>`;
+  $('c2').innerHTML = t;
+  $('gm').textContent = ymK(ms[k]);
+  const rows = Object.entries(D.ug).map(([g, a]) => [g, a[k] || 0, (a[k] || 0) - (k ? a[k - 1] || 0 : 0)]).filter(r => r[1] || r[2]).sort((a, b) => b[1] - a[1]);
+  $('l2').innerHTML = rows.length ? `<table><thead><tr><th>구·군</th><th class="r">미분양</th><th class="r">전월 대비</th></tr></thead><tbody>${rows.map(r => `<tr class="gl${r[0] === S.g ? ' pick' : ''}" data-g="${esc(r[0])}"><td><b>${esc(r[0])}</b></td><td class="r"><b>${n(r[1])}</b></td><td class="r ${r[2] > 0 ? 'up' : r[2] < 0 ? 'dn' : ''}">${r[2] ? (r[2] > 0 ? '▲' : '▼') + n(Math.abs(r[2])) : '-'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">이번 달 미분양이 없어요</div>';
+  $('l2').querySelectorAll('tr.gl').forEach(tr => tr.onclick = () => { S.g = S.g === tr.dataset.g ? '' : tr.dataset.g; render(); scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+
+async function render() {
+  try { sessionStorage.setItem('ndp_sup', JSON.stringify(S)); } catch (e) {}
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
+  document.querySelectorAll('#per button').forEach(b => b.classList.toggle('on', +b.dataset.p === S.p));
+  $('pin').hidden = S.t !== 'in'; $('pun').hidden = S.t !== 'un'; $('per').hidden = S.t !== 'un';
+  const D = await data(S.s);
+  const gs = S.t === 'in' ? Object.keys(D.g) : Object.keys(D.ug);
+  if (S.g && !gs.includes(S.g)) S.g = '';
+  $('gu').innerHTML = '<option value="">구·군 전체</option>' + gs.sort((a, b) => a.localeCompare(b, 'ko')).map(g => `<option${g === S.g ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  (S.t === 'in' ? inPane : unPane)(D);
+}
+const sel = $('sido');
+const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
+{ const ok = v => [...sel.options].some(o => o.value === v); if (S.fv !== FV) { S.fv = FV; S.s = ''; } S.s = ok(S.s) ? S.s : ok(FV) ? FV : ok('seoul') ? 'seoul' : sel.value; sel.value = S.s; }
+sel.onchange = () => { S.s = sel.value; S.g = ''; more = false; render(); };
+$('gu').onchange = e => { S.g = e.target.value; more = false; render(); };
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.t = b.dataset.t; history.replaceState(null, '', S.t === 'un' ? '#unsold' : location.pathname); render(); });
+document.querySelectorAll('#per button').forEach(b => b.onclick = () => { S.p = +b.dataset.p; render(); });
+render();
+</script>
+<script src="search.js?v={{ today }}{{ AV }}"></script>
+</body>
+</html>
