@@ -207,6 +207,48 @@ RANK_MIN = 1   # 최근 1년 해당 타입 거래 1건 이상이면 순위에 �
 
 PRE_RANKS = {}   # 분양권 단지 {주택관리번호: 순위} — presale.build 에서 씀
 MIDX = {}   # 시도 키 → 중학교 진로 색인 (presale.build 에서도 씀)
+NEARG = {}   # 시도 키 → 주변 시세 격자 {(칸x, 칸y): [(경도, 위도, 59행, 84행), ...]} — presale.build 에서도 씀
+NEAR_R, NEAR_CELL = 2000, 0.025   # 반경 2km, 격자 한 칸 ≈ 2.2~2.8km
+
+
+def near_index(skey, apts, pcache, now):
+    """좌표 있는 단지마다 최근 1년 59·84 매매 최고가 행 → 격자. 행: [이름, 동, 금액, 계약일, 단지번호]"""
+    d1y, g = int(f"{now.year - 1}{now:%m%d}"), {}
+    for k, a in apts.items():
+        c = pcache.get(k) or {}
+        if not c.get("x") or not a["s"]:
+            continue
+        best = {}
+        for t in a["s"]:
+            if t[0] < d1y or not t[4]:
+                continue
+            ty = {59: "59", 84: "84"}.get(int(float(t[4])))
+            if ty and (ty not in best or t[1] > best[ty][2]):
+                best[ty] = [a["n"], a["u"] or "", t[1], str(t[0]), k]
+        if best:
+            x, y = float(c["x"]), float(c["y"])
+            g.setdefault((int(x // NEAR_CELL), int(y // NEAR_CELL)), []).append((x, y, best))
+    NEARG[skey] = g
+
+
+def near_at(skey, x, y):
+    """반경 2km 안 단지들의 59·84 최고가 Top 5 (+ 거리 km). 좌표가 없으면 None → 구 기준(near/{시군구}.json)."""
+    g = NEARG.get(skey)
+    if not g or not x or not y:
+        return None
+    x, y = float(x), float(y)
+    cx, cy, out = int(x // NEAR_CELL), int(y // NEAR_CELL), {}
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for px, py, best in g.get((cx + i, cy + j), ()):
+                d = poi._dist(x, y, px, py)
+                if d <= NEAR_R:
+                    for ty, r in best.items():
+                        out.setdefault(ty, []).append(r + [round(d / 1000, 1)])
+    out = {ty: sorted(v, key=lambda r: -r[2])[:5] for ty, v in out.items()}
+    return out or None
+
+
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
 PAGE_HH = {}   # 단지 페이지 세대수 {"시도/단지번호": 세대수} — 거래활발도 단지별이 같은 세대수를 쓰도록
 
@@ -338,6 +380,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     out_dir = os.path.join(site, sdir, APT_DIR)
     os.makedirs(out_dir, exist_ok=True)
     l2_name = {l["key"]: l["name"] for l in sd["l2"]}
+    near_index(sd["key"], apts, pcache, now)   # 주변 시세(반경 2km) 후보
     done, search, urls = set(), [], []
     for k, a in apts.items():
         if not a["s"] and not a["r"]:
@@ -405,7 +448,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": a["n"], "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": a["n"], "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
-               "near": f"../near/{a['c']}.json", "self": k, "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
+               "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y")), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
                "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], f"{built}({age})" if built and age else built or age) if x),   # 20년 8월(7년차)
