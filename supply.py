@@ -145,7 +145,7 @@ def build(site, store, key, sidos, houses, now):
     rows = kapt.load()
     ym = now.strftime("%Y%m")
     os.makedirs(os.path.join(site, "supply"), exist_ok=True)
-    out = []
+    out, alld = [], []
     for sd in sidos:
         sdir = regions.sido_slug(sd["short"])
         kn = _knames(sd)
@@ -208,5 +208,27 @@ def build(site, store, key, sidos, houses, now):
         with open(os.path.join(site, "supply", f"{sdir}.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
         out.append([data["n"], sdir])
+        alld.append(data)
+    if alld:   # 전국: 시도 합계 (구·군 자리에 시도)
+        ty = defaultdict(lambda: [0, 0])
+        for d in alld:
+            for yr, v in zip(d["ys"], d["y"]):
+                ty[yr][0] += v[0]
+                ty[yr][1] += v[1]
+        months = sorted({m for d in alld for m in d["um"]})
+        ug = {}
+        for d in alld:
+            mi = dict(zip(d["um"], d["ut"]))
+            if any(mi.values()):
+                ug[d["n"]] = [mi.get(m, 0) for m in months]
+        pop = (ks.get("pop") or {}).get("전국") or sum(d["pop"] for d in alld)
+        plan = sorted(([r[0], f"{d['n']} {r[1]}".strip(), r[2], r[3]] for d in alld for r in d["plan"]), key=lambda r: (r[2], -r[3]))
+        yrs = sorted(ty)
+        data = {"n": "전국", "pop": pop, "need": round(pop * NEED), "pym": ks.get("pym", ""), "ys": yrs, "y": [ty[k] for k in yrs],
+                "g": {d["n"]: {"y": d["ys"], "v": d["y"], "need": d["need"]} for d in alld}, "plan": plan,
+                "um": months, "ut": [sum(v[i] for v in ug.values()) for i in range(len(months))], "ug": ug, "ym": ym, "nat": 1}
+        with open(os.path.join(site, "supply", "all.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        out.insert(0, ["전국", "all"])
     print(f"입주·미분양: 시도 {len(out)}곳")
     return out
