@@ -145,3 +145,14 @@ table{width:100%;border-collapse:collapse}
 .nseg{display:flex;background:#e6e9ef;border-radius:10px;padding:3px;margin-bottom:6px}.nseg button{flex:1;font:inherit;font-size:13.5px;font-weight:800;border:0;background:none;color:var(--ink-2);padding:7px 0;border-radius:8px;cursor:pointer}.nseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .ntb td{padding:9px 2px;vertical-align:top}.ntb td a{color:var(--ink);font-weight:700;text-decoration:none}.ntb td small{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
 .ntb td.p{text-align:right;white-space:nowrap}.ntb td.p b{color:#2754d6;font-weight:800}.ntb tr.me td{background:#f3f6ff}.ntb tr.me td a{color:#2754d6}
+#mid .zt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2);margin:-2px 0 8px}
+#mid .zt i{font-style:normal;font-size:11px;font-weight:800;background:#eef2ff;color:#3b5bdb;border-radius:6px;padding:2px 6px;flex:none}
+#mid .ms{border-top:1px solid #f0f2f5;padding:11px 0 10px}#mid .ms:first-of-type{border-top:0;padding-top:2px}
+#mid .mh{display:flex;align-items:baseline;gap:6px}#mid .mh b{font-size:15px;font-weight:800}#mid .mh small{font-size:12px;color:var(--muted);font-weight:500}
+#mid .mh .tot{margin-left:auto;font-size:15px;font-weight:800;color:#d6336c;white-space:nowrap}#mid .mh .tot small{margin-left:3px}
+#mid .bar{height:7px;border-radius:4px;background:#f0f2f5;margin:7px 0 6px;overflow:hidden;display:flex}#mid .bar span{display:block;height:100%}
+#mid .s{background:#2754d6}#mid .l{background:#0f8a74}#mid .j{background:#e8590c}
+#mid .kv{display:flex;gap:10px;font-size:12px;color:var(--ink-2);font-weight:600;flex-wrap:wrap}
+#mid .kv i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}#mid .kv b{font-weight:800;color:var(--ink)}
+#mid .avg{background:#f6f7f9;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-top:4px}#mid .avg b{color:var(--ink);font-weight:800}
+#mid .note{font-size:11.5px;color:var(--muted);margin-top:8px}

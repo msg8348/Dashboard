@@ -155,3 +155,36 @@ def pages(st, sidos, sido_slug, apts_by):
             r.append(ap.get(short(r[0]), [])[:40])
         out[sdir] = {"name": sd["short"], "my": st["mid"]["y"], "ey": (st.get("ele") or {}).get("y"), "mid": mid, "ele": ele}
     return out
+
+
+def mid_index(st, sd):
+    """시도 중학교 진로 색인: 이름 → 행, 시군구 → [졸업생, 특목·자사 진학] (단지분석 '중학교 진학실적')."""
+    rows = [r for r in ((st or {}).get("mid") or {}).get("rows", []) if sido_match(r[2], sd)]
+    if not rows:
+        return None
+    gu = {}
+    for r in rows:
+        g = gu.setdefault(r[3], [0, 0])
+        g[0] += r[5]
+        g[1] += r[8] + r[9] + r[12]
+    return {"by": {r[1].replace(" ", ""): r for r in rows}, "gu": gu, "y": st["mid"]["y"]}
+
+
+def mid_card(ix, mz, gu):
+    """poi 'mz'(구역·중학교) + 진로 → {n 구역, t 학구|학교군, ms [[이름, 도보분, 졸업, 과학%, 외고·국제%, 자사%]], g 시군구, avg %, y 공시연도}."""
+    if not ix or not mz or not mz.get("ms"):
+        return None
+    ms = []
+    for nm, w in mz["ms"]:
+        r = ix["by"].get(nm.replace(" ", ""))
+        if not r or not r[5]:
+            continue
+        ms.append([short(r[1]), w, r[5]] + [round(v / r[5] * 100, 1) for v in (r[8], r[9], r[12])])
+    if not ms:
+        return None
+    g = (gu or "").split()[0] if gu else ""
+    a = ix["gu"].get(g)
+    zn = re.sub(r"\s+", " ", mz.get("n") or "").strip()
+    return {"n": zn, "t": mz.get("t") or "학교군", "ms": ms, "g": g, "y": ix["y"],
+            "avg": round(a[1] / a[0] * 100, 1) if a and a[0] else None,
+            "mx": max(15, max(m[3] + m[4] + m[5] for m in ms))}

@@ -206,6 +206,7 @@ RANK_MIN = 1   # 최근 1년 해당 타입 거래 1건 이상이면 순위에 �
 
 
 PRE_RANKS = {}   # 분양권 단지 {주택관리번호: 순위} — presale.build 에서 씀
+MIDX = {}   # 시도 키 → 중학교 진로 색인 (presale.build 에서도 씀)
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
 PAGE_HH = {}   # 단지 페이지 세대수 {"시도/단지번호": 세대수} — 거래활발도 단지별이 같은 세대수를 쓰도록
 
@@ -307,6 +308,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     zones = schoolzone.load(store, sd["key"], now.replace(tzinfo=None))   # 배정 초등학교 (통학구역)
     poi.assign(pcache, order, zones, "z3")
     poi.amen(pcache, order, "a1", budget=int(os.environ.get("AMEN_MAX", "1500")))   # 학원가·상권 (나의 예산)
+    poi.mid(pcache, order, schoolzone.load_mid(store, sd["key"], now.replace(tzinfo=None)), "m1", budget=int(os.environ.get("MID_MAX", "1500")))   # 중학교 배정 구역
+    import school
+    MIDX[sd["key"]] = school.mid_index(school.load(store, os.environ.get("SCHOOLINFO_API_KEY", ""), now), sd)
     poi.save(ppath, pcache)
     bpath = os.path.join(store, "bldg.json")   # K-apt 에 없는 작은 단지 → 건축물대장 (거래 많은 단지부터)
     bcache = bldg.load(bpath)
@@ -401,7 +405,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": a["n"], "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": a["n"], "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
-               "near": f"../near/{a['c']}.json", "self": k, "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
+               "near": f"../near/{a['c']}.json", "self": k, "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
                "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], f"{built}({age})" if built and age else built or age) if x),   # 20년 8월(7년차)

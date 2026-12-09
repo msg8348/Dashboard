@@ -226,3 +226,40 @@ def assign(cache, keys, zones, ver, budget=2000, workers=6):
     if todo:
         print(f"🏫 배정 초등학교 {len(todo)}곳 확인 (찾음 {sum(1 for k in todo if cache[k]['as'])})")
     return len(todo)
+
+
+def mid(cache, keys, zones, ver="m1", budget=1500, workers=6):
+    """중학교 배정: 단지가 속한 중학구(한 학교) 또는 학교군 안의 중학교를 가까운 순으로.
+    cache[k]['mz'] = {'n': 구역 이름, 't': '학구'|'학교군', 'ms': [[학교 이름, 도보 분], ...최대 3]}"""
+    import schoolzone
+    if not zones or not KAKAO:
+        return 0
+    todo = [k for k in keys if k in cache and cache[k].get("x") and cache[k].get("mzv") != ver][:budget]
+
+    def job(k):
+        c = cache[k]
+        zs = schoolzone.zones_at(zones, c["x"], c["y"])
+        if not zs:
+            return k, None
+        z = zs[0]
+        ms, seen = [], set()
+        for page in (1, 2, 3):
+            docs = _k("search/keyword.json", query="중학교", category_group_code="SC4", x=c["x"], y=c["y"], radius=8000, sort="distance", page=page)
+            for d in docs:
+                nm = d["place_name"].replace(" ", "")
+                if not d.get("category_name", "").endswith("중학교") or not nm.endswith("중학교") or nm in seen:
+                    continue
+                seen.add(nm)
+                if schoolzone.in_zone(z, d["x"], d["y"]):
+                    ms.append([nm, walk_min(d["distance"])])
+            if len(ms) >= 3 or len(docs) < 15:
+                break
+        return k, {"n": z["n"], "t": "학교군" if "학교군" in z["n"] else "학구", "ms": ms[:3]}
+
+    with ThreadPoolExecutor(workers) as ex:
+        for k, r in ex.map(job, todo):
+            cache[k]["mz"] = r
+            cache[k]["mzv"] = ver
+    if todo:
+        print(f"🏫 중학교 배정 {len(todo)}곳 확인 (학교 찾음 {sum(1 for k in todo if (cache[k].get('mz') or {}).get('ms'))})")
+    return len(todo)
