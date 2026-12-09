@@ -351,7 +351,7 @@
 (function () {
   if (!window.MutationObserver) return;
   const st = document.createElement('style');
-  st.textContent = '.sgs{position:relative;isolation:isolate;touch-action:pan-y;-webkit-user-select:none;user-select:none}.sgs.sgdr>.sgth{transition:none}'
+  st.textContent = '.sgs{isolation:isolate;touch-action:pan-y;-webkit-user-select:none;user-select:none}.sgs.sgdr>.sgth{transition:none}'
     + '.sgs>button{position:relative;z-index:1}.sgs>button.on{background:transparent!important;box-shadow:none!important}'
     + '.sgth{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.2,1.15),width .32s cubic-bezier(.3,.7,.2,1),height .32s;will-change:transform}'
     + '.sgth>b{position:absolute;inset:0;border-radius:inherit;background:#fff;box-shadow:0 4px 12px rgba(20,30,60,.16),0 1px 2px rgba(20,30,60,.08);transition:transform .16s ease-out}.sgmv>.sgth>b{transform:scale(1.07)}'
@@ -368,20 +368,28 @@
       const th = document.createElement('i');
       th.className = 'sgth'; th.setAttribute('aria-hidden', 'true'); th.innerHTML = '<b></b>';
       th.style.borderRadius = (parseFloat(cs.borderTopLeftRadius) || 8) + 2 + 'px';   // 선택칸이 버튼보다 3px씩 커서 살짝 떠 보임
-      p.classList.add('sgs'); p.insertBefore(th, p.firstChild); p._th = th; segs.add(p);
+      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';   // sticky 등은 유지
+          p.classList.add('sgs'); p.insertBefore(th, p.firstChild); p._th = th; segs.add(p);
     });
+  }
+  // 회색 바탕이 ::before 로 그려진 경우(단지 탭) 바탕 안쪽 여백보다 크게 키우지 않음
+  function gap(p, b) {
+    const bf = getComputedStyle(p, '::before');
+    if (bf.content === 'none' || bf.position !== 'absolute') return 3;
+    const room = Math.min(b.offsetLeft - (parseFloat(bf.left) || 0), b.offsetTop - (parseFloat(bf.top) || 0));
+    return Math.max(0, Math.min(3, room - 2));
   }
   function place() {
     segs.forEach(p => {
       if (!p.isConnected) { segs.delete(p); return; }
       const th = p._th, b = p.querySelector(':scope>button.on');
       if (!b || !b.offsetWidth) { th.style.opacity = '0'; return; }
-      const first = !th._ok || th.style.opacity === '0', g = 3, tf = `translate(${b.offsetLeft - g}px,${b.offsetTop - g}px)`;
+      const first = !th._ok || th.style.opacity === '0', g = gap(p, b), tf = `translate(${b.offsetLeft - g}px,${b.offsetTop - g}px)`;
       if (first) th.style.transition = 'none';
       else if (th._tf !== tf) { p.classList.add('sgmv'); clearTimeout(p._mv); p._mv = setTimeout(() => p.classList.remove('sgmv'), 170); }   // 이동할 때 살짝 커졌다 돌아옴
       th.style.opacity = '1';
       th.style.width = b.offsetWidth + g * 2 + 'px'; th.style.height = b.offsetHeight + g * 2 + 'px';
-      th.style.transform = tf; th._tf = tf;
+      th.style.transform = tf; th._tf = tf; th._g = g;
       if (first) { th.offsetWidth; th.style.transition = ''; th._ok = 1; }
     });
   }
@@ -394,7 +402,7 @@
     const p = e.target.closest && e.target.closest('.sgs');
     if (!p || !segs.has(p) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const on = p.querySelector(':scope>button.on'); if (!on) return;
-    dr = { p, x0: e.clientX, y0: e.clientY, bx: on.offsetLeft - 3, go: false, id: e.pointerId };
+    dr = { p, x0: e.clientX, y0: e.clientY, bx: on.offsetLeft - (p._th._g ?? 3), go: false, id: e.pointerId };
   }, { passive: true });
   document.addEventListener('pointermove', e => {
     if (!dr || e.pointerId !== dr.id) return;
@@ -406,7 +414,7 @@
       try { dr.p.setPointerCapture(e.pointerId); } catch (err) {}
     }
     const p = dr.p, th = p._th, bs = [...p.querySelectorAll(':scope>button')];
-    const lo = Math.min(...bs.map(b => b.offsetLeft)) - 3, hi = Math.max(...bs.map(b => b.offsetLeft + b.offsetWidth)) + 3 - th.offsetWidth;
+    const g = th._g ?? 3, lo = Math.min(...bs.map(b => b.offsetLeft)) - g, hi = Math.max(...bs.map(b => b.offsetLeft + b.offsetWidth)) + g - th.offsetWidth;
     const x = Math.max(lo, Math.min(hi, dr.bx + dx));
     dr.x = x; th.style.transform = th.style.transform.replace(/translate\(\s*[-\d.]+px/, `translate(${x}px`);
   });
