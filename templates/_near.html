@@ -1,0 +1,21 @@
+{#- 단지분석: 주변 정보 (카카오) · 주변 시세 (같은 시군구 최근 1년 59·84 최고가 Top 5, JS 가 near/{시군구}.json 을 읽어 채움) #}
+{%- set P = poi or {} %}
+{%- set sc = (P['as'][0] if P['as'] else P.sc) %}
+{%- set ha = P.ac is defined and P.ac is not none %}
+{% if sc or P.st or P.bus or ha or P.mt %}<section class="card" id="npoi">
+  <div class="sec-t"><h2>주변 정보</h2></div>
+  <div class="npoi">
+    {%- if sc %}<div>🏫 {{ sc[0] }}{% if sc[1] %} {{ sc[1] }}분{% endif %}</div>{% endif %}
+    {%- if P.st %}<div>🚇 {{ P.st[0] }} {{ P.st[1] }}분</div>{% endif %}
+    {%- if P.bus %}<div>🚌 버스 {{ P.bus[1] }}분</div>{% endif %}
+    {%- if ha %}<div>📚 학원 {{ P.ac }}곳</div>{% endif %}
+    {%- if P.fd is defined and P.fd is not none %}<div>🍽️ 음식점·카페 {{ P.fd }}곳</div>{% endif %}
+    {%- if P.mt %}<div>🛒 {{ P.mt[0].split(' ')[0] }} {{ P.mt[1] }}분</div>{% endif %}
+  </div>
+  {% if ha or P.mt %}<p class="note">학원·음식점·카페는 반경 500m, 대형마트는 가장 가까운 곳</p>{% endif %}
+</section>{% endif %}
+{% if near %}<section class="card" id="nprc" hidden data-src="{{ near }}" data-self="{{ self or '' }}" data-base="{{ near_base or '' }}">
+  <div class="sec-t"><h2>주변 시세</h2><small id="nprg"></small></div>
+  <div class="nseg" id="nseg"></div>
+  <table class="tt ntb"><thead><tr><th>단지</th><th class="p">최고가</th></tr></thead><tbody id="nrows"></tbody></table>
+</section>{% endif %}

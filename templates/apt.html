@@ -43,6 +43,7 @@
   <div class="sec-t"><h2>59·84 평당가 비교</h2><small>최근 3개월 매매 평균</small></div>
   <div class="ppg" id="ppb"></div>
 </section>
+{% include "_near.html" %}
 </div>
 
 <section class="card full" id="sale">
@@ -63,6 +64,7 @@
 {% if cmeta %}<script type="application/json" id="cmeta">{{ cmeta|tojson }}</script>{% endif %}
 <script src="/html2canvas.min.js"></script>
 <script src="{{ root }}apt.js?v={{ today }}{{ AV }}"></script>
+<script src="{{ root }}near.js?v={{ today }}{{ AV }}"></script>
 <script>window.PAGE_META = {{ pm|tojson }};</script>
 <script src="{{ root }}search.js?v={{ today }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->

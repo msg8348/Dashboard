@@ -401,7 +401,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": a["n"], "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": a["n"], "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
-               "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
+               "near": f"../near/{a['c']}.json", "self": k, "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
                "meta": " · ".join(x for x in ("" if (info.get("kind") or "아파트") == "아파트" else info["kind"], f"{built}({age})" if built and age else built or age) if x),   # 20년 8월(7년차)
@@ -424,6 +424,27 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         done.add(k)
         search.append([a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])])
         urls.append(ctx["page_url"])
+    # 주변 시세 (단지분석 탭): 시군구별 최근 1년 59·84타입 단지별 최고가 Top 5 → {시도}/near/{시군구코드}.json (apt/ 는 R2 로 가므로 밖에 둠)
+    d1y, near = int(f"{now.year - 1}{now:%m%d}"), {}
+    for k in done:
+        a = apts[k]
+        for t in a["s"]:
+            if t[0] < d1y or not t[4]:
+                continue
+            ty = {59: "59", 84: "84"}.get(int(float(t[4])))
+            if not ty:
+                continue
+            cur = near.setdefault(a["c"], {}).setdefault(ty, {}).get(k)
+            if not cur or t[1] > cur[2]:
+                hh, ym = PAGE_INFO.get(f"{sdir}/{k}") or (None, None)
+                near[a["c"]][ty][k] = [a["n"], a["u"] or "", t[1], str(t[0]), k, hh or 0, f"{ym[2:4]}.{ym[4:6]}" if ym and len(ym) >= 6 else ""]
+    ndir = os.path.join(site, sdir, "near")
+    os.makedirs(ndir, exist_ok=True)
+    for c, by in near.items():
+        out = {"g": (sd["codes"].get(c, "") or "").split()[-1] if sd["codes"].get(c) else ""}
+        out.update({ty: sorted(v.values(), key=lambda r: -r[2])[:5] for ty, v in by.items()})
+        with open(os.path.join(ndir, f"{c}.json"), "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     for k, to in alias.items():   # 합친 단지번호 → 대표 단지 페이지로 이동
         if to in done:
             with open(os.path.join(out_dir, f"{k}.html"), "w", encoding="utf-8") as f:
