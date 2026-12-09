@@ -1305,7 +1305,7 @@ def main():
         print(f"⚠ 학군 페이지 실패: {type(e).__name__}: {e}")
     try:   # 입주·미분양 (K-apt 사용승인 · 청약홈 입주예정 · KOSIS 미분양·인구)
         import supply
-        sup = supply.build(SITE, STORE, os.environ.get("KOSIS_API_KEY", ""), sidos, houses, now)
+        sup = supply.build(SITE, STORE, os.environ.get("KOSIS_API_KEY", ""), sidos, houses, now, D.PRE_PAGES)
         if sup:
             with open(os.path.join(SITE, "supply.html"), "w", encoding="utf-8") as f:
                 f.write(env.get_template("supply.html").render(today=now.strftime("%Y%m%d"), sidos=sup))

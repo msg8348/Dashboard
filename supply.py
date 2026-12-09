@@ -139,8 +139,8 @@ def _gu(word, metro=True):
     return word
 
 
-def build(site, store, key, sidos, houses, now):
-    """site/supply/{시도}.json 쓰고 [[이름, 시도 폴더]] 반환"""
+def build(site, store, key, sidos, houses, now, pre_pages=()):
+    """site/supply/{시도}.json 쓰고 [[이름, 시도 폴더]] 반환. 입주 예정 단지 링크: 분양권 페이지 → 없으면 청약홈 모집공고"""
     ks = kosis_load(store, key, now)
     rows = kapt.load()
     ym = now.strftime("%Y%m")
@@ -178,7 +178,8 @@ def build(site, store, key, sidos, houses, now):
             y[yr][1] += h["total"]
             gy[g][yr][1] += h["total"]
             dong = next((x for x in w[2:] if x[-1] in "동리가읍면" and not x[0].isdigit()), "")
-            plan.append([h.get("name") or "", " ".join(x for x in (g if g != sd["short"] else "", dong) if x), mv, h["total"]])
+            link = f"{sdir}/pre/{h['id']}.html" if h.get("id") in pre_pages else (h.get("url") or "")
+            plan.append([h.get("name") or "", " ".join(x for x in (g if g != sd["short"] else "", dong) if x), mv, h["total"], link])
         plan.sort(key=lambda r: (r[2], -r[3]))
         pop = sum((ks.get("pop") or {}).get(n, 0) for n in kn)
         gpop = {}
@@ -222,7 +223,7 @@ def build(site, store, key, sidos, houses, now):
             if any(mi.values()):
                 ug[d["n"]] = [mi.get(m, 0) for m in months]
         pop = (ks.get("pop") or {}).get("전국") or sum(d["pop"] for d in alld)
-        plan = sorted(([r[0], f"{d['n']} {r[1]}".strip(), r[2], r[3]] for d in alld for r in d["plan"]), key=lambda r: (r[2], -r[3]))
+        plan = sorted(([r[0], f"{d['n']} {r[1]}".strip(), r[2], r[3], r[4]] for d in alld for r in d["plan"]), key=lambda r: (r[2], -r[3]))
         yrs = sorted(ty)
         data = {"n": "전국", "pop": pop, "need": round(pop * NEED), "pym": ks.get("pym", ""), "ys": yrs, "y": [ty[k] for k in yrs],
                 "g": {d["n"]: {"y": d["ys"], "v": d["y"], "need": d["need"]} for d in alld}, "plan": plan,

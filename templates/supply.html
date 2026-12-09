@@ -46,6 +46,7 @@
   .tabw .tabs{margin-bottom:8px}
   .yt{display:flex;gap:4px;margin:-2px 0 6px;overflow-x:auto;scrollbar-width:none}.yt::-webkit-scrollbar{display:none}
   .yt button{flex:1 0 auto;font:inherit;font-size:13px;font-weight:800;height:36px;padding:0 12px;border-radius:999px;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);cursor:pointer}
+  a.pl{display:inline-flex;align-items:baseline;gap:5px;color:var(--ink)}a.pl b{text-decoration:underline;text-decoration-color:#c9d0da;text-underline-offset:3px}a.pl i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--blue)}
   .yt button small{font-size:11px;font-weight:700;opacity:.65;margin-left:2px}
   .yt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 </style>
@@ -120,7 +121,7 @@ function inPane(D) {
   const P = P0.filter(r => r[2].startsWith(S.py));
   $('pn').textContent = P.length ? `${S.py.slice(2)}년 입주 · ${P.length}곳 · ${n(P.reduce((a, r) => a + r[3], 0))}세대` : '';
   const show = more ? P : P.slice(0, 10);
-  $('l1').innerHTML = P.length ? `<table><thead><tr><th>단지</th><th>입주</th><th class="r">세대</th></tr></thead><tbody>${show.map(r => `<tr><td><b>${esc(r[0])}</b><small>${esc(r[1])}</small></td><td class="w">${ymL(r[2])}</td><td class="r"><b>${n(r[3])}</b></td></tr>`).join('')}</tbody></table>`
+  $('l1').innerHTML = P.length ? `<table><thead><tr><th>단지</th><th>입주</th><th class="r">세대</th></tr></thead><tbody>${show.map(r => `<tr><td>${r[4] ? `<a class="pl" href="${esc(r[4])}"${/^https?:/.test(r[4]) ? ' target="_blank" rel="noopener"' : ''}><b>${esc(r[0])}</b><i>${/^https?:/.test(r[4]) ? '공고 ↗' : '›'}</i></a>` : `<b>${esc(r[0])}</b>`}<small>${esc(r[1])}</small></td><td class="w">${ymL(r[2])}</td><td class="r"><b>${n(r[3])}</b></td></tr>`).join('')}</tbody></table>`
     + (P.length > 10 && !more ? `<button class="more" type="button" onclick="more=true;render()">${P.length - 10}곳 더 보기</button>` : '')
     : '<div class="empty">청약홈에 올라온 입주 예정 단지가 없어요</div>';
 }
