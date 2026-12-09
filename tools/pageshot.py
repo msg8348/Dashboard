@@ -19,7 +19,15 @@ JS = """() => {
     out.push([d, nm(c).slice(0, 60), Math.round(r.top), Math.round(r.bottom), getComputedStyle(c).position]);
     if (!card && d < 2 && r.height > 60) walk(c, d + 1);
   });
-  walk(wrap, 0); return out;
+  walk(wrap, 0);
+  // 눈에 보이는 상자(배경·테두리 있는 가장 바깥 요소)의 세로 띠 — 위아래 간격 점검용
+  const tb = document.querySelector('.topbar'), tbb = tb ? tb.getBoundingClientRect().bottom : 0, boxes = [];
+  const seen = e => { const cs = getComputedStyle(e); return (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== getComputedStyle(document.body).backgroundColor) || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0; };
+  const find = el => [...el.children].forEach(c => { if (c === tb || !vis(c)) return; const r = c.getBoundingClientRect(); if (r.top > 450) return;
+    if (seen(c) && r.height > 20) boxes.push([Math.round(r.top - tbb), Math.round(r.bottom - tbb), nm(c).slice(0, 30)]); else find(c); });
+  find(wrap); boxes.sort((a, b) => a[0] - b[0]);
+  const bands = []; boxes.forEach(b => { const l = bands[bands.length - 1]; if (l && b[0] < l[1] - 2) { l[1] = Math.max(l[1], b[1]); l[2] += ' ' + b[2]; } else bands.push([...b]); });
+  return { out, bands: bands.slice(0, 5) };
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
