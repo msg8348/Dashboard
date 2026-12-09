@@ -24,8 +24,8 @@
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   .sels{display:flex;gap:8px;margin-bottom:10px}
   .sels select{flex:1;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink);background:#fff;border:1px solid #d6dbe2;border-radius:10px;height:40px;padding:0 28px 0 12px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center/9px 6px}
-  .chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-  .chips button{font:inherit;font-size:13.5px;font-weight:800;height:36px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid #d6dbe2;color:var(--ink-2);cursor:pointer}
+  .chips{display:flex;gap:4px;margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}   /* 한 줄 */
+  .chips button{font:inherit;font-size:13px;font-weight:800;height:36px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid #d6dbe2;color:var(--ink-2);cursor:pointer;flex:none;white-space:nowrap}
   .chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .box{background:#fff;border:1px solid #dfe5ea;border-radius:20px;padding:14px 16px;margin-bottom:10px}
   .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
@@ -96,7 +96,9 @@ const shortNm = n => n.replace(/초등학교$/, '초').replace(/중학교$/, '�
 // 중학교 행: [이름, 시도, 구, 설립, 졸업, 일반고, 특성화, 과학, 외고국제, 예체, 마이스터, 자사, 자공, 기타, 전년[졸업, 과학, 외고국제, 자사], 선발중]
 // 초등 행: [이름, 시도, 구, 설립, [학생 수 3년], 학급 수, 학급당, 교사 수, 교사 1인당, 배정 단지[[이름, 주소, 세대]]]
 const M = { grad: 4, gen: 5, voc: 6, sci: 7, lang: 8, art: 9, mei: 10, jasa: 11, jag: 12, etc: 13, prev: 14, sel: 15 };
-const KINDS = { all: ['특목고 전체', ['sci', 'lang', 'jasa']], sci: ['과학고', ['sci']], lang: ['외고·국제고', ['lang']], jasa: ['자사고', ['jasa']] };
+const KINDS = { all: ['전체', ['sci', 'lang', 'jasa'], '특목고'], sci: ['과학고', ['sci']], lang: ['외고·국제', ['lang'], '외고·국제고'], jasa: ['자사고', ['jasa']] };
+const fitChips = () => { const c = $('chips'); c.style.fontSize = ''; c.querySelectorAll('button').forEach(b => b.style.cssText = ''); for (let f = 13, pd = 8; c.scrollWidth > c.clientWidth && f > 11; ) { f -= .5; pd = Math.max(5, pd - .5); c.querySelectorAll('button').forEach(b => { b.style.fontSize = f + 'px'; b.style.padding = `0 ${pd}px`; }); } };   // 좁은 폰: 한 줄에 맞게 글자·여백 줄임
+const kn = k => KINDS[k][2] || KINDS[k][0];   // 문장 속 이름: 전체 → 특목고
 const EK = { st: '학생 수', grow: '학생 증가', cls: '학급당 학생', apt: '배정 단지' };
 const PK = { sci: 1, lang: 2, jasa: 3 };
 const S = { l: ls('ndp_sch_l') || 'm', s: '', g: '', k: 'all', by: 'rate', sel: false, ek: 'st', open: -1, n: 30 };
@@ -131,7 +133,7 @@ function midRow(x, i, mx, forImg) {   // mx = 목록의 최고 진학률 (막대
   const col = { sci: 'var(--sci)', lang: 'var(--lang)', jasa: 'var(--jasa)' };
   const bar = ks.map(k => `<i style="width:${Math.min(100, r[M[k]] / r[M.grad] * 100 / mx * 100).toFixed(1)}%;background:${col[k]}"></i>`).join('');
   const d = x.pp == null ? '' : x.p - x.pp >= .05 ? `<span class="up">▲${(x.p - x.pp).toFixed(1)}</span> ` : x.pp - x.p >= .05 ? `<span class="dn">▼${(x.pp - x.p).toFixed(1)}</span> ` : '';
-  const det = ['sci', 'lang', 'jasa'].filter(k => ks.includes(k)).map(k => `${KINDS[k][0]} ${r[M[k]]}`).join(' · ');
+  const det = ['sci', 'lang', 'jasa'].filter(k => ks.includes(k)).map(k => `${kn(k)} ${r[M[k]]}`).join(' · ');
   return `<div class="sr" data-i="${i}"><span class="rk ${i < 3 ? 'g' : ''}">${i + 1}</span><span class="nm"><b>${esc(shortNm(r[0]))}${r[M.sel] ? '<em>선발</em>' : ''}</b><small>${esc(r[2])} · 졸업생 ${r[M.grad]}명 · ${det}</small><div class="sb">${bar}</div></span>`
     + `<span class="v"><b>${x.p.toFixed(1)}<small>%</small></b><div>${forImg ? '' : d}${x.n}명</div></span></div>`;
 }
@@ -139,7 +141,7 @@ function midDetail(x) {
   const r = x.r, g = r[M.grad], pc = v => (v / g * 100).toFixed(1) + '%';
   const rows = [['일반고', r[M.gen]], ['특성화고', r[M.voc]], ['과학고', r[M.sci]], ['외고·국제고', r[M.lang]], ['예고·체고', r[M.art]], ['마이스터고', r[M.mei]], ['자율형사립고', r[M.jasa]], ['자율형공립고', r[M.jag]], ['기타 (영재학교 등)', r[M.etc]]];
   return `<div class="dt"><table class="bd">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}명 · ${pc(v)}</td></tr>`).join('')}</table>`
-    + (x.pp != null ? `<h4>전년 ${KINDS[S.k][0]} 진학률 ${x.pp.toFixed(1)}%</h4>` : '') + '</div>';
+    + (x.pp != null ? `<h4>전년 ${kn(S.k)} 진학률 ${x.pp.toFixed(1)}%</h4>` : '') + '</div>';
 }
 function eleRow(x, i) {
   const r = x.r, g = x.grow;
@@ -167,18 +169,18 @@ async function render() {
   $('sub').textContent = S.l === 'm' ? `학교알리미 졸업생 진로 · ${D.my}년 공시` : `학교알리미 학생 수 · ${D.ey}년 공시 · 통학구역 배정 단지`;
   if (S.l === 'm') {
     $('chips').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button type="button" data-k="${k}" class="${k === S.k ? 'on' : ''}">${v[0]}</button>`).join('')
-      + `<button type="button" data-sel class="${S.sel ? 'on' : ''}">국제·예술중 포함</button>`;
+      + `<button type="button" data-sel class="${S.sel ? 'on' : ''}">+국제·예술중</button>`; fitChips();
     const rs = midRows(D), list = rs.slice(0, 30), MX = Math.max(1, ...list.map(x => x.p));
-    const lg = KINDS[S.k][1].map(k => `<span><i style="background:var(--${k})"></i>${KINDS[k][0]}</span>`).join('');
+    const lg = KINDS[S.k][1].map(k => `<span><i style="background:var(--${k})"></i>${kn(k)}</span>`).join('');
     $('out').innerHTML = `<div class="box"><div class="bh"><b>진학률 순</b><span class="tg" id="by"><button type="button" data-b="rate" class="${S.by === 'rate' ? 'on' : ''}">비율</button><button type="button" data-b="n" class="${S.by === 'n' ? 'on' : ''}">인원</button></span></div><div class="lg">${lg}</div>`
       + (list.length ? list.map((x, i) => midRow(x, i, MX) + (S.open === i ? midDetail(x) : '')).join('') : '<div class="none">해당 학교가 없어요</div>') + '</div>'
       + (list.length ? `<button class="save" type="button" id="save">이미지 저장 (${Math.ceil(list.length / 10)}장 · 10곳씩)</button>` : '');
-    $('note').innerHTML = `· 진학률 = ${KINDS[S.k][0]} 진학자 ÷ 졸업생 · 졸업생 30명 이상 학교만 · 상위 30곳<br>· 영재학교 진학은 '기타'로 공시돼 포함하지 않아요 · ▲▼ 전년 대비(%p)<br>· 국제·예술중 등 '선발' 학교는 기본으로 빼고 봐요`;
+    $('note').innerHTML = `· 진학률 = ${kn(S.k)} 진학자 ÷ 졸업생 · 졸업생 30명 이상 학교만 · 상위 30곳<br>· 영재학교 진학은 '기타'로 공시돼 포함하지 않아요 · ▲▼ 전년 대비(%p)<br>· 국제·예술중 등 '선발' 학교는 기본으로 빼고 봐요`;
     if (list.length) $('save').onclick = () => saveImgs(list, D, MX);
     $('out').querySelectorAll('.sr').forEach(el => el.onclick = () => { const i = +el.dataset.i; S.open = S.open === i ? -1 : i; render(); });
     $('by').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { S.by = b.dataset.b; S.open = -1; render(); } };
   } else {
-    $('chips').innerHTML = Object.entries(EK).map(([k, v]) => `<button type="button" data-e="${k}" class="${k === S.ek ? 'on' : ''}">${v}</button>`).join('');
+    $('chips').innerHTML = Object.entries(EK).map(([k, v]) => `<button type="button" data-e="${k}" class="${k === S.ek ? 'on' : ''}">${v}</button>`).join(''); fitChips();
     const rs = eleRows(D), list = rs.slice(0, S.n);
     $('out').innerHTML = `<div class="box"><div class="bh"><b>${EK[S.ek]} 순</b><small style="color:var(--muted);font-weight:700;font-size:12px">${rs.length}곳</small></div>`
       + (list.length ? list.map((x, i) => eleRow(x, i) + (S.open === i ? eleDetail(x, D) : '')).join('') : '<div class="none">해당 학교가 없어요</div>')
@@ -223,11 +225,11 @@ async function shareFiles(files, fromSheet) {
 async function saveImgs(list, D, MX) {
   const btn = $('save'); btn.disabled = true; btn.textContent = '이미지 만드는 중…';
   const n = Math.ceil(list.length / 10), files = [], where = (S.g || D.name);
-  const lg = KINDS[S.k][1].map(k => `<span><i style="background:var(--${k})"></i>${KINDS[k][0]}</span>`).join('');
+  const lg = KINDS[S.k][1].map(k => `<span><i style="background:var(--${k})"></i>${kn(k)}</span>`).join('');
   try {
     for (let p = 0; p < n; p++) {
       const part = list.slice(p * 10, p * 10 + 10);
-      $('cap').innerHTML = `<div class="ct"><div><span class="tag">학군 · 특목고 진학 순위</span><h2>${esc(where)} 중학교 ${KINDS[S.k][0]} 진학률</h2><div class="s">학교알리미 졸업생 진로 · ${D.my}년 공시 · ${p * 10 + 1}~${p * 10 + part.length}위</div></div><span class="pg">${p + 1}/${n}</span></div>`
+      $('cap').innerHTML = `<div class="ct"><div><span class="tag">학군 · 특목고 진학 순위</span><h2>${esc(where)} 중학교 ${kn(S.k)} 진학률</h2><div class="s">학교알리미 졸업생 진로 · ${D.my}년 공시 · ${p * 10 + 1}~${p * 10 + part.length}위</div></div><span class="pg">${p + 1}/${n}</span></div>`
         + `<div class="box"><div class="bh"><b>${S.by === 'rate' ? '진학률 순' : '진학 인원 순'}</b><div class="lg" style="margin:0">${lg}</div></div>${part.map((x, i) => midRow(x, p * 10 + i, MX, true)).join('')}</div>`
         + `<div class="ft"><span>비율 = 진학자 ÷ 졸업생</span><b>nextdoorprice.com</b></div>`;
       const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true });
