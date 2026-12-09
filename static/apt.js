@@ -75,7 +75,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     list(T, RT);
     if (!full) chart(T, J);
   }
-  const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? `${t[4]}㎡` : grp(t[4]));   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
+  const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? String(Math.floor(t[4] * 100 + 1e-6) / 100) : grp(t[4]));   // 면적은 소수 둘째 자리까지(59.9987 → 59.99), ㎡ 없이 짧게   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
 
   function hiLine(T, J) {   // 한 줄: 매매 최고 ○억 yy.mm · 전세 최고 ○억 yy.mm (넘치면 글자를 줄여 한 줄 유지)
     const mx = a => a.reduce((x, y) => !x || y[1] > x[1] ? y : x, null);
