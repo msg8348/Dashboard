@@ -241,10 +241,10 @@ function hBars(vals) {
   });
   return h;
 }
-// 상단 박스를 누르면: 지역 즐겨찾기가 있으면 그 지역 실거래(카드형), 없으면 지역 선택으로
+// 상단 박스를 누르면: 지역 즐겨찾기가 있으면 그 지역, 없으면(전국) 서울 실거래 카드형으로
 function heroGo() {
-  const k = getFav();
-  if (k && HD.rg[k][4]) location.href = `${HD.rg[k][4]}/index.html?v=card`;
+  const f = getFav(), k = f && HD.rg[f] && HD.rg[f][4] ? f : Object.keys(HD.rg).find(x => HD.rg[x][0] === '서울' && HD.rg[x][4]);
+  if (k) location.href = `${HD.rg[k][4]}/index.html?v=card`;
   else document.querySelector('.rtitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function fvPaint() {
