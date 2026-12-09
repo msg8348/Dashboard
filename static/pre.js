@@ -221,7 +221,8 @@ function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 �
   const fw = document.querySelector('.fwrap'); if (!fw) return;
   const tb = document.querySelector('.topbar'), tabs = document.getElementById('tabs');
   let top = 0;
-  const calc = () => { top = tabs && tabs.offsetHeight && tabs.parentElement.contains(fw) ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : (tb ? tb.offsetHeight : 0); fw.style.setProperty('--fwt', top + 'px'); chk(); };
+  { const r = document.getElementById('rows'); const t = r && r.closest('table'); if (t) t.classList.add('thfix'); }   // 표 머리 고정
+  const calc = () => { top = tabs && tabs.offsetHeight && tabs.parentElement.contains(fw) ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : (tb ? tb.offsetHeight : 0); fw.style.setProperty('--fwt', top + 'px'); document.documentElement.style.setProperty('--tht', top + fw.offsetHeight + 'px'); chk(); };
   const chk = () => fw.classList.toggle('stuck', fw.getBoundingClientRect().top <= top + 1 && window.scrollY > 0);
   addEventListener('scroll', chk, { passive: true }); addEventListener('resize', calc); calc();
 })();
