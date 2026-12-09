@@ -347,13 +347,14 @@
   window.addEventListener('pageshow', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
-// 세그먼트 버튼(회색 바탕 + 흰 선택칸): 선택칸이 미끄러지듯 이동
+// 세그먼트 버튼(회색 바탕 + 흰 선택칸): 선택칸이 살짝 크게 떠 있고, 미끄러지듯 이동하며 한 번 커졌다 돌아옴
 (function () {
   if (!window.MutationObserver) return;
   const st = document.createElement('style');
   st.textContent = '.sgs{position:relative;isolation:isolate}.sgs>button{position:relative;z-index:1}.sgs>button.on{background:transparent!important;box-shadow:none!important}'
-    + '.sgth{position:absolute;left:0;top:0;z-index:0;background:#fff;pointer-events:none;transition:transform .28s cubic-bezier(.3,.7,.2,1),width .28s cubic-bezier(.3,.7,.2,1),height .28s;will-change:transform}'
-    + '@media (prefers-reduced-motion:reduce){.sgth{transition:none}}';
+    + '.sgth{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.2,1.15),width .32s cubic-bezier(.3,.7,.2,1),height .32s;will-change:transform}'
+    + '.sgth>b{position:absolute;inset:0;border-radius:inherit;background:#fff;box-shadow:0 4px 12px rgba(20,30,60,.16),0 1px 2px rgba(20,30,60,.08);transition:transform .16s ease-out}.sgmv>.sgth>b{transform:scale(1.07)}'
+    + '@media (prefers-reduced-motion:reduce){.sgth,.sgth>b{transition:none}.sgmv>.sgth>b{transform:none}}';
   document.head.appendChild(st);
   const segs = new Set();
   const white = c => /^rgba?\(255, 255, 255(, 1)?\)$/.test(c);
@@ -364,8 +365,8 @@
       const cs = getComputedStyle(b);
       if (!white(cs.backgroundColor) || white(getComputedStyle(p).backgroundColor)) return;
       const th = document.createElement('i');
-      th.className = 'sgth'; th.setAttribute('aria-hidden', 'true');
-      th.style.borderRadius = cs.borderRadius; th.style.boxShadow = cs.boxShadow === 'none' ? '0 1px 3px rgba(20,30,60,.12)' : cs.boxShadow;
+      th.className = 'sgth'; th.setAttribute('aria-hidden', 'true'); th.innerHTML = '<b></b>';
+      th.style.borderRadius = (parseFloat(cs.borderTopLeftRadius) || 8) + 2 + 'px';   // 선택칸이 버튼보다 3px씩 커서 살짝 떠 보임
       p.classList.add('sgs'); p.insertBefore(th, p.firstChild); p._th = th; segs.add(p);
     });
   }
@@ -374,11 +375,12 @@
       if (!p.isConnected) { segs.delete(p); return; }
       const th = p._th, b = p.querySelector(':scope>button.on');
       if (!b || !b.offsetWidth) { th.style.opacity = '0'; return; }
-      const first = !th._ok || th.style.opacity === '0';
+      const first = !th._ok || th.style.opacity === '0', g = 3, tf = `translate(${b.offsetLeft - g}px,${b.offsetTop - g}px)`;
       if (first) th.style.transition = 'none';
+      else if (th._tf !== tf) { p.classList.add('sgmv'); clearTimeout(p._mv); p._mv = setTimeout(() => p.classList.remove('sgmv'), 170); }   // 이동할 때 살짝 커졌다 돌아옴
       th.style.opacity = '1';
-      th.style.width = b.offsetWidth + 'px'; th.style.height = b.offsetHeight + 'px';
-      th.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+      th.style.width = b.offsetWidth + g * 2 + 'px'; th.style.height = b.offsetHeight + g * 2 + 'px';
+      th.style.transform = tf; th._tf = tf;
       if (first) { th.offsetWidth; th.style.transition = ''; th._ok = 1; }
     });
   }
