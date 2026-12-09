@@ -72,6 +72,7 @@
 <p class="foot">국토교통부 분양권 실거래 · 청약홈 분양정보·입주자모집공고 기준<br>프리미엄 = 거래가 − 분양가 − 발코니 확장비(확인된 단지)</p>
 </div>
 <script type="application/json" id="pdata">{{ data|tojson }}</script>
+{% if cmeta %}<script type="application/json" id="cmeta">{{ cmeta|tojson }}</script>{% endif %}
 <script>const TODAY = '{{ today }}';</script>
 <script src="/html2canvas.min.js"></script>
 <script src="{{ root }}pre.js?v={{ today }}{{ AV }}"></script>
