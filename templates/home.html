@@ -149,6 +149,13 @@
     .lv2{grid-template-columns:1fr 1fr}.sheet{padding:12px 16px 24px}
     .all{padding:14px 16px}.all b{white-space:nowrap;font-size:16px}.all span{font-size:12px;text-align:right}
   }
+  .more-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:40}
+  .more{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);background:#fff;border-radius:22px 22px 0 0;z-index:41;padding:14px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(20,30,60,.18)}
+  .more[hidden],.more-dim[hidden]{display:none}
+  .more-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.more-h b{font-size:17px;font-weight:900}
+  .more-h button{width:36px;height:36px;border:0;background:none;display:grid;place-items:center;color:var(--ink,#17202c);cursor:pointer}.more-h svg{width:22px;height:22px}
+  .more-g{display:grid;grid-template-columns:repeat(5,1fr);row-gap:12px}
+  .more .it{display:flex;flex-direction:column;align-items:center;gap:6px;color:#2a3342}.more .ib{width:60px;height:60px;border-radius:18px;background:#f2f4f7;display:grid;place-items:center}.more .ib svg{width:36px;height:36px}.more .lb{font-size:12.5px;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -163,7 +170,7 @@
       {%- for d, v in daily %}<rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ '%.1f'|format(62 - (v or 0) / mx * 58) if v else 59 }}" width="7" height="{{ '%.1f'|format(v / mx * 58) if v else 3 }}" rx="1" fill="{{ '#fff' if loop.last and v else '#8fa2ff' }}" fill-opacity="{{ '1' if loop.last and v else ('.75' if v else '.15') }}" aria-label="{{ d[4:6]|int }}.{{ d[6:]|int }} {{ "{:,}".format(v) ~ '건' if v else '공개 없음' }}"></rect>{% endfor %}</svg>
       <div class="ax"><span>{{ daily[0][0][4:6]|int }}.{{ daily[0][0][6:]|int }}</span><span>{{ daily[-1][0][4:6]|int }}.{{ daily[-1][0][6:]|int }}</span></div></div></div></div>
   <div class="srow"><button class="sbar" type="button" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 검색 (초성)</button><a class="fbtn" href="fav.html" aria-label="즐겨찾기"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#f5b301" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg>즐겨찾기</a></div>
-  <div class="menu">   <!-- 메뉴 10개 (5개씩 2줄): 1줄 시장 보기 · 2줄 집 고르는 순서 -->
+  <div class="menu">   <!-- 메뉴 10개 (5개씩 2줄): 1줄 시장 보기 · 2줄 집 고르는 순서 · 마지막 더보기(단지 추천·금리) -->
     <a class="it" href="major.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="6" y="4.5" width="20" height="23" rx="3.5" fill="#dbe5ff"/><rect x="6" y="4.5" width="20" height="23" rx="3.5" fill="none" stroke="#2754d6" stroke-width="2.4"/><path d="M11 11.5h10M11 16h10M11 20.5h6" stroke="#2754d6" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="lb">주요거래</span></a>
     <a class="it" href="hi.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="5" y="19" width="5" height="8" rx="1.5" fill="#f6c7bc"/><rect x="13.5" y="14" width="5" height="13" rx="1.5" fill="#f6c7bc"/><rect x="22" y="8" width="5" height="19" rx="1.5" fill="#e0472c"/><path d="M5 14l7-6 5 3 7-7" fill="none" stroke="#e0472c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">최고가</span></a>
     <a class="it" href="pop.html"><span class="ib"><svg viewBox="5 2 22 24"><path d="M16 3.5c1 4.5 6.5 7 6.5 13.5a6.5 6.5 0 0 1-13 0c0-3 1.5-5 3-6.5.3 2 1.3 3.2 2.6 3.7C14 10.5 15 7 16 3.5z" fill="#f97316"/><path d="M16 15c.6 2 3 3 3 5.6a3 3 0 0 1-6 0c0-1.6 1-2.6 1.8-3.3.2.9.6 1.4 1.2 1.6-.3-1.4-.4-2.6 0-3.9z" fill="#fed7aa"/></svg></span><span class="lb">인기단지</span></a>
@@ -172,9 +179,12 @@
     <a class="it" href="sub.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="7" y="9" width="12" height="18" rx="1.5" fill="#d9cffb"/><rect x="17" y="14" width="9" height="13" rx="1.5" fill="#7048e8"/><path d="M10 13h2M14 13h2M10 17h2M14 17h2M10 21h2M14 21h2" stroke="#7048e8" stroke-width="1.8" stroke-linecap="round"/><path d="M13 9V3.5l6 2-6 2" fill="#7048e8" stroke="#7048e8" stroke-width="1.4" stroke-linejoin="round"/></svg></span><span class="lb">청약단지</span></a>
     <a class="it" href="cmp.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="11" height="20" rx="2.5" fill="#dbe5ff"/><rect x="17" y="11" width="11" height="15" rx="2.5" fill="#2754d6"/><path d="M7.5 11h4M7.5 15h4M7.5 19h4M20.5 16h4M20.5 20h4" stroke="#2754d6" stroke-width="2" stroke-linecap="round"/><path d="M20.5 16h4M20.5 20h4" stroke="#fff"/></svg></span><span class="lb">단지비교</span></a>
     <a class="it" href="school.html"><span class="ib"><svg viewBox="0 0 32 32"><path d="M16 5L3 11.5 16 18l13-6.5z" fill="#12806b"/><path d="M8 14.5v6c0 2.2 3.6 4.5 8 4.5s8-2.3 8-4.5v-6L16 18.5z" fill="#bfe6dc"/><path d="M27 12v8" stroke="#12806b" stroke-width="2.2" stroke-linecap="round"/><circle cx="27" cy="21.5" r="1.8" fill="#12806b"/></svg></span><span class="lb">학군</span></a>
-    <a class="it" href="budget.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="17" rx="3.5" fill="#f6dfb9"/><path d="M7 9l13-4 2 4" fill="none" stroke="#c27512" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="14" width="10" height="7" rx="2.5" fill="#c27512"/><circle cx="22" cy="17.5" r="1.5" fill="#fff"/></svg></span><span class="lb">나의 예산</span></a>
-    <a class="it" href="rate.html"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#cdeef5"/><path d="M21.5 10.5l-11 11" stroke="#0e7490" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="2.6" fill="#0e7490"/><circle cx="20.5" cy="20.5" r="2.6" fill="#0e7490"/></svg></span><span class="lb">금리</span></a>
+    <a class="it" href="supply.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="15" width="7" height="12" rx="1.5" fill="#c9d6f7"/><rect x="12.5" y="9" width="7" height="18" rx="1.5" fill="#2754d6"/><rect x="21" y="5" width="7" height="22" rx="1.5" fill="#f6c7bc"/><path d="M14.5 13h3M14.5 17h3M14.5 21h3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M23 10h3M23 14h3" stroke="#e0472c" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="lb">입주·미분양</span></a>
+    <button class="it" type="button" onclick="openMore()" aria-haspopup="dialog"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="8.5" cy="16" r="2.6" fill="#4a5566"/><circle cx="16" cy="16" r="2.6" fill="#4a5566"/><circle cx="23.5" cy="16" r="2.6" fill="#4a5566"/></svg></span><span class="lb">더보기</span></button>
   </div>
+  <div class="more-dim" id="moreDim" hidden onclick="closeMore()"></div>
+  <div class="more" id="more" role="dialog" aria-label="더보기" hidden><div class="more-h"><b>더보기</b><button type="button" aria-label="닫기" onclick="closeMore()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="more-g"><a class="it" href="budget.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="17" rx="3.5" fill="#f6dfb9"/><path d="M7 9l13-4 2 4" fill="none" stroke="#c27512" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="14" width="10" height="7" rx="2.5" fill="#c27512"/><circle cx="22" cy="17.5" r="1.5" fill="#fff"/></svg></span><span class="lb">단지 추천</span></a><a class="it" href="rate.html"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#cdeef5"/><path d="M21.5 10.5l-11 11" stroke="#0e7490" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="2.6" fill="#0e7490"/><circle cx="20.5" cy="20.5" r="2.6" fill="#0e7490"/></svg></span><span class="lb">금리</span></a></div></div>
   <div class="rtitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지역 선택<button class="q" type="button" aria-label="지역 즐겨찾기 안내" onclick="fvHelp()">?</button></div>
   <div class="grid" id="rgrid">
     {% for s in sidos %}
@@ -217,6 +227,9 @@
 <div class="sheet" id="sheet" hidden></div>
 <script type="application/json" id="hData">{"d":{{ daily|map(attribute=0)|list|tojson }},"by":{{ daily_by|tojson }},"tot":{{ tot|tojson }},"rg":{ {%- for s in sidos %}{{ s.key|tojson }}:[{{ ('전남광주' if s.short == '광주전남' else s.short)|tojson }},{{ s.cnt }},{{ s.high }},{{ s.rent }},{{ s.href.split('/')[0]|tojson }}]{{ ',' if not loop.last }}{% endfor %}}}</script>
 <script>
+function openMore() { document.getElementById('more').hidden = false; document.getElementById('moreDim').hidden = false; }
+function closeMore() { document.getElementById('more').hidden = true; document.getElementById('moreDim').hidden = true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
 function openSheet(i) {
   const s = document.getElementById('sheet');
   s.innerHTML = document.getElementById('sh' + i).innerHTML;
@@ -228,7 +241,7 @@ function openSheet(i) {
 const HD = JSON.parse(document.getElementById('hData').textContent);
 const FV_KEY = 'ndp_region_fav';
 const getFav = () => { try { const k = localStorage.getItem(FV_KEY); return k && HD.rg[k] ? k : ''; } catch (e) { return ''; } };
-// 다른 메뉴(청약·인기·거래활발도·최고가·나의 예산)가 첫 화면 지역으로 쓰는 값 (시도 폴더 이름)
+// 다른 메뉴(청약·인기·거래활발도·최고가·단지 추천)가 첫 화면 지역으로 쓰는 값 (시도 폴더 이름)
 const syncFavDir = () => { try { const k = getFav(); k ? localStorage.setItem('ndp_region_fav_dir', HD.rg[k][4]) : localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {} };
 syncFavDir();
 function hBars(vals) {
@@ -274,7 +287,7 @@ function fvHelp() {
   el.innerHTML = `<div class="grab"></div><h3>지역 즐겨찾기</h3><p class="d sm">자주 보는 지역 한 곳을 정하면 홈에서 바로 볼 수 있어요</p><ol class="sm">`
     + `<li><span class="n">1</span><span>지역 카드를 누르고, 열린 창 위쪽의 ${star}<b>별</b>을 누르세요</span></li>`
     + `<li><span class="n">2</span><span>그 지역 카드가 <b>맨 앞</b>으로 오고 이름 옆에 <b style="color:#f5b301">★</b>가 붙어요</span></li>`
-    + `<li><span class="n">3</span><span>맨 위 박스와 <b>최고가·거래활발도·인기단지·청약단지·나의 예산</b>이 그 지역으로 먼저 열려요</span></li>`
+    + `<li><span class="n">3</span><span>맨 위 박스와 <b>최고가·거래활발도·인기단지·청약단지·단지 추천</b>이 그 지역으로 먼저 열려요</span></li>`
     + `<li><span class="n">4</span><span>한 곳만 정할 수 있어요. 다른 지역 별을 누르면 바뀌고, 같은 별을 다시 누르면 해제돼요</span></li></ol>`
     + `<div class="row2"><button type="button" class="p" onclick="closeAH()">확인</button></div>`;
   el.hidden = false; document.getElementById('ahDim').hidden = false;
