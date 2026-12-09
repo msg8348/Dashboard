@@ -42,6 +42,8 @@
   </div>{% endif %}
 </section>
 
+<div class="tabs" id="tabs"><button type="button" class="on" data-t="t">실거래</button><button type="button" data-t="a">단지분석</button></div>
+<div id="pane-a" hidden>
 {% include "_rank.html" %}
 
 <section class="card" id="act">
@@ -51,7 +53,9 @@
   <div class="actf"><span class="asof">{{ today[2:4] }}.{{ today[4:6] }}.{{ today[6:8] }} 기준</span><button class="pshr" id="sumshare" type="button" onclick="shareSummary(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button></div>
 </section>
 </div>
+</div>
 
+<div id="pane-t">
 <section class="card">
   <div class="sec-t"><h2>타입별 분양가 · 프리미엄</h2><small id="pcap"></small></div>
   <table class="tt pt"><thead><tr><th>타입</th><th>분양 세대</th><th>분양가</th><th>최근 3개월 평균</th><th>프리미엄</th></tr></thead><tbody id="ptab"></tbody></table>
@@ -69,6 +73,7 @@
   <table class="tt"><thead><tr><th>계약일</th><th class="p">금액</th><th>층</th><th>타입</th><th class="p pm">프리미엄</th></tr></thead><tbody id="rows"></tbody></table>
   <button class="more" id="more" type="button">더보기</button>
 </section>
+</div>
 <p class="foot">국토교통부 분양권 실거래 · 청약홈 분양정보·입주자모집공고 기준<br>프리미엄 = 거래가 − 분양가 − 발코니 확장비(확인된 단지)</p>
 </div>
 <script type="application/json" id="pdata">{{ data|tojson }}</script>
