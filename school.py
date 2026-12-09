@@ -185,6 +185,7 @@ def mid_card(ix, mz, gu):
     g = (gu or "").split()[0] if gu else ""
     a = ix["gu"].get(g)
     zn = re.sub(r"\s+", " ", mz.get("n") or "").strip()
-    return {"n": zn, "t": mz.get("t") or "학교군", "ms": ms, "g": g, "y": ix["y"],
+    t = "학구" if re.search(r"학구\)?$", zn) else "학교군"   # '○○중학구'만 한 학교 배정 ('9학군'·'1구역' 등은 학교군)
+    return {"n": zn, "t": t, "ms": ms, "g": g, "y": ix["y"],
             "avg": round(a[1] / a[0] * 100, 1) if a and a[0] else None,
             "mx": max(15, max(m[3] + m[4] + m[5] for m in ms))}
