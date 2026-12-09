@@ -160,3 +160,6 @@ table{width:100%;border-collapse:collapse}
 .fwrap{background:#f7f8fb;border-bottom:1px solid #e6e9ef;border-radius:21px 21px 0 0;margin:-20px -20px 14px;padding:16px 20px 15px}
 .fwrap>*:last-child{margin-bottom:0!important}
 @media(max-width:600px){.fwrap{margin:-18px -16px 14px;padding:16px 16px 15px}}
+
+/* 단지분석 탭 하위 섹션 제목 한 단계 작게 */
+#pane-a .sec-t h2{font-size:18px}
