@@ -215,3 +215,13 @@ function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 �
   Object.assign(m.style, { textAlign: 'center', fontSize: '10px', color: '#a3abb7', fontWeight: '400', margin: '-6px 0 0', padding: '0 0 2px', letterSpacing: '.6px', gridColumn: '1 / -1', width: '100%' });
   el.appendChild(m);
 }
+
+// 실거래 필터 고정: 상단 바·탭 바로 아래 위치 계산, 붙었을 때 모서리 각지게
+(() => {
+  const fw = document.querySelector('.fwrap'); if (!fw) return;
+  const tb = document.querySelector('.topbar'), tabs = document.getElementById('tabs');
+  let top = 0;
+  const calc = () => { top = tabs && tabs.offsetHeight && tabs.parentElement.contains(fw) ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : (tb ? tb.offsetHeight : 0); fw.style.setProperty('--fwt', top + 'px'); chk(); };
+  const chk = () => fw.classList.toggle('stuck', fw.getBoundingClientRect().top <= top + 1 && window.scrollY > 0);
+  addEventListener('scroll', chk, { passive: true }); addEventListener('resize', calc); calc();
+})();
