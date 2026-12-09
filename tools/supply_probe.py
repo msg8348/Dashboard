@@ -6,6 +6,7 @@ import supply
 d = tempfile.mkdtemp()
 ks = supply.kosis_load(d, os.environ.get("KOSIS_API_KEY", ""), datetime.now())
 for s, v in (ks.get("u") or {}).items():
+    print("U-names", s, sorted(v)[:40])
     t = v.get("계", {})
     print("U", s, len(v), "gu", list(v)[:8], "months", len(t), min(t, default=""), max(t, default=""), t.get(max(t, default=""), ""))
 print("POP", ks.get("pym"), ks.get("pop"))

@@ -24,6 +24,8 @@ import regions
 KB = "https://kosis.kr/openapi/"
 UNSOLD = ("116", "DT_MLTM_2082")
 POP = ("101", "DT_1B040A3")
+UNSOLD_ITM = "13103871087T1"
+UNSOLD_FROM = 2010
 REFRESH_DAYS = 3
 NEED = 0.005   # 적정 수요 = 인구 × 0.5%
 
@@ -67,18 +69,21 @@ def kosis_load(store, key, now):
     ym = now.strftime("%Y%m")
     try:   # 미분양: 시도마다 전체 기간
         meta = _kget(key, "statisticsData.do", method="getMeta", type="ITM", orgId=UNSOLD[0], tblId=UNSOLD[1])
-        sido_ids = [(m["ITM_ID"], m["ITM_NM"]) for m in meta if m.get("OBJ_ID_SN") == "1" and m.get("ITM_NM") != "전국"]
+        sido_ids = [(m["ITM_ID"], m["ITM_NM"]) for m in meta if (m.get("OBJ_ID_SN") == "1" or str(m.get("ITM_ID", "")).startswith("13102871087A."))
+                    and m.get("ITM_NM") not in ("전국", "계", "합계")]
+        print("KOSIS 미분양 분류:", len(meta), "개 ·", [(m.get("OBJ_ID"), m.get("OBJ_ID_SN"), m.get("ITM_ID"), m.get("ITM_NM")) for m in meta[:4]])
         u = {}
-        for cid, nm in sido_ids:
-            rows = _kget(key, "Param/statisticsParameterData.do", method="getList", orgId=UNSOLD[0], tblId=UNSOLD[1],
-                         itmId="ALL", objL1=cid, objL2="ALL", prdSe="M", startPrdDe="200001", endPrdDe=ym)
-            d = u.setdefault(nm, {})
-            for r in rows:
-                try:
-                    d.setdefault(r.get("C2_NM") or "계", {})[r["PRD_DE"]] = int(float(r["DT"]))
-                except (KeyError, TypeError, ValueError):
-                    pass
-            time.sleep(0.3)
+        for cid, nm in sido_ids:   # 한 번에 4만 셀 제한 → 3년씩
+            d = u.setdefault(regions.short(nm), {})
+            for y0 in range(UNSOLD_FROM, now.year + 1, 3):
+                rows = _kget(key, "Param/statisticsParameterData.do", method="getList", orgId=UNSOLD[0], tblId=UNSOLD[1],
+                             itmId=UNSOLD_ITM, objL1=cid, objL2="ALL", prdSe="M", startPrdDe=f"{y0}01", endPrdDe=min(ym, f"{y0 + 2}12"))
+                for r in rows:
+                    try:
+                        d.setdefault(r.get("C2_NM") or "계", {})[r["PRD_DE"]] = int(float(r["DT"]))
+                    except (KeyError, TypeError, ValueError):
+                        pass
+                time.sleep(0.3)
         if u:
             out["u"] = u
         print(f"KOSIS 미분양: 시도 {len(u)}곳 · 최근 {max((m for d in u.values() for m in d.get('계', {})), default='-')}")
@@ -92,6 +97,8 @@ def kosis_load(store, key, now):
             c, n = str(r.get("C1") or ""), (r.get("C1_NM") or "").strip()
             if len(c) == 2:
                 names[c] = regions.short(n)
+        cities = {str(r.get("C1"))[:4] for r in rows if len(str(r.get("C1") or "")) == 5 and str(r.get("C1")).endswith("0")
+                  and (r.get("C1_NM") or "").strip().endswith("시")}
         for r in rows:
             c, n = str(r.get("C1") or ""), (r.get("C1_NM") or "").strip()
             try:
@@ -100,7 +107,7 @@ def kosis_load(store, key, now):
                 continue
             if len(c) == 2:
                 pop[names[c]] = v
-            elif len(c) == 5 and names.get(c[:2]):
+            elif len(c) == 5 and names.get(c[:2]) and v and not (c[:4] in cities and not c.endswith("0")):   # 일반구는 시에 합침
                 gpop[names[c[:2]]][n] = v
         if pop:
             out["pop"], out["gpop"], out["pym"] = pop, dict(gpop), (rows[0].get("PRD_DE") if rows else "")
