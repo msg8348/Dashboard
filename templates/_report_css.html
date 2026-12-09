@@ -331,6 +331,13 @@
   }
   /* 경로 줄 오른쪽 날짜 · [리스트형 | 카드형] 탭 (하단 슬라이드 메뉴 대신) */
   .crumb{display:flex;align-items:center;flex-wrap:nowrap}
+  /* 시도 › 구·군 선택은 상단 줄(홈 버튼 옆)로 — '전국'은 홈 버튼과 같아서 뺌 */
+  .topbar>.tcrumb{flex:1;min-width:0;flex-wrap:nowrap;margin:0 8px;overflow:hidden;padding:1px 0;font-size:15px;white-space:nowrap}
+  .topbar>.tcrumb a,.topbar>.tcrumb .sep{flex:none}.topbar>.tcrumb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:900}
+  .topbar>.tcrumb .l2sel{min-width:0;flex:0 1 auto}.topbar>.tcrumb .l2sel::after{content:none}
+  .topbar>.tcrumb .l2sel select{min-width:0;max-width:100%;height:40px;border-radius:10px;padding:0 28px 0 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px;text-overflow:ellipsis}
+  .topbar>.tcrumb+.tbtns{flex:none;margin-left:8px}
+  .dcrumb{justify-content:flex-end;margin-top:0}
   .crumb .cdate{margin-left:auto;flex:none}.crumb .cdate small{font-size:13px;color:var(--muted);font-weight:700}
   /* 금액 범위 필터 */
   .tf2{align-items:center}
