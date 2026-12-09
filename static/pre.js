@@ -137,12 +137,26 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   });
 
   function setFull(f) { full = f; $('ptr').classList.toggle('full', f); $('back').textContent = f ? '그래프 보기' : '목록 보기'; }
-  function toSale() {   // 분양권 실거래 카드 맨 위가 상단바 바로 아래 오도록
-    const tb = document.querySelector('.topbar'), y = $('ptr').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6;
+  // 탭: 실거래(분양가·프리미엄 + 분양권 실거래) · 단지분석(순위·거래 활발도) — 주소 #a 로 단지분석 바로 열기
+  const tabs = $('tabs'), tb = document.querySelector('.topbar');
+  const setTab = t => {
+    tabs.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+    $('pane-a').hidden = t !== 'a'; $('pane-t').hidden = t === 'a';
+    if (t !== 'a') draw();
+  };
+  tabs.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    setTab(b.dataset.t);
+    try { history.replaceState(null, '', b.dataset.t === 'a' ? '#a' : location.pathname + location.search); } catch (e) {}
+    const y = tabs.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0);
+    if (window.scrollY > y) window.scrollTo(0, y);   // 탭 줄이 위에 붙어 있을 때 바꾸면 내용 맨 위부터
+  });
+  if (tb) tabs.style.top = tb.offsetHeight + 'px';
+  function toSale() {   // 분양권 실거래 카드 맨 위가 탭 줄 바로 아래 오도록
+    const y = $('ptr').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - tabs.offsetHeight - 6;
     window.scrollTo(0, Math.max(0, y));
   }
   $('back').onclick = () => { setFull(!full); draw(); toSale(); };   // 목록 길이(shown)는 그대로
-  draw();
+  if (location.hash === '#a') setTab('a'); else draw();
   const fitL = () => {   // 주차·학교·역 줄: 넘치면 주차를 빼고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
     const l = document.getElementById('lns'); if (!l) return;
     if (l.dataset.h === undefined) l.dataset.h = l.innerHTML; else l.innerHTML = l.dataset.h;   // 화면 폭이 바뀌면 원래대로 되돌린 뒤 다시 맞춤
@@ -157,7 +171,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   };
   fitL();
   let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!full) draw(); } });
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (tb) tabs.style.top = tb.offsetHeight + 'px'; if (!full && !$('pane-t').hidden) draw(); } });
 })();
 
 // 기본정보 + 거래 활발도를 한 장 이미지로 공유
@@ -171,6 +185,8 @@ async function shareSummary(btn) {
       scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
       onclone: doc => {
         const c = doc.getElementById('summary');
+        c.querySelectorAll('#tabs').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만
+        const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
         c.style.width = '400px'; c.style.padding = '16px';
         const br = doc.querySelector('.topbar .brand');
         if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
