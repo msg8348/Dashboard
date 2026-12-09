@@ -179,9 +179,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     svg._h = touch;
     let drag = null;
     svg.onmousedown = e => { drag = idx(e.clientX); };
-    svg.onmousemove = e => { if (drag !== null && e.buttons) two(drag, idx(e.clientX)); else if (!e.buttons) one(idx(e.clientX)); };
+    svg.onmousemove = e => { if (drag !== null && e.buttons) two(drag, idx(e.clientX)); };   // 마우스를 올리기만 해서는 안 뜸 (누를 때만)
     svg.onmouseup = e => { const j = idx(e.clientX); if (drag === j) one(j); drag = null; };
-    one(M.length - 1);
+    // 처음에는 시세 표시 없이 (그래프를 누를 때만)
+    tip.style.display = rngEl.style.display = 'none'; q('area').setAttribute('d', '');
+    ['dot', 'dot2', 'dotj', 'vl', 'vl2'].forEach(id => q(id).style.display = 'none');
+    paint(() => null);
   }
 
   // ---- 거래 활발도 (매매 전체 타입)
