@@ -5,7 +5,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const css = `
 .hiw .sels2{display:flex;gap:6px;margin-bottom:8px}
 .hiw .sels2{gap:4px}
-.hiw .sels2 select{flex:1 1 0;min-width:0;font:inherit;font-size:13px;font-weight:700;height:36px;border:1px solid #d6dbe2;border-radius:9px;padding:0 15px 0 3px;color:#17202c;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-align-last:center;
+.hiw .sels2 select{flex:1 1 0;min-width:0;font:inherit;font-size:13px;font-weight:700;height:40px;border:1px solid #d6dbe2;border-radius:10px;padding:0 15px 0 3px;color:#17202c;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-align-last:center;
   -webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 5px center/8px 5px}
 .hiw .sels2 .h-gu,.hiw .sels2 .h-dong{flex-grow:1.3}.hiw .sels2 .h-sido,.hiw .sels2 .h-yr{flex-grow:.8}
 .hiw .sels2.five select{font-size:12.5px;padding:0 14px 0 2px;background-position:right 4px center}
@@ -13,8 +13,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .sels2 .h-k{flex:none;width:62px;border:0;color:#fff;background-color:#2754d6;font-weight:800;padding:0 16px 0 3px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
 .hiw .sels2 .h-k.j{background-color:#0f8a74}
 .hiw .sels2.six{flex-wrap:wrap;row-gap:6px}.hiw .sels2.six select{flex:1 1 calc(33.3% - 4px);font-size:13px}.hiw .sels2.six .h-k{width:auto}   /* 6칸이면 3칸씩 두 줄 */   /* 매매(남색)·전세(초록)를 눈에 띄게 */
-.hiw .seg{display:flex;background:#e6e9ef;border-radius:12px;padding:3px;margin-bottom:8px}
-.hiw .seg button{flex:1;font:inherit;font-size:13.5px;font-weight:800;color:#4a5566;border:0;background:none;border-radius:9px;padding:7px 0;cursor:pointer}
+.hiw .seg{display:flex;background:#e2e6ec;border-radius:14px;padding:4px;margin-bottom:8px}
+.hiw .seg button{flex:1;font:inherit;font-size:13.5px;font-weight:800;color:#4a5566;border:0;background:none;border-radius:10px;height:32px;padding:0;cursor:pointer}
 .hiw .seg button.on{background:#fff;color:#17202c;box-shadow:0 1px 3px rgba(20,30,60,.12)}
 .hiw .r{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #f0f2f5;text-decoration:none;color:inherit}
 .hiw .rk{width:24px;height:24px;border-radius:50%;background:#eef1f6;color:#4a5566;font-size:12.5px;font-weight:800;display:grid;place-items:center;flex:none}
