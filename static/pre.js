@@ -47,12 +47,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = 'all';   // 처음엔 전체 평형
-  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩
+  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩 · 그래프/목록 전환해도 길이 유지
   const inCur = g => cur === 'all' || g === cur;
 
   function draw() {
     $('types').innerHTML = G.length > 1 ? ['all', ...G].map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g === 'all' ? '전체' : g + '㎡'}</button>`).join('') : '';
-    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = full ? 15 : 10; draw(); });
+    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 15; draw(); });
     const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;
     const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92), ap = avg(rec.map(t => t[1] - t[4]));
@@ -69,7 +69,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const mb = $('more');
     mb.style.display = shown < R.length ? '' : 'none';
     mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { if (!full) { setFull(true); shown = 15; draw(); toSale(); } else { shown += 15; draw(); } };
+    mb.onclick = () => { shown += 15; draw(); };
   }
 
   function chart(R) {
@@ -136,12 +136,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
   });
 
-  function setFull(f) { full = f; $('ptr').classList.toggle('full', f); }
+  function setFull(f) { full = f; $('ptr').classList.toggle('full', f); $('back').textContent = f ? '그래프 보기' : '목록 보기'; }
   function toSale() {   // 분양권 실거래 카드 맨 위가 상단바 바로 아래 오도록
     const tb = document.querySelector('.topbar'), y = $('ptr').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6;
     window.scrollTo(0, Math.max(0, y));
   }
-  $('back').onclick = () => { setFull(false); shown = 10; draw(); toSale(); };
+  $('back').onclick = () => { setFull(!full); draw(); toSale(); };   // 목록 길이(shown)는 그대로
   draw();
   const fitL = () => {   // 주차·학교·역 줄: 넘치면 주차를 빼고, 그래도 넘치면 학교·역 이름 뒤를 … (분은 남김)
     const l = document.getElementById('lns'); if (!l) return;
