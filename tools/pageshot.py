@@ -6,7 +6,7 @@ subprocess.run([sys.executable, "-m", "pip", "install", "-q", "playwright"], che
 from playwright.sync_api import sync_playwright
 
 BASE = "https://nextdoorprice.com/"
-PAGES = sys.argv[1:] or ["weekly.html", "hi.html", "pop.html", "major.html", "act.html", "school.html", "sub.html",
+PAGES = [a for a in sys.argv[1:] if a.endswith(".html")] or ["weekly.html", "hi.html", "pop.html", "major.html", "act.html", "school.html", "sub.html",
                          "supply.html", "budget.html", "rate.html", "cmp.html", "fav.html"]
 JS = """() => {
   const wrap = document.querySelector('.wrap') || document.body, out = [];
