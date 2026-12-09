@@ -60,7 +60,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     st.style.fontSize = '';
     st.innerHTML = `최고가 <b class="r">${won(max[1])}</b> <i>${String(max[0]).slice(2, 4)}.${String(max[0]).slice(4, 6)}</i><span>·</span>` +
       `평균 프리미엄 <b class="${ap < 0 ? 'n' : 'p'}">${rec.length ? pm(r100(ap)) : '-'}</b><span>·</span>` +
-      `손바뀜 <b>${sup ? Math.round(R.length / sup * 100) : 0}%</b>`;
+      `손바뀜 <b class="n">${sup ? Math.round(R.length / sup * 100) : 0}%</b>`;
     for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
     if (!full) chart(R);
