@@ -10,6 +10,7 @@
 
 const SITE = 'https://nextdoorprice.com';
 const ORIGINS = [SITE, 'https://www.nextdoorprice.com', 'http://localhost:8765'];
+const DW_PAGES = ['home', 'region', 'apt', 'pre', 'major', 'hi', 'weekly', 'act', 'pop', 'sub', 'supply', 'rate', 'budget', 'fav', 'cmp', 'school', 'other'];   // 체류시간 화면 종류
 const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre', 'rate'];   // 이미지 저장 버튼이 있는 화면
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
@@ -58,6 +59,17 @@ export default {
         await ensureTables(env);
         if (!(await allow(env, req, 'ev', 100))) return json({ ok: false }, 429);   // 한 IP 하루 100번까지
         await env.HITS.prepare('INSERT INTO events (day, ev, page, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ev, page) DO UPDATE SET n = n + 1').bind(kstDate(), ev, page).run();
+        return json({ ok: true });
+      }
+      if (url.pathname === '/dw' && req.method === 'POST') {   // 체류시간 ('화면|초|첫번째') — 날짜·화면별 횟수·초 합계만
+        if (!env.HITS) return json({ ok: false });
+        const [page, sec, first] = String(await req.text()).slice(0, 40).split('|');
+        const n = parseInt(sec, 10);
+        if (!DW_PAGES.includes(page) || !(n >= 1 && n <= 1800)) return json({ ok: false }, 400);
+        await ensureTables(env);
+        if (!(await allow(env, req, 'dw', 600))) return json({ ok: false }, 429);   // 한 IP 하루 600번까지
+        await env.HITS.prepare('INSERT INTO dwell (day, page, n, s) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, page) DO UPDATE SET n = n + ?3, s = s + ?4')
+          .bind(kstDate(), page, first === '1' ? 1 : 0, n).run();
         return json({ ok: true });
       }
       if (url.pathname === '/hit' && req.method === 'POST') {   // 단지·분양권 페이지 조회 1회 (기기마다 하루 한 번)
@@ -187,6 +199,7 @@ async function ensureTables(env) {
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, path TEXT NOT NULL, sido TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))'),
     env.HITS.prepare('CREATE INDEX IF NOT EXISTS hits_sido_day ON hits (sido, day)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS meta (path TEXT PRIMARY KEY, name TEXT, sido TEXT, l2 TEXT, dong TEXT, yr INTEGER, hh INTEGER, pre INTEGER)'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS dwell (day TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page))'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, ev TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ev, page))'),
     // 남용 방지 (IP 는 날짜를 섞은 해시로만, 이틀 뒤 지움)
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS seen (day TEXT NOT NULL, ip TEXT NOT NULL, k TEXT NOT NULL, PRIMARY KEY (day, ip, k))'),

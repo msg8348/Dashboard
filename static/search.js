@@ -113,6 +113,24 @@
     try { localStorage.setItem(k, JSON.stringify(seen)); } catch (e) {}
     navigator.sendBeacon(PUSH_API + '/hit', new Blob([JSON.stringify(m)], { type: 'text/plain' }));
   })();
+  // ---- 체류시간: 화면이 보이는 동안만 재서, 숨겨질 때(앱 전환·닫기) 초만 보냄 (화면 종류·초만, 개인 정보 없음)
+  (function dwell() {
+    if (!navigator.sendBeacon) return;
+    const seg = location.pathname.split('/').filter(Boolean).map(x => x.replace(/\.html$/, ''));
+    const KN = ['major', 'hi', 'weekly', 'act', 'pop', 'sub', 'supply', 'rate', 'budget', 'fav', 'cmp', 'school'];
+    const pg = seg.includes('apt') ? 'apt' : seg.includes('pre') ? 'pre' : !seg.length || (seg.length === 1 && seg[0] === 'index') ? 'home'
+      : seg[0] === 'blog' ? 'other' : seg.length === 1 && !location.pathname.endsWith('/') ? (KN.includes(seg[0]) ? seg[0] : 'other') : 'region';
+    let acc = 0, t0 = document.visibilityState === 'visible' ? Date.now() : 0, first = 1;
+    const flush = () => {
+      if (t0) { acc += Date.now() - t0; t0 = 0; }
+      const sec = Math.round(acc / 1000);
+      if (sec < 1) return;
+      acc = 0;
+      try { navigator.sendBeacon(PUSH_API + '/dw', `${pg}|${Math.min(sec, 1800)}|${first}`); first = 0; } catch (e) {}
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else t0 = Date.now(); });
+    window.addEventListener('pagehide', flush);
+  })();
   window.NDPRoot = ROOT;
   // ---- 오른쪽 위 ☰ 메뉴: 모든 페이지 같은 구성 (홈화면 + 홈 메뉴 8개)
   (() => {
