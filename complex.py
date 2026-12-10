@@ -27,14 +27,23 @@ def _jn(s):
 
 def kapt_index(sido):
     """K-apt 단지: (법정동, 지번) 색인과 법정동별 목록."""
-    by_lot, by_dong = defaultdict(list), defaultdict(list)
+    by_lot, by_dong, extra = defaultdict(list), defaultdict(list), []
     for r in kapt.load():
         if r["sido"] != sido:
             continue
-        m = re.search(r" (산?\d[\d-]*)", r["jibun_addr"] or "")
-        if m:
-            by_lot[(r["dongri"], _jn(m.group(1)))].append(r)
+        lots = [_jn(m.group(1)) for part in (r["jibun_addr"] or "").split(",")
+                for m in [re.search(r" (산?\d[\d-]*)", part)] if m]
+        if lots:
+            by_lot[(r["dongri"], lots[0])].append(r)
+        for lt in lots[1:]:   # 여러 지번에 걸친 단지 (1550-1, 1551-16, 1550 …): 다른 단지의 첫 지번이 아니면 나머지 지번으로도
+            extra.append(((r["dongri"], lt), r))
+        for mn in {lt.split("-")[0] for lt in lots}:
+            by_lot[(r["dongri"], "main:" + mn)].append(r)
         by_dong[r["dongri"]].append(r)
+    for key, r in extra:
+        if key not in by_lot or all(x is r for x in by_lot[key]):
+            if not any(x is r for x in by_lot[key]):
+                by_lot[key].append(r)
     return by_lot, by_dong
 
 
@@ -45,10 +54,16 @@ def find_kapt(idx, u, j, name, ckey):
     if rows:
         return rows
     k = ckey(name)
+    mrows = by_lot.get((dong, "main:" + _jn(j).split("-")[0])) if j else None   # 본번이 같은 단지 (1550 ↔ 1550-1)
+    if mrows and (len(mrows) == 1 or not k):
+        return mrows
     if not k:
         return []
-    same = [r for r in by_dong.get(dong, []) if ckey(r["name"]) == k]
-    return same or [r for r in by_dong.get(dong, []) if k in ckey(r["name"]) or ckey(r["name"]) in k][:1]
+    cand = mrows or by_dong.get(dong, [])
+    same = [r for r in cand if ckey(r["name"]) == k]
+    part = [r for r in cand if k in ckey(r["name"]) or ckey(r["name"]) in k]
+    part.sort(key=lambda r: (r.get("sale_type") == "임대", len(r["name"])))   # 이름 일부만 같으면 분양 단지·짧은 이름 먼저 (영구임대 오연결 방지)
+    return same or part[:1]
 
 
 def kname(rows, n):
