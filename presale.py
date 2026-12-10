@@ -153,6 +153,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
     ratios.sort()
     g_ratio = ratios[len(ratios) // 2] if ratios else 0.95
 
+    kidx = None
     for hid, rows in sorted(by.items(), key=lambda kv: -len(kv[1])):
         if hid in moved:
             continue
@@ -207,9 +208,14 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                 nearr = dict(nearr or {})
                 for ty, r in sb.items():
                     nearr[ty] = sorted((nearr.get(ty) or []) + [r], key=lambda r: -r[2])[:5]
+        cx = __import__("complex")
+        if kidx is None:
+            kidx = cx.kapt_index(sd["sido"])
+        nl_fin = cx.nland_multi(h["name"], [r["name"] for r in kidx[1].get(dong, [])]
+                                + [hmap[x]["name"] for x in by if x != hid and x in hmap and dong and dong in hmap[x]["addr"].split()])
         pm = {"p": f"{sdir}/{PRE_DIR}/{hid}.html", "n": h["name"], "s": sdir, "g": l2_name.get(l2k, gu) if l2k and len(sd["l2"]) > 1 else gu,
               "d": dong, "y": int(mv[:4]) if len(mv) == 6 else 0, "h": hh_all, "k": 1}   # 인기단지(실시간 검색)용
-        ctx = {"ranks": (ranks or {}).get(hid, []), "sido_short": sd["short"], "pm": pm, "poi": pp if pp.get("x") else None, "name": h["name"], "fav": [h["name"], f"{sd['short']} {gu} · 분양권", f"{sdir}/{PRE_DIR}/{hid}.html"], "addr": h["addr"].replace(sd["sido"], sd["short"]), "loc2": gu + (" " + next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "") if gu else ""), "meta": meta, "crumbs": crumbs,
+        ctx = {"ranks": (ranks or {}).get(hid, []), "sido_short": sd["short"], "pm": pm, "poi": pp if pp.get("x") else None, "name": h["name"], "nl_fin": nl_fin, "fav": [h["name"], f"{sd['short']} {gu} · 분양권", f"{sdir}/{PRE_DIR}/{hid}.html"], "addr": h["addr"].replace(sd["sido"], sd["short"]), "loc2": gu + (" " + next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "") if gu else ""), "meta": meta, "crumbs": crumbs,
                "near": f"../near/{code}.json" if code else "", "nearr": nearr, "selfk": selfk, "mid": __import__("school").mid_card(__import__("complex").MIDX.get(sd["key"]), pp.get("mz"), gu), "near_base": "../apt/", "cmeta": {"hh": hh_all, "pk": pk, "ad": mv if len(mv) == 6 else "", "sc": (pp.get("as") or [None])[0] or pp.get("sc"), "sca": bool(pp.get("as")), "st": pp.get("st")},   # 단지비교용
                "root": "../../", "today": now.strftime("%Y%m%d"), "data": data, "map_q": jibun_q(h["addr"]) or f"{h['addr']} {h['name']}",
                "info": {"gen": h.get("total") or gen, "total": total, "mv": f"{mv[:4]}.{mv[4:]}" if len(mv) == 6 else "-",
