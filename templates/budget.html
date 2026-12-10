@@ -86,7 +86,7 @@
   .sec .go{margin:12px 0 2px}
   .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center}
   .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
-  .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:fill 2s linear forwards}
+  .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:fill 4s linear forwards}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
   /* 처음 들어올 때: 추천 흐름 미리보기 (몇 초 뒤 자동으로 닫힘) */
@@ -102,19 +102,19 @@
   .intro li .ic{width:40px;height:40px;border-radius:12px;background:#5a4fd8;display:grid;place-items:center;font-size:19px;flex:none;position:relative}
   .intro li b{display:block;font-size:15.5px;font-weight:800}.intro li small{display:block;font-size:12.5px;opacity:.78;margin-top:1px}
   .intro li.last .ic{background:#fff}.intro li.last b{color:#fff}
-  .intro .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:24px 0 14px;overflow:hidden}.intro .bar i{display:block;height:100%;width:0;background:#fff;animation:fill 4.2s linear .3s forwards}
+  .intro .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:24px 0 14px;overflow:hidden}.intro .bar i{display:block;height:100%;width:0;background:#fff;animation:fill 8.2s linear .3s forwards}
   .intro .bt{display:flex;gap:8px}.intro .bt button{flex:1;font:inherit;font-size:15.5px;font-weight:800;border:0;border-radius:13px;padding:13px 0;cursor:pointer}
   .intro .bt .go2{background:#fff;color:var(--vio2)}.intro .bt .sk{flex:none;width:96px;background:rgba(255,255,255,.14);color:#fff}
   @keyframes inUp{to{opacity:1;transform:none}}
   @keyframes fill{to{width:100%}}
-  @media (prefers-reduced-motion:reduce){.intro li{animation-duration:.01s}.intro .bar i{animation-duration:4.2s}}
+  @media (prefers-reduced-motion:reduce){.intro li{animation-duration:.01s}.intro .bar i{animation-duration:8.2s}}
 </style>
 </head>
 <body>
 <div class="intro" id="intro" role="dialog" aria-label="AI단지추천 미리보기"><div class="in">
   <span class="tg">✨ AI 단지 추천</span>
   <h2>예산부터 성향까지,<br>나에게 맞는 단지를 찾아드려요</h2>
-  <ol><li style="animation-delay:0.15s"><span class="ic">💰</span><span><b>내 자금 입력</b><small>현금·주식·기존 집·증여</small></span></li><li style="animation-delay:0.60s"><span class="ic">🏦</span><span><b>소득·대출로 예산 계산</b><small>LTV·DSR·생애최초까지 반영</small></span></li><li style="animation-delay:1.05s"><span class="ic">📍</span><span><b>지역·평형 선택</b><small>시도·구군, 59·74·84</small></span></li><li style="animation-delay:1.50s"><span class="ic">✨</span><span><b>나의 성향 선택</b><small>직주근접·지하철·학군·신축…</small></span></li><li class="last" style="animation-delay:1.95s"><span class="ic">🎯</span><span><b>맞춤 단지 5곳</b><small>최근 실거래 + 성향 일치 %</small></span></li></ol>
+  <ol><li style="animation-delay:0.3s"><span class="ic">💰</span><span><b>내 자금 입력</b><small>현금·주식·기존 집·증여</small></span></li><li style="animation-delay:1.2s"><span class="ic">🏦</span><span><b>소득·대출로 예산 계산</b><small>LTV·DSR·생애최초까지 반영</small></span></li><li style="animation-delay:2.1s"><span class="ic">📍</span><span><b>지역·평형 선택</b><small>시도·구군, 59·74·84</small></span></li><li style="animation-delay:3.0s"><span class="ic">✨</span><span><b>나의 성향 선택</b><small>직주근접·지하철·학군·신축…</small></span></li><li class="last" style="animation-delay:3.9s"><span class="ic">🎯</span><span><b>맞춤 단지 5곳</b><small>최근 실거래 + 성향 일치 %</small></span></li></ol>
   <div class="bar"><i></i></div>
   <div class="bt"><button type="button" class="sk" id="introSk">건너뛰기</button><button type="button" class="go2" id="introGo">시작하기</button></div>
 </div></div>
@@ -126,7 +126,7 @@
     const n = tpl.cloneNode(true); el.replaceWith(n); el = n;   // 새로 넣어야 애니메이션이 처음부터
     document.documentElement.style.overflow = 'hidden';
     el.querySelector('#introGo').onclick = close; el.querySelector('#introSk').onclick = close;
-    clearTimeout(t); t = setTimeout(close, 4600);
+    clearTimeout(t); t = setTimeout(close, 8600);
   };
   window.showIntro = open;
   let seen = false; try { seen = sessionStorage.getItem('ndp_bud_intro') === '1'; sessionStorage.setItem('ndp_bud_intro', '1'); } catch (e) {}
@@ -333,8 +333,8 @@ async function recommend(go) {
     clearTimeout(LOADT);
     const steps = ['최근 6개월 실거래를 불러오는 중…', '예산·대출 조건에 맞는 단지 거르는 중…', '나의 성향 점수 계산 중…', '추천 단지 고르는 중…'];
     out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="ld" id="aiLd">${steps[0]}</div><div class="pg"><i></i></div></div>`;
-    steps.slice(1).forEach((t, i) => setTimeout(() => { const l = $('aiLd'); if (l) l.textContent = t; }, 500 * (i + 1)));
-    await new Promise(r => { LOADT = setTimeout(r, 2000); });
+    steps.slice(1).forEach((t, i) => setTimeout(() => { const l = $('aiLd'); if (l) l.textContent = t; }, 1000 * (i + 1)));
+    await new Promise(r => { LOADT = setTimeout(r, 4000); });
     SHOWN = recKey();
   }
   const d = BUD[V.sido] = BUD[V.sido] || await fetch(`bud/${V.sido}.json?v={{ today }}`).then(r => r.json()).catch(() => null);
@@ -384,7 +384,11 @@ async function recommend(go) {
     list.push({ a, p, ty, n: t[1], tr: t[2], s, wk, score: wt ? sum / wt : 50 });
   }
   // 성향을 고르면 성향 일치 순, 안 고르면 예산에 가까운(비싼) 순 — 일치도가 너무 낮은 단지(1등의 60% 미만 또는 35점 미만)는 뺌
-  const inB = list.filter(x => x.p <= maxP && x.p >= maxP - 10000);   // 예산 −1억 ~ 예산
+  let lowB = maxP - 10000;   // 예산 −1억 ~ 예산, 5곳이 안 되면 1억씩 아래로 넓힘
+  while (lowB > 0 && list.filter(x => x.p <= maxP && x.p >= lowB).length < 5) lowB -= 10000;
+  lowB = Math.max(0, lowB);
+  const wide = lowB < maxP - 10000;
+  const inB = list.filter(x => x.p <= maxP && x.p >= lowB);
   const top = Math.max(0, ...inB.map(x => x.score));
   const cut = pri.length ? Math.max(35, top * .6) : 0;
   const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
@@ -430,10 +434,10 @@ async function recommend(go) {
   const head = safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0;
   out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
-      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(Math.max(0, maxP - 10000))}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${V.pri.includes('work') && !work ? ' 직장 위치를 고르면 출퇴근 거리도 반영해요.' : ''}</p>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.pri.includes('work') && !work ? ' 직장 위치를 고르면 출퇴근 거리도 반영해요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(5, ok.length)}곳</b></div></div></div>`
-    + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 −1억 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
+    + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
 }
 // ── 입력 연결
