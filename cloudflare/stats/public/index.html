@@ -99,7 +99,7 @@ const JN = { '': '홈', record: '홈', dashboard: '육아일기 › 요약', 's-
 const jname = p => JN[p.replace(/^\/?#?/, '').replace(/\/$/, '')] || p;
 
 // 화면 상태 (그래프 기간·종류, 순위 탭) — 이 기기에만 기억
-let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0, jfR: '30d', ndT: 'page', jrT: 'scr' };
+let ST = { tab: 'nd', ndR: '14d', jrR: '14d', jrM: 'join', ndP: 0, jrP: 0, jfR: '30d', ndT: 'page', jrT: 'scr', ndW: 'all' };
 try { ST = Object.assign(ST, JSON.parse(localStorage.getItem('st') || '{}')); } catch (e) {}
 ST.ndR = ST.jrR = ST.ndQ = ST.jrQ = '24h';   // 그래프·순위는 열 때마다 최근 24시간부터 (서로 따로 움직임)
 const keep = () => { try { localStorage.setItem('st', JSON.stringify(ST)); } catch (e) {} };
@@ -177,6 +177,18 @@ const aggr = (rows, from) => { const m = {}; for (const [d, k, n] of rows || [])
 const ND_IMG = { report: '지역 리포트', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', card: '거래 카드', fav: '관심단지', apt: '단지 페이지', pre: '분양권 페이지', rate: '금리' };
 const ND_DW = { home: '홈', region: '지역 리포트', apt: '단지 페이지', pre: '분양권 페이지', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', supply: '입주·미분양', rate: '금리', budget: '단지 추천', fav: '관심단지', cmp: '단지 비교', school: '학교', other: '기타' };
 const dur = s => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초` : `${s}초`; };
+const DW_BL = ['10초 미만', '10~30초', '30초~1분', '1~3분', '3~10분', '10분 이상'];
+function dwbinView(rows, from) {   // 체류시간 구간별 분포 (화면 고르기: 전체 + 방문 많은 화면)
+  const by = {}, tot = {};
+  for (const [d, k, b, n] of rows || []) if (d >= from) { (by[k] = by[k] || Array(DW_BL.length).fill(0))[b] += n; tot[k] = (tot[k] || 0) + n; }
+  const keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, 5);
+  if (!keys.length) return '';
+  const w = ST.ndW = keys.includes(ST.ndW) ? ST.ndW : 'all';
+  const c = w === 'all' ? DW_BL.map((_, i) => keys.reduce((t, k) => t + Math.max(0, by[k][i]), 0)) : by[w].map(x => Math.max(0, x));
+  const all = Math.max(1, c.reduce((a, b) => a + b, 0)), top = Math.max(1, ...c);
+  return `<div class="lab">구간별 분포 <span>한 번 볼 때 머문 시간</span></div>${seg('ndW', [['all', '전체']].concat(keys.map(k => [k, ND_DW[k] || k])))}
+  <div class="fn">${DW_BL.map((l, i) => `<div class="fr"><span>${l}</span><div class="tr"><i style="width:${c[i] / top * 100}%;background:var(--nd)"></i></div><b>${fmt(c[i])}</b><em>${pct(c[i], all)}</em></div>`).join('')}</div>`;
+}
 function dwellView(rows, from) {   // 체류시간: 화면별 평균 (초 합계 ÷ 방문 수)
   const m = {}; let tn = 0, ts = 0;
   for (const [d, k, n, s] of rows || []) if (d >= from) { const o = m[k] = m[k] || [0, 0]; o[0] += n; o[1] += s; tn += n; ts += s; }
@@ -195,7 +207,7 @@ function ndView(nd) {
     const list = aggr(nd.imgs, fromOf(ST.ndQ, today));
     rank = `<div class="lab">많이 저장한 이미지 <span>${rlab(ST.ndQ)} 저장·공유 수 · 합계 ${fmt(list.reduce((t, x) => t + x[1], 0))}</span></div>${list.length ? ranking(list, 'ndP', 1, k => ND_IMG[k] || k) : '<div class="err">아직 저장 기록이 없어요</div>'}`;
   } else if (ST.ndT === 'dw') {
-    rank = `<div class="lab">체류시간 <span>${rlab(ST.ndQ)} · 화면별 평균 (화면이 보이는 동안만)</span></div>${dwellView(nd.dwell, fromOf(ST.ndQ, today))}`;
+    rank = `<div class="lab">체류시간 <span>${rlab(ST.ndQ)} · 화면별 평균 (화면이 보이는 동안만)</span></div>${dwellView(nd.dwell, fromOf(ST.ndQ, today))}${dwbinView(nd.dwbin, fromOf(ST.ndQ, today))}`;
   } else rank = `<div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndQ]} 페이지뷰</span></div>${ranking((nd.tops || {})[ST.ndQ] || nd.top, 'ndP', 3, pname)}`;
   return `
   <div class="lab">그래프 <span>방문자 · 페이지뷰</span></div>
