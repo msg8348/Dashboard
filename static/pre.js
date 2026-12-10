@@ -47,12 +47,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = 'all';   // 처음엔 전체 평형
-  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩 · 그래프/목록 전환해도 길이 유지
+  let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const inCur = g => cur === 'all' || g === cur;
 
   function draw() {
     $('types').innerHTML = G.length > 1 ? ['all', ...G].map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g === 'all' ? '전체' : g + '㎡'}</button>`).join('') : '';
-    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 15; draw(); });
+    $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;
     const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92), ap = avg(rec.map(t => t[1] - t[4]));
@@ -70,7 +70,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const mb = $('more');
     mb.style.display = shown < R.length ? '' : 'none';
     mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { shown += 15; draw(); };
+    mb.onclick = () => { shown += 20; draw(); };
   }
 
 
