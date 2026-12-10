@@ -40,29 +40,42 @@ def kapt_index(sido):
         for mn in {lt.split("-")[0] for lt in lots}:
             by_lot[(r["dongri"], "main:" + mn)].append(r)
         by_dong[r["dongri"]].append(r)
-    for key, r in extra:
-        if key not in by_lot or all(x is r for x in by_lot[key]):
-            if not any(x is r for x in by_lot[key]):
-                by_lot[key].append(r)
+    for (dg, lt), r in extra:
+        if (dg, lt) not in by_lot and not any(x is r for x in by_lot[(dg, "x:" + lt)]):
+            by_lot[(dg, "x:" + lt)].append(r)
     return by_lot, by_dong
 
 
-def find_kapt(idx, u, j, name, ckey):
+def find_kapt(idx, u, j, name, ckey, by=None):
     by_lot, by_dong = idx
     dong = (u or "").split()[-1] if u else ""
     rows = by_lot.get((dong, _jn(j)))
     if rows:
         return rows
     k = ckey(name)
-    mrows = by_lot.get((dong, "main:" + _jn(j).split("-")[0])) if j else None   # 본번이 같은 단지 (1550 ↔ 1550-1)
+    mk = _nk(name)
+    sim = lambda r: not k or any(mk[i:i + 3] in _nk(r["name"]) for i in range(max(1, len(mk) - 2)))   # 이름이 세 글자 이상 겹침
+    xrows = [r for r in by_lot.get((dong, "x:" + _jn(j)), []) if sim(r)] if j else []   # 여러 지번 단지의 나머지 지번
+    if xrows:
+        return xrows
+    def near(r):   # 지번이 정확히 같지 않을 때는 준공연도가 2년 안쪽인 단지만 (건축년도를 아는 경우)
+        ay = (r.get("approval_date") or "")[:4]
+        return not (str(by or "").isdigit() and ay.isdigit()) or abs(int(ay) - int(by)) <= 2
+    mrows = [r for r in by_lot.get((dong, "main:" + _jn(j).split("-")[0]), []) if near(r)] if j else []   # 본번이 같은 단지 (1550 ↔ 1550-1)
+    mrows = [r for r in mrows if sim(r)]   # 본번만 같은 단지는 이름도 조금은 같아야
     if mrows and (len(mrows) == 1 or not k):
         return mrows
     if not k:
         return []
     cand = mrows or by_dong.get(dong, [])
     same = [r for r in cand if ckey(r["name"]) == k]
-    part = [r for r in cand if k in ckey(r["name"]) or ckey(r["name"]) in k]
-    part.sort(key=lambda r: (r.get("sale_type") == "임대", len(r["name"])))   # 이름 일부만 같으면 분양 단지·짧은 이름 먼저 (영구임대 오연결 방지)
+    part = [r for r in cand if (k in ckey(r["name"]) or ckey(r["name"]) in k) and near(r)]
+    num = re.search(r"(\d+)\s*단지", name or "")
+    nnum = lambda r: (re.search(r"(\d+)\s*단지", r["name"] or "") or [None, None])[1]
+    # 이름 일부만 같으면: 단지 번호가 같은 곳 → 분양 단지 → 짧은 이름 순 (영구임대·다른 단지 오연결 방지)
+    part.sort(key=lambda r: (bool(num) and nnum(r) != num.group(1), r.get("sale_type") == "임대", len(r["name"])))
+    if num and part and nnum(part[0]) not in (None, num.group(1)):
+        part = []   # 'N단지' 인데 다른 번호 단지만 있으면 연결 안 함
     return same or part[:1]
 
 
@@ -436,7 +449,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bcache = bldg.load(bpath)
     bname = lambda a: " ".join(x for x in (sd["sido"], "" if sd["codes"].get(a["c"], "") == "세종시" else sd["codes"].get(a["c"], ""), a["u"] or "") if x)
     bldg.fill(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
-                       if apts[k]["j"] and not apts[k].get("mem") and not find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey)],
+                       if apts[k]["j"] and not apts[k].get("mem") and not find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey, apts[k].get("by"))],
               os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_MAX", "150")))
     bldg.save(bpath, bcache)
     ranks = price_ranks(apts, now, {hid: rows for hid, rows in (pre_all or {}).items() if hid not in moved})
@@ -481,7 +494,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                         rows.append(r)
             info = info_from(rows, sd["sido"])
         else:
-            krows = find_kapt(idx, a["u"], a["j"], a["n"], ckey)
+            krows = find_kapt(idx, a["u"], a["j"], a["n"], ckey, a.get("by"))
             info = info_from(krows, sd["sido"])
             a["dn"] = pretty_name(stem_name(krows, kname(krows, a["n"]), a["u"]))   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
             if not info:
@@ -493,7 +506,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
         else:
-            own = {id(r) for r in find_kapt(idx, a["u"], a["j"], a["n"], ckey)}
+            own = {id(r) for r in find_kapt(idx, a["u"], a["j"], a["n"], ckey, a.get("by"))}
             nl_fin = len(own) > 1 or nland_multi(a["n"], [r["name"] for r in idx[1].get((a["u"] or "").split()[-1] if a["u"] else "", []) if id(r) not in own]
                                                 + [apts[x]["n"] for x in by_cu.get((a["c"], a["u"]), []) if x != k])
         l2k = l2_of.get(a["c"])
