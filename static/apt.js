@@ -256,10 +256,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const y = tabs.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0);
     if (window.scrollY > y) window.scrollTo(0, y);   // 탭 줄이 위에 붙어 있을 때 바꾸면 내용 맨 위부터
   });
-  if (tb) tabs.style.top = tb.offsetHeight + 'px';
   function setFull(f) { full = f; $('sale').classList.toggle('full', f); $('back').textContent = f ? '그래프 보기' : '목록 보기'; }
   function toSale() {   // 실거래 카드 맨 위(필터)가 탭 줄 바로 아래 오도록
-    const y = $('sale').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - tabs.offsetHeight - 6;
+    const y = $('sale').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6;
     window.scrollTo(0, Math.max(0, y));
   }
   $('back').onclick = () => { setFull(!full); draw(); toSale(); };   // 목록 길이(shown)는 그대로
@@ -279,7 +278,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   };
   fitL();
   let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (tb) tabs.style.top = tb.offsetHeight + 'px'; if (!$('sale').hidden) draw(); } });
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!$('sale').hidden) draw(); } });
 })();
 
 // 단지 정보(기본정보·매매가 순위·거래 활발도)를 한 장 이미지로 공유
@@ -330,7 +329,8 @@ function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 �
   const tb = document.querySelector('.topbar'), tabs = document.getElementById('tabs');
   let top = 0;
   { const r = document.getElementById('rows'); const t = r && r.closest('table'); if (t) t.classList.add('thfix'); }   // 표 머리 고정
-  const calc = () => { top = tabs && tabs.offsetHeight && tabs.parentElement.contains(fw) ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : (tb ? tb.offsetHeight : 0); fw.style.setProperty('--fwt', top + 'px'); document.documentElement.style.setProperty('--tht', top + fw.offsetHeight + 'px'); chk(); };
+  const calc = () => { top = tabs && tabs.offsetHeight && tabs.parentElement.contains(fw) && getComputedStyle(tabs).position === 'sticky' ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight : (tb ? tb.offsetHeight : 0); fw.style.setProperty('--fwt', top + 'px'); document.documentElement.style.setProperty('--tht', top + fw.offsetHeight + 'px'); chk(); };
   const chk = () => fw.classList.toggle('stuck', fw.getBoundingClientRect().top <= top + 1 && window.scrollY > 0);
   addEventListener('scroll', chk, { passive: true }); addEventListener('resize', calc); calc();
+  if (window.ResizeObserver) new ResizeObserver(calc).observe(fw);   // 필터 높이가 바뀌면(글꼴·평형 버튼) 표 머리 위치 다시
 })();
