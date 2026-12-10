@@ -100,9 +100,9 @@ table{width:100%;border-collapse:collapse}
 .tabs button.on{color:var(--ink)}
 #sale .kinds{gap:6px}#sale .kinds button{flex:1;border:0;background:#f0f2f5;color:var(--ink-2);border-radius:10px;padding:9px 0}
 #sale .kinds button.on{background:var(--navy);color:#fff}
-#sale .types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px;-webkit-overflow-scrolling:touch}
-#sale .types::-webkit-scrollbar{display:none}
-#sale .types button{flex:none;white-space:nowrap}
+#sale .types,#ptr .types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px;-webkit-overflow-scrolling:touch}
+#sale .types::-webkit-scrollbar,#ptr .types::-webkit-scrollbar{display:none}
+#sale .types button,#ptr .types button{flex:none;white-space:nowrap}
 .hil{font-size:13px;font-weight:700;color:var(--ink-2);margin:0 2px 12px;white-space:nowrap;overflow:hidden;letter-spacing:-.2px}
 .hil b{font-weight:900;font-size:1.12em;color:var(--ink)}.hil b.s{color:var(--blue)}.hil b.j{color:#0f8a74}
 .hil i{font-style:normal;color:var(--muted);font-size:.88em}.hil span{color:#c6ccd5;margin:0 5px}
@@ -122,7 +122,7 @@ table{width:100%;border-collapse:collapse}
 #sale .kinds{gap:5px;justify-content:flex-start}#sale .kinds button{flex:none;font-size:12.5px;padding:6px 12px;border-radius:8px;background:#f0f2f5;color:var(--ink-2)}
 #sale .kinds button[data-k="s"]{color:#2754d6}#sale .kinds button[data-k="j"]{color:#0f8a74}#sale .kinds button[data-k="w"]{color:#b86e0a}
 #sale .kinds button.on{color:#fff;background:var(--navy)}#sale .kinds button.on[data-k="s"]{background:#2754d6}#sale .kinds button.on[data-k="j"]{background:#0f8a74}#sale .kinds button.on[data-k="w"]{background:#b86e0a}
-#sale .types button{font-size:12.5px;padding:5px 11px}
+#sale .types button,#ptr .types button{font-size:12.5px;padding:5px 11px}
 #sale.full .chart,#sale.full .lgd{display:none}
 #sale .kinds .back{display:inline-block;margin-left:auto;background:none;color:var(--muted);font-weight:700;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
 .topbar>.tcrumb{flex-wrap:nowrap;min-width:0;margin:0 2px;font-size:15px;white-space:nowrap;overflow:hidden}
