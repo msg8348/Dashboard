@@ -86,6 +86,7 @@
   .sec .go{margin:12px 0 2px}
   .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center}.res .row.safe.sel{background:rgba(255,255,255,.16);border-radius:10px;padding-left:8px;padding-right:8px}.res .row.safe b{white-space:nowrap;flex:none;margin-left:8px}.res .row.safe.sel b:before{content:'✓ ';font-size:12px}
   .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
+  .ai .wide{margin-top:12px;font-size:13px;opacity:.95}.ai .wide button{display:block;width:100%;margin-top:6px;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:12px;padding:11px 12px;background:#fff;color:var(--vio2);cursor:pointer;text-align:left}
   .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:fill 4s linear forwards}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
@@ -178,7 +179,7 @@
 </div>
 
 <div class="pan" id="pan3" hidden>
-<div class="sec"><div class="st">STEP 4 · 결과 확인</div><div class="sh">어디를 보시나요?</div>
+<div class="sec"><div class="st">STEP 4 · 결과 확인</div><div class="sh">살고 싶은 지역이 있나요?</div>
   <div class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gus" aria-label="구·군"></select></div>
   <div class="gap8"></div><div class="chips" id="ty"><button type="button" data-v="59">59</button><button type="button" data-v="74">74</button><button type="button" data-v="84">84</button><button type="button" data-v="all">전체</button></div>
 </div>
@@ -343,7 +344,7 @@ async function recommend(go) {
   const gus = $('gus');
   if (gus.dataset.s !== V.sido) {
     gus.dataset.s = V.sido;
-    gus.innerHTML = `<option value="">구·군 전체</option>` + d.g.map(g => `<option>${g}</option>`).join('');
+    gus.innerHTML = `<option value="">구·군 상관없음</option>` + d.g.map(g => `<option>${g}</option>`).join('');
   }
   gus.hidden = !d.g.length;
   gus.value = V.gu || '';
@@ -437,9 +438,11 @@ async function recommend(go) {
       <h3>${head}</h3>
       <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.pri.includes('work') && !work ? ' 직장 위치를 고르면 출퇴근 거리도 반영해요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
+      ${work && V.gu ? `<div class="wide">${V.gu} 안에서만 찾았어요<button type="button" id="guAll">📍 ${work.n} 가까운 단지, ${$('sido').selectedOptions[0].text} 전체에서 찾기 ›</button></div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(5, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
+  const ga = $('guAll'); if (ga) ga.onclick = () => { V.gu = ''; $('gus').value = ''; calc(); $('aigo').click(); };
 }
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
