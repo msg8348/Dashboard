@@ -184,7 +184,7 @@
   </div>
   <div class="more-dim" id="moreDim" hidden onclick="closeMore()"></div>
   <div class="more" id="more" role="dialog" aria-label="더보기" hidden><div class="more-h"><b>더보기</b><button type="button" aria-label="닫기" onclick="closeMore()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="more-g"><a class="it" href="budget.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="17" rx="3.5" fill="#f6dfb9"/><path d="M7 9l13-4 2 4" fill="none" stroke="#c27512" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="14" width="10" height="7" rx="2.5" fill="#c27512"/><circle cx="22" cy="17.5" r="1.5" fill="#fff"/></svg></span><span class="lb">단지 추천</span></a><a class="it" href="rate.html"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#cdeef5"/><path d="M21.5 10.5l-11 11" stroke="#0e7490" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="2.6" fill="#0e7490"/><circle cx="20.5" cy="20.5" r="2.6" fill="#0e7490"/></svg></span><span class="lb">금리</span></a></div></div>
+    <div class="more-g"><a class="it" href="budget.html"><span class="ib"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="17" rx="3.5" fill="#f6dfb9"/><path d="M7 9l13-4 2 4" fill="none" stroke="#c27512" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="14" width="10" height="7" rx="2.5" fill="#c27512"/><circle cx="22" cy="17.5" r="1.5" fill="#fff"/></svg></span><span class="lb">AI단지추천</span></a><a class="it" href="rate.html"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#cdeef5"/><path d="M21.5 10.5l-11 11" stroke="#0e7490" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="2.6" fill="#0e7490"/><circle cx="20.5" cy="20.5" r="2.6" fill="#0e7490"/></svg></span><span class="lb">금리</span></a></div></div>
   <div class="rtitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지역 선택<button class="q" type="button" aria-label="지역 즐겨찾기 안내" onclick="fvHelp()">?</button></div>
   <div class="grid" id="rgrid">
     {% for s in sidos %}
@@ -287,7 +287,7 @@ function fvHelp() {
   el.innerHTML = `<div class="grab"></div><h3>지역 즐겨찾기</h3><p class="d sm">자주 보는 지역 한 곳을 정하면 홈에서 바로 볼 수 있어요</p><ol class="sm">`
     + `<li><span class="n">1</span><span>지역 카드를 누르고, 열린 창 위쪽의 ${star}<b>별</b>을 누르세요</span></li>`
     + `<li><span class="n">2</span><span>그 지역 카드가 <b>맨 앞</b>으로 오고 이름 옆에 <b style="color:#f5b301">★</b>가 붙어요</span></li>`
-    + `<li><span class="n">3</span><span>맨 위 박스와 <b>최고가·거래활발도·인기단지·청약단지·단지 추천</b>이 그 지역으로 먼저 열려요</span></li>`
+    + `<li><span class="n">3</span><span>맨 위 박스와 <b>최고가·거래활발도·인기단지·청약단지·AI단지추천</b>이 그 지역으로 먼저 열려요</span></li>`
     + `<li><span class="n">4</span><span>한 곳만 정할 수 있어요. 다른 지역 별을 누르면 바뀌고, 같은 별을 다시 누르면 해제돼요</span></li></ol>`
     + `<div class="row2"><button type="button" class="p" onclick="closeAH()">확인</button></div>`;
   el.hidden = false; document.getElementById('ahDim').hidden = false;
