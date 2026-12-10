@@ -80,6 +80,7 @@
   .rc .ln{font-size:12px;color:var(--ink-2);margin:8px 0 0 32px}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 0;line-height:1.6}
   .note{font-size:11px;color:var(--muted);line-height:1.55;padding:6px 2px}
+  .st .guide{float:right;font:inherit;font-size:11.5px;font-weight:700;color:var(--vio2);background:#f4f1fe;border:0;border-radius:999px;padding:3px 9px;margin-top:-2px;cursor:pointer}
   .stp .tabs{display:flex;margin:6px 0 4px}.stp .tabs button{padding:8px 6px}
   .pans{display:grid}.pans .pan{grid-area:1/1;min-width:0}.pans .pan[hidden]{display:block;visibility:hidden}
   .stp .go{margin:12px 0 2px}
@@ -113,20 +114,24 @@
   <div class="bar"><i></i></div>
   <div class="bt"><button type="button" class="sk" id="introSk">건너뛰기</button><button type="button" class="go2" id="introGo">시작하기</button></div>
 </div></div>
-<script>(function () {   // 이 창(세션)에서 처음 들어올 때만
-  const el = document.getElementById('intro');
+<script>(function () {   // 이 창(세션)에서 처음 들어올 때만 자동으로, 그 뒤엔 '추천 방법' 버튼으로 다시 보기
+  const tpl = document.getElementById('intro').cloneNode(true);
+  let el = document.getElementById('intro'), t;
+  const close = () => { clearTimeout(t); el.classList.add('out'); document.documentElement.style.overflow = ''; const e = el; setTimeout(() => { e.hidden = true; }, 480); };
+  const open = () => {
+    const n = tpl.cloneNode(true); el.replaceWith(n); el = n;   // 새로 넣어야 애니메이션이 처음부터
+    document.documentElement.style.overflow = 'hidden';
+    el.querySelector('#introGo').onclick = close; el.querySelector('#introSk').onclick = close;
+    clearTimeout(t); t = setTimeout(close, 4600);
+  };
+  window.showIntro = open;
   let seen = false; try { seen = sessionStorage.getItem('ndp_bud_intro') === '1'; sessionStorage.setItem('ndp_bud_intro', '1'); } catch (e) {}
-  if (seen) { el.remove(); return; }
-  document.documentElement.style.overflow = 'hidden';
-  let t;
-  const close = () => { clearTimeout(t); el.classList.add('out'); document.documentElement.style.overflow = ''; setTimeout(() => el.remove(), 480); };
-  t = setTimeout(close, 4600);
-  document.getElementById('introGo').onclick = close; document.getElementById('introSk').onclick = close;
+  if (seen) el.hidden = true; else open();
 })();</script>
 <div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">단지 추천</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 
-<div class="sec stp"><div class="st">STEP 1 · 내 예산</div>
+<div class="sec stp"><div class="st">STEP 1 · 내 예산<button type="button" class="guide" onclick="showIntro()">▶ 추천 방법</button></div>
   <div class="seg tabs" id="tabs"><button type="button" data-v="0" class="on">① 내 자금</button><button type="button" data-v="1">② 내 소득·대출</button></div>
   <div class="pans"><div class="pan" id="pan0">
   <div class="f"><span class="l">현금 · 예적금</span><span class="num"><input id="cash" inputmode="decimal"><i>만원</i></span></div>
