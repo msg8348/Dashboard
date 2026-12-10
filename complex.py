@@ -59,6 +59,15 @@ def kname(rows, n):
     return kn if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn) else n
 
 
+def disp_name(n, dong):
+    """화면 이름 다듬기: 끝 '(1049)' 같은 지번 괄호, 앞에 붙은 동 이름 (구서동롯데캐슬골드2단지(1049) → 롯데캐슬골드2단지)."""
+    m = re.sub(r"\s*\((산?\d+(-\d+)?)\)$", "", n or "") or n
+    d = (dong or "").split()[-1] if dong else ""
+    if d and m.startswith(d) and len(m) - len(d) >= 4:
+        m = m[len(d):].lstrip()
+    return m
+
+
 def nland_multi(name, others):
     """네이버부동산 모바일 검색(m.land)은 단지가 2개 이상 걸리면 '결과 없음' — 같은 동에 이름이 겹치는(5글자 이상 같은) 단지가 있으면 True."""
     from national import ckey as ck
@@ -409,6 +418,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     for x, ax in apts.items():
         if ax["s"] or ax["r"]:
             by_cu[(ax["c"], ax["u"])].append(x)
+    dshort = defaultdict(int)
+    for x, ax in apts.items():
+        if ax["s"] or ax["r"]:
+            dshort[(ax["c"], ax["u"], disp_name(ax["n"], ax["u"]))] += 1
     for k, a in apts.items():
         if not a["s"] and not a["r"]:
             continue
@@ -428,6 +441,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             if not info:
                 info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
         dn = a.get("dn") or a["n"]
+        if dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
+            dn = disp_name(dn, a["u"])
+        a["dn2"] = dn
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
         else:
@@ -520,7 +536,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             cur = near.setdefault(a["c"], {}).setdefault(ty, {}).get(k)
             if not cur or t[1] > cur[2]:
                 hh, ym = PAGE_INFO.get(f"{sdir}/{k}") or (None, None)
-                near[a["c"]][ty][k] = [a.get("dn") or a["n"], a["u"] or "", t[1], str(t[0]), k, hh or 0, f"{ym[2:4]}.{ym[4:6]}" if ym and len(ym) >= 6 else ""]
+                near[a["c"]][ty][k] = [a.get("dn2") or a["n"], a["u"] or "", t[1], str(t[0]), k, hh or 0, f"{ym[2:4]}.{ym[4:6]}" if ym and len(ym) >= 6 else ""]
     ndir = os.path.join(site, sdir, "near")
     os.makedirs(ndir, exist_ok=True)
     for c, by in near.items():
