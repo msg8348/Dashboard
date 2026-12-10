@@ -66,14 +66,17 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg] = await Promise.all([
+  const [nd, jr, ndImg, ndDw] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
     env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'img' GROUP BY day, page").all()
       .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n])).catch(() => []) : Promise.resolve(null),
+    // 옆집얼마 체류시간 [[날짜, 화면, 방문 수, 초 합계]] (알림 서버 D1 의 dwell)
+    env.HITS ? env.HITS.prepare("SELECT day, page, n, s FROM dwell").all()
+      .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n, x.s])).catch(() => []) : Promise.resolve(null),
   ]);
-  if (nd && !nd.error) nd.imgs = ndImg;
+  if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
