@@ -59,6 +59,36 @@ def kname(rows, n):
     return kn if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn) else n
 
 
+BRAND_PRETTY = (("에스케이", "SK"), ("지에스", "GS"), ("엘지", "LG"), ("엘에이치", "LH"), ("케이씨씨", "KCC"), ("이편한", "e편한"))
+_ALIAS = (("에스케이", "sk"), ("이편한", "e편한"), ("아이파크", "ipark"), ("지에스", "gs"), ("엘에이치", "lh"), ("케이씨씨", "kcc"), ("엘지", "lg"),
+          ("더샵", "thesharp"), ("자이", "xi"), ("힐스테이트", "hillstate"), ("푸르지오", "prugio"), ("래미안", "raemian"), ("롯데캐슬", "lottecastle"),
+          ("뷰", "view"), ("파크", "park"), ("시티", "city"), ("타워", "tower"), ("캐슬", "castle"))
+
+
+def _nk(s):
+    """이름 비교용: 공백·기호·'아파트' 없애고 영문·한글 브랜드 표기 통일 (SK VIEW = 에스케이뷰)."""
+    t = re.sub(r"[\s()\-·.,_]", "", (s or "").lower())
+    t = re.sub(r"아파트$", "", t)
+    for ko, en in _ALIAS:
+        t = t.replace(ko, en)
+    return t
+
+
+def stem_name(rows, n, dong):
+    """국토부 이름이 브랜드만 있고 K-apt 이름이 '동 이름 + 그 브랜드'면 동 이름을 붙임 (에스케이뷰 → 하단SK뷰)."""
+    d = ((dong or "").split() or [""])[-1]
+    st = re.sub(r"(\d*동|\d*가|읍|면|리)$", "", d)
+    if len(rows) != 1 or not st or n.startswith(st):
+        return n
+    return st + n if _nk(rows[0]["name"]) == _nk(st + n) else n
+
+
+def pretty_name(n):
+    for ko, en in BRAND_PRETTY:
+        n = n.replace(ko, en)
+    return n
+
+
 def disp_name(n, dong):
     """화면 이름 다듬기: 끝 '(1049)' 같은 지번 괄호, 앞에 붙은 동 이름 (구서동롯데캐슬골드2단지(1049) → 롯데캐슬골드2단지)."""
     m = re.sub(r"\s*\((산?\d+(-\d+)?)\)$", "", n or "") or n
@@ -437,7 +467,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         else:
             krows = find_kapt(idx, a["u"], a["j"], a["n"], ckey)
             info = info_from(krows, sd["sido"])
-            a["dn"] = kname(krows, a["n"])   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
+            a["dn"] = pretty_name(stem_name(krows, kname(krows, a["n"]), a["u"]))   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
             if not info:
                 info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
         dn = a.get("dn") or a["n"]
