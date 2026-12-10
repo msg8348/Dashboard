@@ -39,7 +39,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
   let cur = 'all';   // 처음엔 전체 평형
-  let shown = 15, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 15건씩 · 그래프/목록 전환해도 길이 유지
+  let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
   const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
@@ -53,7 +53,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const box = $('types'), sl = box.scrollLeft;
     box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
     box.scrollLeft = sl;
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 15; draw(); });
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
@@ -63,7 +63,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const k = b.dataset.k;
     if (KS.has(k)) { if (KS.size === 1) return; KS.delete(k); } else KS.add(k);
     kind = !KS.has('s') ? 'j' : KS.size === 1 ? 's' : 'a';
-    shown = 15; b.classList.toggle('on', KS.has(k)); draw();
+    shown = 20; b.classList.toggle('on', KS.has(k)); draw();
   });
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
@@ -117,7 +117,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const mb = $('more');
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
-    mb.onclick = () => { shown += 15; draw(); };
+    mb.onclick = () => { shown += 20; draw(); };
   }
 
   // ---- 그래프: 매매 월평균(파랑) + 전세 월평균(초록) 동시, 아래 = 선택한 쪽 거래량 막대 (가로축은 실제 시간)
