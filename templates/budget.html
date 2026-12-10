@@ -46,6 +46,7 @@
   .q .tx{flex:1;font-size:14.5px;font-weight:700;line-height:1.35}
   .q em{font-style:normal;width:26px;height:26px;border-radius:50%;border:1.5px solid #d6dbe2;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
   .q .o.on{border-color:var(--vio);background:#faf8ff}.q .o.on .ic{background:#ece6fe}.q .o.on em{background:var(--vio);border-color:var(--vio)}
+  .rc .dist{font-size:12.5px;color:var(--vio2);font-weight:700;margin:-4px 0 8px 32px}.q .ex[hidden]{display:none}.rc .dist b{font-weight:900}
   .q .ex{border-top:1px dashed #e0d8fb;padding:9px 12px 11px 56px;background:#faf8ff}
   .q .ex .lb{font-size:12px;font-weight:800;color:var(--vio2);margin-bottom:6px}
   .q .ex input{width:100%;font:inherit;font-size:16px;font-weight:700;border:1px solid #d6dbe2;border-radius:10px;background:#fff;padding:8px 10px;color:var(--ink)}
@@ -86,7 +87,6 @@
   .sec .go{margin:12px 0 2px}
   .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center}.res .row.safe.sel{background:rgba(255,255,255,.16);border-radius:10px;padding-left:8px;padding-right:8px}.res .row.safe b{white-space:nowrap;flex:none;margin-left:8px}.res .row.safe.sel b:before{content:'✓ ';font-size:12px}
   .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
-  .ai .wide{margin-top:12px;font-size:13px;opacity:.95}.ai .wide button{display:block;width:100%;margin-top:6px;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:12px;padding:11px 12px;background:#fff;color:var(--vio2);cursor:pointer;text-align:left}
   .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:fill 4s linear forwards}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
@@ -179,16 +179,20 @@
 </div>
 
 <div class="pan" id="pan3" hidden>
-<div class="sec"><div class="st">STEP 4 · 결과 확인</div><div class="sh">살고 싶은 지역이 있나요?</div>
-  <div class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gus" aria-label="구·군"></select></div>
+<div class="sec"><div class="st">STEP 4 · 결과 확인</div><div class="sh">어디서 찾을까요?</div>
+  <div class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select></div>
+  <div class="gap8"></div>
+  <div class="q inv" id="where">
+<div class="o" data-v="area"><button type="button" class="r"><span class="ic">📍</span><span class="tx">살고 싶은 지역이 있어요<small>구·군을 골라 그 안에서 찾아요</small></span><em>✓</em></button><div class="ex sels" id="areaEx"><select id="gus" aria-label="구·군"></select></div></div>
+<div class="o" data-v="work"><button type="button" class="r"><span class="ic">🏢</span><span class="tx">직주근접이 중요해요<small>직장에서 가까운 단지 중에서 찾아요</small></span><em>✓</em></button><div class="ex" id="workEx"><div class="lb">직장이 어디예요?</div><input id="workIn" list="workList" placeholder="동·업무지구 이름 (예: 역삼동)" autocomplete="off"><datalist id="workList"></datalist><div class="cur" id="workCur"></div><div class="pc" id="workPc"></div></div></div>
+  </div>
   <div class="gap8"></div><div class="chips" id="ty"><button type="button" data-v="59">59</button><button type="button" data-v="74">74</button><button type="button" data-v="84">84</button><button type="button" data-v="all">전체</button></div>
 </div>
 
 <div class="sec"><div class="st">나의 성향</div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
   <div class="hint" style="margin:0 0 10px">중요한 순서대로 누르면 그 순서대로 더 크게 반영해요. 다시 누르면 빠져요.</div>
   <div class="q" id="pri">
-<div class="o" data-k="work"><button type="button" class="r"><span class="ic">🏢</span><span class="tx">직주근접이 중요해요</span><em></em></button><div class="ex" id="workEx" hidden><div class="lb">직장이 어디예요?</div><input id="workIn" list="workList" placeholder="동·업무지구 이름 (예: 역삼동)" autocomplete="off"><datalist id="workList"></datalist><div class="cur" id="workCur"></div><div class="pc" id="workPc"></div></div></div>
-<div class="o" data-k="price"><button type="button" class="r"><span class="ic">💰</span><span class="tx">직주근접보다 예산에 딱 맞는 가격이 중요해요</span><em></em></button></div>
+<div class="o" data-k="price"><button type="button" class="r"><span class="ic">💰</span><span class="tx">예산에 딱 맞는 가격이 중요해요</span><em></em></button></div>
 <div class="o" data-k="subway"><button type="button" class="r"><span class="ic">🚇</span><span class="tx">지하철이 가까웠으면 해요</span><em></em></button></div>
 <div class="o" data-k="kid"><button type="button" class="r"><span class="ic">🎒</span><span class="tx">초등학생 자녀가 있어요</span><em></em></button></div>
 <div class="o" data-k="acad"><button type="button" class="r"><span class="ic">📚</span><span class="tx">학군·학원가가 중요해요</span><em></em></button></div>
@@ -315,10 +319,13 @@ function workPlaces(d) {   // 직장 후보: 업무지구 + 이 시도의 동(�
   for (const a of d.a) { if (a.lo == null || !a.d) continue; const k = (a.g && a.g !== a.d ? a.g + ' ' : '') + a.d; (m[k] = m[k] || [0, 0, 0]); m[k][0] += a.lo; m[k][1] += a.la; m[k][2]++; }
   return (d._wp = (HUBS[V.sido] || []).map(h => ({ n: h[0], x: h[1], y: h[2] })).concat(Object.entries(m).map(([k, v]) => ({ n: k, x: v[0] / v[2], y: v[1] / v[2] }))));
 }
+function paintWhere() {
+  $('where').querySelectorAll('.o').forEach(o => o.classList.toggle('on', o.dataset.v === V.where));
+  $('areaEx').hidden = V.where !== 'area'; $('workEx').hidden = V.where !== 'work';
+}
 function paintWork(d) {
-  const on = V.pri.includes('work');
-  $('workEx').hidden = !on;
-  if (!on || !d) return;
+  paintWhere();
+  if (V.where !== 'work' || !d) return;
   const wp = workPlaces(d);
   if ($('workList').dataset.s !== V.sido) { $('workList').dataset.s = V.sido; $('workList').innerHTML = wp.map(w => `<option value="${w.n}">`).join(''); }
   $('workPc').innerHTML = (HUBS[V.sido] || []).map(h => `<button type="button" class="${V.work && V.work.n === h[0] ? 'on' : ''}" data-w="${h[0]}">${h[0]}</button>`).join('');
@@ -327,7 +334,7 @@ function paintWork(d) {
   $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
 }
 let SHOWN = '', LOADT = null;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
-const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.gu, V.tys, V.pri, V.work, V.inv]);
+const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.inv]);
 async function recommend(go) {
   const out = $('out');
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
@@ -356,13 +363,13 @@ async function recommend(go) {
   const sorted = k => d.a.map(a => a[k]).filter(v => v != null).sort((x, y) => x - y);
   const acs = d._acs = d._acs || sorted('ac'), fds = d._fds = d._fds || sorted('fd');
   const pctl = (arr, v) => { if (!arr.length) return 0; let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; arr[m] < v ? lo = m + 1 : hi = m; } return lo / arr.length * 100; };
-  const work = V.pri.includes('work') && V.work ? V.work : null;
-  const pri = V.pri.filter(k => k !== 'work' || work);
+  const work = V.where === 'work' && V.work ? V.work : null;
+  const pri = V.pri.filter(k => k !== 'work');
   const list = [];
   let nA = 0;
   const tys = V.tys && V.tys.length ? V.tys : ['59', '74', '84'];
   for (const a of d.a) {
-    if (V.gu && a.g !== V.gu) continue;
+    if (V.where === 'area' && V.gu && a.g !== V.gu) continue;
     // 고른 평형 중 예산 안에서 가장 비싼(예산에 가까운) 평형, 없으면 가장 싼 평형 (조금만 더 보태면 후보)
     const cand = tys.map(ty => a.t[ty] ? [ty, a.t[ty]] : null).filter(Boolean);
     if (!cand.length) continue;
@@ -386,6 +393,12 @@ async function recommend(go) {
     list.push({ a, p, ty, n: t[1], tr: t[2], s, wk, score: wt ? sum / wt : 50 });
   }
   // 성향을 고르면 성향 일치 순, 안 고르면 예산에 가까운(비싼) 순 — 일치도가 너무 낮은 단지(1등의 60% 미만 또는 35점 미만)는 뺌
+  // 직주근접: 직장에서 가까운 단지만 — 예산 안 단지가 8곳 이상 되는 가장 짧은 반경
+  let rad = 0;
+  if (work) {
+    rad = [3, 5, 7, 10, 15, 20, 30].find(R => list.filter(x => x.wk != null && x.wk <= R && x.p <= maxP).length >= 8) || 0;
+    if (rad) { list.splice(0, list.length, ...list.filter(x => x.wk != null && x.wk <= rad)); nA = d.a.filter(a => a.lo != null && tys.some(ty => a.t[ty]) && km(a, work) <= rad).length; }
+  }
   let lowB = maxP - 10000;   // 예산 −1억 ~ 예산, 5곳이 안 되면 1억씩 아래로 넓힘
   while (lowB > 0 && list.filter(x => x.p <= maxP && x.p >= lowB).length < 5) lowB -= 10000;
   lowB = Math.max(0, lowB);
@@ -422,27 +435,25 @@ async function recommend(go) {
     const loan = Math.min(need, x.p * (safe ? RES.ltvS : RES.ltv), capFor(RES.region, x.p), safe ? RES.dlS : RES.dl);
     return `<a class="rc" href="${a.p}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt"><b>${Math.round(x.score)}%</b><small>성향 일치</small></span>` : ''}</div>
       <div class="m">${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : '', x.ty + '타입'].filter(Boolean).join(' · ')}</div>
+      ${x.wk != null ? `<div class="dist">🏢 ${work.n}까지 직선 <b>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</b></div>` : ''}
       <div class="p"><span>예상가</span><b>${won(x.p)}</b>${diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">+${won(-diff)} 필요</span>`}</div>
       ${why(x)}
       ${pri.length ? `<div class="bars">${pri.slice(0, 4).map(k => `<span>${QL[k]}</span><s><i style="width:${Math.max(3, Math.round(x.s[k]))}%"></i></s>`).join('')}</div>` : ''}
       <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 6개월 ${x.n}건</div></a>`;
   };
-  const gl = V.gu || ($('sido').selectedOptions[0] || {}).textContent;
+  const gl = work ? `${work.n} ${rad ? `반경 ${rad}km` : '주변'}` : V.gu || ($('sido').selectedOptions[0] || {}).textContent;
   const tyL = tys.length === 3 ? '전체 평형' : tys.join('·') + '타입';
-  const toks = pri.filter(k => k !== 'work').map(k => QT[k]).slice(0, work && pri.includes('work') ? 2 : 3);
-  const head0 = pri.length
-    ? (work && pri.includes('work') ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') + ' 단지를' : ' 단지를'}` : toks.join(' ') + ' 단지를') + ' 찾는 분이에요'
-    : '예산에 맞는 단지를 찾았어요';
+  const toks = pri.filter(k => k !== 'work').map(k => QT[k]).slice(0, work ? 2 : 3);
+  const head0 = work ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') : ''} 단지를 찾는 분이에요`
+    : pri.length ? toks.join(' ') + ' 단지를 찾는 분이에요' : '예산에 맞는 단지를 찾았어요';
   const head = safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0;
   out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
-      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.pri.includes('work') && !work ? ' 직장 위치를 고르면 출퇴근 거리도 반영해요.' : ''}</p>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
-      ${work && V.gu ? `<div class="wide">${V.gu} 안에서만 찾았어요<button type="button" id="guAll">📍 ${work.n} 가까운 단지, ${$('sido').selectedOptions[0].text} 전체에서 찾기 ›</button></div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(5, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
-  const ga = $('guAll'); if (ga) ga.onclick = () => { V.gu = ''; $('gus').value = ''; calc(); $('aigo').click(); };
 }
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
@@ -475,13 +486,15 @@ sidoEl.onchange = async () => {
   calc();
 };
 $('gus').onchange = e => { V.gu = e.target.value; calc(); };
+if (V.where !== 'work' && V.where !== 'area') V.where = (V.pri || []).includes('work') ? 'work' : 'area';   // 예전: 직주근접이 성향 문장 중 하나
+paintWhere();
+$('where').onclick = e => { const b = e.target.closest('.r'); if (!b) return; V.where = b.parentNode.dataset.v; paintWhere(); calc(); if (V.where === 'work' && !V.work) setTimeout(() => $('workIn').focus(), 50); };
 const priEl = $('pri');
 V.pri = (V.pri || []).map(k => k === 'school' ? 'kid' : k).filter((k, i, a) => priEl.querySelector(`[data-k="${k}"]`) && a.indexOf(k) === i);   // 예전 항목(1군 브랜드 등)은 빼고, 초등학교 → 초등학생 자녀
 function paintPri() { priEl.querySelectorAll('.o[data-k]').forEach(o => { const i = V.pri.indexOf(o.dataset.k); o.classList.toggle('on', i >= 0); o.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); }
 priEl.onclick = e => {
   const b = e.target.closest('.r'); if (!b) return;
   const k = b.parentNode.dataset.k; V.pri = V.pri.includes(k) ? V.pri.filter(x => x !== k) : [...V.pri, k]; paintPri(); calc();
-  if (k === 'work' && V.pri.includes('work') && !V.work) setTimeout(() => $('workIn').focus(), 50);
 };
 paintPri();
 const setWork = n => { const d = BUD[V.sido]; const w = d && workPlaces(d).find(x => x.n === n); if (w) { V.work = { n: w.n, x: +w.x.toFixed(4), y: +w.y.toFixed(4) }; calc(); } };
