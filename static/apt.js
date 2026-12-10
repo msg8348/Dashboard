@@ -86,12 +86,24 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     for (let f = 13; el.scrollWidth > el.clientWidth && f > 10; ) el.style.fontSize = (f -= 0.5) + 'px';
   }
 
+
+  // 표 머리 '계약일'·'금액' 누르면 정렬 (같은 칸 다시 누르면 오름↔내림) — 기본: 계약일 최신순
+  let SK = 'd', SD = -1;
+  const soCmp = (x, y) => (SK === 'd' ? SD * (x[0] - y[0]) : SD * (x[1] - y[1]) || y[0] - x[0]);
+  function soHead() {
+    document.querySelectorAll('th[data-so]').forEach(th => {
+      const on = th.dataset.so === SK; th.classList.toggle('on', on);
+      th.querySelector('i').textContent = on ? (SD < 0 ? '▼' : '▲') : '↕';
+      th.setAttribute('aria-sort', on ? (SD < 0 ? 'descending' : 'ascending') : 'none');
+      th.onclick = () => { if (SK === th.dataset.so) SD = -SD; else { SK = th.dataset.so; SD = -1; } draw(); };
+    });
+  }
   function list(T, RT) {   // 계약일(그 달 첫 거래만 yy.mm) · 구분 · 타입 · 금액 · 동/층 · 비고(등기 / 갱신)
     const L = (KS.has('s') ? T.map(t => ['s', t]) : []).concat(RT.filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['r', t]));
-    if (KS.size > 1) L.sort((a, b) => b[1][0] - a[1][0]);
+    L.sort((a, b) => soCmp(a[1], b[1])); soHead();
     let prev = 0;
     $('rows').innerHTML = L.length ? L.slice(0, shown).map(([k, t]) => {
-      const ym = ymOf(t[0]), nm = ym !== prev; prev = ym;
+      const ym = ymOf(t[0]), nm = SK !== 'd' || ym !== prev; prev = ym;   // 금액순이면 줄마다 연.월
       const d = `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
       if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +
         `<td class="ty">${tyL(t)}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;

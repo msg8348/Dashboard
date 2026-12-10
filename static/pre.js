@@ -64,14 +64,27 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
     if (!full) chart(R);
-    let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만
-    $('rows').innerHTML = R.slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = ym !== pym; pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`; }).join('');
+    let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만 (금액순이면 줄마다)
+    soHead();
+    $('rows').innerHTML = R.slice().sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym; pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`; }).join('');
     const mb = $('more');
     mb.style.display = shown < R.length ? '' : 'none';
     mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
     mb.onclick = () => { shown += 15; draw(); };
   }
 
+
+  // 표 머리 '계약일'·'금액' 누르면 정렬 (같은 칸 다시 누르면 오름↔내림) — 기본: 계약일 최신순
+  let SK = 'd', SD = -1;
+  const soCmp = (x, y) => (SK === 'd' ? SD * (x[0] - y[0]) : SD * (x[1] - y[1]) || y[0] - x[0]);
+  function soHead() {
+    document.querySelectorAll('th[data-so]').forEach(th => {
+      const on = th.dataset.so === SK; th.classList.toggle('on', on);
+      th.querySelector('i').textContent = on ? (SD < 0 ? '▼' : '▲') : '↕';
+      th.setAttribute('aria-sort', on ? (SD < 0 ? 'descending' : 'ascending') : 'none');
+      th.onclick = () => { if (SK === th.dataset.so) SD = -SD; else { SK = th.dataset.so; SD = -1; } draw(); };
+    });
+  }
   function chart(R) {
     const svg = $('svg'), tip = $('tip');
     const by = {};
