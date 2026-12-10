@@ -38,6 +38,7 @@ table{width:100%;border-collapse:collapse}
 .tt{margin-top:12px;font-size:12.5px}
 .tt th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tt td{padding:9px 4px;border-bottom:1px solid #f0f2f5;white-space:nowrap}
+.tt th.so{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.tt th.so i{font-style:normal;font-size:9px;margin-left:2px;color:#c3cad4;vertical-align:1px}.tt th.so.on{color:var(--ink)}.tt th.so.on i{color:var(--blue)}   /* 정렬 */
 .tt th.p,.tt td.p{text-align:right}.tt td.p{font-weight:800;color:var(--blue);font-size:13px}
 .tt td.ty{color:var(--ink-2);font-weight:700}
 .tt th.g,.tt td.g{text-align:center;width:40px}
