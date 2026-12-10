@@ -175,7 +175,7 @@ const kc = (l, v, pl, pvv, td) => `<div class="k cmp"><div><small>${l}</small><b
 const fromOf = (r, today) => ({ '24h': today, '14d': addD(today, -13), '30d': addD(today, -29), '1y': addD(today, -364), all: '' })[r];
 const aggr = (rows, from) => { const m = {}; for (const [d, k, n] of rows || []) if (d >= from) m[k] = (m[k] || 0) + n; return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const ND_IMG = { report: '지역 리포트', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', card: '거래 카드', fav: '관심단지', apt: '단지 페이지', pre: '분양권 페이지', rate: '금리' };
-const ND_DW = { home: '홈', region: '지역 리포트', apt: '단지 페이지', pre: '분양권 페이지', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', supply: '입주·미분양', rate: '금리', budget: '단지 추천', fav: '관심단지', cmp: '단지 비교', school: '학교', other: '기타' };
+const ND_DW = { home: '홈', region: '지역 리포트', apt: '단지 페이지', pre: '분양권 페이지', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', supply: '입주·미분양', rate: '금리', budget: 'AI단지추천', fav: '관심단지', cmp: '단지 비교', school: '학교', other: '기타' };
 const dur = s => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초` : `${s}초`; };
 const DW_BL = ['10초 미만', '10~30초', '30초~1분', '1~3분', '3~10분', '10분 이상'];
 function dwbinView(rows, from) {   // 체류시간 구간별 분포 (화면 고르기: 전체 + 방문 많은 화면)
