@@ -39,22 +39,45 @@
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chips button{font:inherit;font-size:13.5px;font-weight:700;padding:7px 11px;border-radius:999px;border:1px solid #d6dbe2;background:#fff;color:var(--ink);cursor:pointer}
   .chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-  .pr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .pr button{display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:700;padding:9px 10px;border-radius:12px;background:#f4f6f9;border:0;color:var(--ink);cursor:pointer;text-align:left}
-  .pr button em{font-style:normal;width:22px;height:22px;border-radius:50%;background:#d6dbe2;color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
-  .pr button.on{background:#f4f1fe}.pr button.on em{background:var(--vio)}
-  .pr button:disabled{color:#a3abb7;cursor:default}.pr button small{font-size:11px;color:#a3abb7;margin-left:auto}
+  .q{display:flex;flex-direction:column;gap:7px}
+  .q .o{border:1.5px solid #e6e9ef;border-radius:14px;background:#fff;overflow:hidden}
+  .q .r{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;text-align:left}
+  .q .ic{width:34px;height:34px;border-radius:10px;background:#f4f6f9;display:grid;place-items:center;font-size:18px;flex:none}
+  .q .tx{flex:1;font-size:14.5px;font-weight:700;line-height:1.35}
+  .q em{font-style:normal;width:26px;height:26px;border-radius:50%;border:1.5px solid #d6dbe2;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+  .q .o.on{border-color:var(--vio);background:#faf8ff}.q .o.on .ic{background:#ece6fe}.q .o.on em{background:var(--vio);border-color:var(--vio)}
+  .q .ex{border-top:1px dashed #e0d8fb;padding:9px 12px 11px 56px;background:#faf8ff}
+  .q .ex .lb{font-size:12px;font-weight:800;color:var(--vio2);margin-bottom:6px}
+  .q .ex input{width:100%;font:inherit;font-size:16px;font-weight:700;border:1px solid #d6dbe2;border-radius:10px;background:#fff;padding:8px 10px;color:var(--ink)}
+  .q .ex .cur{font-size:12px;font-weight:700;color:var(--teal);margin-top:5px}.q .ex .cur.no{color:var(--red)}
+  .q .ex .pc{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .q .ex .pc button{font:inherit;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid #e0d8fb;color:var(--ink-2);cursor:pointer}
+  .q .ex .pc button.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+  .aigo{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:linear-gradient(100deg,#6a3df0,#3c63f0);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:14px 0;margin-top:12px;box-shadow:0 6px 16px rgba(90,70,230,.28);cursor:pointer}
+  .ai{border-radius:20px;padding:16px 16px 14px;margin:14px 0 10px;color:#fff;background:linear-gradient(135deg,#2b2f6e 0%,#4b3bc4 60%,#3c63f0 100%);position:relative;overflow:hidden}
+  .ai:after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);pointer-events:none}
+  .ai .tg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 9px}
+  .ai h3{font-size:18px;font-weight:900;margin:9px 0 6px;line-height:1.35}
+  .ai p{font-size:13px;line-height:1.6;opacity:.92}
+  .ai .kw{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.ai .kw i{font-style:normal;font-size:12px;font-weight:800;background:#fff;color:var(--vio2);border-radius:8px;padding:4px 8px}.ai .kw i b{color:#a08af0;margin-right:3px}
+  .ai .stat{display:flex;gap:6px;margin-top:10px}.ai .stat div{flex:1;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 9px;font-size:11px}.ai .stat b{display:block;font-size:15px;margin-top:1px}
+  .ai.think h3,.ai.think p,.ai.think .kw,.ai.think .stat{opacity:.25;filter:blur(2px);transition:none}
+  .ai h3,.ai p,.ai .kw,.ai .stat{transition:opacity .4s,filter .4s}
+  .ai .dots{display:none;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:14px;font-weight:800;z-index:1}.ai.think .dots{display:block}
   .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
   .gap8{height:8px}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .rc{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:13px 14px 11px;margin-bottom:8px}
   .rc .t{display:flex;align-items:center;gap:8px}.rc .rk{width:24px;height:24px;border-radius:50%;background:var(--vio);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;flex:none}
-  .rc .t b{font-size:16.5px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc .sc{font-size:12px;font-weight:800;color:var(--vio2);background:#f4f1fe;border-radius:999px;padding:3px 8px;flex:none}
-  .rc .m{font-size:12.5px;color:var(--muted);margin:4px 0 8px 32px}
+  .rc .t b{font-size:16.5px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc .mt{flex:none;text-align:right}.rc .mt b{display:block;font-size:17px;font-weight:900;color:var(--vio2);line-height:1}.rc .mt small{font-size:10.5px;color:var(--muted);font-weight:700}
+  .rc .m{font-size:12.5px;color:var(--muted);margin:3px 0 8px 32px}
   .rc .p{display:flex;align-items:baseline;gap:8px;margin-left:32px;white-space:nowrap}.rc .p span:first-child{font-size:12px;color:var(--ink-2)}.rc .p b{font-size:18px;color:var(--blue)}
   .rc .p .ok{font-size:12px;font-weight:800;color:var(--teal);margin-left:auto}.rc .p .ov{font-size:12px;font-weight:800;color:var(--red);margin-left:auto}
-  .rc .ch{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px 32px}.rc .ch i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--teal);background:#e5f4f0;border-radius:6px;padding:2px 7px}
-  .rc .ln{font-size:12px;color:var(--ink-2);margin-left:32px}
+  .rc .why{margin:9px 0 0 32px;background:#f7f5ff;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}.rc .why em{font-style:normal;font-weight:800;color:var(--vio2)}
+  .rc .bars{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:8px 0 0 32px;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+  .rc .bars s{display:block;height:6px;border-radius:3px;background:#eef0f4;position:relative;text-decoration:none}.rc .bars s i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#8b6cf5,#5b3cc4)}
+  .rc .ln{font-size:12px;color:var(--ink-2);margin:8px 0 0 32px}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 0;line-height:1.6}
   .note{font-size:11px;color:var(--muted);line-height:1.55;padding:6px 2px}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
@@ -98,9 +121,19 @@
   <div class="gap8"></div><div class="chips" id="ty"><button type="button" data-v="59">59</button><button type="button" data-v="74">74</button><button type="button" data-v="84">84</button><button type="button" data-v="all">전체</button></div>
 </div>
 
-<div class="sec"><div class="st">STEP 3 · 우선순위</div><div class="sh">중요한 순서대로 눌러 주세요</div>
-  <div class="pr" id="pri"><button type="button" data-k="brand"><em></em>1군 브랜드</button><button type="button" data-k="subway"><em></em>역세권</button><button type="button" data-k="big"><em></em>대단지</button><button type="button" data-k="new"><em></em>신축</button><button type="button" data-k="school"><em></em>초등학교</button><button type="button" data-k="acad"><em></em>학원가</button><button type="button" data-k="shop"><em></em>상권</button></div>
-  <div class="hint">1순위 ×3 · 2순위 ×2.5 · 3순위 ×2 · 4순위 ×1.5 · 그다음 ×1 · 안 누른 항목은 점수에 넣지 않아요. 다시 누르면 빠져요. 추천은 예산 −1억 안에서 예산에 가까운 순으로 5곳이고, 우선순위 점수가 너무 낮은 단지(1등의 60% 미만)는 빼요.</div>
+<div class="sec"><div class="st">STEP 3 · 나의 성향</div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
+  <div class="hint" style="margin:0 0 10px">중요한 순서대로 누르면 그 순서대로 더 크게 반영해요. 다시 누르면 빠져요.</div>
+  <div class="q" id="pri">
+<div class="o" data-k="work"><button type="button" class="r"><span class="ic">🏢</span><span class="tx">직주근접이 중요해요</span><em></em></button><div class="ex" id="workEx" hidden><div class="lb">직장이 어디예요?</div><input id="workIn" list="workList" placeholder="동·업무지구 이름 (예: 역삼동)" autocomplete="off"><datalist id="workList"></datalist><div class="cur" id="workCur"></div><div class="pc" id="workPc"></div></div></div>
+<div class="o" data-k="price"><button type="button" class="r"><span class="ic">💰</span><span class="tx">직주근접보다 예산에 딱 맞는 가격이 중요해요</span><em></em></button></div>
+<div class="o" data-k="subway"><button type="button" class="r"><span class="ic">🚇</span><span class="tx">지하철이 가까웠으면 해요</span><em></em></button></div>
+<div class="o" data-k="kid"><button type="button" class="r"><span class="ic">🎒</span><span class="tx">초등학생 자녀가 있어요</span><em></em></button></div>
+<div class="o" data-k="acad"><button type="button" class="r"><span class="ic">📚</span><span class="tx">학군·학원가가 중요해요</span><em></em></button></div>
+<div class="o" data-k="big"><button type="button" class="r"><span class="ic">🏊</span><span class="tx">대단지 커뮤니티가 중요해요</span><em></em></button></div>
+<div class="o" data-k="new"><button type="button" class="r"><span class="ic">✨</span><span class="tx">신축이 좋아요</span><em></em></button></div>
+<div class="o" data-k="shop"><button type="button" class="r"><span class="ic">🛍️</span><span class="tx">상권이 발달한 곳이 좋아요</span><em></em></button></div>
+  </div>
+  <button type="button" class="aigo" id="aigo">✨ AI 맞춤 추천 받기</button>
 </div>
 <div id="out"></div>
 <div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 이 기기에만 저장돼요.</div>
@@ -109,7 +142,7 @@
 const RU = {{ rules|tojson }};
 const KEY = 'ndp_budget';
 const V = Object.assign({ cash: 10000, stock: 0, house: 0, gift: 0, etc: 0, first: '1', region: '', income: 6000, other: 0,
-  rate: {{ mort.v }}, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'school'] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  rate: {{ mort.v }}, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'kid'], work: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 if (!V.house && V.sell) V.house = Math.max(0, V.sell - (V.debt || 0) - (V.sell < 5000 ? .006 : V.sell < 20000 ? .005 : V.sell < 90000 ? .004 : V.sell < 120000 ? .005 : V.sell < 150000 ? .006 : .007) * V.sell);   // 예전 입력(매도가·대출) → 손에 남는 돈
 ['sell', 'debt', 'marry'].forEach(k => delete V[k]);
 const $ = id => document.getElementById(id);
@@ -183,9 +216,44 @@ function calc() {
 // ── 추천
 const BUD = {};
 const isBrand = n => { const u = n.toUpperCase().replace(/\s/g, ''); return RU.brands.some(b => u.includes(b.toUpperCase())); };
-const W = [3, 2.5, 2, 1.5, 1, 1, 1];
+const W = [3, 2.5, 2, 1.5, 1, 1, 1, 1];
 const nowY = new Date().getFullYear();
-async function recommend() {
+// 주요 업무지구 (직장 위치 빠른 선택) [이름, 경도, 위도]
+const SEOUL_HUB = [['강남역', 127.0276, 37.4979], ['광화문', 126.9768, 37.5759], ['여의도', 126.9245, 37.5219], ['삼성역', 127.0631, 37.5088], ['을지로', 126.9826, 37.566], ['구로디지털단지', 126.9015, 37.4852], ['마곡', 126.8254, 37.5602], ['성수', 127.0559, 37.5446]];
+const HUBS = {
+  seoul: SEOUL_HUB,
+  gyeonggi: [['판교', 127.1112, 37.3948], ['광교', 127.045, 37.285], ['수원 영통 삼성', 127.053, 37.258], ['동탄', 127.073, 37.2005], ['평택 고덕', 127.0573, 37.0218], ['이천 SK하이닉스', 127.487, 37.238], ['일산', 126.77, 37.659]].concat(SEOUL_HUB.slice(0, 4)),
+  incheon: [['송도', 126.642, 37.392], ['인천시청', 126.7052, 37.4563], ['부평', 126.7245, 37.4895], ['인천공항', 126.451, 37.449], ['남동산단', 126.7, 37.405]].concat(SEOUL_HUB.slice(0, 3)),
+  busan: [['서면', 129.0592, 35.1578], ['센텀시티', 129.1316, 35.169], ['부산역', 129.0422, 35.1151], ['문현금융단지', 129.067, 35.1466], ['부산시청', 129.075, 35.1798], ['강서 녹산산단', 128.856, 35.092]],
+  daegu: [['동성로', 128.596, 35.869], ['범어', 128.625, 35.859], ['동대구역', 128.6286, 35.879], ['성서산단', 128.498, 35.838]],
+  daejeon: [['둔산', 127.385, 36.351], ['대덕연구단지', 127.364, 36.374], ['대전역', 127.4342, 36.3325]],
+  'gwangju-jeonnam': [['상무지구', 126.853, 35.152], ['충장로', 126.917, 35.149], ['첨단', 126.846, 35.219], ['하남산단', 126.8, 35.2]],
+  gwangju: [['상무지구', 126.853, 35.152], ['충장로', 126.917, 35.149], ['첨단', 126.846, 35.219], ['하남산단', 126.8, 35.2]],
+  ulsan: [['삼산', 129.338, 35.539], ['울산시청', 129.3114, 35.5384], ['현대자동차', 129.36, 35.53], ['현대중공업', 129.423, 35.505]],
+  sejong: [['정부세종청사', 127.265, 36.504]],
+};
+const km = (a, w) => { const dx = (a.lo - w.x) * 111 * Math.cos(w.y * Math.PI / 180), dy = (a.la - w.y) * 111; return Math.sqrt(dx * dx + dy * dy); };
+const QL = { work: '직주근접', price: '예산 맞춤', subway: '지하철', kid: '초등학교', acad: '학원가', big: '대단지', new: '신축', shop: '상권' };
+const QT = { price: '예산에 딱 맞는', subway: '역세권', kid: '초품아', acad: '학원가 가까운', big: '대단지', new: '신축', shop: '상권 좋은' };
+function workPlaces(d) {   // 직장 후보: 업무지구 + 이 시도의 동(단지 좌표 평균)
+  if (d._wp) return d._wp;
+  const m = {};
+  for (const a of d.a) { if (a.lo == null || !a.d) continue; const k = (a.g && a.g !== a.d ? a.g + ' ' : '') + a.d; (m[k] = m[k] || [0, 0, 0]); m[k][0] += a.lo; m[k][1] += a.la; m[k][2]++; }
+  return (d._wp = (HUBS[V.sido] || []).map(h => ({ n: h[0], x: h[1], y: h[2] })).concat(Object.entries(m).map(([k, v]) => ({ n: k, x: v[0] / v[2], y: v[1] / v[2] }))));
+}
+function paintWork(d) {
+  const on = V.pri.includes('work');
+  $('workEx').hidden = !on;
+  if (!on || !d) return;
+  const wp = workPlaces(d);
+  if ($('workList').dataset.s !== V.sido) { $('workList').dataset.s = V.sido; $('workList').innerHTML = wp.map(w => `<option value="${w.n}">`).join(''); }
+  $('workPc').innerHTML = (HUBS[V.sido] || []).map(h => `<button type="button" class="${V.work && V.work.n === h[0] ? 'on' : ''}" data-w="${h[0]}">${h[0]}</button>`).join('');
+  if (document.activeElement !== $('workIn')) $('workIn').value = V.work ? V.work.n : '';
+  $('workCur').className = 'cur' + (V.work ? '' : ' no');
+  $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
+}
+let thinkT = null;
+async function recommend(think) {
   const out = $('out');
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
   const d = BUD[V.sido] = BUD[V.sido] || await fetch(`bud/${V.sido}.json?v={{ today }}`).then(r => r.json()).catch(() => null);
@@ -197,62 +265,92 @@ async function recommend() {
   }
   gus.hidden = !d.g.length;
   gus.value = V.gu || '';
+  paintWork(d);
   const maxP = RES.P;
   const sorted = k => d.a.map(a => a[k]).filter(v => v != null).sort((x, y) => x - y);
   const acs = d._acs = d._acs || sorted('ac'), fds = d._fds = d._fds || sorted('fd');
   const pctl = (arr, v) => { if (!arr.length) return 0; let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; arr[m] < v ? lo = m + 1 : hi = m; } return lo / arr.length * 100; };
+  const work = V.pri.includes('work') && V.work ? V.work : null;
+  const pri = V.pri.filter(k => k !== 'work' || work);
   const list = [];
+  let nA = 0;
   const tys = V.tys && V.tys.length ? V.tys : ['59', '74', '84'];
   for (const a of d.a) {
     if (V.gu && a.g !== V.gu) continue;
     // 고른 평형 중 예산 안에서 가장 비싼(예산에 가까운) 평형, 없으면 가장 싼 평형 (조금만 더 보태면 후보)
     const cand = tys.map(ty => a.t[ty] ? [ty, a.t[ty]] : null).filter(Boolean);
     if (!cand.length) continue;
+    nA++;
     const inC = cand.filter(c => c[1][0] <= maxP).sort((x, y) => y[1][0] - x[1][0]);
     const [ty, t] = inC[0] || cand.sort((x, y) => x[1][0] - y[1][0])[0];
     const p = t[0]; if (p > maxP * 1.05) continue;
+    const wk = work && a.lo != null ? km(a, work) : null;
     const s = {
+      work: wk == null ? 0 : Math.max(0, Math.min(100, 100 - (wk - 1) * 7)),
+      price: Math.max(0, 100 - Math.abs(maxP - p) / 100),
       acad: a.ac == null ? 0 : pctl(acs, a.ac),
       shop: a.fd == null ? 0 : pctl(fds, a.fd) * .8 + (a.mt && a.mt[1] <= 15 ? 20 : 0),
-      school: a.sc ? Math.max(0, 100 - (a.sc[1] - 3) * 9) : 0,
-      subway: a.st ? Math.max(0, 100 - (a.st[1] - 3) * 9) : 0,
-      new: a.y ? Math.max(0, 100 - (nowY - a.y) * 4) : 0,
-      brand: isBrand(a.n) ? 100 : 0,
+      kid: a.sc ? Math.max(0, Math.min(100, 100 - (a.sc[1] - 3) * 9)) : 0,
+      subway: a.st ? Math.max(0, Math.min(100, 100 - (a.st[1] - 3) * 9)) : 0,
+      new: a.y ? Math.max(0, Math.min(100, 100 - (nowY - a.y) * 4)) : 0,
       big: Math.min(100, (a.h || 0) / 10),
     };
     let sum = 0, wt = 0;
-    V.pri.filter(k => k in s).forEach((k, i) => { sum += s[k] * W[i]; wt += W[i]; });
-    list.push({ a, p, ty, n: t[1], tr: t[2], score: wt ? sum / wt : 50, fit: Math.abs(maxP * .95 - p) });
+    pri.forEach((k, i) => { sum += s[k] * W[i]; wt += W[i]; });
+    list.push({ a, p, ty, n: t[1], tr: t[2], s, wk, score: wt ? sum / wt : 50 });
   }
-  // 기본은 예산에 가까운(비싼) 순 — 우선순위 점수가 너무 낮은 단지(1등 점수의 60% 미만 또는 35점 미만)만 뺌
+  // 성향을 고르면 성향 일치 순, 안 고르면 예산에 가까운(비싼) 순 — 일치도가 너무 낮은 단지(1등의 60% 미만 또는 35점 미만)는 뺌
   const inB = list.filter(x => x.p <= maxP && x.p >= maxP - 10000);   // 예산 −1억 ~ 예산
   const top = Math.max(0, ...inB.map(x => x.score));
-  const cut = V.pri.length ? Math.max(35, top * .6) : 0;
-  const ok = inB.filter(x => x.score >= cut).sort((x, y) => y.p - x.p || y.score - x.score);
-  const cutN = inB.length - ok.length;
+  const cut = pri.length ? Math.max(35, top * .6) : 0;
+  const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
   const over = list.filter(x => x.p > maxP).sort((x, y) => y.score - x.score).slice(0, 3);
+  const fact = (x, k) => {   // 추천 이유 한 조각
+    const a = x.a;
+    if (k === 'work') return x.wk == null ? '' : `${work.n}까지 <em>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</em>`;
+    if (k === 'price') { const df = maxP - x.p; return df < 1000 ? '<em>예산에 딱 맞는</em> 가격' : `예산보다 <em>${won(df)}</em> 낮은 가격`; }
+    if (k === 'subway') return a.st ? `<em>${a.st[0]} ${a.st[1]}분</em>` : '';
+    if (k === 'kid') return a.sc ? `<em>${a.sc[0]} 도보 ${a.sc[1]}분</em>` : '';
+    if (k === 'acad') return a.ac != null ? `반경 500m <em>학원 ${a.ac}곳</em>` : '';
+    if (k === 'big') return a.h ? `<em>${a.h.toLocaleString()}세대</em>` : '';
+    if (k === 'new') return a.y ? `<em>${String(a.y).slice(2)}년 입주</em>` : '';
+    if (k === 'shop') return a.fd != null ? `<em>음식점·카페 ${a.fd}곳</em>${a.mt && a.mt[1] <= 15 ? ` · ${a.mt[0].replace(/\s.*$/, '')} ${a.mt[1]}분` : ''}` : '';
+    return '';
+  };
+  const why = x => {
+    if (!pri.length) return '';
+    const good = pri.filter(k => x.s[k] >= 55).map(k => fact(x, k)).filter(Boolean).slice(0, 3);
+    const weak = pri.filter(k => x.s[k] < 40).map(k => [k, fact(x, k)]).filter(v => v[1])[0];
+    let t = good.length ? good.join(' · ') + (good.length && pri[0] && x.s[pri[0]] >= 55 ? ` — 1순위 <em>${QL[pri[0]]}</em> 조건에 잘 맞아요.` : '.') : '';
+    if (weak) t += `${t ? ' ' : ''}다만 ${QL[weak[0]]}${(QL[weak[0]].charCodeAt(QL[weak[0]].length - 1) - 0xac00) % 28 ? '은' : '는'} 아쉬워요 (${weak[1].replace(/<\/?em>/g, '')}).`;
+    return t ? `<div class="why">${t}</div>` : '';
+  };
   const card = (x, i) => {
-    const a = x.a, ch = [];
-    if (a.sc && a.sc[1] <= 10) ch.push(`✓ ${a.sc[0]} ${a.sc[1]}분`);
-    if (a.st && a.st[1] <= 10) ch.push(`✓ ${a.st[0]} ${a.st[1]}분`);
-    if (a.y && nowY - a.y <= 10) ch.push(`✓ ${String(a.y).slice(2)}년 신축급`);
-    if (a.h >= 1000) ch.push(`✓ ${a.h.toLocaleString()}세대`);
-    if (isBrand(a.n)) ch.push('✓ 1군 브랜드');
-    if (a.ac != null && acs.length && pctl(acs, a.ac) >= 70) ch.push(`✓ 학원 ${a.ac}곳`);
-    if (a.mt && a.mt[1] <= 15) ch.push(`✓ ${a.mt[0].replace(/\s.*$/, '')} ${a.mt[1]}분`);
+    const a = x.a;
     const diff = maxP - x.p;
     const need = Math.max(0, x.p + buyCost(x.p, RES.first) - RES.eq);
     const loan = Math.min(need, x.p * RES.ltv, capFor(RES.region, x.p), RES.dl);
-    return `<a class="rc" href="${a.p}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${V.pri.length ? `<span class="sc">${Math.round(x.score)}점</span>` : ''}</div>
+    return `<a class="rc" href="${a.p}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt"><b>${Math.round(x.score)}%</b><small>성향 일치</small></span>` : ''}</div>
       <div class="m">${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : '', x.ty + '타입'].filter(Boolean).join(' · ')}</div>
       <div class="p"><span>예상가</span><b>${won(x.p)}</b>${diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">+${won(-diff)} 필요</span>`}</div>
-      <div class="ch">${ch.map(c => `<i>${c}</i>`).join('')}</div>
+      ${why(x)}
+      ${pri.length ? `<div class="bars">${pri.slice(0, 4).map(k => `<span>${QL[k]}</span><s><i style="width:${Math.max(3, Math.round(x.s[k]))}%"></i></s>`).join('')}</div>` : ''}
       <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 6개월 ${x.n}건</div></a>`;
   };
   const gl = V.gu || ($('sido').selectedOptions[0] || {}).textContent;
-  out.innerHTML = `<div class="sub">${gl} · ${tys.length === 3 ? '전체 평형' : tys.join('·') + '타입'} · ${won(Math.max(0, maxP - 10000))}~${won(maxP)} · 추천 ${Math.min(5, ok.length)}곳${ok.length > 5 ? ` (후보 ${ok.length}곳)` : ''}${cutN ? `<br><small style="font-weight:600;color:var(--muted)">우선순위 점수가 낮은 ${cutN}곳은 뺐어요</small>` : ''}</div>`
+  const tyL = tys.length === 3 ? '전체 평형' : tys.join('·') + '타입';
+  const toks = pri.filter(k => k !== 'work').map(k => QT[k]).slice(0, work && pri.includes('work') ? 2 : 3);
+  const head = pri.length
+    ? (work && pri.includes('work') ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') + ' 단지를' : ' 단지를'}` : toks.join(' ') + ' 단지를') + ' 찾는 분이에요'
+    : '예산에 맞는 단지를 찾았어요';
+  out.innerHTML = `<div class="ai${think ? ' think' : ''}" id="aiBox"><div class="dots">✨ 단지 ${nA.toLocaleString()}곳 분석 중…</div><span class="tg">✨ AI 성향 분석</span>
+      <h3>${head}</h3>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(Math.max(0, maxP - 10000))}~${won(maxP)} 안에서 ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${V.pri.includes('work') && !work ? ' 직장 위치를 고르면 출퇴근 거리도 반영해요.' : ''}</p>
+      ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
+      <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(5, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 −1억 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
+  if (think) { clearTimeout(thinkT); thinkT = setTimeout(() => { const b = $('aiBox'); if (b) b.classList.remove('think'); }, 900); }
 }
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
@@ -279,17 +377,26 @@ tyEl.onclick = e => {   // 59·74·84 는 여러 개, 전체는 셋 다
 paintTy();
 const sidoEl = $('sido');
 sidoEl.onchange = async () => {
-  V.sido = sidoEl.value; V.gu = '';
+  V.sido = sidoEl.value; V.gu = ''; V.work = null;
   const d = BUD[V.sido] = BUD[V.sido] || await fetch(`bud/${V.sido}.json?v={{ today }}`).then(r => r.json()).catch(() => null);
   if (d && d.region) { V.region = d.region; $('region').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === V.region)); }
   calc();
 };
 $('gus').onchange = e => { V.gu = e.target.value; calc(); };
 const priEl = $('pri');
-V.pri = (V.pri || []).filter((k, i, a) => priEl.querySelector(`[data-k="${k}"]`) && a.indexOf(k) === i);   // 예전에 저장된 '가격'·'평지' 등 없어진 항목은 빼고 1번부터
-function paintPri() { priEl.querySelectorAll('button[data-k]').forEach(b => { const i = V.pri.indexOf(b.dataset.k); b.classList.toggle('on', i >= 0); b.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); }
-priEl.onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.dataset.k; V.pri = V.pri.includes(k) ? V.pri.filter(x => x !== k) : [...V.pri, k]; paintPri(); calc(); };
+V.pri = (V.pri || []).map(k => k === 'school' ? 'kid' : k).filter((k, i, a) => priEl.querySelector(`[data-k="${k}"]`) && a.indexOf(k) === i);   // 예전 항목(1군 브랜드 등)은 빼고, 초등학교 → 초등학생 자녀
+function paintPri() { priEl.querySelectorAll('.o[data-k]').forEach(o => { const i = V.pri.indexOf(o.dataset.k); o.classList.toggle('on', i >= 0); o.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); }
+priEl.onclick = e => {
+  const b = e.target.closest('.r'); if (!b) return;
+  const k = b.parentNode.dataset.k; V.pri = V.pri.includes(k) ? V.pri.filter(x => x !== k) : [...V.pri, k]; paintPri(); calc();
+  if (k === 'work' && V.pri.includes('work') && !V.work) setTimeout(() => $('workIn').focus(), 50);
+};
 paintPri();
+const setWork = n => { const d = BUD[V.sido]; const w = d && workPlaces(d).find(x => x.n === n); if (w) { V.work = { n: w.n, x: +w.x.toFixed(4), y: +w.y.toFixed(4) }; calc(); } };
+$('workPc').onclick = e => { const b = e.target.closest('button[data-w]'); if (b) { setWork(b.dataset.w); $('workIn').value = b.dataset.w; } };
+$('workIn').addEventListener('change', e => { setWork(e.target.value.trim()); });
+$('workIn').addEventListener('input', e => { const d = BUD[V.sido]; if (d && workPlaces(d).some(x => x.n === e.target.value.trim())) { setWork(e.target.value.trim()); } });
+$('aigo').onclick = () => { recommend(true); setTimeout(() => { const b = $('aiBox'); if (b) window.scrollTo({ top: b.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); }, 30); };
 $('regHint').textContent = '규제지역: 서울 전역 등 · 수도권: 경기·인천 비규제';
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
 const pickSido = (has, cur, st) => { if (st.fv !== FV) { st.fv = FV; cur = ''; } return has(cur) ? cur : has(FV) ? FV : has('seoul') ? 'seoul' : ''; };
