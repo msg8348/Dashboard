@@ -141,7 +141,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     $('turn').innerHTML = `분양 <b class="c1">${D.gen.toLocaleString()}</b>세대 중 <b class="c2">${n.toLocaleString()}</b>건 거래로 <b class="c3">${pct}%</b> 손바뀜 되었어요`;
   } else $('turn').remove();
   const nm = document.querySelector('.nmap[data-lat]');   // 네이버지도 앱: 단지 위치 핀
-  if (nm && /iPhone|iPad|Android/i.test(navigator.userAgent)) nm.addEventListener('click', e => {
+  if (nm && /Android/i.test(navigator.userAgent))   // 아이폰은 https 링크 그대로 (묻는 창 없이 네이버지도 앱이 열림)
+   nm.addEventListener('click', e => {
     e.preventDefault();
     const web = nm.href, t = Date.now();
     location.href = `nmap://place?lat=${nm.dataset.lat}&lng=${nm.dataset.lng}&name=${encodeURIComponent(nm.dataset.name)}&appname=nextdoorprice.com`;

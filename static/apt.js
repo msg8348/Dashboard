@@ -235,7 +235,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   // 네이버지도: 휴대폰은 앱에서 단지 위치에 핀 (앱이 없으면 웹 검색으로)
   const nm = document.querySelector('.nmap[data-lat]');
-  if (nm && /iPhone|iPad|Android/i.test(navigator.userAgent)) nm.addEventListener('click', e => {
+  if (nm && /Android/i.test(navigator.userAgent))   // 아이폰은 https 링크 그대로 (묻는 창 없이 네이버지도 앱이 열림)
+   nm.addEventListener('click', e => {
     e.preventDefault();
     const web = nm.href, t = Date.now();
     location.href = `nmap://place?lat=${nm.dataset.lat}&lng=${nm.dataset.lng}&name=${encodeURIComponent(nm.dataset.name)}&appname=nextdoorprice.com`;
