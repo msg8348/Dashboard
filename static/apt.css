@@ -132,8 +132,8 @@ table{width:100%;border-collapse:collapse}
 .lns{font-size:13.5px;font-weight:500;color:var(--ink-2);line-height:1.5;margin-top:2px;white-space:nowrap;overflow:hidden}
 .lns b{font-weight:800;color:var(--ink)}.lns i{font-style:normal;color:#c3cad5;margin:0 7px}.lns .asg{font-size:11px;padding:2px 5px;vertical-align:1px}
 @media(max-width:600px){.acard .h1row h1{font-size:22px}}
-.acard .nmap{height:26px;font-size:13px;border-radius:7px;padding:0 8px;line-height:1;border:1px solid #03c75a;margin-left:6px}   /* '지도' — 옆 '매물' 버튼과 같은 크기·글자 위치 (초록 바탕) */
-.nland{flex:none;display:inline-flex;align-items:center;height:26px;border-radius:7px;border:1px solid #03c75a;background:#fff;color:#03a94e;font-size:13px;font-weight:800;text-decoration:none;margin-left:4px;padding:0 8px;line-height:1;white-space:nowrap;vertical-align:1px}   /* 글자 위아래·좌우 여백 같게 (약 4~5px) · 네이버 부동산 매물 (단지명 검색) */
+.acard .nmap{height:26px;font-size:13px;border-radius:7px;padding:0 8px;line-height:1;border:1px solid #03c75a;margin-left:0}   /* '지도' — 옆 '매물' 버튼과 같은 크기·글자 위치 (초록 바탕) */
+.nland{flex:none;display:inline-flex;align-items:center;height:26px;border-radius:7px;border:1px solid #03c75a;background:#fff;color:#03a94e;font-size:13px;font-weight:800;text-decoration:none;margin-left:0;padding:0 8px;line-height:1;white-space:nowrap;vertical-align:1px}   /* 글자 위아래·좌우 여백 같게 (약 4~5px) · 네이버 부동산 매물 (단지명 검색) */
 #sale .kinds .back{background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-decoration:none;align-self:center}   /* 그래프 보기: 분홍 스티커 */
 #ptr .back{display:inline-block;margin-left:8px;border:0;font:inherit;background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer}
 #ptr.full .chart,#ptr.full .lg{display:none}
@@ -175,3 +175,10 @@ table{width:100%;border-collapse:collapse}
 .tabs::before{content:'';position:absolute;inset:2px 14px 2px;background:#e2e6ec;border-radius:14px;z-index:-1}
 .tabs button{height:32px;padding:0;font-size:15px;font-weight:800;color:var(--ink-2);border-radius:10px}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
+
+/* 단지 카드: 주소·주차 줄 오른쪽에 지도(위)·매물(아래) 세로로, 오른쪽 정렬 */
+.arow{display:flex;align-items:center;gap:10px;margin-top:4px}
+.ainf{flex:1;min-width:0}
+.ainf>.addr{display:flex;align-items:center;font-weight:500;margin-top:0}.ainf>.addr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nbt{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.nbt>a{justify-content:center}

@@ -32,7 +32,8 @@
 <div id="summary">
 <section class="card acard">
   <div class="h1row"><h1>{{ name }}<span class="ptag">분양권</span></h1><button class="favb" type="button" data-fav='{{ fav|tojson }}'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button></div>
-  <div class="addr"><span class="t">{{ loc2 or addr }}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% endif %}</span><a class="nmap" href="https://map.naver.com/p/search/{{ map_q|urlencode }}" target="_blank" rel="noopener" aria-label="네이버지도에서 보기"{% if poi %} data-lat="{{ poi.y }}" data-lng="{{ poi.x }}" data-name="{{ name }}"{% endif %}>지도</a>{% set nq = ((loc2.split(' ')[-1] ~ ' ') if loc2 else '') ~ name.split('(')[0] %}<a class="nland" href="{% if nl_fin %}https://fin.land.naver.com/search?q={{ nq|urlencode }}{% else %}https://m.land.naver.com/search/result/{{ nq|replace('/',' ')|urlencode }}{% endif %}" target="_blank" rel="noopener" aria-label="네이버 부동산에서 매물 보기">매물</a></div>
+  <div class="arow"><div class="ainf">
+  <div class="addr"><span class="t">{{ loc2 or addr }}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% endif %}</span></div>
   {%- set sch = (poi['as'][0] if poi['as'] else poi.sc) if poi else None %}
   {%- set st = poi.st if poi else None %}
   {% if info.pk or sch or st %}<div class="lns" id="lns">
@@ -40,6 +41,7 @@
     {%- if sch %}{% if info.pk %}<i>|</i>{% endif %}{% if poi['as'] %}<span class="asg">배정</span>{% endif %}<b>{{ sch[0] }}</b>{% if poi['as'] and poi['as']|length > 1 %} 외 {{ poi['as']|length - 1 }}{% endif %}{% if sch[1] %}&nbsp;{{ sch[1] }}분{% endif %}{% endif %}
     {%- if st %}{% if info.pk or sch %}<i>|</i>{% endif %}<b>{{ st[0] }}</b>&nbsp;{{ st[1] }}분{% endif %}
   </div>{% endif %}
+  </div><div class="nbt">{% set nq = ((loc2.split(' ')[-1] ~ ' ') if loc2 else '') ~ name.split('(')[0] %}<a class="nmap" href="https://map.naver.com/p/search/{{ map_q|urlencode }}" target="_blank" rel="noopener" aria-label="네이버지도에서 보기"{% if poi %} data-lat="{{ poi.y }}" data-lng="{{ poi.x }}" data-name="{{ name }}"{% endif %}>지도</a><a class="nland" href="{% if nl_fin %}https://fin.land.naver.com/search?q={{ nq|urlencode }}{% else %}https://m.land.naver.com/search/result/{{ nq|replace('/',' ')|urlencode }}{% endif %}" target="_blank" rel="noopener" aria-label="네이버 부동산에서 매물 보기">매물</a></div></div>
 </section>
 
 <div class="tabs" id="tabs"><button type="button" class="on" data-t="t">실거래</button><button type="button" data-t="a">단지분석</button></div>
