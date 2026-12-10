@@ -176,9 +176,11 @@ table{width:100%;border-collapse:collapse}
 .tabs button{height:32px;padding:0;font-size:15px;font-weight:800;color:var(--ink-2);border-radius:10px}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
 
-/* 단지 카드: 주소·주차 줄 오른쪽에 지도(위)·매물(아래) 세로로, 오른쪽 정렬 */
-.arow{display:flex;align-items:center;gap:10px;margin-top:4px}
-.ainf{flex:1;min-width:0}
-.ainf>.addr{display:flex;align-items:center;font-weight:500;margin-top:0}.ainf>.addr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.nbt{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:5px}
-.nbt>a{justify-content:center}
+/* 단지 카드: 왼쪽 정보 · 오른쪽 회색 칸(즐겨찾기·지도·매물 세로로 같은 간격) */
+.card.acard{display:flex;padding:0;overflow:hidden}
+.amain{flex:1;min-width:0;padding:14px 14px 14px 18px}
+.amain>.addr{display:flex;align-items:center;font-weight:500;margin-top:4px}.amain>.addr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.acard .h1row h1{line-height:1.25}
+.aside{flex:none;width:63px;background:#f7f8fb;border-left:1px solid #e6e9ef;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:6px 0;gap:6px}
+.aside .favb{margin:0;width:34px;height:30px}.aside .favb svg{width:26px;height:26px}
+.aside>a{justify-content:center;width:46px;margin:0}
