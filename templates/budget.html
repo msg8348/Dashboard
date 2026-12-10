@@ -26,8 +26,6 @@
   .num input{width:100%;font:inherit;text-align:right;font-size:16px;font-weight:800;border:1px solid #d6dbe2;border-radius:10px;padding:7px 34px 7px 10px;color:var(--ink);background:#fff}
   .num i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--muted);font-weight:700}
   .calc{width:128px;flex:none;text-align:right;font-size:14.5px;font-weight:800;border:1px dashed #cfd5de;border-radius:10px;padding:7px 10px;background:#f4f6f9;color:var(--ink-2)}
-  .sub2{margin:0 0 4px 12px;padding-left:10px;border-left:2px solid #eef0f4}.sub2 .f{padding:5px 0}.sub2 .l{font-size:13px;font-weight:600;color:var(--ink-2)}
-  .ck{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin:2px 0 4px 22px}
   .tot{display:flex;justify-content:space-between;align-items:baseline;background:#f4f1fe;border-radius:12px;padding:10px 12px;margin-top:8px}.tot span{font-size:13px;font-weight:700;color:var(--ink-2)}.tot b{font-size:21px;color:var(--vio2)}
   .seg{display:flex;background:#e6e9ef;border-radius:11px;padding:3px;flex:none}
   .seg button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:6px 10px;border-radius:8px;color:var(--ink-2);border:0;background:none;cursor:pointer;white-space:nowrap}
@@ -69,16 +67,8 @@
 <div class="sec"><div class="st">STEP 1-1 · 내 자금</div><div class="sh">넣을 수 있는 돈</div>
   <div class="f"><span class="l">현금 · 예적금</span><span class="num"><input id="cash" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">주식 · 펀드<small>매도 세금·수수료 0.3% 빼고</small></span><span class="num"><input id="stock" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">기존 집 처분<small>손에 남는 돈 (자동)</small></span><span class="calc" id="houseNet">0</span></div>
-  <div class="sub2">
-    <div class="f"><span class="l">예상 매도가</span><span class="num"><input id="sell" inputmode="decimal"><i>만원</i></span></div>
-    <div class="f"><span class="l">남은 대출 · 전세보증금</span><span class="num"><input id="debt" inputmode="decimal"><i>만원</i></span></div>
-    <div class="f"><span class="l">중개수수료 등 (자동)</span><span class="calc" id="sellCost">0</span></div>
-    <div class="f"><span class="l">양도세</span><span class="calc">1주택 비과세 가정</span></div>
-  </div>
-  <div class="f"><span class="l">증여 받을 돈<small>세금 빼고 손에 남는 돈 아래 자동</small></span><span class="num"><input id="gift" inputmode="decimal"><i>만원</i></span></div>
-  <label class="ck"><input type="checkbox" id="marry"> 혼인·출산 추가 공제 (1억)</label>
-  <div class="sub2"><div class="f"><span class="l">증여세 (자동)</span><span class="calc" id="giftTax">0</span></div></div>
+  <div class="f"><span class="l">기존 집 처분<small>대출·보증금 갚고 손에 남는 돈</small></span><span class="num"><input id="house" inputmode="decimal"><i>만원</i></span></div>
+  <div class="f"><span class="l">증여 받을 돈<small>증여세 빼고 손에 남는 돈</small></span><span class="num"><input id="gift" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">기타<small>퇴직금 등</small></span><span class="num"><input id="etc" inputmode="decimal"><i>만원</i></span></div>
   <div class="tot"><span>내 자기자본</span><b id="equity">0</b></div>
 </div>
@@ -118,8 +108,10 @@
 <script>
 const RU = {{ rules|tojson }};
 const KEY = 'ndp_budget';
-const V = Object.assign({ cash: 10000, stock: 0, sell: 0, debt: 0, gift: 0, marry: false, etc: 0, first: '1', region: '', income: 6000, other: 0,
+const V = Object.assign({ cash: 10000, stock: 0, house: 0, gift: 0, etc: 0, first: '1', region: '', income: 6000, other: 0,
   rate: {{ mort.v }}, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'school'] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+if (!V.house && V.sell) V.house = Math.max(0, V.sell - (V.debt || 0) - (V.sell < 5000 ? .006 : V.sell < 20000 ? .005 : V.sell < 90000 ? .004 : V.sell < 120000 ? .005 : V.sell < 150000 ? .006 : .007) * V.sell);   // 예전 입력(매도가·대출) → 손에 남는 돈
+['sell', 'debt', 'marry'].forEach(k => delete V[k]);
 const $ = id => document.getElementById(id);
 const num = v => { const n = +String(v).replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; };
 const won = v => { v = Math.round(v); const neg = v < 0; v = Math.abs(v); const e = Math.floor(v / 10000), m = v % 10000; return (neg ? '−' : '') + ((e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString() + '만' : '') || '0'); };
@@ -137,12 +129,6 @@ function acqTax(p, first) {   // 1주택 취득세 + 지방교육세
   return Math.max(0, t);
 }
 const buyCost = (p, first) => acqTax(p, first) + brokerage(p) + p * .002;   // + 등기·법무 등 0.2%
-function giftTax(g, marry) {
-  const base = Math.max(0, g - RU.gift_ded - (marry ? RU.gift_ded_marry : 0));
-  const br = [[10000, .1, 0], [50000, .2, 1000], [100000, .3, 6000], [300000, .4, 16000], [Infinity, .5, 46000]];
-  const [, r, d] = br.find(b => base <= b[0]);
-  return Math.max(0, (base * r - d) * .97);   // 신고세액공제 3%
-}
 // ── 대출
 function annualPay(L, r, y, m) {   // DSR 용 연간 원리금 (만원)
   if (m === 'eq') { const i = r / 12, n = y * 12; return i ? L * i / (1 - Math.pow(1 + i, -n)) * 12 : L / y; }
@@ -165,16 +151,9 @@ function firstPay(L, r, y, m) {
 }
 let RES = null;
 function calc() {
-  ['cash', 'stock', 'sell', 'debt', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => V[k] = num($(k).value));
-  V.marry = $('marry').checked;
+  ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => V[k] = num($(k).value));
   try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {}
-  const sc = V.sell ? brokerage(V.sell) : 0;
-  const house = V.sell ? V.sell - V.debt - sc : 0;
-  const gt = V.gift ? giftTax(V.gift, V.marry) : 0;
-  const eq = V.cash + V.stock * .997 + house + (V.gift - gt) + V.etc;
-  $('sellCost').textContent = V.sell ? '−' + won(sc) : '0';
-  $('houseNet').textContent = won(house);
-  $('giftTax').textContent = gt ? '−' + won(gt) : '0';
+  const eq = V.cash + V.stock * .997 + V.house + V.gift + V.etc;
   $('equity').textContent = won(eq);
   const R = RU.regions[V.region], first = V.first === '1', r = V.rate / 100, y = +V.years;
   const ltv = (first ? R.ltv1 : R.ltv) / 100;
@@ -276,8 +255,8 @@ async function recommend() {
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
 }
 // ── 입력 연결
-['cash', 'stock', 'sell', 'debt', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
-$('marry').checked = V.marry; $('marry').onchange = calc;
+['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
+
 function seg(id, key) {
   const el = $(id);
   const paint = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(V[key])));
