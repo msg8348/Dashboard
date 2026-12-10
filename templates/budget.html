@@ -80,6 +80,9 @@
   .rc .ln{font-size:12px;color:var(--ink-2);margin:8px 0 0 32px}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 0;line-height:1.6}
   .note{font-size:11px;color:var(--muted);line-height:1.55;padding:6px 2px}
+  .stp .tabs{display:flex;margin:6px 0 4px}.stp .tabs button{padding:8px 6px}
+  .pans{display:grid}.pans .pan{grid-area:1/1;min-width:0}.pans .pan[hidden]{display:block;visibility:hidden}
+  .stp .go{margin:12px 0 2px}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
 </style>
@@ -87,16 +90,16 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">단지 추천</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 
-<div class="sec"><div class="st">STEP 1-1 · 내 자금</div><div class="sh">넣을 수 있는 돈</div>
+<div class="sec stp"><div class="st">STEP 1 · 내 예산</div>
+  <div class="seg tabs" id="tabs"><button type="button" data-v="0" class="on">① 내 자금</button><button type="button" data-v="1">② 내 소득·대출</button></div>
+  <div class="pans"><div class="pan" id="pan0">
   <div class="f"><span class="l">현금 · 예적금</span><span class="num"><input id="cash" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">주식 · 펀드<small>매도 세금·수수료 0.3% 빼고</small></span><span class="num"><input id="stock" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">기존 집 처분<small>대출·보증금 갚고 손에 남는 돈</small></span><span class="num"><input id="house" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">증여 받을 돈<small>증여세 빼고 손에 남는 돈</small></span><span class="num"><input id="gift" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">기타<small>퇴직금 등</small></span><span class="num"><input id="etc" inputmode="decimal"><i>만원</i></span></div>
   <div class="tot"><span>내 자기자본</span><b id="equity">0</b></div>
-</div>
-
-<div class="sec"><div class="st">STEP 1-2 · 내 조건</div><div class="sh">대출 조건</div>
+  </div><div class="pan" id="pan1" hidden>
   <div class="f"><span class="l">생애최초 구입</span><span class="seg" id="first"><button type="button" data-v="1">예</button><button type="button" data-v="0">아니오</button></span></div>
   <div class="f"><span class="l">살 지역<small id="regHint"></small></span><span class="seg" id="region"><button type="button" data-v="reg">규제지역</button><button type="button" data-v="cap">수도권</button><button type="button" data-v="local">지방</button></span></div>
   <div class="f"><span class="l">연소득 (세전)<small>부부 합산 가능</small></span><span class="num"><input id="income" inputmode="decimal"><i>만원</i></span></div>
@@ -104,7 +107,10 @@
   <div class="f"><span class="l">대출 금리<small>은행 평균 주담대{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
+  </div></div>
+  <button type="button" class="go" id="stepGo">다음</button>
 </div>
+<div id="after" hidden>
 
 <div class="res">
   <div class="k">살 수 있는 주택가액 (최대)</div><div class="v" id="maxP">-</div>
@@ -136,6 +142,7 @@
   <button type="button" class="aigo" id="aigo">✨ AI 맞춤 추천 받기</button>
 </div>
 <div id="out"></div>
+</div>
 <div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 이 기기에만 저장돼요.</div>
 </div>
 <script>
@@ -397,6 +404,23 @@ $('workPc').onclick = e => { const b = e.target.closest('button[data-w]'); if (b
 $('workIn').addEventListener('change', e => { setWork(e.target.value.trim()); });
 $('workIn').addEventListener('input', e => { const d = BUD[V.sido]; if (d && workPlaces(d).some(x => x.n === e.target.value.trim())) { setWork(e.target.value.trim()); } });
 $('aigo').onclick = () => { recommend(true); setTimeout(() => { const b = $('aiBox'); if (b) window.scrollTo({ top: b.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); }, 30); };
+// STEP 1: 내 자금 · 내 소득·대출 탭 — 확정하면 아래(예산 결과·지역·성향)가 열림
+let TAB = 0;
+function setTab(t) {
+  TAB = t;
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === t));
+  $('pan0').hidden = t !== 0; $('pan1').hidden = t !== 1;
+  $('stepGo').textContent = t === 0 ? '다음 · 내 소득·대출' : V.done ? '예산 결과 보기' : '확정하고 예산 보기';
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(+b.dataset.v); };
+$('stepGo').onclick = () => {
+  if (TAB === 0) { setTab(1); const st = document.querySelector('.stp'); if (st.getBoundingClientRect().top < 60) window.scrollTo({ top: st.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); return; }
+  V.done = 1; try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {}
+  $('after').hidden = false; setTab(1);
+  const r = document.querySelector('.res'); window.scrollTo({ top: r.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' });
+};
+$('after').hidden = !V.done;
+setTab(0);
 $('regHint').textContent = '규제지역: 서울 전역 등 · 수도권: 경기·인천 비규제';
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
 const pickSido = (has, cur, st) => { if (st.fv !== FV) { st.fv = FV; cur = ''; } return has(cur) ? cur : has(FV) ? FV : has('seoul') ? 'seoul' : ''; };
