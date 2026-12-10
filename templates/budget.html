@@ -84,7 +84,7 @@
   .tabs4 button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}.tabs4 button.on i{background:var(--vio)}
   .tabs4 button.ok i{background:var(--teal)}
   .sec .go{margin:12px 0 2px}
-  .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center}
+  .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center}.res .row.safe.sel{background:rgba(255,255,255,.16);border-radius:10px;padding-left:8px;padding-right:8px}.res .row.safe b{white-space:nowrap;flex:none;margin-left:8px}.res .row.safe.sel b:before{content:'✓ ';font-size:12px}
   .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
   .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:fill 4s linear forwards}
   .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
@@ -155,6 +155,11 @@
   <div class="f"><span class="l">대출 금리<small>은행 평균 주담대{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
+  <div class="sh" style="margin-top:18px">대출은 어떻게 생각하세요?</div>
+  <div class="q inv" id="inv">
+<div class="o" data-v="agg"><button type="button" class="r"><span class="ic">🚀</span><span class="tx">대출에 거부감이 없고, 적극적인 투자 지향이에요<small>최대 예산 그대로</small></span><em>✓</em></button></div>
+<div class="o" data-v="safe"><button type="button" class="r"><span class="ic">🛡️</span><span class="tx">대출은 부담 없는 선에서, 안정적인 게 좋아요<small>월 상환액 소득의 30%·LTV 50% 이내로 예산을 줄여요</small></span><em>✓</em></button></div>
+  </div>
   <button type="button" class="go" data-next="2">예산 확인하기</button>
 </div></div>
 
@@ -178,12 +183,7 @@
   <div class="gap8"></div><div class="chips" id="ty"><button type="button" data-v="59">59</button><button type="button" data-v="74">74</button><button type="button" data-v="84">84</button><button type="button" data-v="all">전체</button></div>
 </div>
 
-<div class="sec"><div class="st">나의 성향</div><div class="sh">대출은 어떻게 생각하세요?</div>
-  <div class="q inv" id="inv">
-<div class="o" data-v="agg"><button type="button" class="r"><span class="ic">🚀</span><span class="tx">대출에 거부감이 없고, 적극적인 투자 지향이에요<small>최대 예산 그대로</small></span><em>✓</em></button></div>
-<div class="o" data-v="safe"><button type="button" class="r"><span class="ic">🛡️</span><span class="tx">대출은 부담 없는 선에서, 안정적인 게 좋아요<small>월 상환액 소득의 30%·LTV 50% 이내로 예산을 줄여요</small></span><em>✓</em></button></div>
-  </div>
-  <div class="sh" style="margin-top:14px">나에게 맞는 문장을 골라 주세요</div>
+<div class="sec"><div class="st">나의 성향</div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
   <div class="hint" style="margin:0 0 10px">중요한 순서대로 누르면 그 순서대로 더 크게 반영해요. 다시 누르면 빠져요.</div>
   <div class="q" id="pri">
 <div class="o" data-k="work"><button type="button" class="r"><span class="ic">🏢</span><span class="tx">직주근접이 중요해요</span><em></em></button><div class="ex" id="workEx" hidden><div class="lb">직장이 어디예요?</div><input id="workIn" list="workList" placeholder="동·업무지구 이름 (예: 역삼동)" autocomplete="off"><datalist id="workList"></datalist><div class="cur" id="workCur"></div><div class="pc" id="workPc"></div></div></div>
@@ -269,6 +269,7 @@ function calc() {
   const PS = Math.floor(lo / 100) * 100;
   RES = { P, L, eq, first, r, y, m: V.method, ltv, dl, region: V.region, PS, LS: loanS(PS), ltvS, dlS };
   $('rSafe').textContent = eq <= 0 ? '-' : won(PS);
+  $('maxP').closest('.res').querySelector('.row.safe').classList.toggle('sel', V.inv === 'safe');
   $('rSafeS').textContent = `대출 ${won(loanS(PS))} · 월 상환 소득의 30%·LTV 50% 이내`;
   $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(P);
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(L); $('rCost').textContent = '−' + won(cost);
