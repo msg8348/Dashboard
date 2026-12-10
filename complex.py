@@ -51,6 +51,14 @@ def find_kapt(idx, u, j, name, ckey):
     return same or [r for r in by_dong.get(dong, []) if k in ckey(r["name"]) or ckey(r["name"]) in k][:1]
 
 
+def kname(rows, n):
+    """국토부 이름이 숫자로 끝나고 K-apt 이름이 거기에 '차'·'단지'만 붙은 것이면 K-apt 이름 (타워팰리스1 → 타워팰리스1차)."""
+    if len(rows) != 1 or not re.search(r"\d$", n or ""):
+        return n
+    kn = re.sub(r"\s*아파트$", "", rows[0]["name"] or "").replace(" ", "")
+    return kn if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn) else n
+
+
 def _int(v):
     try:
         return int(float(v))
@@ -400,14 +408,17 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                         rows.append(r)
             info = info_from(rows, sd["sido"])
         else:
-            info = info_from(find_kapt(idx, a["u"], a["j"], a["n"], ckey), sd["sido"])
+            krows = find_kapt(idx, a["u"], a["j"], a["n"], ckey)
+            info = info_from(krows, sd["sido"])
+            a["dn"] = kname(krows, a["n"])   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
             if not info:
                 info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
+        dn = a.get("dn") or a["n"]
         l2k = l2_of.get(a["c"])
         crumbs = [("전국", "../../index.html"), (sd["short"], "../index.html")]
         if l2k and len(sd["l2"]) > 1:
             crumbs.append((l2_name[l2k], f"../{l2slug[l2k]}.html"))
-        crumbs.append((a["n"], None))
+        crumbs.append((dn, None))
         loc = " ".join(x for x in (sd["short"], gu, a["u"]) if x)
         ad = info.get("ad") or ""
         built = (f"{ad[2:4]}년 {int(ad[4:6])}월" if len(ad) >= 6 else
@@ -448,11 +459,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 data["py"] = pyd
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
         for sn, _ in ((pcache.get(k) or {}).get("as") or []):
-            SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([a["n"], f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
+            SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([dn, f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
-        pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": a["n"], "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
-        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": a["n"], "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
+        pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
+        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
                "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y")), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
@@ -461,8 +472,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                "map_q": (" ".join(x for x in (sd["sido"], "" if gu == "세종시" else gu, a["u"], a["j"]) if x) if re.fullmatch(r"(산\s*)?\d+(-\d+)?", (a["j"] or "").strip())
                          else f"{sd['short']} {gu} {a['u']} {a['n']}".replace("  ", " ")),   # 지번 주소로 찾으면 그 단지만 (이름으로 찾으면 주변 상가·중개업소까지)
                "page_url": f"{site_url}/{sdir}/{APT_DIR}/{k}",   # 대표 주소는 .html 없이 (Cloudflare Pages 가 .html 주소를 이쪽으로 넘김)
-               "seo_title": f"{a['n']} 실거래가 ({sd['short']} {gu} {a['u']}) | 옆집얼마",
-               "seo_desc": f"{sd['short']} {gu} {a['u']} {a['n']} 아파트 매매·전월세 실거래가와 시세 흐름 — 2006년부터 평형별 거래 내역, 신고가, 거래량 | 옆집얼마"}
+               "seo_title": f"{dn} 실거래가 ({sd['short']} {gu} {a['u']}) | 옆집얼마",
+               "seo_desc": f"{sd['short']} {gu} {a['u']} {dn} 아파트 매매·전월세 실거래가와 시세 흐름 — 2006년부터 평형별 거래 내역, 신고가, 거래량 | 옆집얼마"}
         r2 = os.environ.get("R2_OUT")   # R2 를 쓰면 거래 데이터는 따로 JSON 으로 (페이지는 가볍게)
         if r2:
             jd = os.path.join(r2, sdir, APT_DIR)
@@ -474,7 +485,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         with open(os.path.join(out_dir, f"{k}.html"), "w", encoding="utf-8") as f:
             f.write(tpl.render(ctx))
         done.add(k)
-        search.append([a["n"], f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])])
+        search.append([dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])])
         urls.append(ctx["page_url"])
     # 주변 시세 (단지분석 탭): 시군구별 최근 1년 59·84타입 단지별 최고가 Top 5 → {시도}/near/{시군구코드}.json (apt/ 는 R2 로 가므로 밖에 둠)
     d1y, near = int(f"{now.year - 1}{now:%m%d}"), {}
@@ -489,7 +500,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             cur = near.setdefault(a["c"], {}).setdefault(ty, {}).get(k)
             if not cur or t[1] > cur[2]:
                 hh, ym = PAGE_INFO.get(f"{sdir}/{k}") or (None, None)
-                near[a["c"]][ty][k] = [a["n"], a["u"] or "", t[1], str(t[0]), k, hh or 0, f"{ym[2:4]}.{ym[4:6]}" if ym and len(ym) >= 6 else ""]
+                near[a["c"]][ty][k] = [a.get("dn") or a["n"], a["u"] or "", t[1], str(t[0]), k, hh or 0, f"{ym[2:4]}.{ym[4:6]}" if ym and len(ym) >= 6 else ""]
     ndir = os.path.join(site, sdir, "near")
     os.makedirs(ndir, exist_ok=True)
     for c, by in near.items():
