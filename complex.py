@@ -101,11 +101,12 @@ def disp_name(n, dong):
 def nland_multi(name, others):
     """네이버부동산 모바일 검색(m.land)은 단지가 2개 이상 걸리면 '결과 없음' — 같은 동에 이름이 겹치는(5글자 이상 같은) 단지가 있으면 True."""
     from national import ckey as ck
-    k = re.sub(r"\s", "", ck(name or ""))
+    nk = lambda t: re.sub(r"제?\d+(차|단지|블럭|bl)", "", re.sub(r"\s", "", ck(t or "")))   # '금정산 2차 쌍용 예가' = '금정산쌍용예가' (차수·단지 번호 무시)
+    k = nk(name)
     if not k:
         return False
     g = {k[i:i + 5] for i in range(len(k) - 4)} or {k}
-    return any(any(x in o for x in g) for o in (re.sub(r"\s", "", ck(n or "")) for n in others) if o)
+    return any(any(x in o for x in g) for o in (nk(n) for n in others) if o)
 
 
 def _int(v):
