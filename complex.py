@@ -59,6 +59,16 @@ def kname(rows, n):
     return kn if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn) else n
 
 
+def nland_multi(name, others):
+    """네이버부동산 모바일 검색(m.land)은 단지가 2개 이상 걸리면 '결과 없음' — 같은 동에 이름이 겹치는(5글자 이상 같은) 단지가 있으면 True."""
+    from national import ckey as ck
+    k = re.sub(r"\s", "", ck(name or ""))
+    if not k:
+        return False
+    g = {k[i:i + 5] for i in range(len(k) - 4)} or {k}
+    return any(any(x in o for x in g) for o in (re.sub(r"\s", "", ck(n or "")) for n in others) if o)
+
+
 def _int(v):
     try:
         return int(float(v))
@@ -395,6 +405,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     l2_name = {l["key"]: l["name"] for l in sd["l2"]}
     near_index(sd["key"], apts, pcache, now)   # 주변 시세(반경 2km) 후보
     done, search, urls = set(), [], []
+    by_cu = defaultdict(list)   # 같은 시군구·동 단지 (매물 링크: 이름 겹침 확인)
+    for x, ax in apts.items():
+        if ax["s"] or ax["r"]:
+            by_cu[(ax["c"], ax["u"])].append(x)
     for k, a in apts.items():
         if not a["s"] and not a["r"]:
             continue
@@ -414,6 +428,12 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             if not info:
                 info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
         dn = a.get("dn") or a["n"]
+        if a.get("mem"):
+            nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
+        else:
+            own = {id(r) for r in find_kapt(idx, a["u"], a["j"], a["n"], ckey)}
+            nl_fin = len(own) > 1 or nland_multi(a["n"], [r["name"] for r in idx[1].get((a["u"] or "").split()[-1] if a["u"] else "", []) if id(r) not in own]
+                                                + [apts[x]["n"] for x in by_cu.get((a["c"], a["u"]), []) if x != k])
         l2k = l2_of.get(a["c"])
         crumbs = [("전국", "../../index.html"), (sd["short"], "../index.html")]
         if l2k and len(sd["l2"]) > 1:
@@ -463,7 +483,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
-        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
+        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
                "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y")), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
