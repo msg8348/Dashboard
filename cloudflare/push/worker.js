@@ -11,6 +11,8 @@
 const SITE = 'https://nextdoorprice.com';
 const ORIGINS = [SITE, 'https://www.nextdoorprice.com', 'http://localhost:8765'];
 const DW_PAGES = ['home', 'region', 'apt', 'pre', 'major', 'hi', 'weekly', 'act', 'pop', 'sub', 'supply', 'rate', 'budget', 'fav', 'cmp', 'school', 'other'];   // 체류시간 화면 종류
+const DW_BINS = [10, 30, 60, 180, 600];   // 체류시간 구간: 10초 미만 · 10~30초 · 30초~1분 · 1~3분 · 3~10분 · 10분 이상
+const dwBin = s => { const i = DW_BINS.findIndex(x => s < x); return i < 0 ? DW_BINS.length : i; };
 const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre', 'rate'];   // 이미지 저장 버튼이 있는 화면
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
@@ -63,13 +65,19 @@ export default {
       }
       if (url.pathname === '/dw' && req.method === 'POST') {   // 체류시간 ('화면|초|첫번째') — 날짜·화면별 횟수·초 합계만
         if (!env.HITS) return json({ ok: false });
-        const [page, sec, first] = String(await req.text()).slice(0, 40).split('|');
+        const [page, sec, first, cumS] = String(await req.text()).slice(0, 40).split('|');
         const n = parseInt(sec, 10);
         if (!DW_PAGES.includes(page) || !(n >= 1 && n <= 1800)) return json({ ok: false }, 400);
         await ensureTables(env);
         if (!(await allow(env, req, 'dw', 600))) return json({ ok: false }, 429);   // 한 IP 하루 600번까지
         await env.HITS.prepare('INSERT INTO dwell (day, page, n, s) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, page) DO UPDATE SET n = n + ?3, s = s + ?4')
           .bind(kstDate(), page, first === '1' ? 1 : 0, n).run();
+        // 구간별 분포: 이 화면 누적 초가 속한 구간 (다시 보내면 이전 구간에서 빼고 새 구간에 더함)
+        const cum = parseInt(cumS, 10);
+        if (cum >= n && cum <= 86400) {
+          const nb = dwBin(cum), ob = first === '1' ? -1 : dwBin(cum - n), day = kstDate(), up = 'INSERT INTO dwbin (day, page, b, n) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, page, b) DO UPDATE SET n = n + ?4';
+          if (nb !== ob) await env.HITS.batch([env.HITS.prepare(up).bind(day, page, nb, 1)].concat(ob >= 0 ? [env.HITS.prepare(up).bind(day, page, ob, -1)] : []));
+        }
         return json({ ok: true });
       }
       if (url.pathname === '/hit' && req.method === 'POST') {   // 단지·분양권 페이지 조회 1회 (기기마다 하루 한 번)
@@ -200,6 +208,7 @@ async function ensureTables(env) {
     env.HITS.prepare('CREATE INDEX IF NOT EXISTS hits_sido_day ON hits (sido, day)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS meta (path TEXT PRIMARY KEY, name TEXT, sido TEXT, l2 TEXT, dong TEXT, yr INTEGER, hh INTEGER, pre INTEGER)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS dwell (day TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page))'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS dwbin (day TEXT NOT NULL, page TEXT NOT NULL, b INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page, b))'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, ev TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ev, page))'),
     // 남용 방지 (IP 는 날짜를 섞은 해시로만, 이틀 뒤 지움)
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS seen (day TEXT NOT NULL, ip TEXT NOT NULL, k TEXT NOT NULL, PRIMARY KEY (day, ip, k))'),

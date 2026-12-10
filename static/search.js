@@ -120,13 +120,14 @@
     const KN = ['major', 'hi', 'weekly', 'act', 'pop', 'sub', 'supply', 'rate', 'budget', 'fav', 'cmp', 'school'];
     const pg = seg.includes('apt') ? 'apt' : seg.includes('pre') ? 'pre' : !seg.length || (seg.length === 1 && seg[0] === 'index') ? 'home'
       : seg[0] === 'blog' ? 'other' : seg.length === 1 && !location.pathname.endsWith('/') ? (KN.includes(seg[0]) ? seg[0] : 'other') : 'region';
-    let acc = 0, t0 = document.visibilityState === 'visible' ? Date.now() : 0, first = 1;
+    let acc = 0, t0 = document.visibilityState === 'visible' ? Date.now() : 0, first = 1, cum = 0;   // cum: 이 화면 누적 초 (구간별 분포용)
     const flush = () => {
       if (t0) { acc += Date.now() - t0; t0 = 0; }
       const sec = Math.round(acc / 1000);
       if (sec < 1) return;
       acc = 0;
-      try { navigator.sendBeacon(PUSH_API + '/dw', `${pg}|${Math.min(sec, 1800)}|${first}`); first = 0; } catch (e) {}
+      const d = Math.min(sec, 1800); cum += d;
+      try { navigator.sendBeacon(PUSH_API + '/dw', `${pg}|${d}|${first}|${cum}`); first = 0; } catch (e) {}
     };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else t0 = Date.now(); });
     window.addEventListener('pagehide', flush);
