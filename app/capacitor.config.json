@@ -1,0 +1,30 @@
+{
+  "appId": "com.nextdoorprice.app",
+  "appName": "옆집얼마",
+  "webDir": "www",
+  "server": {
+    "url": "https://nextdoorprice.com",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "nextdoorprice.com",
+      "*.nextdoorprice.com",
+      "nextdoorprice-push.newreds22.workers.dev",
+      "kauth.kakao.com",
+      "accounts.kakao.com",
+      "logins.daum.net"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "옆집얼마",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false
+    }
+  }
+}

@@ -567,3 +567,21 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   run();
 })();
+
+// 옆집얼마 iOS 앱(Capacitor) 안에서 열렸을 때만: 바깥 사이트(네이버 부동산·지도 등)는 앱 안 브라우저 창으로 열고 닫으면 앱으로 돌아옴
+(function () {
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  document.documentElement.classList.add('ndp-app');
+  const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /\.workers\.dev$/.test(h);
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented) return;
+    let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
+    if (!/^https?:$/.test(u.protocol) || own(u.hostname)) return;
+    const B = C.Plugins && C.Plugins.Browser;
+    if (!B) return;
+    e.preventDefault();
+    B.open({ url: u.href });
+  }, true);
+})();
