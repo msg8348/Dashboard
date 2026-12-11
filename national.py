@@ -1260,6 +1260,13 @@ def main():
           "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
+    wg = lambda n, c, h, r, u, hl: {"n": n, "c": c, "h": h, "r": r, "u": u, "hl": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in hl[:3]]}
+    with open(os.path.join(SITE, "widget.json"), "w", encoding="utf-8") as f:   # 앱 홈 화면 위젯 (관심지역 · 없으면 전국)
+        json.dump({"d": now.strftime("%m.%d"),
+                   "all": wg("전국", hc["tot"]["cnt"], hc["tot"]["high"], hc["tot"]["rent"], "index.html",
+                             sorted((x for h in home for x in h["hl"]), key=lambda x: -x["p"])),
+                   "s": {h["key"]: wg(h["short"], h["cnt"], h["high"], h["rent"], h["href"], h["hl"]) for h in home}},
+                  f, ensure_ascii=False, separators=(",", ":"))
     try:
         rss_write(home, hc["tot"], now, not args.only)
     except Exception as e:

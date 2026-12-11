@@ -6,6 +6,60 @@
 	<string>ko</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>현재 위치에서 가까운 아파트 단지와 실거래가를 보여 드리기 위해 사용해요. 위치는 저장하지 않아요.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.nextdoorprice.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nextdoorprice</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.nextdoorprice.app.fav</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>관심단지</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>star.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict><key>path</key><string>fav.html</string></dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.nextdoorprice.app.nearby</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>내 주변 단지</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>location.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict><key>path</key><string>nearby.html</string></dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.nextdoorprice.app.search</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>단지 검색</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>magnifyingglass</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict><key>path</key><string>index.html#search</string></dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.nextdoorprice.app.major</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>주요거래</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>list.bullet.rectangle</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict><key>path</key><string>major.html</string></dict>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
