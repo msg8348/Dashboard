@@ -25,6 +25,8 @@
   .opt{display:flex;gap:6px;margin-bottom:10px}
   .opt button{font:inherit;font-size:13.5px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);border-radius:10px;padding:7px 14px;cursor:pointer}
   .opt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .opt [data-kd]{border-color:transparent;background:#f0f2f5;color:var(--ink-2)}   /* 매매(파랑)·전세(초록) — 최고가 필터와 같은 색 */
+  .opt [data-kd="s"].on{background:#2754d6;border-color:#2754d6;color:#fff}.opt [data-kd="j"].on{background:#0f8a74;border-color:#0f8a74;color:#fff}
   .opt .vol{margin-left:auto}.opt .vol.on{background:#e8eefc;border-color:#b9c9f3;color:#2754d6}
   .save{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:inherit;font-size:14px;font-weight:800;border:1px solid #d6dbe2;background:#fff;color:var(--ink);border-radius:14px;padding:12px;cursor:pointer;margin-bottom:12px}
   .save svg{width:18px;height:18px}
