@@ -185,16 +185,36 @@
 .ndm-it .l{flex:1}.ndm-it em{font-style:normal;font-size:13px;color:#8a94a3}
 .ndm-ic{width:38px;height:38px;border-radius:12px;background:#f2f4f7;display:grid;place-items:center;flex:none}.ndm-ic svg{width:22px;height:22px}
 .ndm-btns{display:inline-flex;align-items:center;gap:8px}
+.ndm-acc{border-top:1px solid #e6eaf0;padding:12px 24px}.ndm-acc[hidden]{display:none}
+.ndm-acc .kb{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:12px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}
+.ndm-acc .kb svg,.ndm-acc .kd svg{width:16px;height:16px}.ndm-acc small{display:block;font-size:12px;color:#8a94a3;margin-top:7px;text-align:center}
+.ndm-acc .on{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:700;color:#17202c}.ndm-acc .on span{flex:1}
+.ndm-acc .kd{width:26px;height:26px;border-radius:50%;background:#FEE500;display:grid;place-items:center;flex:none}.ndm-acc .kd svg{width:13px;height:13px}
+.ndm-acc .out{font:inherit;font-size:13px;font-weight:700;border:1px solid #d6dce4;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5566;cursor:pointer}
 .ndm-foot{border-top:1px solid #e6eaf0;margin:4px 24px 0;padding:14px 0 28px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
 .ndm-foot a{color:#8a94a3;text-decoration:none}.ndm-foot a:hover{color:#4a5566}.ndm-foot span{width:100%;color:#a3abb7;font-size:11.5px;margin-top:4px}`;
     const st = document.createElement('style'); st.textContent = mcss; document.head.appendChild(st);
     const box = document.createElement('div');
-    box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+    box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="ndm-acc" hidden></div>`
       + `<div class="ndm-list">${ITEMS.map(([h, ic, l]) => `<a class="ndm-it" href="${ROOT}${h}"><span class="ndm-ic">${ic}</span><span class="l">${l}</span><em>›</em></a>`).join('')}</div>`
       + `<div class="ndm-foot"><a href="${ROOT}privacy.html">개인정보처리방침</a><a href="${ROOT}terms.html">이용안내·저작권</a><a href="${ROOT}contact.html">문의하기</a><span>contact@nextdoorprice.com</span></div></aside>`;
     document.body.appendChild(box);
     const dim = box.querySelector('.ndm-dim'), dr = box.querySelector('.ndm');
-    window.openMenu = () => { dim.hidden = false; dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); };
+    const acc = box.querySelector('.ndm-acc');
+    const KS = '<svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>';
+    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (서버에 카카오 키가 있을 때만)
+      if (!Cloud.on() && !(await Cloud.ready())) { acc.hidden = true; return; }
+      acc.hidden = false;
+      acc.innerHTML = Cloud.on()
+        ? `<div class="on"><i class="kd">${KS}</i><span>카카오 로그인 중</span><button type="button" class="out">로그아웃</button></div>`
+        : `<button type="button" class="kb">${KS}카카오 로그인</button><small>관심단지를 계정에 저장해 어느 기기에서나 봐요</small>`;
+      const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
+      if (b) b.onclick = () => Cloud.login();
+      if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 이 기기의 관심단지는 그대로 남아요.')) return; await Cloud.logout(); };
+    };
+    window.addEventListener('ndpauth', paintAcc);
+    paintAcc();
+    window.openMenu = () => { paintAcc(); dim.hidden = false; dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); };
     window.closeMenu = () => { dim.hidden = true; dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); };
     dim.onclick = window.closeMenu; box.querySelector('.ndm-x').onclick = window.closeMenu;
     document.addEventListener('keydown', e => { if (e.key === 'Escape') window.closeMenu(); });
