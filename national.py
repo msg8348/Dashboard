@@ -1205,7 +1205,7 @@ def main():
                              "p": c["p"], "b": c.get("b"), "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}
                             for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and c.get("up")), key=lambda c: -c["p"])[:8]],
                      "mj": [{"n": c["n"], "p": c["p"], "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}   # 위젯 '오늘 주요거래' (신고가 제외 가격순)
-                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and not c.get("up")), key=lambda c: -c["p"])[:3]]})
+                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and not c.get("up")), key=lambda c: -c["p"])[:8]]})
         print(f"🧾 {sd['short']}: 신규 매매 {sale_ctx['cnt']} · 신고가 {sale_ctx['high_cnt']} · 페이지 {1 + len(chips)}개")
 
     # 홈 막대그래프: 최근 30일 날짜별 '신규 공개 매매' 건수 (홈 숫자와 같은 기준 = 그날 새로 공개된 매매+분양권)
@@ -1262,8 +1262,14 @@ def main():
           "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
-    wg = lambda n, c, h, r, u, hl, mj: {"n": n, "c": c, "h": h, "r": r, "u": u, "hl": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in hl[:3]],
-                                        "mj": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in mj[:3]]}
+    def wg(n, c, h, r, u, hl, mj):   # 신고가 3 · 주요거래 3 — 같은 단지는 한 번만 (신고가 쪽 우선)
+        seen, out = set(), {"hl": [], "mj": []}
+        for k, lst in (("hl", hl), ("mj", mj)):
+            for x in lst:
+                if len(out[k]) < 3 and (x["n"], x["href"]) not in seen:
+                    seen.add((x["n"], x["href"]))
+                    out[k].append({"n": x["n"], "p": x["p"], "u": x["href"]})
+        return {"n": n, "c": c, "h": h, "r": r, "u": u, **out}
     with open(os.path.join(SITE, "widget.json"), "w", encoding="utf-8") as f:   # 앱 홈 화면 위젯 (관심지역 · 없으면 전국)
         json.dump({"d": now.strftime("%m.%d"),
                    "all": wg("전국", hc["tot"]["cnt"], hc["tot"]["high"], hc["tot"]["rent"], "index.html",
