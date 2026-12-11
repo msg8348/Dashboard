@@ -32,6 +32,12 @@
 <div id="summary">
 <section class="card acard"><div class="amain">
   <div class="h1row"><h1>{{ name }}<span class="ptag">분양권</span></h1></div>
+  <script>(() => {   // 단지명이 길어 분양권 표시가 아랫줄로 떨어지면: 글자를 조금 줄여 한 줄에 (17px 까지, 그래도 넘치면 원래대로)
+    const h = document.currentScript.previousElementSibling.querySelector('h1'), fs0 = parseFloat(getComputedStyle(h).fontSize);
+    h.style.whiteSpace = 'nowrap'; let fs = fs0;
+    while (h.scrollWidth > h.clientWidth && fs > 17) { fs -= .5; h.style.fontSize = fs + 'px'; }
+    if (h.scrollWidth > h.clientWidth) { h.style.whiteSpace = ''; h.style.fontSize = ''; }
+  })();</script>
   <div class="addr"><span class="t">{{ loc2 or addr }}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% endif %}</span></div>
   {%- set sch = (poi['as'][0] if poi['as'] else poi.sc) if poi else None %}
   {%- set st = poi.st if poi else None %}
