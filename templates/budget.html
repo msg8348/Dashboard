@@ -21,7 +21,8 @@
   .sec{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:14px 16px 12px;margin-bottom:10px}
   .st{font-size:12px;font-weight:800;color:var(--vio);margin-bottom:2px}.sh{font-size:16px;font-weight:800;margin-bottom:6px}
   .f{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f0f2f5}
-  .f .l{flex:1;min-width:0;font-size:14px;font-weight:700}.f .l small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+  .f .l{flex:1;min-width:0;font-size:14px;font-weight:700}.f .l .rq{width:18px;height:18px;margin-left:5px;border-radius:50%;border:1.5px solid #c9cfd8;background:#fff;color:#6b7684;font:inherit;font-size:11px;font-weight:800;line-height:15px;padding:0;vertical-align:1px;cursor:pointer}
+  .rhelp{background:#f4f1fe;border-radius:10px;padding:9px 11px;margin:0 0 7px;font-size:12.5px;line-height:1.55;color:#4a5566}.rhelp[hidden]{display:none}.f .l small{display:block;font-size:11px;color:var(--muted);font-weight:600}
   .num{position:relative;width:128px;flex:none}
   .num input{width:100%;font:inherit;text-align:right;font-size:16px;font-weight:800;border:1px solid #d6dbe2;border-radius:10px;padding:7px 34px 7px 10px;color:var(--ink);background:#fff}
   .num i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--muted);font-weight:700}
@@ -154,7 +155,8 @@
   <div class="f"><span class="l">생애최초 구입</span><span class="seg" id="first"><button type="button" data-v="1">예</button><button type="button" data-v="0">아니오</button></span></div>
   <div class="f"><span class="l">살 지역<small id="regHint"></small></span><span class="seg" id="region"><button type="button" data-v="reg">규제지역</button><button type="button" data-v="cap">수도권</button><button type="button" data-v="local">지방</button></span></div>
   <div class="f"><span class="l">연소득 (세전)<small>부부 합산 가능</small></span><span class="num"><input id="income" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">대출 금리<small>은행 평균 주담대{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
+  <div class="f"><span class="l">대출 금리<button type="button" class="rq" aria-label="대출 금리 설명" aria-expanded="false" onclick="const h=document.getElementById('rateHelp');h.hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">?</button><small>은행 평균 주담대{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
+  <div class="rhelp" id="rateHelp" hidden>한국은행이 매달 발표하는 <b>예금은행 주택담보대출 평균 금리(신규 취급)</b>예요. 이 통계는 보통 <b>다음 달 하순</b>에 발표돼서{% if mort.m %}, 지금은 <b>{{ mort.m[4:6]|int }}월</b> 금리가 가장 최신이에요. {{ mort.m[4:6]|int % 12 + 1 }}월 금리는 {{ (mort.m[4:6]|int + 1) % 12 + 1 }}월 하순에 나올 예정이에요{% endif %}. 새 금리가 나오면 자동으로 바뀌어요.</div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
   <div class="sh" style="margin-top:18px">대출은 어떻게 생각하세요?</div>
