@@ -183,5 +183,5 @@ table{width:100%;border-collapse:collapse}
 .acard .h1row h1{line-height:1.25}
 .aside{flex:none;width:63px;background:#f7f8fb;border-left:1px solid #e6e9ef;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;gap:5px}
 .aside .favb{margin:0;width:46px;height:26px;display:block;border-radius:7px;background:#eceff3;color:#6b7684;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0}   /* '관심' 글자 버튼 — 지도·매물과 같은 크기 · 누르면 노란색 */
-.aside .favb.on{background:#ffd43b;color:#3d2c00}
+.aside .favb.on{background:#FEE500;color:#191919}
 .aside>a{justify-content:center;width:46px;margin:0}
