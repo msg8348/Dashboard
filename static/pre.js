@@ -66,10 +66,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (!full) chart(R);
     let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만 (금액순이면 줄마다)
     soHead();
-    $('rows').innerHTML = R.slice().sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym; pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p">${won(t[1])}</td><td>${t[2]}층</td><td class="ty">${t[3]}</td><td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`; }).join('');
+    const X = (D.x || []).filter(t => inCur(grp(t[3]))), XS = new Set(X), L = R.concat(X);   // 계약 해제 건 (목록에만, 회색)
+    $('rows').innerHTML = L.sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym, x = XS.has(t); pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p${x ? ' xr' : ''}">${won(t[1])}</td><td${x ? ' class="xr"' : ''}>${t[2]}층</td><td class="ty${x ? ' xr' : ''}">${t[3]}</td>` + (x ? '<td class="p pm"><span class="nb xb">해제</span></td></tr>' : `<td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`); }).join('');
     const mb = $('more');
-    mb.style.display = shown < R.length ? '' : 'none';
-    mb.textContent = `더보기 (${(R.length - shown).toLocaleString()}건 남음)`;
+    mb.style.display = shown < L.length ? '' : 'none';
+    mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
     mb.onclick = () => { shown += 20; draw(); };
   }
 

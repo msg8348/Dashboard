@@ -153,6 +153,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
     ratios.sort()
     g_ratio = ratios[len(ratios) // 2] if ratios else 0.95
 
+    xby = defaultdict(list)   # 계약 해제 분양권 (최근 수집분) — 목록에만 회색 '해제'로 표시, 통계 제외
+    for t in sdb["pre"].get("cx", []):
+        h = match_house(houses, sd, t)
+        if h:
+            xby[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), t["a"]])
     kidx = None
     for hid, rows in sorted(by.items(), key=lambda kv: -len(kv[1])):
         if hid in moved:
@@ -195,6 +200,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
         data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
+        xs = [[dt, p, f, t[2]] for dt, p, f, a in sorted(xby.get(hid, []), key=lambda r: -r[0]) for t in [label_of(types, a)] if t]
+        if xs:
+            data["x"] = xs
         pp = pcache.get(f"pre:{hid}") or {}
         dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
         # 주변 시세(반경 2km): 분양권 단지는 매매 단지 목록에 없어서 이 단지 분양권 거래(최근 1년 59·84 최고가)를 직접 넣음
