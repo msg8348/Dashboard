@@ -1203,7 +1203,9 @@ def main():
                      "avg84": avg84(sdb["sale"]["trades"], now), "l2_word": l2_word, "chips": chips,
                      "hl": [{"n": c["n"], "gu": c["gu"], "ty": c["ty"] if c["ty"] != "기타" else f"{c.get('py') or round(c.get('a', 0))}{'평' if c.get('py') else '㎡'}",
                              "p": c["p"], "b": c.get("b"), "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}
-                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and c.get("up")), key=lambda c: -c["p"])[:8]]})
+                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and c.get("up")), key=lambda c: -c["p"])[:8]],
+                     "mj": [{"n": c["n"], "p": c["p"], "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}   # 위젯 '오늘 주요거래' (신고가 제외 가격순)
+                            for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and not c.get("up")), key=lambda c: -c["p"])[:3]]})
         print(f"🧾 {sd['short']}: 신규 매매 {sale_ctx['cnt']} · 신고가 {sale_ctx['high_cnt']} · 페이지 {1 + len(chips)}개")
 
     # 홈 막대그래프: 최근 30일 날짜별 '신규 공개 매매' 건수 (홈 숫자와 같은 기준 = 그날 새로 공개된 매매+분양권)
@@ -1260,12 +1262,14 @@ def main():
           "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(env.get_template("home.html").render(hc))
-    wg = lambda n, c, h, r, u, hl: {"n": n, "c": c, "h": h, "r": r, "u": u, "hl": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in hl[:3]]}
+    wg = lambda n, c, h, r, u, hl, mj: {"n": n, "c": c, "h": h, "r": r, "u": u, "hl": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in hl[:3]],
+                                        "mj": [{"n": x["n"], "p": x["p"], "u": x["href"]} for x in mj[:3]]}
     with open(os.path.join(SITE, "widget.json"), "w", encoding="utf-8") as f:   # 앱 홈 화면 위젯 (관심지역 · 없으면 전국)
         json.dump({"d": now.strftime("%m.%d"),
                    "all": wg("전국", hc["tot"]["cnt"], hc["tot"]["high"], hc["tot"]["rent"], "index.html",
-                             sorted((x for h in home for x in h["hl"]), key=lambda x: -x["p"])),
-                   "s": {h["key"]: wg(h["short"], h["cnt"], h["high"], h["rent"], h["href"], h["hl"]) for h in home}},
+                             sorted((x for h in home for x in h["hl"]), key=lambda x: -x["p"]),
+                             sorted((x for h in home for x in h.get("mj", [])), key=lambda x: -x["p"])),
+                   "s": {h["key"]: wg(h["short"], h["cnt"], h["high"], h["rent"], h["href"], h["hl"], h.get("mj", [])) for h in home}},
                   f, ensure_ascii=False, separators=(",", ":"))
     try:
         rss_write(home, hc["tot"], now, not args.only)
