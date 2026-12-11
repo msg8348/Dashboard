@@ -22,7 +22,14 @@
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}
   .menu-btn svg{width:22px;height:22px}.menu-btn.on{color:#f5b301}.menu-btn.on svg{fill:#f5b301}
   .topbar>.ptl small{font-size:13px;color:var(--muted);font-weight:700;margin-left:-2px}
-  .head{display:flex;justify-content:flex-end;align-items:center;margin:0 2px 10px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px}
+  .rgbtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #d6dce4;background:#fff;border-radius:999px;padding:7px 13px 7px 10px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .rgbtn svg{width:15px;height:15px;flex:none}.rgbtn b{color:#2754d6;font-weight:900}.rgbtn.off b{color:var(--muted);font-weight:800}
+  .rgl{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:6px 0 4px;overflow-y:auto}
+  .rgl button{font:inherit;font-size:14.5px;font-weight:800;border:0;background:#f0f2f5;color:var(--ink);border-radius:12px;padding:12px 4px;cursor:pointer;white-space:nowrap}
+  .rgl button.on{background:#2754d6;color:#fff}
+  .rgn{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0 10px}
+  .rgoff{margin-top:8px;font:inherit;font-size:14px;font-weight:800;border:1.5px solid #f3c9bf;color:var(--red);background:#fff;border-radius:12px;padding:11px;cursor:pointer;flex:none}
   .head h1{font-size:24px;font-weight:900;letter-spacing:-.4px}.head h1 small{font-size:13px;color:var(--muted);font-weight:700;margin-left:6px}
   .setbtn{font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #d6dce4;background:#fff;border-radius:999px;padding:7px 13px;color:var(--ink);cursor:pointer;white-space:nowrap}
   .vseg{display:flex;background:#e6e9ef;border-radius:12px;padding:3px;margin:0 0 10px}
@@ -66,7 +73,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">관심단지<small id="fcnt"></small></h1><span class="tbtns"><a class="menu-btn on" href="fav.html" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div>
-<div class="head"><button class="setbtn" type="button" onclick="openSet()">관심단지 설정</button></div>
+<div class="head"><button class="rgbtn" id="rgbtn" type="button" onclick="openRg()"></button><button class="setbtn" type="button" onclick="openSet()">관심단지 설정</button></div>
 <div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">최근 7일 실거래</button></div>
 <div id="vlist"></div>
 <div id="vcard" hidden>
@@ -77,6 +84,13 @@
 </div>
 </div>
 <div class="dim" id="dim" hidden onclick="closeSet()"></div>
+<div class="fsheet" id="rsheet" hidden>
+  <div class="grab"></div>
+  <h2>관심지역<button type="button" onclick="closeSet()">닫기</button></h2>
+  <p class="rgn">관심지역은 홈 첫 화면과 다른 메뉴(최고가·인기단지·청약단지 등)가 처음 보여줄 지역이에요.</p>
+  <div class="rgl" id="rgl"></div>
+  <button class="rgoff" id="rgoff" type="button" onclick="setRg('')">관심지역 해제</button>
+</div>
 <div class="fsheet" id="fsheet" hidden>
   <div class="grab"></div>
   <h2>관심단지 설정<button type="button" onclick="closeSet()">완료</button></h2>
@@ -178,12 +192,29 @@ function drawSet() {
   document.querySelectorAll('#flist .rm').forEach(b => b.onclick = () => { NDPFav.remove(favs()[+b.dataset.i][2]); drawSet(); loadCards(); });
 }
 function openSet() { drawSet(); document.getElementById('dim').hidden = false; document.getElementById('fsheet').hidden = false; }
-function closeSet() { document.getElementById('dim').hidden = true; document.getElementById('fsheet').hidden = true; }
+function closeSet() { document.getElementById('dim').hidden = true; document.getElementById('fsheet').hidden = true; document.getElementById('rsheet').hidden = true; }
+// ── 관심지역 (홈의 지역 즐겨찾기와 같은 값: ndp_region_fav = 시도 코드, ndp_region_fav_dir = 시도 폴더) ──
+const REGS = {{ regs|tojson }};
+const getRg = () => { try { const k = localStorage.getItem('ndp_region_fav'); return REGS.find(r => r[0] === k) || null; } catch (e) { return null; } };
+function drawRg() {
+  const r = getRg(), b = document.getElementById('rgbtn');
+  b.classList.toggle('off', !r);
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="${r ? '#2754d6' : '#8a94a3'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>관심지역 <b>${r ? esc(r[1]) : '없음'}</b>`;
+  document.getElementById('rgl').innerHTML = REGS.map(x => `<button type="button" class="${r && r[0] === x[0] ? 'on' : ''}" onclick="setRg('${r && r[0] === x[0] ? '' : x[0]}')">${esc(x[1])}</button>`).join('');
+  document.getElementById('rgoff').hidden = !r;
+}
+function setRg(k) {
+  const r = REGS.find(x => x[0] === k);
+  try { if (r) { localStorage.setItem('ndp_region_fav', r[0]); localStorage.setItem('ndp_region_fav_dir', r[2]); } else { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } } catch (e) {}
+  drawRg(); closeSet();
+}
+function openRg() { drawRg(); document.getElementById('dim').hidden = false; document.getElementById('rsheet').hidden = false; }
 function addFav() {
   closeSet();
   openSearch(it => { NDPFav.add(it); loadCards(); openSet(); });
 }
 window.addEventListener('ndpfav', () => { loadCards(); if (!document.getElementById('fsheet').hidden) drawSet(); });
+drawRg();
 loadCards();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
