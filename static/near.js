@@ -21,3 +21,4 @@
     draw(); s.hidden = false;
   }).catch(() => {});
 })();
+document.addEventListener('touchstart', () => {}, { passive: true });   // iOS Safari: 버튼 :active(눌림 효과)가 터치에도 보이게
