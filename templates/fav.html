@@ -77,7 +77,7 @@
 <div id="vlist"></div>
 <div id="vcard" hidden>
 <div class="sub">최근 7일 신규 공개 실거래 · 금액순</div>
-<div class="tf1" id="ff"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="jeon">전세</button><button class="rent" data-k="wol">월세</button><button class="hi" id="ffhi" type="button">신고가</button></div>
+<div class="tf1" id="ff"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="ffhi" type="button">신고가</button></div>
 <div class="tcnt" id="tcnt"></div>
 <div id="tout"></div>
 </div>
@@ -161,7 +161,7 @@ function render() {
     document.getElementById('tcnt').textContent = '';
     return;
   }
-  const rs = CARDS.filter(r => (F.k === 'all' || (F.k === 'sale' ? r.k !== 'rent' : F.k === 'jeon' ? r.k === 'rent' && !r.m : r.k === 'rent' && r.m)) && (!F.hi || r.up))
+  const rs = CARDS.filter(r => (F.k === 'all' || (F.k === 'sale' ? r.k !== 'rent' : r.k === 'rent')) && (!F.hi || r.up))
     .sort((a, b) => tConv(b) - tConv(a));
   document.getElementById('tcnt').textContent = `${rs.length.toLocaleString()}건`;
   out.innerHTML = rs.length ? rs.map(r => tCard(r, CARDS.indexOf(r)).replace('class="tcard', `data-h="${r.path}" class="tcard`)).join('')
