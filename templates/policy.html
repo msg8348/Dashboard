@@ -72,10 +72,11 @@
 <div class="sec"><h2>4. 이용자의 권리</h2>
 <ul>
 <li>알림 구독 정보는 사이트에서 <b>알림 끄기</b>를 누르면 바로 지워져요.</li>
-<li>카카오 계정에 저장된 관심단지는 관심단지 화면의 <b>저장 정보 삭제</b>로 바로 지울 수 있어요(저장한 조건·비교 단지도 함께 지워져요). 카카오 계정 설정 › 연결된 서비스 관리에서 옆집얼마 연결을 끊을 수도 있어요.</li>
+<li>카카오 계정에 저장된 관심단지는 아래 <b>저장 정보 삭제</b>로 바로 지울 수 있어요(저장한 조건·비교 단지도 함께 지워져요). 카카오 계정 설정 › 연결된 서비스 관리에서 옆집얼마 연결을 끊을 수도 있어요.</li>
 <li>기기에 저장된 관심단지·설정은 브라우저의 사이트 데이터 삭제로 지울 수 있어요.</li>
 <li>그 밖의 열람·정정·삭제 요청은 아래 메일로 보내주세요.</li>
-</ul></div>
+</ul>
+<button type="button" id="kdel" hidden style="margin-top:10px;font:inherit;font-size:13px;font-weight:700;border:1px solid #f3c9bf;color:#e0472c;background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer">카카오 계정 저장 정보 삭제</button></div>
 
 <div class="sec"><h2>5. 안전성 확보 조치</h2>
 <ul>
@@ -151,6 +152,15 @@ document.getElementById('cp').onclick = async e => {
 <div class="foot">옆집얼마 · nextdoorprice.com · {{ email }}</div>
 </div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
+<script>
+(() => {   // 로그인한 경우에만: 계정에 저장된 관심단지·조건·비교 단지 삭제
+  const b = document.getElementById('kdel'), A = window.NDPAuth;
+  const draw = () => { b.hidden = !(A && A.on()); };
+  if (!A) return;
+  b.onclick = async () => { if (!confirm('계정에 저장된 관심단지·조건을 모두 지우고 로그아웃할까요?')) return; await A.wipe(); draw(); alert('삭제했어요.'); };
+  window.addEventListener('ndpauth', draw); draw();
+})();
+</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

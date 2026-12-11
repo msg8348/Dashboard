@@ -60,19 +60,12 @@
   .fi .rm{font:inherit;font-size:13px;font-weight:800;border:1px solid #f3c9bf;color:var(--red);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;flex:none}
   .fi .st{color:#f5b301;font-size:18px;flex:none}
   .addbtn{margin-top:12px;font:inherit;font-size:15px;font-weight:800;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:13px;cursor:pointer;flex:none}
-  .kbox{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 10px;box-shadow:0 1px 3px rgba(20,30,60,.06)}
-  .kbox p{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:0 0 10px}.kbox p b{color:var(--ink)}
-  .kbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:13px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}
-  .kbtn svg{width:18px;height:18px}
-  .kon{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}.kon .dot{width:22px;height:22px;border-radius:50%;background:#FEE500;display:grid;place-items:center;flex:none}.kon .dot svg{width:12px;height:12px}
-  .kon span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kon button{font:inherit;font-size:12px;font-weight:700;border:1px solid #d6dce4;background:#fff;border-radius:999px;padding:5px 9px;flex:none;color:var(--ink-2);cursor:pointer}
   .fempty{color:var(--muted);text-align:center;font-size:14px;padding:24px 0}
 </style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">관심단지<small id="fcnt"></small></h1><span class="tbtns"><a class="menu-btn on" href="fav.html" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div>
 <div class="head"><button class="setbtn" type="button" onclick="openSet()">관심단지 설정</button></div>
-<div class="kbox" id="kbox" hidden></div>
 <div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">최근 7일 실거래</button></div>
 <div id="vlist"></div>
 <div id="vcard" hidden>
@@ -189,21 +182,7 @@ function addFav() {
   closeSet();
   openSearch(it => { NDPFav.add(it); loadCards(); openSet(); });
 }
-async function drawK() {   // 카카오 로그인 — 관심단지를 계정에 저장 (서버에 카카오 키가 있을 때만)
-  const el = document.getElementById('kbox'), A = window.NDPAuth;
-  if (!A || (!A.on() && !(await A.ready()))) { el.hidden = true; return; }
-  el.hidden = false;
-  el.innerHTML = A.on()
-    ? `<div class="kon"><i class="dot"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg></i><span>카카오 연결됨</span><button type="button" id="kout">로그아웃</button><button type="button" id="kdel">저장 정보 삭제</button></div>`
-    : `<p><b>카카오로 로그인</b>하면 관심단지가 계정에 저장돼요. 휴대폰을 바꾸거나 PC에서 봐도 그대로예요.</p><button type="button" class="kbtn" id="kin"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button>`;
-  const $ = id => document.getElementById(id);
-  if ($('kin')) $('kin').onclick = () => A.login();
-  if ($('kout')) $('kout').onclick = async () => { await A.logout(); drawK(); };
-  if ($('kdel')) $('kdel').onclick = async () => { if (!confirm('계정에 저장된 관심단지·조건을 모두 지우고 로그아웃할까요?')) return; await A.wipe(); drawK(); };
-}
-window.addEventListener('ndpauth', drawK);
 window.addEventListener('ndpfav', () => { loadCards(); if (!document.getElementById('fsheet').hidden) drawSet(); });
-drawK();
 loadCards();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
