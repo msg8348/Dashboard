@@ -242,7 +242,8 @@ def _num(s):
 
 
 def parse_item(src, item, district, deal_ym):
-    if _text(item, "cdealType", "해제여부") == "O" or _text(item, "cdealDay", "해제사유발생일"):
+    cx = _text(item, "cdealType", "해제여부") == "O" or _text(item, "cdealDay", "해제사유발생일")
+    if cx and src == "rent":
         return None   # 계약 해제 건 제외
     name = _text(item, "aptNm", "아파트", "단지")
     if not name:
@@ -277,11 +278,14 @@ def parse_item(src, item, district, deal_ym):
             v = _text(item, *tags)
             if v:
                 t[k] = v
+        if cx:   # 계약 해제 건 — 통계에는 넣지 않고 단지 페이지 목록에만 '해제'로 표시 (fetch_month 가 따로 모음)
+            t["x"] = _text(item, "cdealDay", "해제사유발생일") or "1"
     return t
 
 
-def fetch_month(src, district, lawd_cd, deal_ym):
-    """한 구/군의 한 달치 실거래. 실패 시 FetchError (기존 DB 데이터는 유지됨)."""
+def fetch_month(src, district, lawd_cd, deal_ym, cancels=None):
+    """한 구/군의 한 달치 실거래. 실패 시 FetchError (기존 DB 데이터는 유지됨).
+    cancels 리스트를 주면 계약 해제 건을 거기에 담는다 (반환값에는 해제 건이 없음)."""
     url = SOURCES[src][0]
     trades, page = [], 1
     while True:
@@ -322,12 +326,16 @@ def fetch_month(src, district, lawd_cd, deal_ym):
             break
         page += 1
 
-    seen = Counter()   # 거래 고유 ID (동일 조건 거래가 여러 건이면 #순번)
+    xs = [t for t in trades if t.get("x")]
+    trades = [t for t in trades if not t.get("x")]
+    seen = Counter()   # 거래 고유 ID (동일 조건 거래가 여러 건이면 #순번) — 해제 건은 빼고 매겨 기존 ID 가 바뀌지 않게
     for t in trades:
         rent_part = f"|{t['m']}" if src == "rent" else ""   # 매매 ID 형식은 예전과 동일하게 유지
         base = f"{t['d']}|{t['s'] or t['n']}|{t['a']}|{t['f']}|{t['dt']}|{t['p']}{rent_part}|{t['dong']}"
         seen[base] += 1
         t["id"] = f"{base}#{seen[base]}"
+    if cancels is not None:
+        cancels.extend(xs)
     return trades
 
 
