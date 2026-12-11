@@ -32,7 +32,7 @@ def _ty(a):
     return 59 if ai == 59 else 74 if 70 <= ai <= 77 else 84 if ai == 84 else 0
 
 
-def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today, alias=None):
+def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today, alias=None, midf=None):
     alias = alias or {}
     """최근 6개월 매매로 단지·평형별 중간값 → site/bud/{sdir}.json"""
     d6 = (today - timedelta(days=183)).strftime("%Y%m%d")
@@ -56,6 +56,10 @@ def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today,
                        "y": yr, "h": hh or 0, "sc": sc, "st": p.get("st"), "p": f"{sdir}/apt/{s}.html", "t": {},
                        "ac": p.get("ac"), "fd": p.get("fd"), "mt": p.get("mt"),
                        "lo": round(p["x"], 4) if p.get("x") else None, "la": round(p["y"], 4) if p.get("y") else None}   # 좌표 — 직주근접 거리
+            m = midf(p.get("mz"), meta[s]["g"]) if midf else None   # 학군: 갈 수 있는 중학교 중 특목·자사고 진학률이 가장 높은 곳
+            if m and m.get("ms"):
+                b = max(m["ms"], key=lambda x: x[3] + x[4] + x[5])
+                meta[s]["sp"] = [b[0], round(b[3] + b[4] + b[5], 1), m.get("avg")]   # [중학교, 진학률 %, 시군구 평균 %]
     for (s, ty), ts in by.items():
         ts.sort(key=lambda x: -int(x["dt"]))
         meta[s]["t"][str(ty)] = [round(statistics.mean(x["p"] for x in ts)), len(ts),
