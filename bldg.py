@@ -141,6 +141,8 @@ def py_of(c, sig, bname, jibun, area):
     if not e or not e.get("a"):
         return None
     sup = _near(e["a"], area, 0.00006) or _near(e["a"], area, 0.006)
+    # 전용률(전용 ÷ 공급)이 60% 미만·97% 초과면 공용에 주차장·상가 등이 섞인 값 → 모름 (전용면적 환산으로)
+    sup = [x for x in sup if 0.6 <= float(area or 0) / x <= 0.97]
     pys = {int(round(x / 3.3, 1)) for x in sup}
     return pys.pop() if len(pys) == 1 else None
 
