@@ -84,7 +84,11 @@
     },
     login() { location.href = AUTH_API + '/auth/kakao?r=' + encodeURIComponent(location.pathname); },
     req(path, opt) { return fetch(AUTH_API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + Cloud.token(), 'Content-Type': 'application/json' }, (opt || {}).headers) })); },
-    drop() { try { localStorage.removeItem(AKEY); } catch (e) {} window.dispatchEvent(new Event('ndpauth')); },
+    drop() {   // 로그아웃·세션 만료: 이 기기의 관심단지도 비움 (다시 로그인하면 계정 목록이 돌아옴)
+      try { localStorage.removeItem(AKEY); } catch (e) {}
+      if (Fav.get().length) { Fav.set([], true); window.dispatchEvent(new Event('ndpfav')); }
+      window.dispatchEvent(new Event('ndpauth'));
+    },
     async logout() { await Cloud.req('/me/logout', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
     async wipe() { await Cloud.req('/me/delete', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
     later() { if (!Cloud.on()) return; clearTimeout(cloudT); cloudT = setTimeout(() => Cloud.push().catch(() => {}), 600); },
@@ -142,6 +146,7 @@
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
     if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
     else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
+    else if (!Cloud.on() && Fav.get().length && sessionStorage.getItem('ndp_kok') !== '0') Fav.set([], true);   // 로그인 안 했으면 관심단지 목록 없음 (로그인 전 기기에 남은 목록 정리)
     else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); }   // 다른 기기에서 바꾼 목록 (창마다 한 번)
   } catch (e) {}
   try { if (sessionStorage.getItem('ndp_mig') !== new Date().toDateString()) { sessionStorage.setItem('ndp_mig', new Date().toDateString()); Fav.migrate().then(ch => { if (ch) window.dispatchEvent(new Event('ndpfav')); }); } } catch (e) {}
@@ -250,7 +255,7 @@
         : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
       if (b) b.onclick = () => Cloud.login();
-      if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 이 기기의 관심단지는 그대로 남아요.')) return; await Cloud.logout(); };
+      if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 관심단지는 계정에 남아 있고, 다시 로그인하면 볼 수 있어요.')) return; await Cloud.logout(); };
     };
     window.addEventListener('ndpauth', paintAcc);
     paintAcc();
