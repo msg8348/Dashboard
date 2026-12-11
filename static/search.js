@@ -573,6 +573,20 @@
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('ndp-app');
+  // 햅틱: 관심·공유·버튼류를 누를 때 살짝 '톡'
+  const H = C.Plugins && C.Plugins.Haptics;
+  if (H) document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button, .favb, .fbtn, .menu .it, .chips button, [data-fav]');
+    if (b) H.impact({ style: 'LIGHT' }).catch(() => {});
+  }, true);
+  // 위젯: 관심지역(시도)을 앱 공용 저장소로 넘김
+  try {
+    const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
+    const sync = () => { try { const r = localStorage.getItem('ndp_region_fav') || ''; W && W.set({ region: r }).catch(() => {}); } catch (_) {} };
+    if (W) { sync(); addEventListener('storage', sync); addEventListener('pageshow', sync); document.addEventListener('visibilitychange', sync); }
+  } catch (_) {}
+  // 아이콘 바로가기 '단지 검색'
+  if (location.hash === '#search' && typeof window.openSearch === 'function') setTimeout(() => window.openSearch(), 300);
   const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /\.workers\.dev$/.test(h);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href]');

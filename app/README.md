@@ -50,6 +50,33 @@ npx cap sync ios
 
 그다음 Xcode 에서 ▶.
 
+## 앱 전용 기능
+
+| 기능 | 어디에 |
+|---|---|
+| 당겨서 새로고침 · 별점 요청(5·20·60번째 실행) · 바로가기/위젯/링크로 이동 | `ios/App/App/CapacitorView.swift` |
+| 홈 화면 아이콘 꾹 누르기 바로가기 (관심단지·내 주변 단지·단지 검색·주요거래) | `Info.plist` 의 `UIApplicationShortcutItems`, `SceneDelegate.swift` |
+| 내 주변 단지 (위치) | 사이트 `nearby.html` + `@capacitor/geolocation` |
+| 햅틱 · 위젯에 관심지역 넘기기 | 사이트 `static/search.js` 끝부분 (앱 안에서만 동작) |
+| 홈 화면 위젯 | `ios/NdpWidget/NdpWidget.swift` (아래 순서로 한 번 추가) |
+
+### 위젯 추가 (처음 한 번, Xcode)
+
+1. Xcode 메뉴 File → New → **Target…** → **Widget Extension** → Next
+2. Product Name: `NdpWidget` · **Include Live Activity / Include Configuration App Intent 둘 다 체크 해제** → Finish → "Activate" 누르기
+3. 왼쪽에 생긴 `NdpWidget` 폴더의 `NdpWidget.swift` 내용을 전부 지우고, 이 저장소 `app/ios/NdpWidget/NdpWidget.swift` 내용으로 바꾸기
+   (같이 생긴 `NdpWidgetBundle.swift` 는 삭제 — Move to Trash)
+4. `App` 타깃 → Signing & Capabilities → **App Groups** 에 `group.com.nextdoorprice.app` 체크 되어 있는지 확인
+5. `NdpWidget` 타깃 → Signing & Capabilities → Team 선택 → **+ Capability → App Groups** → `group.com.nextdoorprice.app` 체크
+6. `NdpWidget` 타깃 → General → Minimum Deployments 를 **iOS 16.0** 으로
+7. ▶ 실행 → 아이폰 홈 화면 길게 누르기 → 왼쪽 위 + → "옆집얼마" 위젯 추가
+
+위젯은 관심지역(홈에서 별 표시한 지역)이 있으면 그 지역, 없으면 전국의 오늘 신규 매매·신고가를 보여 주고 1시간마다 새로 불러와요.
+
+### 링크를 앱으로 열기 (승인 후)
+
+`App.entitlements` 에 `applinks:nextdoorprice.com` 을 넣어 두었어요. 애플 승인 후 팀 ID 를 알려 주시면 사이트에 확인 파일(`/.well-known/apple-app-site-association`)을 올려 마무리해요.
+
 ## 앱스토어에 올리기
 
 1. Xcode 위쪽 기기 선택 → **Any iOS Device (arm64)**
