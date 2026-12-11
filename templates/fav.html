@@ -35,7 +35,8 @@
   .vseg{display:flex;background:#e6e9ef;border-radius:12px;padding:3px;margin:0 0 10px}
   .vseg button{flex:1;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:9px 6px;cursor:pointer}
   .vseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
-  .fl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfe5ea;border-radius:18px;padding:11px 16px 11px 18px;margin-bottom:8px;text-decoration:none;color:inherit}
+  .fl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfe5ea;border-radius:18px;padding:11px 16px;margin-bottom:8px;text-decoration:none;color:inherit}
+  .fl .st{color:#f5b301;font-size:20px;flex:none}
   .fl .t{flex:1;min-width:0}
   .fl b{display:block;font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fl b .pt{font-size:11px;font-weight:800;color:#c2185b;background:#fde4ec;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
@@ -159,7 +160,7 @@ function renderList() {   // 관심단지 목록: 단지마다 최근 7일 신�
     const cs = CARDS.filter(c => c.path === f[2]), rent = cs.filter(c => c.k === 'rent'), pre = f[2].includes('/pre/');
     const it = (c, n, t) => `<span class="${c}${n ? '' : ' z'}">${t} ${n}건</span>`;
     const n = `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;
-    return `<a class="fl" href="${esc(f[2])}"><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span><span class="go">›</span></a>`;
+    return `<a class="fl" href="${esc(f[2])}"><span class="st">★</span><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span><span class="go">›</span></a>`;
   }).join('');
 }
 function render() {
