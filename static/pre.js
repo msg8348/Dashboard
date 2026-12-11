@@ -150,7 +150,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
   });
 
-  function setFull(f) { full = f; $('ptr').classList.toggle('full', f); $('back').textContent = f ? '그래프 보기' : '목록 보기'; }
+  function setFull(f) { full = f; $('ptr').classList.toggle('full', f); $('back').textContent = f ? '그래프' : '목록'; }
   // 탭: 실거래(분양가·프리미엄 + 분양권 실거래) · 단지분석(순위·거래 활발도) — 주소 #a 로 단지분석 바로 열기
   const tabs = $('tabs'), tb = document.querySelector('.topbar');
   const setTab = t => {
