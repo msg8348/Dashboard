@@ -1148,7 +1148,8 @@ def main():
             hi_build(sd, sdir, sdb, cinfo, l2_of, l2_name)
             import budget, poi as POI   # 나의 예산: 예산 맞춤 추천용 단지 목록
             budget.build(SITE, sd, sdir, sdb["sale"]["trades"], cinfo, l2_of, l2_name, D.APT_PAGES,
-                         POI.load(os.path.join(STORE, "poi.json")), now, D.APT_ALIAS)
+                         POI.load(os.path.join(STORE, "poi.json")), now, D.APT_ALIAS,
+                         midf=lambda mz, gu, k=key: __import__("school").mid_card(CX.MIDX.get(k), mz, gu))
             bud_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir])
         if key in APT_SIDOS:   # 인기단지 '많이 산 단지': 기간·지역별 거래 많은 단지 (주 단위는 공개일, 월·연 단위는 계약일)
             pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses)
