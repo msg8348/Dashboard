@@ -199,7 +199,7 @@ async function drawK() {   // 카카오 로그인 — 관심단지를 계정에 
   const $ = id => document.getElementById(id);
   if ($('kin')) $('kin').onclick = () => A.login();
   if ($('kout')) $('kout').onclick = async () => { await A.logout(); drawK(); };
-  if ($('kdel')) $('kdel').onclick = async () => { if (!confirm('계정에 저장된 관심단지를 지우고 로그아웃할까요? 이 기기의 목록은 남아요.')) return; await A.wipe(); drawK(); };
+  if ($('kdel')) $('kdel').onclick = async () => { if (!confirm('계정에 저장된 관심단지·조건을 지우고 로그아웃할까요? 이 기기의 목록은 남아요.')) return; await A.wipe(); drawK(); };
 }
 window.addEventListener('ndpauth', drawK);
 window.addEventListener('ndpfav', () => { loadCards(); if (!document.getElementById('fsheet').hidden) drawSet(); });

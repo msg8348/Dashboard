@@ -6,7 +6,7 @@
 //   기기가 많으면 한 번에 BATCH 개씩 나눠 보내고 다음 실행에서 이어 보냄.
 // - 단지·분양권 페이지 조회 수(/hit) → D1, 인기단지 '실시간 검색' 순위(/rank)
 // - 알림 서명 키(VAPID)는 처음 요청 때 만들어 KV 에 보관 (밖으로 나가는 건 공개키뿐)
-// - 카카오 로그인(/auth/kakao) + 관심단지 저장(/me/fav): 카카오 회원번호는 해시로만, 관심단지 주소 목록만 KV 에 보관
+// - 카카오 로그인(/auth/kakao) + 관심단지 저장(/me/fav)·조건 저장(/me/data): 카카오 회원번호는 해시로만, 관심단지·비교 단지 주소와 AI단지추천 입력값만 KV 에 보관
 //   (secret: KAKAO_REST_KEY, 선택 KAKAO_CLIENT_SECRET · 카카오 개발자 콘솔 Redirect URI = 이 Worker 의 /auth/kakao/cb)
 // 배포: .github/workflows/Push.yml (wrangler)
 
@@ -325,7 +325,7 @@ export async function sendPush(sub, msg, v) {
 
 // ───────── 카카오 로그인 · 관심단지 저장 ─────────
 // 세션: 무작위 토큰(사이트 localStorage) → KV 'ss:'+sha256(토큰) = 사용자키 (180일)
-// 사용자: KV 'u:'+sha256('kakao:'+회원번호) = { fav: [[단지명, 위치, 주소]...], at }
+// 사용자: KV 'u:'+sha256('kakao:'+회원번호) = { fav: [[단지명, 위치, 주소]...], bud: {AI단지추천 조건}, cmp: [[단지명, 위치, 주소]...], at }
 const SESSION_TTL = 180 * 86400;
 const FAV_MAX = 200;
 async function sha(s) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))).slice(0, 32); }
@@ -348,6 +348,12 @@ function cleanFav(a) {
   }
   return out;
 }
+const cleanBud = v => {   // AI단지추천 입력 조건 (숫자·선택값 몇 개) — 4KB 넘으면 거절
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const t = JSON.stringify(v);
+  return t.length <= 4000 ? JSON.parse(t) : null;
+};
+const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); } };   // 단지비교: 최대 3곳
 async function auth(req, env, url, json) {
   const self = url.origin;
   const redirect = self + '/auth/kakao/cb';
@@ -386,15 +392,29 @@ async function auth(req, env, url, json) {
   if (url.pathname === '/me/fav' && req.method === 'PUT') {
     const fav = cleanFav((await req.json().catch(() => ({}))).fav);
     if (!fav) return json({ ok: false, error: 'bad' }, 400);
-    await env.SUBS.put(uid, JSON.stringify({ fav, at: Date.now() }));
+    const cur = JSON.parse(await env.SUBS.get(uid) || 'null') || {};
+    await env.SUBS.put(uid, JSON.stringify(Object.assign(cur, { fav, at: Date.now() })));
     return json({ ok: true, n: fav.length });
+  }
+  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교)
+    const k = url.searchParams.get('k') || '';
+    if (!DATA[k]) return json({ ok: false, error: 'bad' }, 400);
+    const cur = JSON.parse(await env.SUBS.get(uid) || 'null') || {};
+    if (req.method === 'GET') return json({ ok: true, v: cur[k] == null ? null : cur[k] });
+    if (req.method === 'PUT') {
+      const v = DATA[k]((await req.json().catch(() => ({}))).v);
+      if (!v) return json({ ok: false, error: 'bad' }, 400);
+      cur[k] = v; cur.at = Date.now();
+      await env.SUBS.put(uid, JSON.stringify(cur));
+      return json({ ok: true });
+    }
   }
   if (url.pathname === '/me/logout' && req.method === 'POST') {
     const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
     await env.SUBS.delete('ss:' + await sha(m[1]));
     return json({ ok: true });
   }
-  if (url.pathname === '/me/delete' && req.method === 'POST') {   // 저장된 관심단지 지우고 로그아웃 (다른 기기 세션은 만료까지 남지만 데이터는 없음)
+  if (url.pathname === '/me/delete' && req.method === 'POST') {   // 저장된 관심단지·조건 지우고 로그아웃 (다른 기기 세션은 만료까지 남지만 데이터는 없음)
     const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
     await env.SUBS.delete(uid);
     await env.SUBS.delete('ss:' + await sha(m[1]));

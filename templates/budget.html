@@ -89,7 +89,8 @@
   .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center;border-top:0;margin-top:8px;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}.res .row.safe.sel{background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}.res .row.safe b{white-space:nowrap;flex:none;margin-left:8px}.res .row.safe.sel b:before{content:'✓ ';font-size:12px}
   .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
   .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:aifill 6.5s linear forwards}
-  .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
+  .go2{display:flex;gap:8px;margin:4px 0 12px}.go2 .go{margin:0;flex:1;padding-left:0;padding-right:0}.go2 .sv{flex:1;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;background:#e6e9ee;color:#333d4b;cursor:pointer}.go2 .sv:disabled{opacity:.6}
+.go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
   /* 처음 들어올 때: 추천 흐름 미리보기 (몇 초 뒤 자동으로 닫힘) */
   .intro{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#241f5c 0%,#4b3bc4 55%,#3c63f0 100%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));transition:opacity .45s,transform .45s}
@@ -176,7 +177,7 @@
   <div class="row safe"><span>🛡️ 안정형 예산<small id="rSafeS">월 상환 소득의 30%·LTV 50% 이내</small></span><b id="rSafe"></b></div>
   <div class="why" id="why"></div>
 </div>
-<button type="button" class="go" data-next="3">다음 · 추천 단지 보기</button>
+<div class="go2"><button type="button" class="sv" id="budSave">저장하기</button><button type="button" class="go" data-next="3">다음 · 추천 단지 보기</button></div>
 </div>
 
 <div class="pan" id="pan3" hidden>
@@ -209,11 +210,17 @@
 </div>
 <div id="out"></div>
 </div>
-<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 이 기기에만 저장돼요.</div>
+<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 저장하기를 눌러야 카카오 계정에 저장돼요(로그인하지 않으면 다시 들어올 때 처음부터 시작해요).</div>
 </div>
 <script>
 const RU = {{ rules|tojson }};
 const KEY = 'ndp_budget';
+// 조건 저장: 카카오 로그인한 사람만 계정에 저장 — 로그인 안 했으면 새로 들어올 때마다 처음부터 (새로고침·뒤로가기는 그대로)
+const AUTHED = (() => { try { return !!localStorage.getItem('ndp_auth') || /[#&]ndp_login=/.test(location.hash); } catch (e) { return false; } })();
+const NAVT = (() => { try { return (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) { return ''; } })();
+const FRESH = NAVT !== 'reload' && NAVT !== 'back_forward';
+if (!AUTHED && FRESH) { try { localStorage.removeItem(KEY); sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} }
+const BPEND = (() => { try { const p = AUTHED && sessionStorage.getItem('ndp_bud_pend'); if (p) { sessionStorage.removeItem('ndp_bud_pend'); localStorage.setItem(KEY, p); } return !!p; } catch (e) { return false; } })();   // 로그인하고 돌아옴 → 저장하려던 조건
 const V = Object.assign({ cash: 10000, stock: 0, house: 0, gift: 0, etc: 0, first: '1', region: '', income: 6000, other: 0,
   rate: {{ mort.v }}, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'kid'], work: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 if (!V.house && V.sell) V.house = Math.max(0, V.sell - (V.debt || 0) - (V.sell < 5000 ? .006 : V.sell < 20000 ? .005 : V.sell < 90000 ? .004 : V.sell < 120000 ? .005 : V.sell < 150000 ? .006 : .007) * V.sell);   // 예전 입력(매도가·대출) → 손에 남는 돈
@@ -545,5 +552,23 @@ sidoEl.value = V.sido;
 })();
 </script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
+<script>
+(function () {   // 저장하기: 로그인했으면 계정에, 아니면 로그인 안내 → 로그인하고 돌아오면 저장
+  const A = window.NDPAuth, G = window.NDPGate, b = $('budSave');
+  if (!A || !b) return;
+  const plain = o => { const c = Object.assign({}, o); delete c.tab; return JSON.stringify(c); };
+  const flash = t => { b.textContent = t; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '저장하기'; }, 1800); };
+  const save = async () => { b.disabled = true; const ok = await A.putData('bud', V).catch(() => false); b.disabled = false; flash(ok ? '저장했어요 ✓' : '저장하지 못했어요'); };
+  b.onclick = () => {
+    if (A.on()) return save();
+    try { sessionStorage.setItem('ndp_bud_pend', JSON.stringify(V)); } catch (e) {}
+    G.sheet('💾 조건 저장', '카카오 로그인하면 입력한 조건을 저장하고<br>다음에 들어와도 그대로 이어서 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} });
+  };
+  if (BPEND && A.on()) save();
+  else if (A.on() && FRESH) A.getData('bud').then(v => {   // 저장해 둔 조건으로 시작 (이 기기에서 바꾸고 저장 안 한 값은 되돌림)
+    if (v && typeof v === 'object' && plain(v) !== plain(V)) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} location.reload(); }
+  }).catch(() => {});
+})();
+</script>
 </body>
 </html>

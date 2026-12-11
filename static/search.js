@@ -89,6 +89,8 @@
     async wipe() { await Cloud.req('/me/delete', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
     later() { if (!Cloud.on()) return; clearTimeout(cloudT); cloudT = setTimeout(() => Cloud.push().catch(() => {}), 600); },
     async push() { const r = await Cloud.req('/me/fav', { method: 'PUT', body: JSON.stringify({ fav: Fav.get() }) }); if (r.status === 401) Cloud.drop(); return r.ok; },
+    async getData(k) { const r = await Cloud.req('/me/data?k=' + k); if (r.status === 401) { Cloud.drop(); return null; } return r.ok ? (await r.json()).v : null; },   // 저장한 조건 (bud·cmp)
+    async putData(k, v) { const r = await Cloud.req('/me/data?k=' + k, { method: 'PUT', body: JSON.stringify({ v }) }); if (r.status === 401) Cloud.drop(); return r.ok; },
     async pull(merge) {   // 계정 목록을 이 기기에 — 처음 로그인 때는 이 기기 목록과 합침
       const r = await Cloud.req('/me/fav');
       if (r.status === 401) { Cloud.drop(); return; }
@@ -107,6 +109,9 @@
     need() { try { return !Cloud.on() && sessionStorage.getItem('ndp_kok') === '1'; } catch (e) { return false; } },
     ask(it) {
       try { sessionStorage.setItem('ndp_pend', JSON.stringify(it)); } catch (e) {}
+      Gate.sheet('⭐ 관심단지 저장', '카카오 로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
+    },
+    sheet(title, text, onClose) {   // 로그인 안내 시트 (관심단지·조건 저장 공통)
       let g = document.getElementById('ndpGate');
       if (!g) {
         const st = document.createElement('style');
@@ -116,12 +121,13 @@
 .ndg .no{margin-top:8px;width:100%;font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:#8a94a3;padding:10px;cursor:pointer}`;
         document.head.appendChild(st);
         g = document.createElement('div'); g.id = 'ndpGate';
-        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="카카오 로그인"><b>⭐ 관심단지 저장</b><p>카카오 로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요</p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
+        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="카카오 로그인"><b></b><p></p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
         document.body.appendChild(g);
-        const close = () => { g.hidden = true; try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} };
+        const close = () => { g.hidden = true; if (g._close) g._close(); };
         g.querySelector('.ndg-dim').onclick = close; g.querySelector('.no').onclick = close;
         g.querySelector('.kb').onclick = () => Cloud.login();
       }
+      g.querySelector('.ndg b').textContent = title; g.querySelector('.ndg p').innerHTML = text; g._close = onClose;
       g.hidden = false;
     },
     async done() {   // 로그인하고 돌아옴 → 누르려던 단지 저장
