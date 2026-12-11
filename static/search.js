@@ -46,9 +46,9 @@
     get() { try { return JSON.parse(localStorage.getItem(FKEY)) || []; } catch (e) { return []; } },
     set(a, quiet) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} Push.later(); if (!quiet) Cloud.later(); },
     has(p) { return Fav.get().some(x => x[2] === p); },
-    add(it) { if (!Fav.has(it[2])) Fav.set([it, ...Fav.get()]); },
+    add(it) { if (Fav.has(it[2])) return true; if (Gate.need()) { Gate.ask(it); return false; } Fav.set([it, ...Fav.get()]); return true; },
     remove(p) { Fav.set(Fav.get().filter(x => x[2] !== p)); },
-    toggle(it) { if (Fav.has(it[2])) { Fav.remove(it[2]); return false; } Fav.add(it); return true; },
+    toggle(it) { if (Fav.has(it[2])) { Fav.remove(it[2]); return false; } return Fav.add(it); },
   };
   // 입주 후 매매 단지로 옮겨 간 분양권: 관심단지에 남은 예전 분양권 주소를 새 단지 주소·이름으로 바꿈 (하루 한 번)
   const SJS = (document.currentScript && document.currentScript.src) || '';
@@ -102,10 +102,39 @@
     },
   };
   window.NDPAuth = Cloud;
+  // 관심단지 저장은 카카오 로그인 후에만 (서버에 카카오 키가 있을 때) — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
+  const Gate = {
+    need() { try { return !Cloud.on() && sessionStorage.getItem('ndp_kok') === '1'; } catch (e) { return false; } },
+    ask(it) {
+      try { sessionStorage.setItem('ndp_pend', JSON.stringify(it)); } catch (e) {}
+      let g = document.getElementById('ndpGate');
+      if (!g) {
+        const st = document.createElement('style');
+        st.textContent = `.ndg-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:80}.ndg{position:fixed;left:0;right:0;bottom:0;z-index:81;background:#fff;border-radius:20px 20px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:520px;margin:0 auto;text-align:center}
+.ndg b{display:block;font-size:18px;font-weight:800;color:#17202c}.ndg p{font-size:14px;color:#5b6676;margin:8px 0 16px;line-height:1.5}
+.ndg .kb{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:14px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}.ndg .kb svg{width:18px;height:18px}
+.ndg .no{margin-top:8px;width:100%;font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:#8a94a3;padding:10px;cursor:pointer}`;
+        document.head.appendChild(st);
+        g = document.createElement('div'); g.id = 'ndpGate';
+        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="카카오 로그인"><b>⭐ 관심단지 저장</b><p>카카오 로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요</p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
+        document.body.appendChild(g);
+        const close = () => { g.hidden = true; try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} };
+        g.querySelector('.ndg-dim').onclick = close; g.querySelector('.no').onclick = close;
+        g.querySelector('.kb').onclick = () => Cloud.login();
+      }
+      g.hidden = false;
+    },
+    async done() {   // 로그인하고 돌아옴 → 누르려던 단지 저장
+      let it = null; try { it = JSON.parse(sessionStorage.getItem('ndp_pend')); sessionStorage.removeItem('ndp_pend'); } catch (e) {}
+      if (Array.isArray(it) && it.length >= 3 && Cloud.on()) { Fav.add(it); window.dispatchEvent(new Event('ndpfav')); }
+    },
+  };
+  window.NDPGate = Gate;
   try {
     const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h);
+    if (m) sessionStorage.setItem('ndp_kok', '1');
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
-    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => window.dispatchEvent(new Event('ndpauth'))); }
+    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
     else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
     else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); }   // 다른 기기에서 바꾼 목록 (창마다 한 번)
   } catch (e) {}
