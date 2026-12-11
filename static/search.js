@@ -17,7 +17,6 @@
     document.body.appendChild(d);
   };
   if (document.body) copy(); else document.addEventListener('DOMContentLoaded', copy);
-  const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
   const HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
   const css = `
 .sdim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
@@ -39,6 +38,10 @@
 .ssheet .si b{display:block;font-size:15.5px;font-weight:800}.ssheet .si b u{text-decoration:none;color:#2754d6}
 .ssheet .si small{display:block;font-size:12.5px;color:#8a94a3;margin-top:1px}
 .ssheet .si .t{flex:1;min-width:0}.ssheet .si .del{border:0;background:none;color:#b4bcc8;font-size:20px;padding:4px 8px;cursor:pointer}
+.ssheet .srg{display:grid;grid-template-columns:1fr 1fr;gap:6px}   /* 최근 검색: 2열 */
+.ssheet .srg .si{gap:2px;padding:8px 2px 8px 11px;border:0;background:#f5f6f8;border-radius:12px;min-width:0}
+.ssheet .srg .si b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ssheet .srg .si small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ssheet .srg .si .del{font-size:17px;padding:2px 6px;flex:none}
 .ssheet .empty2{text-align:center;color:#8a94a3;font-size:14px;padding:30px 0;line-height:1.6}`;
   // ---- 관심단지 (이 기기에 저장): [[단지명, 위치, 주소(시도/apt/번호.html)], ...]
   const FKEY = 'ndp_fav';
@@ -333,7 +336,7 @@
   }
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const getRecent = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
-  const setRecent = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 10))); } catch (e) {} };
+  const setRecent = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 20))); } catch (e) {} };
   function load() {
     if (LIST) return Promise.resolve(LIST);
     return fetch(ROOT + 'search.json').then(r => r.json()).then(j => (LIST = j.map(a => a.concat(norm(a[0]))))).catch(() => (LIST = []));
@@ -349,7 +352,7 @@
       const r = getRecent();
       res.innerHTML = r.length
         ? '<div class="sh">최근 검색<button type="button" data-clear>전체 삭제</button></div>' +
-          r.map((a, i) => `<div class="si" data-r="${i}"><span class="ic">${CLOCK}</span><span class="t"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></span><button class="del" type="button" data-del="${i}" aria-label="삭제">×</button></div>`).join('')
+          '<div class="srg">' + r.map((a, i) => `<div class="si" data-r="${i}"><span class="t"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></span><button class="del" type="button" data-del="${i}" aria-label="삭제">×</button></div>`).join('') + '</div>'
         : '<div class="empty2">단지명을 입력하세요<br><small>전국 아파트 단지 · 초성으로도 찾을 수 있어요 (예: ㄹㅁㅇ)</small></div>';
       return;
     }
