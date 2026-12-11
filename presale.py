@@ -189,7 +189,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         total = nt.get("total") if nt.get("total", 0) >= gen else 0
         hh = f"총 {total:,}세대 (일반분양 {h.get('total') or gen:,})" if total and total != (h.get("total") or gen) else f"분양 {h.get('total') or gen:,}세대"
         gen_n = h.get("total") or gen
-        meta = f"{mv[2:4]}년 {int(mv[4:6])}월 입주예정" if len(mv) == 6 else ""
+        mvd = len(mv) == 6 and mv <= now.strftime("%Y%m")   # 입주월이 지났으면 '입주' (등기 전이라 아직 분양권으로 신고되는 단지)
+        meta = f"{mv[2:4]}년 {int(mv[4:6])}월 {'입주' if mvd else '입주예정'}" if len(mv) == 6 else ""
         hh_all = total or gen_n
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
         data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
@@ -223,7 +224,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                         "hh": hh_all, "bd": nt.get("bd", 0), "mf": nt.get("fl", 0), "pk": pk},
                "page_url": f"{site_url}/{sdir}/{PRE_DIR}/{hid}",   # 대표 주소는 .html 없이
                "seo_title": f"{h['name']} 분양권 실거래가·프리미엄 ({sd['short']} {gu}) | 옆집얼마",
-               "seo_desc": f"{h['name']} 분양권 실거래가와 타입·층별 분양가 대비 프리미엄, 입주예정 {mv[:4]}년 — 옆집얼마"}
+               "seo_desc": f"{h['name']} 분양권 실거래가와 타입·층별 분양가 대비 프리미엄, {'입주' if mvd else '입주예정'} {mv[:4]}년 — 옆집얼마"}
         with open(os.path.join(out_dir, f"{hid}.html"), "w", encoding="utf-8") as f:
             f.write(tpl.render(ctx))
         done.add(hid)
