@@ -1288,7 +1288,8 @@ def main():
     with open(os.path.join(SITE, "push.json"), "w", encoding="utf-8") as f:
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "fav.html"), "w", encoding="utf-8") as f:   # 관심단지 (기기에 저장한 단지의 최근 7일 거래)
-        f.write(env.get_template("fav.html").render(today=now.strftime("%Y%m%d")))
+        f.write(env.get_template("fav.html").render(today=now.strftime("%Y%m%d"),
+                regs=[[h["key"], "전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
     try:   # 학군 (학교알리미 공시 · 통학구역 배정 단지) — 실패해도 다른 페이지는 그대로
         import school
         sch = school.pages(school.load(STORE, os.environ.get("SCHOOLINFO_API_KEY", ""), now), sidos, regions.sido_slug,
