@@ -205,6 +205,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             data["x"] = xs
         pp = pcache.get(f"pre:{hid}") or {}
         dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
+        if pp.get("x"):   # 내 주변 단지(앱)
+            import complex as _cx
+            _cx.GEO.append([h["name"], round(float(pp["y"]), 5), round(float(pp["x"]), 5), f"{sdir}/{PRE_DIR}/{hid}.html", " ".join(x for x in ((gu.split() or [""])[-1], dong) if x),
+                            int(mv[:4]) if len(mv) >= 4 else 0, hh_all, [trades[0][0], trades[0][1], trades[0][2], trades[0][3]], "b"])
         # 주변 시세(반경 2km): 분양권 단지는 매매 단지 목록에 없어서 이 단지 분양권 거래(최근 1년 59·84 최고가)를 직접 넣음
         nearr, selfk = __import__("complex").near_at(sd["key"], pp.get("x"), pp.get("y")), f"../{PRE_DIR}/{hid}"   # near.js 링크: ../apt/ + ../pre/번호
         if pp.get("x"):

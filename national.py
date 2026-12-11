@@ -1301,6 +1301,17 @@ def main():
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
     with open(os.path.join(SITE, "push.json"), "w", encoding="utf-8") as f:
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
+        f.write(env.get_template("nearby.html").render(today=now.strftime("%Y%m%d")))
+    if CX.GEO:   # 내 주변 단지용 좌표: 0.2도(약 20km) 칸마다 geo/{위도칸}_{경도칸}.json
+        cells = defaultdict(list)
+        for g in CX.GEO:
+            cells[f"{int(g[1] * 5)}_{int(g[2] * 5)}"].append(g)
+        os.makedirs(os.path.join(SITE, "geo"), exist_ok=True)
+        for c, v in cells.items():
+            with open(os.path.join(SITE, "geo", f"{c}.json"), "w", encoding="utf-8") as f:
+                json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"📍 내 주변 단지 좌표 {len(CX.GEO):,}곳 · {len(cells)}칸")
     with open(os.path.join(SITE, "fav.html"), "w", encoding="utf-8") as f:   # 관심단지 (기기에 저장한 단지의 최근 7일 거래)
         f.write(env.get_template("fav.html").render(today=now.strftime("%Y%m%d"),
                 regs=[[h["key"], "전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))

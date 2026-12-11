@@ -376,6 +376,7 @@ def price_ranks(apts, now, pre_rows=None):
     return out
 
 
+GEO = []   # 내 주변 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권)]
 SCHOOL_APTS = {}   # 학군: {시도폴더: {배정 초등학교: [[단지, 주소, 세대수], ...]}} (통학구역)
 BLDG = {}   # 마지막으로 만든 시도의 건축물대장 캐시·법정동 이름 함수 (national.py 카드 평형용)
 
@@ -562,6 +563,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         for sn, _ in ((pcache.get(k) or {}).get("as") or []):
             SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([dn, f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
+        gc = pcache.get(k) or {}
+        if gc.get("x") and a["s"]:
+            t0 = a["s"][0]
+            GEO.append([dn, round(float(gc["y"]), 5), round(float(gc["x"]), 5), f"{sdir}/{APT_DIR}/{k}.html", " ".join(x for x in (gu.split()[-1] if gu else "", a["u"]) if x),
+                        year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s"])
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
