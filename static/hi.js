@@ -5,7 +5,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const css = `
 .hiw .sels2{display:flex;gap:6px;margin-bottom:8px}
 .hiw .sels2{gap:4px}
-.hiw .sels2 select{flex:1 1 0;min-width:0;font:inherit;font-size:13px;font-weight:700;height:40px;border:1px solid #d6dbe2;border-radius:10px;padding:0 15px 0 3px;color:#17202c;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-align-last:center;
+.hiw .sels2 select{flex:1 1 0;min-width:0;font:inherit;font-size:13px;font-weight:700;height:36px;border:1px solid #d6dbe2;border-radius:10px;padding:0 15px 0 3px;color:#17202c;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-align-last:center;
   -webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 5px center/8px 5px}
 .hiw .sels2 .h-gu,.hiw .sels2 .h-dong{flex-grow:1.3}.hiw .sels2 .h-sido,.hiw .sels2 .h-yr{flex-grow:.8}
 .hiw .sels2.five select{font-size:12.5px;padding:0 14px 0 2px;background-position:right 4px center}
