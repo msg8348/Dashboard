@@ -190,7 +190,7 @@
     var m = document.querySelector('.menu'), g = document.querySelector('.more-g'); if (!m || !g) return;
     var by = function (h) { return m.querySelector('a[href="' + h + '"]'); };
     var nb = document.createElement('a'); nb.className = 'it'; nb.href = 'nearby.html';
-    nb.innerHTML = '<span class="ib" style="background:#e4f4ee"><svg viewBox="0 0 32 32"><path d="M16 4.5c-4.7 0-8.5 3.6-8.5 8.3 0 6 8.5 14.2 8.5 14.2s8.5-8.2 8.5-14.2c0-4.7-3.8-8.3-8.5-8.3z" fill="#0f8a74"/><circle cx="16" cy="12.8" r="3.4" fill="#fff"/></svg></span><span class="lb" style="color:#0f8a74">내 주변</span>';
+    nb.innerHTML = '<span class="ib"><svg viewBox="0 0 32 32"><path d="M16 4.5c-4.7 0-8.5 3.6-8.5 8.3 0 6 8.5 14.2 8.5 14.2s8.5-8.2 8.5-14.2c0-4.7-3.8-8.3-8.5-8.3z" fill="#0f8a74"/><circle cx="16" cy="12.8" r="3.4" fill="#fff"/></svg></span><span class="lb">내 주변</span>';
     var sup = by('supply.html'), order = [by('major.html'), nb, by('hi.html'), by('pop.html'), by('weekly.html'), by('sub.html'), by('budget.html'), by('cmp.html'), by('school.html'), m.querySelector('button.it')];
     if (!sup || order.some(function (x) { return !x; })) return;
     order.forEach(function (x) { m.appendChild(x); }); g.insertBefore(sup, g.firstChild);
