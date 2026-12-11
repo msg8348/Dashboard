@@ -209,7 +209,9 @@
 .ndm.open{transform:none}
 .ndm-top{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 10px 24px;font-size:18px;color:#17202c}
 .ndm-x{width:40px;height:40px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#17202c}.ndm-x svg{width:24px;height:24px}
-.ndm-list{border-top:1px solid #e6eaf0;padding:4px 0 24px}
+.ndm-list{border-top:1px solid #e6eaf0;padding:10px 14px 24px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ndm-list .ndm-it{padding:9px 8px;gap:9px;font-size:15px;border-radius:12px;letter-spacing:-.3px}.ndm-list .ndm-it em{display:none}.ndm-list .ndm-it .l{white-space:nowrap}
+.ndm-list .ndm-it:first-child{grid-column:1/-1;padding:9px 10px}.ndm-list .ndm-it:first-child em{display:inline}
 .ndm-it{display:flex;align-items:center;gap:12px;padding:10px 24px;font-size:16px;font-weight:700;color:#17202c;text-decoration:none}.ndm-it:hover{background:#f4f6fa}
 .ndm-it .l{flex:1}.ndm-it em{font-style:normal;font-size:13px;color:#8a94a3}
 .ndm-ic{width:38px;height:38px;border-radius:12px;background:#f2f4f7;display:grid;place-items:center;flex:none}.ndm-ic svg{width:22px;height:22px}
