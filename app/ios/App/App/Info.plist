@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>현재 위치에서 가까운 아파트 단지와 실거래가를 보여 드리기 위해 사용해요. 위치는 저장하지 않아요.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
