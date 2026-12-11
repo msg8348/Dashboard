@@ -46,6 +46,13 @@ jobs:
           echo "D1: $id"
       - name: 배포
         run: $WRANGLER deploy
+      - name: 카카오 로그인 키 (GitHub Secrets → Worker secret, 없으면 건너뜀)
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+        run: |
+          if [ -n "$KAKAO_REST_KEY" ]; then printf '%s' "$KAKAO_REST_KEY" | $WRANGLER secret put KAKAO_REST_KEY >/dev/null && echo "KAKAO_REST_KEY 설정"; else echo "KAKAO_REST_KEY 없음 — 로그인 버튼 숨김"; fi
+          if [ -n "$KAKAO_CLIENT_SECRET" ]; then printf '%s' "$KAKAO_CLIENT_SECRET" | $WRANGLER secret put KAKAO_CLIENT_SECRET >/dev/null && echo "KAKAO_CLIENT_SECRET 설정"; fi
       - name: 확인
         run: |
           sleep 5

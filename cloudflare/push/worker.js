@@ -6,6 +6,8 @@
 //   기기가 많으면 한 번에 BATCH 개씩 나눠 보내고 다음 실행에서 이어 보냄.
 // - 단지·분양권 페이지 조회 수(/hit) → D1, 인기단지 '실시간 검색' 순위(/rank)
 // - 알림 서명 키(VAPID)는 처음 요청 때 만들어 KV 에 보관 (밖으로 나가는 건 공개키뿐)
+// - 카카오 로그인(/auth/kakao) + 관심단지 저장(/me/fav): 카카오 회원번호는 해시로만, 관심단지 주소 목록만 KV 에 보관
+//   (secret: KAKAO_REST_KEY, 선택 KAKAO_CLIENT_SECRET · 카카오 개발자 콘솔 Redirect URI = 이 Worker 의 /auth/kakao/cb)
 // 배포: .github/workflows/Push.yml (wrangler)
 
 const SITE = 'https://nextdoorprice.com';
@@ -23,13 +25,14 @@ export default {
     const origin = req.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : SITE,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Vary': 'Origin',
     };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
+      if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
       if (url.pathname === '/sub' && req.method === 'POST') {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
@@ -318,4 +321,84 @@ export async function sendPush(sub, msg, v) {
     },
     body,
   });
+}
+
+// ───────── 카카오 로그인 · 관심단지 저장 ─────────
+// 세션: 무작위 토큰(사이트 localStorage) → KV 'ss:'+sha256(토큰) = 사용자키 (180일)
+// 사용자: KV 'u:'+sha256('kakao:'+회원번호) = { fav: [[단지명, 위치, 주소]...], at }
+const SESSION_TTL = 180 * 86400;
+const FAV_MAX = 200;
+async function sha(s) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))).slice(0, 32); }
+function rand() { return b64u(crypto.getRandomValues(new Uint8Array(32))); }
+const safeBack = r => (typeof r === 'string' && /^\/[A-Za-z0-9_\-./]*$/.test(r) && !r.startsWith('//') ? r : '/fav.html');
+async function who(req, env) {
+  const m = /^Bearer ([A-Za-z0-9_-]{20,80})$/.exec(req.headers.get('Authorization') || '');
+  if (!m) return null;
+  return await env.SUBS.get('ss:' + await sha(m[1]));
+}
+function cleanFav(a) {
+  if (!Array.isArray(a)) return null;
+  const out = [], seen = new Set();
+  for (const x of a) {
+    if (!Array.isArray(x) || x.length < 3) continue;
+    const [n, loc, p] = x.map(v => String(v == null ? '' : v));
+    if (!/^[a-z0-9-]+\/(apt|pre)\/[A-Za-z0-9_-]+\.html$/.test(p) || seen.has(p)) continue;
+    seen.add(p); out.push([n.slice(0, 60), loc.slice(0, 60), p]);
+    if (out.length >= FAV_MAX) break;
+  }
+  return out;
+}
+async function auth(req, env, url, json) {
+  const self = url.origin;
+  const redirect = self + '/auth/kakao/cb';
+  if (url.pathname === '/auth/ok') return json({ kakao: !!env.KAKAO_REST_KEY });   // 사이트가 로그인 버튼을 보일지
+  if (url.pathname === '/auth/kakao') {   // 로그인 시작 → 카카오 동의 화면
+    if (!env.KAKAO_REST_KEY) return new Response('카카오 로그인 준비 중이에요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    const st = rand();
+    await env.SUBS.put('st:' + st, safeBack(url.searchParams.get('r')), { expirationTtl: 600 });
+    const q = new URLSearchParams({ client_id: env.KAKAO_REST_KEY, redirect_uri: redirect, response_type: 'code', state: st });
+    return Response.redirect('https://kauth.kakao.com/oauth/authorize?' + q, 302);
+  }
+  if (url.pathname === '/auth/kakao/cb') {   // 카카오 → 코드 → 회원번호 → 세션 토큰을 사이트로 (#ndp_login=)
+    const st = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const back = st && await env.SUBS.get('st:' + st);
+    if (st) await env.SUBS.delete('st:' + st);
+    const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m), 302);
+    if (!back) return fail('expired');
+    if (!code) return fail(url.searchParams.get('error') || 'cancel');
+    const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: env.KAKAO_REST_KEY, redirect_uri: redirect, code });
+    if (env.KAKAO_CLIENT_SECRET) body.set('client_secret', env.KAKAO_CLIENT_SECRET);
+    const t = await fetch('https://kauth.kakao.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' }, body }).then(r => r.json()).catch(() => ({}));
+    if (!t.access_token) return fail('token');
+    const me = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(r => r.json()).catch(() => ({}));
+    if (!me.id) return fail('user');
+    const uid = 'u:' + await sha('kakao:' + me.id);   // 회원번호 원문은 저장하지 않음
+    const tok = rand();
+    await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
+    return Response.redirect(SITE + back + '#ndp_login=' + tok, 302);
+  }
+  const uid = await who(req, env);
+  if (!uid) return json({ ok: false, error: 'login' }, 401);
+  if (url.pathname === '/me/fav' && req.method === 'GET') {
+    const v = JSON.parse(await env.SUBS.get(uid) || 'null');
+    return json({ ok: true, fav: v ? v.fav : null });
+  }
+  if (url.pathname === '/me/fav' && req.method === 'PUT') {
+    const fav = cleanFav((await req.json().catch(() => ({}))).fav);
+    if (!fav) return json({ ok: false, error: 'bad' }, 400);
+    await env.SUBS.put(uid, JSON.stringify({ fav, at: Date.now() }));
+    return json({ ok: true, n: fav.length });
+  }
+  if (url.pathname === '/me/logout' && req.method === 'POST') {
+    const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
+    await env.SUBS.delete('ss:' + await sha(m[1]));
+    return json({ ok: true });
+  }
+  if (url.pathname === '/me/delete' && req.method === 'POST') {   // 저장된 관심단지 지우고 로그아웃 (다른 기기 세션은 만료까지 남지만 데이터는 없음)
+    const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
+    await env.SUBS.delete(uid);
+    await env.SUBS.delete('ss:' + await sha(m[1]));
+    return json({ ok: true });
+  }
+  return json({ ok: false }, 404);
 }

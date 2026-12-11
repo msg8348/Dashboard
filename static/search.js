@@ -44,7 +44,7 @@
   const FKEY = 'ndp_fav';
   const Fav = {
     get() { try { return JSON.parse(localStorage.getItem(FKEY)) || []; } catch (e) { return []; } },
-    set(a) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} Push.later(); },
+    set(a, quiet) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} Push.later(); if (!quiet) Cloud.later(); },
     has(p) { return Fav.get().some(x => x[2] === p); },
     add(it) { if (!Fav.has(it[2])) Fav.set([it, ...Fav.get()]); },
     remove(p) { Fav.set(Fav.get().filter(x => x[2] !== p)); },
@@ -70,6 +70,45 @@
     return ch;
   };
   window.NDPFav = Fav;
+  // ---- 카카오 로그인: 관심단지를 계정에 저장 (알림 서버 /auth/kakao · /me/fav) — 토큰은 이 기기 localStorage
+  const AKEY = 'ndp_auth', AUTH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
+  let cloudT;
+  const Cloud = {
+    token() { try { return localStorage.getItem(AKEY) || ''; } catch (e) { return ''; } },
+    on() { return !!Cloud.token(); },
+    async ready() {   // 서버에 카카오 키가 설정됐는지 (창마다 한 번)
+      try { const v = sessionStorage.getItem('ndp_kok'); if (v) return v === '1'; } catch (e) {}
+      const ok = await fetch(AUTH_API + '/auth/ok').then(r => r.json()).then(j => !!j.kakao).catch(() => false);
+      try { sessionStorage.setItem('ndp_kok', ok ? '1' : '0'); } catch (e) {}
+      return ok;
+    },
+    login() { location.href = AUTH_API + '/auth/kakao?r=' + encodeURIComponent(location.pathname); },
+    req(path, opt) { return fetch(AUTH_API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + Cloud.token(), 'Content-Type': 'application/json' }, (opt || {}).headers) })); },
+    drop() { try { localStorage.removeItem(AKEY); } catch (e) {} window.dispatchEvent(new Event('ndpauth')); },
+    async logout() { await Cloud.req('/me/logout', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
+    async wipe() { await Cloud.req('/me/delete', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
+    later() { if (!Cloud.on()) return; clearTimeout(cloudT); cloudT = setTimeout(() => Cloud.push().catch(() => {}), 600); },
+    async push() { const r = await Cloud.req('/me/fav', { method: 'PUT', body: JSON.stringify({ fav: Fav.get() }) }); if (r.status === 401) Cloud.drop(); return r.ok; },
+    async pull(merge) {   // 계정 목록을 이 기기에 — 처음 로그인 때는 이 기기 목록과 합침
+      const r = await Cloud.req('/me/fav');
+      if (r.status === 401) { Cloud.drop(); return; }
+      const j = await r.json();
+      const srv = Array.isArray(j.fav) ? j.fav : null, loc = Fav.get();
+      const out = merge || !srv ? [...(srv || []), ...loc.filter(x => !(srv || []).some(y => y[2] === x[2]))] : srv;
+      const ch = JSON.stringify(out) !== JSON.stringify(loc);
+      Fav.set(out, true);
+      if (merge || !srv || JSON.stringify(out) !== JSON.stringify(srv)) await Cloud.push();
+      if (ch) window.dispatchEvent(new Event('ndpfav'));
+    },
+  };
+  window.NDPAuth = Cloud;
+  try {
+    const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h);
+    if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => window.dispatchEvent(new Event('ndpauth'))); }
+    else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
+    else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); }   // 다른 기기에서 바꾼 목록 (창마다 한 번)
+  } catch (e) {}
   try { if (sessionStorage.getItem('ndp_mig') !== new Date().toDateString()) { sessionStorage.setItem('ndp_mig', new Date().toDateString()); Fav.migrate().then(ch => { if (ch) window.dispatchEvent(new Event('ndpfav')); }); } } catch (e) {}
   // ---- 알림: 이 기기의 선택(ndp_notify)과 관심단지를 알림 서버에 저장 (cloudflare/push)
   const PUSH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
