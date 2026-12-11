@@ -154,7 +154,6 @@
   <div class="f"><span class="l">생애최초 구입</span><span class="seg" id="first"><button type="button" data-v="1">예</button><button type="button" data-v="0">아니오</button></span></div>
   <div class="f"><span class="l">살 지역<small id="regHint"></small></span><span class="seg" id="region"><button type="button" data-v="reg">규제지역</button><button type="button" data-v="cap">수도권</button><button type="button" data-v="local">지방</button></span></div>
   <div class="f"><span class="l">연소득 (세전)<small>부부 합산 가능</small></span><span class="num"><input id="income" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">다른 대출 월 상환액</span><span class="num"><input id="other" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">대출 금리<small>은행 평균 주담대{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
@@ -264,7 +263,8 @@ function firstPay(L, r, y, m) {
 }
 let RES = null;
 function calc() {
-  ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => V[k] = num($(k).value));
+  ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => V[k] = num($(k).value));
+  V.other = 0;   // 다른 대출 월 상환액 입력은 뺐음 (예전 저장값도 0)
   try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {}
   const eq = V.cash + V.stock * .997 + V.house + V.gift + V.etc;
   $('equity').textContent = won(eq);
@@ -277,7 +277,7 @@ function calc() {
   const P = Math.floor(lo / 100) * 100, L = loanAt(P), cost = buyCost(P, first);
   const lims = { L: P * ltv, D: dl, C: capFor(V.region, P) };
   const bind = L >= lims.D - 1 ? 'D' : L >= lims.C - 1 ? 'C' : 'L';
-  // 안정형: 월 상환액(실제 금리, 다른 대출 포함)이 소득의 30% 이하 · LTV 50% 이하
+  // 안정형: 월 상환액(실제 금리)이 소득의 30% 이하 · LTV 50% 이하
   const SAFE_DSR = 30, SAFE_LTV = .5;
   const ltvS = Math.min(ltv, SAFE_LTV), dlS = Math.min(dl, dsrLoan(V.income, V.other, r, y, V.method, SAFE_DSR));
   const loanS = p => Math.min(p * ltvS, capFor(V.region, p), dlS);
@@ -476,7 +476,7 @@ async function recommend(go) {
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
 }
 // ── 입력 연결
-['cash', 'stock', 'house', 'gift', 'etc', 'income', 'other', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
+['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
 
 function seg(id, key) {
   const el = $(id);
