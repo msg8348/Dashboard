@@ -236,7 +236,7 @@
       acc.hidden = false;
       acc.innerHTML = Cloud.on()
         ? `<div class="on"><i class="kd">${KS}</i><span>카카오 로그인 중</span><button type="button" class="out">로그아웃</button></div>`
-        : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지를 저장해보세요</small>`;
+        : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
       if (b) b.onclick = () => Cloud.login();
       if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 이 기기의 관심단지는 그대로 남아요.')) return; await Cloud.logout(); };
