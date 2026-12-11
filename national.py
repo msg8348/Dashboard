@@ -835,6 +835,7 @@ def main():
     ap.add_argument("--max-calls", type=int, default=40000)
     ap.add_argument("--minutes", type=float, default=70, help="출처별 수집 시간 한도(분)")
     ap.add_argument("--probe", action="store_true", help="새 공개가 있을 때만 수집·배포 (예약 실행용)")
+    ap.add_argument("--skip-if-done", action="store_true", help="오늘 신규 공개분을 이미 수집했으면 건너뜀 (GitHub 보조 예약 실행용 — 주 실행은 Cloudflare)")
     ap.add_argument("--only", default="", help="시도 코드만 (예: 26,41) — 시험용")
     args = ap.parse_args()
     now = datetime.now(D.KST)
@@ -854,6 +855,10 @@ def main():
                     t["seen"] = "0"
             for d in PENDING_DAYS:
                 (db.get("highs3_by") or {}).pop(d, None)
+    if args.skip_if_done and any(t.get("seen") == now.strftime("%Y%m%d") for db in dbs["sale"].values() for t in db["trades"]):
+        print("✅ 오늘 공개분은 이미 수집·배포됨 (주 실행) — 보조 실행은 건너뜀")
+        open("SKIP_DEPLOY", "w").close()
+        return
     if args.probe and D.MOLIT_API_KEY and not args.no_fetch and not probe(dbs, sidos, now):
         open("SKIP_DEPLOY", "w").close()
         return
