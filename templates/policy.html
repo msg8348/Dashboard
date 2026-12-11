@@ -44,19 +44,20 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">{{ title }}</h1><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
-{% if kind != "contact" %}<div class="sub">시행일 2026년 12월 1일</div>{% else %}<div class="sub">사이트 개선 제안 · 비즈니스 협업</div>{% endif %}
+{% if kind != "contact" %}<div class="sub">시행일 2026년 12월 {{ '11' if kind == 'privacy' else '1' }}일</div>{% else %}<div class="sub">사이트 개선 제안 · 비즈니스 협업</div>{% endif %}
 <div class="tabs"><a href="privacy.html" class="{{ 'on' if kind == 'privacy' }}">개인정보처리방침</a><a href="terms.html" class="{{ 'on' if kind == 'terms' }}">이용안내·저작권</a><a href="contact.html" class="{{ 'on' if kind == 'contact' }}">문의하기</a></div>
 
 {% if kind == 'privacy' %}
 <div class="sec"><h2>1. 기본 원칙</h2>
-<p>옆집얼마(nextdoorprice.com)는 <b>회원가입과 로그인이 없는 서비스</b>예요. 이름, 전화번호, 이메일 같은 개인정보를 받지 않아요. 아래 표의 정보만, 적힌 목적으로만 다뤄요.</p></div>
+<p>옆집얼마(nextdoorprice.com)는 회원가입 없이 쓰는 서비스예요. 관심단지를 계정에 저장하고 싶은 분만 <b>카카오 로그인</b>을 쓸 수 있어요. 이름, 전화번호, 이메일 같은 개인정보는 받지 않아요. 아래 표의 정보만, 적힌 목적으로만 다뤄요.</p></div>
 
 <div class="sec"><h2>2. 처리하는 정보와 목적·보관 기간</h2>
 <table>
 <tr><th>알림 구독 정보</th><td><b>알림을 켠 경우에만</b> 브라우저가 만든 알림 주소·암호화 키, 고른 관심단지·관심 지역을 저장해요.<br>목적: 관심단지 실거래·아침 요약 알림 발송<br>보관: 알림을 끌 때까지 (끄면 바로 지워요)</td></tr>
+<tr><th>카카오 로그인</th><td><b>로그인한 경우에만</b> 카카오 회원번호를 되돌릴 수 없는 값(해시)으로 바꾼 식별값과 관심단지 목록(단지명·위치·주소)을 저장해요. <b>카카오 회원번호 원문, 닉네임, 프로필, 이메일은 받거나 저장하지 않아요.</b><br>목적: 여러 기기에서 같은 관심단지 보기<br>보관: 관심단지 화면의 <b>저장 정보 삭제</b>를 누를 때까지 (누르면 바로 지워요) · 로그인 유지 정보는 180일</td></tr>
 <tr><th>이용 통계</th><td>Cloudflare 웹 분석으로 페이지 방문 수를 세요. 쿠키를 쓰지 않고 개인을 알아볼 수 없는 형태예요.<br>목적: 서비스 개선</td></tr>
 <tr><th>조회·저장 횟수</th><td>단지 페이지 조회 수(인기단지 순위)와 이미지 저장·공유 횟수를 <b>날짜·페이지·횟수</b>로만 세요.<br>같은 사람의 반복 집계를 막으려고 IP 주소를 날짜와 섞어 되돌릴 수 없는 값(해시)으로 바꿔 쓰고, <b>IP 원문은 저장하지 않아요.</b> 이 값은 2일 뒤 지워요.</td></tr>
-<tr><th>이용자 기기에만 저장</th><td>관심단지 목록, 화면 설정은 이용자 브라우저(기기)에만 저장되고 서버로 보내지 않아요. (알림을 켠 경우 관심단지만 알림 발송을 위해 서버에 보내요.)</td></tr>
+<tr><th>이용자 기기에만 저장</th><td>관심단지 목록, 화면 설정은 이용자 브라우저(기기)에 저장돼요. 알림을 켜거나 카카오 로그인을 한 경우에만 관심단지를 서버에 보내요.</td></tr>
 <tr><th>문의 메일</th><td>메일로 문의하시면 보내신 주소와 내용은 답변을 위해서만 쓰고, 답변이 끝나면 1년 안에 지워요.</td></tr>
 </table></div>
 
@@ -64,12 +65,14 @@
 <ul>
 <li>개인정보를 다른 곳에 팔거나 제공하지 않아요.</li>
 <li><b>Cloudflare, Inc.(미국)</b>: 사이트 운영(호스팅), 알림 서버, 이용 통계를 맡기고 있어요. 위 정보가 Cloudflare 서버(국외)에 저장·처리될 수 있어요.</li>
+<li>카카오 로그인은 <b>(주)카카오</b>의 로그인 서비스를 써요. 로그인 때 카카오가 회원번호만 옆집얼마에 알려줘요.</li>
 <li>알림은 이용자 브라우저 제조사의 알림 서비스(Apple, Google, Mozilla 등)를 거쳐 전달돼요.</li>
 </ul></div>
 
 <div class="sec"><h2>4. 이용자의 권리</h2>
 <ul>
 <li>알림 구독 정보는 사이트에서 <b>알림 끄기</b>를 누르면 바로 지워져요.</li>
+<li>카카오 계정에 저장된 관심단지는 관심단지 화면의 <b>저장 정보 삭제</b>로 바로 지울 수 있어요. 카카오 계정 설정 › 연결된 서비스 관리에서 옆집얼마 연결을 끊을 수도 있어요.</li>
 <li>기기에 저장된 관심단지·설정은 브라우저의 사이트 데이터 삭제로 지울 수 있어요.</li>
 <li>그 밖의 열람·정정·삭제 요청은 아래 메일로 보내주세요.</li>
 </ul></div>
