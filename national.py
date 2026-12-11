@@ -1316,7 +1316,7 @@ def main():
         pop_all_write()
     except Exception as e:
         print(f"⚠ 인기단지 전국 실패: {type(e).__name__}: {e}")
-    with open(os.path.join(SITE, "cmp.html"), "w", encoding="utf-8") as f:   # 단지비교 (최대 3곳 · 기기에 저장)
+    with open(os.path.join(SITE, "cmp.html"), "w", encoding="utf-8") as f:   # 단지비교 (최대 3곳 · 로그인하면 계정에 저장)
         f.write(env.get_template("cmp.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "slugnames.json"), "w", encoding="utf-8") as f:   # 지역 페이지 주소 → 이름 (현황 페이지 순위용)
         json.dump(SLUG_NAMES, f, ensure_ascii=False, separators=(",", ":"))
