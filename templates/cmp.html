@@ -366,13 +366,13 @@
             if (need <= room) { th.style.whiteSpace = 'nowrap'; return; }
             const k = petCut(t); if (k) { x.textContent = ''; x.append(t.slice(0, k), doc.createElement('br'), t.slice(k)); } }); }
         const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';
-        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:22px;font-weight:900;white-space:nowrap">단지비교</div>${logo}</div>`);
+        c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="display:flex;align-items:center;gap:8px;font-size:22px;font-weight:900;white-space:nowrap">단지비교<span style="font-size:13.5px;font-weight:800;color:#fff;background:${KIND === 's' ? '#2754d6' : '#0f8a74'};border-radius:8px;padding:4px 9px;line-height:1.2">${KIND === 's' ? '매매' : '전세'}</span></div>${logo}</div>`);   // 이미지에 매매·전세 표시
         const lg = c.querySelector('.brand');   // 이미지용 로고
         if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
           if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }   // 옆집얼마 로고 그대로 (부제 포함)
         c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:0">nextdoorprice.com</div>');
       } });
-      const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${td}.png`, { type: 'image/png' });
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `단지비교_${KIND === 's' ? '매매' : '전세'}_${td}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     } finally { btn.disabled = false; }
@@ -389,7 +389,7 @@
       ['주차', o => o.m.pk ? `${o.m.pk}대` : '—'],
       ['초등학교', o => pl(o.m.sc)],
       ['지하철', o => pl(o.m.st)],
-      [`${TYPE && TYPE !== '*' ? TYPE : ''} 최근 실거래`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${TYPE === '*' ? `${typeOf(t[4])} · ` : ''}${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
+      [`${TYPE && TYPE !== '*' ? TYPE : ''} 최근 매매`, o => { const t = last(o); return t ? `${eok(t[1])}<small>${TYPE === '*' ? `${typeOf(t[4])} · ` : ''}${String(t[0]).slice(2, 4)}.${String(t[0]).slice(4, 6)}.${String(t[0]).slice(6, 8)}</small>` : '—'; }],
     ];
     return `<div class="card"><div class="tw"><table><colgroup><col class="k">${LIST.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${LIST.map((it, i) => `<th style="color:${COL[i]}"><a href="${esc(it[2])}">${esc(D[i].n)}</a></th>`).join('')}</tr></thead><tbody>`
       + rows.map(([k, f]) => `<tr><td class="k">${k}</td>${D.map(o => `<td>${f(o)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div></div>';
