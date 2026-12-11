@@ -130,6 +130,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
                     tasks.append((1 if i < D.REFRESH_MONTHS else 2, sd["key"], code, name, ym))
     tasks.sort()
     groups = {}   # 시도별 {(코드, 연월): [거래]} — 필요할 때만 만든다
+    xgroups = {}   # 시도별 {(코드, 연월): [계약 해제 거래]} — 단지 페이지 목록 표시용 (통계 제외)
 
     def grp(key):
         if key not in groups:
@@ -137,6 +138,10 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
             for t in dbs[key]["trades"]:
                 g[(t.get("c", ""), t["dt"][:6])].append(t)
             groups[key] = g
+            xg = defaultdict(list)
+            for t in dbs[key].get("cx", []):
+                xg[(t.get("c", ""), t["dt"][:6])].append(t)
+            xgroups[key] = xg
         return groups[key]
 
     calls = ok = errs = streak = 0
@@ -150,8 +155,8 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
                 break
             batch = tasks[i:i + WORKERS * 2]
             i += len(batch)
-            futs = [(t, ex.submit(D.fetch_month, src, t[3], t[2], t[4])) for t in batch]
-            for (phase, key, code, name, ym), fut in futs:
+            futs = [(t, cl, ex.submit(D.fetch_month, src, t[3], t[2], t[4], cl)) for t in batch for cl in [[]]]
+            for (phase, key, code, name, ym), cl, fut in futs:
                 calls += 1
                 try:
                     fresh = fut.result()
@@ -184,6 +189,9 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
                     prev = old_ids.get(t["id"]) or old_alt.get(id_wo_dong(t["id"]))
                     t["seen"] = prev["seen"] if prev else (today_s if known else "")
                 g[(code, ym)] = fresh
+                for t in cl:
+                    t["c"] = code
+                xgroups[key][(code, ym)] = cl
                 if not known:
                     db["fetched"].append(k)
                     fetched_sets[key].add(k)
@@ -192,6 +200,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
         for t in dbs[key]["trades"]:
             if t.get("seen") == "0":   # 보류해 둔 거래는 이번 수집일의 신규로
                 t["seen"] = today_s
+        dbs[key]["cx"] = [t for (c, ym), ts in xgroups[key].items() if ym >= oldest for t in ts]
     for db in dbs.values():
         db["fetched"] = sorted(x for x in set(db["fetched"]) if x.split("|")[1] >= oldest)
     total = sum(len(sd["codes"]) for sd in sidos) * len(months)

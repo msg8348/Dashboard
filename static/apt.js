@@ -98,13 +98,16 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       th.onclick = () => { if (SK === th.dataset.so) SD = -SD; else { SK = th.dataset.so; SD = -1; } draw(); };
     });
   }
-  function list(T, RT) {   // 계약일(그 달 첫 거래만 yy.mm) · 구분 · 타입 · 금액 · 동/층 · 비고(등기 / 갱신)
-    const L = (KS.has('s') ? T.map(t => ['s', t]) : []).concat(RT.filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['r', t]));
+  function list(T, RT) {   // 계약일(그 달 첫 거래만 yy.mm) · 구분 · 타입 · 금액 · 동/층 · 비고(등기 / 갱신 / 해제)
+    const X = (D.x || []).filter(t => AREAS[grp(t[4])] && isCur(t));   // 계약 해제 건 (목록에만, 회색)
+    const L = (KS.has('s') ? T.map(t => ['s', t]).concat(X.map(t => ['x', t])) : []).concat(RT.filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['r', t]));
     L.sort((a, b) => soCmp(a[1], b[1])); soHead();
     let prev = 0;
     $('rows').innerHTML = L.length ? L.slice(0, shown).map(([k, t]) => {
       const ym = ymOf(t[0]), nm = SK !== 'd' || ym !== prev; prev = ym;   // 금액순이면 줄마다 연.월
       const d = `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
+      if (k === 'x') return d + `<td class="p xr"><span class="kd x">매매</span><span class="pv">${won(t[1])}</span></td>` +
+        `<td class="ty xr">${tyL(t)}</td><td class="df xr">${dong(t[3])}${t[2]}층</td><td class="nt"><span class="nb xb">해제</span></td></tr>`;
       if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +
         `<td class="ty">${tyL(t)}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
       const w = t[2] > 0;

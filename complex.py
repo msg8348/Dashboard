@@ -404,6 +404,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         return set(), [], [], {}, {}
     apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
     alias = merge_split(apts, ckey)
+    xrows = defaultdict(list)   # 계약 해제 매매 (최근 수집분) — 목록에만 회색 '해제'로 표시, 통계·신고가 계산에는 넣지 않음
+    for t in sdb["sale"].get("cx", []):
+        if t.get("s"):
+            xrows[alias.get(t["s"], t["s"])].append([int(t["dt"]), t["p"], _fl(t["f"]), t.get("dong", ""), t["a"], t.get("x", "")])
     moved = {}
     if pre:
         import applyhome
@@ -521,6 +525,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         year = int(ad[:4]) if ad else (int(a["by"]) if str(a["by"]).isdigit() else 0)
         age = f"{now.year - year + 1}년차" if year and year <= now.year else ("입주예정" if year else "")
         data = {"s": a["s"], "r": a["r"], "by": year, "hh": info.get("hh", 0)}
+        if xrows.get(k):
+            data["x"] = sorted(xrows[k], key=lambda x: -x[0])
         lab = tlab.get((a["c"], ckey(a["n"]))) or old_lab.get((a["c"], "".join(sorted(ckey(applyhome.name_alias(a["n"]))))))
         lid = None if lab else applyhome.type_link((gu.split() or [""])[-1], a["n"])
         if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
