@@ -67,6 +67,9 @@
   .fi .t{flex:1;min-width:0}.fi b{display:block;font-size:15.5px;font-weight:800}.fi small{font-size:12.5px;color:var(--muted)}
   .fi .rm{font:inherit;font-size:13px;font-weight:800;border:1px solid #f3c9bf;color:var(--red);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;flex:none}
   .fi .st{color:#f5b301;font-size:18px;flex:none}
+  .fi .hd{flex:none;width:34px;height:34px;margin-left:-6px;display:grid;place-items:center;color:#b4bcc8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}.fi .hd svg{width:20px;height:20px}
+  .fi.drag{position:relative;z-index:2;background:#fff;box-shadow:0 6px 18px rgba(20,30,60,.16);border-radius:12px;border-bottom-color:transparent}
+  .fnote{font-size:12.5px;color:var(--muted);margin:0 0 4px;flex:none}
   .addbtn{margin-top:12px;font:inherit;font-size:15px;font-weight:800;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:13px;cursor:pointer;flex:none}
   .fempty{color:var(--muted);text-align:center;font-size:14px;padding:24px 0}
 </style>
@@ -94,6 +97,7 @@
 <div class="fsheet" id="fsheet" hidden>
   <div class="grab"></div>
   <h2>관심단지 설정<button type="button" onclick="closeSet()">완료</button></h2>
+  <p class="fnote">≡ 를 끌어서 순서를 바꿀 수 있어요. 새로 추가한 단지는 맨 위에 들어가요.</p>
   <div class="flist" id="flist"></div>
   <button class="addbtn" type="button" onclick="addFav()">+ 단지 추가</button>
 </div>
@@ -187,9 +191,36 @@ document.getElementById('tout').addEventListener('click', e => {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawSet() {
   const l = favs();
-  document.getElementById('flist').innerHTML = l.length ? l.map((f, i) => `<div class="fi"><span class="st">★</span><a class="t" href="${esc(f[2])}" style="text-decoration:none;color:inherit"><b>${esc(f[0])}</b><small>${esc(f[1])}</small></a><button class="rm" type="button" data-i="${i}">해제</button></div>`).join('')
+  document.getElementById('flist').innerHTML = l.length ? l.map((f, i) => `<div class="fi" data-p="${esc(f[2])}"><span class="hd" aria-label="순서 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="st">★</span><a class="t" href="${esc(f[2])}" style="text-decoration:none;color:inherit"><b>${esc(f[0])}</b><small>${esc(f[1])}</small></a><button class="rm" type="button" data-i="${i}">해제</button></div>`).join('')
     : '<div class="fempty">관심단지가 없어요</div>';
   document.querySelectorAll('#flist .rm').forEach(b => b.onclick = () => { NDPFav.remove(favs()[+b.dataset.i][2]); drawSet(); loadCards(); });
+  document.querySelectorAll('#flist .hd').forEach(h => h.onpointerdown = dragStart);
+}
+// 순서 바꾸기: ≡ 를 누른 채 위아래로 끌면 옆 줄과 자리를 바꾸고, 손을 떼면 저장 (계정에도 반영)
+function dragStart(e) {
+  const hd = e.currentTarget, row = hd.closest('.fi'), box = row.parentNode;
+  e.preventDefault(); hd.setPointerCapture(e.pointerId);
+  let y0 = e.clientY, moved = false;
+  row.classList.add('drag');
+  const move = ev => {
+    row.style.transform = `translateY(${ev.clientY - y0}px)`;
+    const r = row.getBoundingClientRect(), mid = r.top + r.height / 2;
+    const prev = row.previousElementSibling, next = row.nextElementSibling;
+    if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { const h = prev.offsetHeight; box.insertBefore(row, prev); y0 -= h; moved = true; }
+    else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { const h = next.offsetHeight; box.insertBefore(next, row); y0 += h; moved = true; }
+    row.style.transform = `translateY(${ev.clientY - y0}px)`;
+  };
+  const up = () => {
+    hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
+    row.classList.remove('drag'); row.style.transform = '';
+    if (!moved) return;
+    const m = new Map(favs().map(f => [f[2], f]));
+    const order = [...box.querySelectorAll('.fi')].map(x => m.get(x.dataset.p)).filter(Boolean);
+    const ps = new Set(order.map(f => f[2]));
+    NDPFav.set([...order, ...favs().filter(f => !ps.has(f[2]))]);
+    drawSet(); render();
+  };
+  hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
 }
 function openSet() { drawSet(); document.getElementById('dim').hidden = false; document.getElementById('fsheet').hidden = false; }
 function closeSet() { document.getElementById('dim').hidden = true; document.getElementById('fsheet').hidden = true; document.getElementById('rsheet').hidden = true; }
