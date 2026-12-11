@@ -134,8 +134,8 @@ table{width:100%;border-collapse:collapse}
 @media(max-width:600px){.acard .h1row h1{font-size:22px}}
 .acard .nmap{height:26px;font-size:13px;border-radius:7px;padding:0 8px;line-height:1;border:1px solid #03c75a;margin-left:0}   /* '지도' — 옆 '매물' 버튼과 같은 크기·글자 위치 (초록 바탕) */
 .nland{flex:none;display:inline-flex;align-items:center;height:26px;border-radius:7px;border:1px solid #03c75a;background:#fff;color:#03a94e;font-size:13px;font-weight:800;text-decoration:none;margin-left:0;padding:0 8px;line-height:1;white-space:nowrap;vertical-align:1px}   /* 글자 위아래·좌우 여백 같게 (약 4~5px) · 네이버 부동산 매물 (단지명 검색) */
-#sale .kinds .back{background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-decoration:none;align-self:center}   /* 그래프 보기: 분홍 스티커 */
-#ptr .back{display:inline-block;margin-left:8px;border:0;font:inherit;background:#fde8ef;color:#d6336c;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer}
+#sale .kinds .back{background:#fde8ef;color:#d6336c;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:800;text-decoration:none;align-self:center}   /* 그래프·목록: 분홍 — 매매·전세 버튼과 같은 크기 */
+#ptr .back{display:inline-block;margin-left:8px;border:0;font:inherit;background:#fde8ef;color:#d6336c;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:800;cursor:pointer}
 #ptr.full .chart,#ptr.full .lg{display:none}
 #ptr .sec-t small{margin-left:auto}
 .hil b.r{color:#e0472c}.hil b.p{color:#e0472c}.hil b.n{color:var(--blue)}

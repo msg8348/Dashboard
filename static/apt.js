@@ -257,7 +257,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const y = tabs.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0);
     if (window.scrollY > y) window.scrollTo(0, y);   // 탭 줄이 위에 붙어 있을 때 바꾸면 내용 맨 위부터
   });
-  function setFull(f) { full = f; $('sale').classList.toggle('full', f); $('back').textContent = f ? '그래프 보기' : '목록 보기'; }
+  function setFull(f) { full = f; $('sale').classList.toggle('full', f); $('back').textContent = f ? '그래프' : '목록'; }
   function toSale() {   // 실거래 카드 맨 위(필터)가 탭 줄 바로 아래 오도록
     const y = $('sale').getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6;
     window.scrollTo(0, Math.max(0, y));
