@@ -194,11 +194,14 @@ function favMsg(rec, data) {
 function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과 합침): 관심지역 숫자 요약 + 오늘 대표 거래
   if (!rec.daily || !rec.region) return null;
   const g = data.regions && data.regions[rec.region];
+  const d = data.date || '';
+  const dl = d ? ` (${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)})` : '';
   const name = (g && g.n) || rec.rname || '관심지역';
+  const nums = g ? `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h.toLocaleString()}건` + (g.r != null ? ` · 전월세 ${g.r.toLocaleString()}건` : '') : '';
   const body = !g ? '오늘의 실거래를 확인해 보세요'
-    : !data.new ? `오늘은 새로 공개된 실거래가 없어요 · 최근 신규 매매 ${g.c.toLocaleString()}건`
-    : `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h}건` + (g.t ? `\n${g.t}` : '');
-  return { title: `🔥 ${name} 오늘의 주요거래`, body, url: rec.region, tag: 'sum' };
+    : !data.new ? `오늘은 새로 공개된 실거래가 없어요\n${nums}`
+    : nums + (g.t ? `\n${g.t}` : '');
+  return { title: `🔥 ${name} 오늘의 주요거래${dl}`, body, url: rec.region, tag: 'sum' };
 }
 
 let tablesReady = false;
