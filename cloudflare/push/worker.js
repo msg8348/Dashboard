@@ -185,7 +185,7 @@ function favMsg(rec, data) {
   const a = data.apts[hit[0]];
   const more = hit.length > 1 ? ` 외 ${hit.length - 1}곳` : '';
   return {
-    title: `관심단지 새 실거래 · ${a.n}${more}`,
+    title: `⭐ ${a.n}${more} 오늘의 실거래 소식`,
     body: a.t.slice(0, 3).join('\n'),
     url: hit.length > 1 ? 'fav.html' : hit[0],
     tag: 'fav-' + data.date,
