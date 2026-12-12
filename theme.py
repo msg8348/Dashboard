@@ -295,7 +295,7 @@ html.dk svg line[stroke="#17202c"]{stroke:#e9edf3}
 html.dk .rw .rt{background:#566279 !important}html.dk .rw .rf{background:#a3b4f0 !important}
 html.dk .rw input::-webkit-slider-thumb{border-color:#93a5e8}html.dk .rw input::-moz-range-thumb{border-color:#93a5e8}
 html.dk .fl .fill{background:linear-gradient(90deg,#2a3970,#3f56a8) !important;border-right-color:#b4c2f5 !important}
-html.dk .spark i{background:#b45a5a !important}html.dk .spark i:last-child{background:#ff6b6b !important}html.dk .hero .spark i{background:rgba(255,255,255,.5) !important}html.dk .hero .spark i:last-child{background:#ffd43b !important}
+html.dk #tabs.tabs{background:#141a25 !important;border:1px solid #283141}html.dk #tabs.tabs button{color:#7f8a9c}html.dk #tabs.tabs button.on{background:#3d4f8c !important;color:#fff !important;box-shadow:0 1px 6px rgba(0,0,0,.4) !important}html.dk .spark i{background:#b45a5a !important}html.dk .spark i:last-child{background:#ff6b6b !important}html.dk .hero .spark i{background:rgba(255,255,255,.5) !important}html.dk .hero .spark i:last-child{background:#ffd43b !important}
 html.dk input::placeholder,html.dk textarea::placeholder{color:#6f7a8c}
 """
 
