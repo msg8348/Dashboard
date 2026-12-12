@@ -99,7 +99,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     });
   }
   function list(T, RT) {   // 계약일(그 달 첫 거래만 yy.mm) · 구분 · 타입 · 금액 · 동/층 · 비고(등기 / 갱신 / 해제)
-    const X = (D.x || []).filter(t => AREAS[grp(t[4])] && isCur(t));   // 계약 해제 건 (목록에만, 회색)
+    // 계약 해제 건 (목록에만, 회색). 같은 날·금액·층·면적의 정상 거래가 있으면 '해제 후 재등록' → 해제 줄은 빼고 정상 거래에 '재등록'
+    const KY = t => `${t[0]}|${t[1]}|${t[2]}|${t[4]}`, OK = new Set(T.map(KY)), RG = new Set();
+    const X = (D.x || []).filter(t => AREAS[grp(t[4])] && isCur(t) && !(OK.has(KY(t)) && RG.add(KY(t))));
     const L = (KS.has('s') ? T.map(t => ['s', t]).concat(X.map(t => ['x', t])) : []).concat(RT.filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['r', t]));
     L.sort((a, b) => soCmp(a[1], b[1])); soHead();
     let prev = 0;
@@ -109,7 +111,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       if (k === 'x') return d + `<td class="p xr"><span class="kd x">매매</span><span class="pv">${won(t[1])}</span></td>` +
         `<td class="ty xr">${tyL(t)}</td><td class="df xr">${dong(t[3])}${t[2]}층</td><td class="nt"><span class="nb xb">해제</span></td></tr>`;
       if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +
-        `<td class="ty">${tyL(t)}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
+        `<td class="ty">${tyL(t)}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt">${RG.has(KY(t)) ? '<span class="nb">재등록</span>' : t[5] ? '<span class="nb">등기</span>' : ''}</td></tr>`;
       const w = t[2] > 0;
       return d + `<td class="p ${w ? 'w' : 'j'}"><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span>${w ? won(t[1]) + '/' + t[2].toLocaleString() : '<span class="pv">' + won(t[1]) + '</span>' + (HIJ.has(t) ? '<span class="stk">신고가</span>' : '')}</td>` +
         `<td class="ty">${tyL(t)}</td><td class="df">${t[3]}층</td><td class="nt">${t[5] ? '<span class="nb">갱신</span>' : ''}</td></tr>`;
