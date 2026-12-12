@@ -367,7 +367,16 @@ function permText() {
   if (!('Notification' in window)) return isIOS && !standalone() ? '아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
   return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마(또는 브라우저) 알림을 켜 주세요.', default: '알림 켜기를 누르면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
 }
+const isApp = () => standalone() || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // 알림은 앱(홈 화면 앱 포함)에서만
+function notiNeedApp() {
+  const el = document.getElementById('ah');
+  el.innerHTML = `<div class="grab"></div><h3><img src="apple-touch-icon.png" alt="">알림은 앱에서 받을 수 있어요</h3><p class="d">옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p>`
+    + `<div class="row2"><button type="button" onclick="closeAH()">닫기</button><button type="button" class="p" onclick="addHome()">앱 설치하기</button></div>`;
+  el.hidden = false; document.getElementById('ahDim').hidden = false;
+}
+if (location.hash === '#install') setTimeout(() => { history.replaceState(null, '', location.pathname + location.search); addHome(); }, 700);   // 설정 페이지 '앱 설치하기'
 function openNoti() {
+  if (!isApp()) return notiNeedApp();
   const v = nGet(), favN = ((window.NDPFav && NDPFav.get()) || []).length;
   const rsel = v.region || (RG[0] && RG[0][1]) || '';
   const sido = RG.find(r => r[1] === rsel || r[2].some(c => c[1] === rsel)) || RG[0] || ['', '', []];

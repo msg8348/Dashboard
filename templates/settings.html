@@ -47,6 +47,13 @@
   .rg[hidden]{display:none}
   .st{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5;background:#f5f7fa;border-radius:12px;padding:10px 12px}.st b{color:var(--ink-2)}
   .st.ok{color:#1d7a4f;background:#eaf7f0}.st.err{color:#b2341c;background:#fdeeea}
+  .tg.off{opacity:.45}
+  .need{display:flex;align-items:center;gap:10px;background:#f3f6ff;border:1px solid #dbe4ff;border-radius:14px;padding:11px 12px;margin:-4px 0 6px;font-size:13px;line-height:1.45;color:#3b4a72}
+  .need[hidden]{display:none}.need span{flex:1}.need a{flex:none;background:#2754d6;color:#fff;font-weight:800;font-size:13.5px;text-decoration:none;border-radius:999px;padding:8px 13px}
+  .ask-dim{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}.ask{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:20px 18px 16px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .ask[hidden],.ask-dim[hidden]{display:none}.ask b{display:block;font-size:17px;font-weight:800}.ask p{font-size:14px;color:var(--ink-2);margin:6px 0 16px;line-height:1.5}
+  .ask .bt{display:flex;gap:8px}.ask .bt>*{flex:1;text-align:center;font:inherit;font-size:15px;font-weight:800;border-radius:14px;padding:12px 0;border:1px solid #dfe5ea;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}.ask .bt a{background:#2754d6;border-color:#2754d6;color:#fff}
+  html.dk .ask .bt a,html.dk .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
   html.dk .sw i{background:#3a4456 !important}html.dk .sw input:checked+i{background:#34c759 !important}html.dk .sw i::after{background:#fff !important}
   html.dk .mode.on{border-color:#7f9dff;background:#1a2340}html.dk .mode.on .rd{border-color:#7f9dff}html.dk .mode.on .rd::after{background:#7f9dff}
 </style>
@@ -68,11 +75,14 @@
 <section class="sec" id="noti">
   <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>알림</h2>
   <p class="d">받고 싶은 알림을 켜 주세요. 이 기기에서만 적용돼요.</p>
+  <div class="need" id="needApp" hidden><span>알림은 <b>옆집얼마 앱</b>에서만 받을 수 있어요. 앱을 설치하면 켤 수 있어요.</span><a href="index.html#install">앱 설치하기</a></div>
   <label class="tg"><span class="t"><b>⭐ 관심단지 실거래</b><small id="favTx">관심단지에 새 실거래가 올라오면 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
   <label class="tg"><span class="t"><b>🔥 주요거래 소식</b><small>매일 아침 7시, 관심지역의 신규 거래·신고가와 84타입 상위 거래를 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
   <div class="rg" id="rgBox" hidden><select id="nSido" aria-label="시·도"></select></div>
   <p class="st" id="nSt"></p>
 </section>
+<div class="ask-dim" id="askDim" hidden></div>
+<div class="ask" id="ask" role="dialog" aria-label="앱 설치 안내" hidden><b>알림은 앱에서 받을 수 있어요</b><p>옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p><div class="bt"><button type="button" id="askNo">닫기</button><a href="index.html#install">앱 설치하기</a></div></div>
 </div>
 <script type="application/json" id="rgLinks">{{ rg|tojson }}</script>
 <script>
@@ -96,7 +106,9 @@
   function nGet() { try { return JSON.parse(localStorage.getItem(NKEY)) || {}; } catch (e) { return {}; } }
   function nSet(v) { try { localStorage.setItem(NKEY, JSON.stringify(v)); } catch (e) {} }
   function say(html, cls) { st.className = 'st' + (cls ? ' ' + cls : ''); st.innerHTML = html; }
+  var app = native || standalone;   // 알림은 앱(홈 화면 앱 포함)에서만
   function base() {
+    if (!app) return '웹페이지에서는 알림을 받을 수 없어요.';
     if (native) return '앱 알림은 다음 앱 업데이트부터 받을 수 있어요. 지금 고른 설정이 그대로 적용돼요.';
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();
@@ -135,6 +147,12 @@
   fav.onchange = save; daily.onchange = save; sido.onchange = save;
   window.addEventListener('ndpfav', favCount);
   load();
+  if (!app) {   // 웹페이지: 꺼 둔 채로 막고, 누르면 앱 설치 안내
+    $('needApp').hidden = false;
+    var ask = $('ask'), dim = $('askDim'), shut = function () { ask.hidden = dim.hidden = true; };
+    [fav, daily].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
+    box.hidden = true; $('askNo').onclick = shut; dim.onclick = shut;
+  }
   window.addEventListener('load', favCount);
 })();
 </script>
