@@ -232,7 +232,14 @@ def merge_split(apts, ckey):
             # 지번(본번)이 같은 번호 단지에만 합침 — 대연SKVIEWHills(1903) 과 대연SKVIEWHills(2단지)(1909) 처럼 지번이 다르면 다른 단지
             same = [n for n in numbered if lot(n) and lot(n) == lot(k)]
             if lot(k) and not same and all(lot(n) for n in numbered):
-                continue
+                # 지번이 달라도 준공연도가 같으면 한 단지 (재개발 단지가 입주 초기엔 옛 지번 'OO아파트'로, 이후 'OO1단지'로 등록됨
+                # — 래미안어반파크아파트(250-76) → 래미안어반파크1단지(415)). 이름에 'N단지·N차'가 든 건(예미지7단지아파트) 다른 단지
+                yr = apts[k]["by"]   # 2015년 이후 준공만 (오래된 'OO마을'·'파라다이스' 같은 흔한 이름은 다른 단지일 수 있어 그대로)
+                if not yr or yr < "2015" or re.search(r"\d+(단지|차)", apts[k]["n"]):
+                    continue
+                same = [n for n in numbered if apts[n]["by"] == yr]
+                if not same:
+                    continue
             to = max(same or numbered, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
             a, b = apts.pop(k), apts[to]
             b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
