@@ -323,6 +323,7 @@ function toggleFav(k) {
   try { on ? localStorage.removeItem(FV_KEY) : localStorage.setItem(FV_KEY, k); } catch (e) {}
   syncFavDir();
   fvPaint();
+  try { window.dispatchEvent(new Event('ndprg')); } catch (e) {}
   toast(on ? '지역 즐겨찾기를 해제했어요' : `즐겨찾기 지역: ${HD.rg[k][0]}`);
 }
 function fvHelp() {

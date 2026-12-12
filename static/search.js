@@ -111,6 +111,21 @@
     },
   };
   window.NDPAuth = Cloud;
+  // 관심지역(시도)도 카카오 계정에 저장 → 다른 기기에서 같은 관심지역 (값: ndp_region_fav = 시도 코드, ndp_region_fav_dir = 시도 폴더)
+  const RgSync = {
+    sent: null,
+    cur() { try { return { k: localStorage.getItem('ndp_region_fav') || '', d: localStorage.getItem('ndp_region_fav_dir') || '' }; } catch (e) { return { k: '', d: '' }; } },
+    async push() { if (!Cloud.on()) return; const v = RgSync.cur(), s = JSON.stringify(v); if (s === RgSync.sent) return; if (await Cloud.putData('rg', v).catch(() => false)) RgSync.sent = s; },
+    async pull() {   // 계정 값이 있으면 이 기기에 — 계정에 아직 없으면 이 기기 값을 올림
+      const v = await Cloud.getData('rg').catch(() => null);
+      if (!v || typeof v !== 'object') { if (RgSync.cur().k) await RgSync.push(); return; }
+      RgSync.sent = JSON.stringify({ k: v.k || '', d: v.d || '' });
+      if (RgSync.sent === JSON.stringify(RgSync.cur())) return;
+      try { if (v.k) { localStorage.setItem('ndp_region_fav', v.k); localStorage.setItem('ndp_region_fav_dir', v.d || ''); } else { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } } catch (e) {}
+      window.dispatchEvent(new Event('ndprg'));
+    },
+  };
+  window.addEventListener('ndprg', () => { if (Cloud.on()) setTimeout(() => RgSync.push(), 300); });
   // 관심단지 저장은 카카오 로그인 후에만 (서버에 카카오 키가 있을 때) — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
   const Gate = {
     need() { try { return !Cloud.on() && sessionStorage.getItem('ndp_kok') === '1'; } catch (e) { return false; } },
@@ -147,10 +162,10 @@
     const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h);
     if (m) sessionStorage.setItem('ndp_kok', '1');
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
-    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
+    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
     else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
     else if (!Cloud.on() && Fav.get().length && sessionStorage.getItem('ndp_kok') !== '0') Fav.set([], true);   // 로그인 안 했으면 관심단지 목록 없음 (로그인 전 기기에 남은 목록 정리)
-    else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); }   // 다른 기기에서 바꾼 목록 (창마다 한 번)
+    else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); RgSync.pull().catch(() => {}); }   // 다른 기기에서 바꾼 목록·관심지역 (창마다 한 번)
   } catch (e) {}
   try { if (sessionStorage.getItem('ndp_mig') !== new Date().toDateString()) { sessionStorage.setItem('ndp_mig', new Date().toDateString()); Fav.migrate().then(ch => { if (ch) window.dispatchEvent(new Event('ndpfav')); }); } } catch (e) {}
   // ---- 알림: 이 기기의 선택(ndp_notify)과 관심단지를 알림 서버에 저장 (cloudflare/push)
