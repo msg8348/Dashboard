@@ -203,6 +203,9 @@ def convert(css):
                 continue
             p, v = d.split(":", 1)
             p, v = p.strip().lower(), v.strip()
+            if p in ("color", "fill", "stroke") and v.replace(" ", "").startswith("var(--navy)"):   # 네이비 글자: 다크에선 --navy 가 어두운 배경색이라 밝은 남색으로
+                decls.append(f"{p}:#93a5e8")
+                continue
             if not COLOR.search(re.sub(r"url\([^)]*\)", "", v)) or "{{" in v:
                 continue
             k = kind_of(p)
