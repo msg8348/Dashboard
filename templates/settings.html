@@ -56,7 +56,8 @@
   html.dk .ask .bt a,html.dk .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
   html.dk .sw i{background:#3a4456 !important}html.dk .sw input:checked+i{background:#34c759 !important}html.dk .sw i::after{background:#fff !important}
   html.dk .mode.on{border-color:#7f9dff;background:#1a2340}html.dk .mode.on .rd{border-color:#7f9dff}html.dk .mode.on .rd::after{background:#7f9dff}
-.fvm{display:inline-block;width:46px;height:26px;line-height:26px;border-radius:7px;background:#eceff3;color:#6b7684;font-size:13px;font-weight:800;text-align:center;vertical-align:middle;margin:1px 2px}
+html.dk .fvm{background:#FEE500 !important;color:#191919 !important}
+.fvm{display:inline-block;width:46px;height:26px;line-height:26px;border-radius:7px;background:#FEE500;color:#191919;font-size:13px;font-weight:800;text-align:center;vertical-align:middle;margin:1px 2px}
 </style>
 </head>
 <body><div class="wrap">
@@ -77,7 +78,7 @@
   <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>알림</h2>
   <p class="d">받고 싶은 알림을 켜 주세요. 이 기기에서만 적용돼요.</p>
   <div class="need" id="needApp" hidden><span>알림은 <b>옆집얼마 앱</b>에서만 받을 수 있어요. 앱을 설치하면 켤 수 있어요.</span><a href="index.html#install">앱 설치하기</a></div>
-  <label class="tg"><span class="t"><b>⭐ 관심단지 실거래</b><small id="favTx">관심단지에 새 실거래가 올라오면 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
+  <label class="tg"><span class="t"><b>⭐ 관심단지 실거래</b><small id="favTx"></small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
   <label class="tg"><span class="t"><b>🔥 주요거래 소식</b><small>매일 아침 7시, 관심지역의 신규 거래·신고가와 상위 실거래를 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
   <div class="rg" id="rgBox" hidden><select id="nSido" aria-label="시·도"></select></div>
   <p class="st" id="nSt"></p>
@@ -114,9 +115,9 @@
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();
     if (!v.fav && !v.daily) return '알림이 모두 꺼져 있어요.';
-    return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마(또는 브라우저) 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
+    return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
   }
-  function favCount() { var n = ((window.NDPFav && NDPFav.get()) || []).length; $('favTx').innerHTML = '관심단지에 새 실거래가 올라오면 알려드려요.<br>' + (n ? '지금 관심단지 <em>' + n + '곳</em>' : '아직 관심단지가 없어요.<br>단지 페이지의 <span class="fvm">관심</span> 버튼을 눌러 <span style="white-space:nowrap">추가해 주세요.</span>'); }
+  function favCount() { var n = ((window.NDPFav && NDPFav.get()) || []).length; $('favTx').innerHTML = (n ? '현재 관심단지 <em>' + n + '곳</em>의 실거래 <span style="white-space:nowrap">소식을 알려드려요.</span>' : '아직 관심단지가 없어요 — 단지 페이지의 <span class="fvm">관심</span>로 추가해 주세요.'); }
   function load() {
     var v = nGet(), rsel = v.region || (RG[0] && RG[0][1]) || '';
     var sd = RG.filter(function (r) { return r[1] === rsel || r[2].some(function (c) { return c[1] === rsel; }); })[0] || RG[0] || ['', '', []];
