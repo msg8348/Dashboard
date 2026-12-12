@@ -912,11 +912,11 @@ def main():
     # 알림 서버(cloudflare/push)가 읽는 오늘의 알림 재료: 관심단지별 신규 거래 문구, 지역별 요약 숫자
     push = {"date": now.strftime("%Y%m%d"), "new": not fallback, "apts": {}, "regions": {}}
 
-    def pwon(p):   # 알림용 금액: 1억 이상은 천만 단위 반올림 → '10.5억' / '21억', 1억 미만은 '9,500만'
+    def pwon(p):   # 알림용 금액: 1억 이상은 소수 둘째 자리까지 (백만 단위 반올림) → '11.26억' / '7.8억' / '21억', 1억 미만은 '9,500만'
         if p < 10000:
             return D.fmt_short(p)
-        t = (p + 500) // 1000
-        return f"{t // 10}억" if t % 10 == 0 else f"{t // 10}.{t % 10}억"
+        t = (p + 50) // 100
+        return f"{t // 100}.{t % 100:02d}".rstrip("0").rstrip(".") + "억"
 
     def push_msg(c):
         kind = {"sale": "매매", "pre": "분양권"}.get(c["k"], "월세" if c.get("m") else "전세")
