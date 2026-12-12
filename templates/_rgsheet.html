@@ -21,6 +21,7 @@ window.NDPRg = (function () {
     var r = L.filter(function (x) { return x[0] === k; })[0];
     try { if (r) { localStorage.setItem('ndp_region_fav', r[0]); localStorage.setItem('ndp_region_fav_dir', r[2]); } else { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } } catch (e) {}
     close();
+    try { window.dispatchEvent(new Event('ndprg')); } catch (e) {}
   }
   function open(f) {
     cb = f || null; var r = get();

@@ -1,4 +1,4 @@
-{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+{% from "_brand.html" import brand, brand_css %}{% from "_noti.html" import noti_css, noti_body, noti_js %}<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta http-equiv="Cache-Control" content="no-cache">
@@ -42,6 +42,16 @@
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .top{position:sticky;top:0;z-index:15;margin-top:-18px;padding-top:calc(18px - 8px);padding-bottom:8px;background:rgba(238,241,244,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 100vmax rgba(238,241,244,.94);clip-path:inset(0 -100vmax)}
 {{ brand_css() }}
+{{ noti_css() }}
+.nsh-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:50}
+.nsh{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;z-index:51;padding:12px 18px calc(20px + env(safe-area-inset-bottom))}
+.nsh[hidden],.nsh-dim[hidden]{display:none}
+.nsh .grab{width:44px;height:5px;background:#d9dee6;border-radius:3px;margin:0 auto 14px}
+.nsh h2{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.nsh h2 svg{width:20px;height:20px;color:var(--ink-2)}
+.nsh p.d{font-size:13px;color:var(--muted);margin:4px 0 14px;line-height:1.5}
+.nsh .x{width:100%;height:48px;margin-top:12px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:#eef1f5;color:var(--ink)}
+
   .tr{display:flex;align-items:center;gap:8px}
   .tr .dt{margin-right:4px}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
@@ -156,10 +166,6 @@
   .more-h button{width:36px;height:36px;border:0;background:none;display:grid;place-items:center;color:var(--ink,#17202c);cursor:pointer}.more-h svg{width:22px;height:22px}
   .more-g{display:grid;grid-template-columns:repeat(5,1fr);row-gap:12px}
   .more .it{display:flex;flex-direction:column;align-items:center;gap:6px;color:#2a3342}.more .ib{width:60px;height:60px;border-radius:18px;background:#f2f4f7;display:grid;place-items:center}.more .ib svg{width:36px;height:36px}.more .lb{font-size:12.5px;font-weight:700;white-space:nowrap}
-html.dk .fvm{background:#FEE500 !important;color:#191919 !important}
-.fvm{display:inline-block;width:46px;height:26px;line-height:26px;border-radius:7px;background:#FEE500;color:#191919;font-size:13px;font-weight:800;text-align:center;vertical-align:middle;margin:1px 2px}
-.rgbtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #d6dce4;background:#fff;border-radius:999px;padding:7px 13px 7px 10px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
-.rgbtn svg{width:15px;height:15px;flex:none}.rgbtn b{color:#2754d6;font-weight:900}.rgbtn.off b{color:var(--muted);font-weight:800}
 .rgsh-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
 .rgsh{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;max-height:80vh;background:#fff;border-radius:24px 24px 0 0;z-index:61;padding:10px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;text-align:left}
 .rgsh[hidden],.rgsh-dim[hidden],.rgsh .rgoff[hidden]{display:none}
@@ -239,6 +245,16 @@ html.dk .fvm{background:#FEE500 !important;color:#191919 !important}
 <script type="application/json" id="rgLinks">[{% for s in sidos if s.ready %}[{{ ('전남광주' if s.short == '광주전남' else s.short)|tojson }},{{ s.href|tojson }},[{% for c in s.chips %}[{{ c.name|tojson }},{{ c.href|tojson }}]{{ ',' if not loop.last }}{% endfor %}]]{{ ',' if not loop.last }}{% endfor %}]</script>
 <div class="ah" id="ah" hidden></div>
 {% include "_rgsheet.html" %}
+<div class="nsh-dim" id="notiDim" hidden onclick="closeNoti()"></div>
+<div class="nsh" id="notiSh" role="dialog" aria-label="알림 설정" hidden>
+  <div class="grab"></div>
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>알림</h2>
+  <p class="d">받고 싶은 알림을 켜 주세요. 이 기기에서만 적용돼요.</p>
+  <div class="nts">
+{{ noti_body() }}  </div>
+  <button type="button" class="x" onclick="closeNoti()">닫기</button>
+</div>
+{{ noti_js() }}
 
 {% for s in sidos %}
 <template id="sh{{ loop.index0 }}">
@@ -396,54 +412,13 @@ function notiNeedApp() {
   el.hidden = false; document.getElementById('ahDim').hidden = false;
 }
 if (location.hash === '#install') setTimeout(() => { history.replaceState(null, '', location.pathname + location.search); addHome(); }, 700);   // 설정 페이지 '앱 설치하기'
-function openNoti() {
+function openNoti() {   // 설정 페이지 '알림'과 같은 화면 (켜고 끄면 바로 저장)
   if (!isApp()) return notiNeedApp();
-  const v = nGet(), favN = ((window.NDPFav && NDPFav.get()) || []).length;
-  const el = document.getElementById('ah');
-  el.innerHTML = `<div class="grab"></div><h3><img src="apple-touch-icon.png" alt="">알림 설정</h3><p class="d">받고 싶은 알림을 골라 주세요.</p>
-    <div class="nt">
-      <label class="op ${v.fav ? 'on' : ''}"><input type="checkbox" id="nFav" ${v.fav ? 'checked' : ''}><span class="t"><b>⭐ 관심단지 실거래</b><small>${favN ? `현재 관심단지 <em>${favN}곳</em>의 실거래 <span style="white-space:nowrap">소식을 알려드려요.</span>` : '아직 관심단지가 없어요 — 단지 페이지의 <span class="fvm">관심</span>로 추가해 주세요.'}</small></span></label>
-      <label class="op ${v.daily ? 'on' : ''}"><input type="checkbox" id="nDaily" ${v.daily ? 'checked' : ''}><span class="t"><b>🔥 주요거래 소식</b><small>매일 아침 7시, 관심지역의 신규 거래·신고가와 상위 실거래를 알려드려요.</small>
-        <span class="rg"><button type="button" class="rgbtn" id="nRg"></button></span></span></label>
-    </div>
-    <div class="row2"><button type="button" onclick="closeAH()">닫기</button><button type="button" class="p" id="nGo" onclick="saveNoti()">알림 켜기</button></div>
-    <p class="st" id="nSt">${permText()}</p>`;
-  el.querySelectorAll('label.op input').forEach(i => i.onchange = () => { i.closest('label').classList.toggle('on', i.checked); upd(); });
-  const rb = document.getElementById('nRg');
-  NDPRg.paint(rb);
-  rb.onclick = e => { e.preventDefault(); e.stopPropagation(); NDPRg.open(() => { NDPRg.paint(rb); syncFavDir(); fvPaint(); }); };
-  const upd = () => { document.getElementById('nGo').textContent = (document.getElementById('nFav').checked || document.getElementById('nDaily').checked) ? '알림 켜기' : '알림 끄기'; };
-  upd();
-  el.hidden = false; document.getElementById('ahDim').hidden = false;
+  NDPNoti.load();
+  document.getElementById('notiSh').hidden = document.getElementById('notiDim').hidden = false;
 }
-async function saveNoti() {
-  const fav = document.getElementById('nFav').checked, daily = document.getElementById('nDaily').checked;
-  const rr = NDPRg.get();   // 주요거래 소식은 관심지역(시·도) 기준
-  if (daily && !rr) { toast('관심지역을 먼저 골라 주세요'); return document.getElementById('nRg').click(); }
-  const region = rr ? rr[2] + '/index.html' : '', rname = rr ? rr[1] : '';
-  nSet({ fav, daily, region, rname, at: Date.now() });
-  if (!fav && !daily) { if (window.NDPPush) NDPPush.sync().catch(() => {}); notiLabel(); closeAH(); return toast('알림을 껐어요'); }
-  if (!('Notification' in window)) {   // 아이폰 Safari 탭: 홈 화면 앱에서만 알림 가능
-    closeAH();
-    if (isIOS && !standalone()) { toast('홈 화면에 추가한 앱에서 알림을 켤 수 있어요'); setTimeout(addHome, 900); }
-    else toast('이 브라우저는 알림을 지원하지 않아요');
-    return;
-  }
-  let p = Notification.permission;
-  if (p === 'default') p = await Notification.requestPermission();   // 휴대폰 알림 허용 창
-  document.getElementById('nSt').innerHTML = permText();
-  if (p !== 'granted') return toast(p === 'denied' ? '휴대폰 설정에서 알림을 허용해 주세요' : '알림을 허용하지 않았어요');
-  const btn = document.getElementById('nGo'); btn.disabled = true; btn.textContent = '저장 중…';
-  let res = 'error';
-  try { res = await NDPPush.sync(true); } catch (e) { res = 'error'; }
-  btn.disabled = false;
-  if (res !== 'ok') { btn.textContent = '다시 시도'; return toast(res === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요' : '알림 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); }
-  try {   // 확인용 알림 한 번
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('옆집얼마 알림이 켜졌어요', { body: [fav ? '관심단지 실거래' : '', daily ? `매일 아침 7시 ${rname} 요약` : ''].filter(Boolean).join(' · '), icon: 'icon-192.png', data: { url: daily ? region : 'fav.html' } });
-  } catch (e) {}
-  notiLabel(); closeAH(); toast('알림 설정을 저장했어요');
-}
+function closeNoti() { document.getElementById('notiSh').hidden = document.getElementById('notiDim').hidden = true; notiLabel(); }
+window.addEventListener('ndprg', () => { syncFavDir(); fvPaint(); });   // 알림 창에서 관심지역을 바꾸면 홈 첫 화면도 같이
 function notiLabel() {
   const b = document.getElementById('notiBtn'), v = nGet();
   if (b) b.lastChild.textContent = (v.fav || v.daily) && 'Notification' in window && Notification.permission === 'granted' ? '알림 켜짐' : '알림 설정';
