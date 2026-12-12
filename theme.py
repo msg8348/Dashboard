@@ -195,17 +195,20 @@ def prefix(sel):
 
 
 def convert(css):
-    rules = []
+    rules, seen = [], set()
     for media, sel, body in parse(css):
         if "{{" in sel or "{%" in sel or not sel or sel.startswith("@") or "html.dk" in sel:   # 이미 다크용으로 직접 쓴 규칙은 그대로 둠
             continue
-        decls = []
+        decls, resets = [], []
         for d in body.split(";"):
             if ":" not in d:
                 continue
             p, v = d.split(":", 1)
             p, v = p.strip().lower(), v.strip()
             vv = v.replace(" ", "").replace("!important", "")
+            if p in ("background", "background-color", "border", "border-color", "box-shadow") and vv in ("none", "0", "transparent", "0none"):
+                resets.append(f"{p}:{v}")   # 앞 규칙을 지우는 값(배경 없음·테두리 없음): 같은 선택자의 다크 규칙이 앞에 있으면 같이 넣어야 순서대로 이김
+                continue
             if p in ("background", "background-color") and vv in SOLID:   # 흰 글자를 얹는 진한 색 배경: 다크에서 밝아진 변수 대신 진한 색 그대로
                 decls.append(f"{p}:{SOLID[vv]}")
                 continue
@@ -227,6 +230,11 @@ def convert(css):
             nv = conv_value(v, k)
             if nv != v:
                 decls.append(f"{p}:{nv}")
+        if decls:
+            seen.add(sel.strip())
+            decls += resets
+        elif sel.strip() in seen:
+            decls = resets
         if decls:
             ps = prefix(sel)
             if ps:
@@ -281,6 +289,12 @@ html.dk .rkc.lt{color:var(--c)}
 html.dk .rkc.cs:not(.lt){background:#2f5fe8}html.dk .rkc.cj:not(.lt){background:#12806d}html.dk .rkc.cr:not(.lt){background:#c9503a}html.dk .rkc.cg:not(.lt){background:#6a4be0}
 html.dk #sale .kinds button.on{color:#fff !important}
 html.dk .chip.cs{background:#2f5fe8 !important}html.dk .chip.cj{background:#12806d !important}
+html.dk svg [stroke="#eef1f5"],html.dk svg [stroke="#eef1f4"],html.dk svg [stroke="#eef0f4"],html.dk svg [stroke="#e3e7ee"],html.dk svg [stroke="#e6eaef"]{stroke:#2a3342}
+html.dk svg [stroke="#c9d0da"]{stroke:#3d485c}
+html.dk svg line[stroke="#17202c"]{stroke:#e9edf3}
+html.dk .rw .rt{background:#323c4e}html.dk .rw .rf{background:#7891d8}
+html.dk .rw input::-webkit-slider-thumb{border-color:#93a5e8}html.dk .rw input::-moz-range-thumb{border-color:#93a5e8}
+html.dk .fl .fill{background:linear-gradient(90deg,#1b2340,#27346a);border-right-color:#7891d8}
 html.dk input::placeholder,html.dk textarea::placeholder{color:#6f7a8c}
 """
 
