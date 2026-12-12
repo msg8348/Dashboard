@@ -153,10 +153,20 @@
     return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => [k, c[k]]);
   }
   const tyOf = it => TYPE === '*' ? (PT[it[2]] || 'all') : TYPE;
-  function monthly(s, ty) {   // 계약월 → [월, 평균 금액(보증금), 건수]
-    const m = {};
-    s.forEach(t => { if (ty !== 'all' && typeOf(t[4]) !== ty) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t[1]); });
-    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => [ym, m[ym].reduce((x, y) => x + y, 0) / m[ym].length, m[ym].length]);
+  function odd(s) {   // 튀는 거래: 같은 평형 앞뒤 3개월 거래(3건 이상) 중간값에서 30% 넘게 벗어난 거래 (직거래·특수거래 등)
+    const o = new Set(), med = a => { a = a.slice().sort((x, y) => x - y); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
+    const mo = t => mi(Math.floor(t[0] / 100));
+    s.forEach(t => {
+      const k = typeOf(t[4]), i = mo(t), nb = s.filter(u => u !== t && typeOf(u[4]) === k && Math.abs(mo(u) - i) <= 3).map(u => u[1]);
+      if (nb.length >= 3 && Math.abs(t[1] / med(nb) - 1) > .3) o.add(t);
+    });
+    return o;
+  }
+  function monthly(s, ty) {   // 계약월 → [월, 평균 금액(보증금, 튀는 거래 빼고 — 다 튀면 null), 건수]
+    const m = {}, o = odd(s);
+    s.forEach(t => { if (ty !== 'all' && typeOf(t[4]) !== ty) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t); });
+    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => { const ok = m[ym].filter(t => !o.has(t)).map(t => t[1]);
+      return [ym, ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, m[ym].length]; });
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
@@ -178,7 +188,7 @@
     const [startI, endI] = span(series);
     const inR = i => i >= startI && i <= endI;
     const pts = series.map(s => ({ c: s.c, n: s.n, p: s.p.filter(p => inR(mi(p[0]))), t: (s.t || []).filter(t => inR(mi(Math.floor(t[0] / 100)))) }));
-    const vals = pts.flatMap(s => s.p.map(p => p[1]).concat(VOL ? s.t.map(t => t[1]) : []));   // 거래량 끄면 점도 숨기므로 축은 선 기준
+    const vals = pts.flatMap(s => s.p.filter(p => p[1] !== null).map(p => p[1]).concat(VOL ? s.t.map(t => t[1]) : []));   // 거래량 끄면 점도 숨기므로 축은 선 기준
     if (!vals.length) return `<div class="none">이 기간에 이 타입 ${KIND === 's' ? '매매' : '전세'} 거래가 없어요</div>`;
     let lo = Math.min(...vals), hi = Math.max(...vals);
     const step = [5000, 10000, 20000, 50000, 100000].find(s => (hi - lo) / s <= 5) || 100000;
@@ -210,9 +220,9 @@
       if (!s.p.length) return;
       // 거래 없는 달은 건너뛰고 선을 이어서 그림
       let d = '', prev = null;
-      s.p.forEach(p => { const i = mi(p[0]); d += `${prev === null ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });
+      s.p.forEach(p => { if (p[1] === null) return; const i = mi(p[0]); d += `${prev === null ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`; prev = i; });   // 튀는 거래만 있던 달도 건너뜀
       g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      if (s.p.length < 3) s.p.forEach(p => g += `<circle cx="${x(mi(p[0]))}" cy="${y(p[1])}" r="3" fill="${s.c}"/>`);
+      if (s.p.length < 3) s.p.filter(p => p[1] !== null).forEach(p => g += `<circle cx="${x(mi(p[0]))}" cy="${y(p[1])}" r="3" fill="${s.c}"/>`);
     });
     CH = { pts, x, y, startI, endI, W, L, R };
     return `<div class="ch"><svg id="svg" viewBox="0 0 ${W} ${H}">${g}<line id="vl" y1="${T}" y2="${H - B}" stroke="#17202c" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div></div>`;
@@ -234,7 +244,7 @@
     const i = Math.round(CH.startI + (px - CH.L) / (CH.W - CH.L - CH.R) * (CH.endI - CH.startI));
     if (i < CH.startI || i > CH.endI) return;
     if (ev.pointerType === 'touch') hapticTick(svg, i);
-    const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n.length > 9 ? s.n.slice(0, 9) + '…' : s.n)} ${eok(p[1])}${VOL ? ` · ${p[2]}건` : ''}</div>` : ''; }).join('');
+    const rows = CH.pts.map(s => { const p = s.p.find(q => mi(q[0]) === i) || s.p.find(q => Math.abs(mi(q[0]) - i) === 1); return p ? `<div><i style="background:${s.c}"></i>${esc(s.n.length > 9 ? s.n.slice(0, 9) + '…' : s.n)} ${p[1] === null ? '튀는 거래만' : eok(p[1])}${VOL ? ` · ${p[2]}건` : ''}</div>` : ''; }).join('');
     const vl = $('vl'), tip = $('tip');
     tip.style.top = (ev.clientY - r.top < r.height / 2 ? r.height * .55 : 2) + 'px';   // 손가락 반대쪽에 (선을 덜 가림)
     vl.setAttribute('x1', CH.x(i)); vl.setAttribute('x2', CH.x(i)); vl.setAttribute('visibility', 'visible');
