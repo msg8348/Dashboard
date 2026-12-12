@@ -22,7 +22,9 @@ PRE = "html.dk"
 BG = {"ffffff": "181f2c", "eef1f4": "0e131c", "eef1f5": "222b3b", "f2f4f7": "222b3b", "f6f8fa": "212a39", "f4f6f9": "212a39",
       "f4f6fa": "232c3c", "f7f8fb": "1d2534", "fbfcfd": "151b27", "f8fafc": "1d2534", "e2e6ec": "1d2534", "f0f2f5": "252e3e",
       "eceff3": "252e3e", "e6e9ef": "1d2534", "f6f7f9": "212a39", "f3f5f8": "212a39", "e7ebf1": "2a3446"}
-FG = {"17202c": "e9edf3", "1b2230": "e9edf3", "222222": "e9edf3", "2a3342": "d9dfe8", "4a5566": "b3bccb", "5b6472": "a2acbb",
+SOLID = {"var(--blue)": "#2f5fe8", "var(--red)": "#c9503a", "var(--teal)": "#12806d", "var(--violet)": "#6a4be0",
+         "var(--vio)": "#6a4be0", "var(--vio2)": "#6a4be0", "var(--green)": "#1d8a55"}
+FG = {"7048e8": "a48ff7", "5b3cc4": "9b86f2", "17202c": "e9edf3", "1b2230": "e9edf3", "222222": "e9edf3", "2a3342": "d9dfe8", "4a5566": "b3bccb", "5b6472": "a2acbb",
       "6b7684": "98a2b2", "8a94a3": "8591a3", "000000": "e9edf3"}
 LINE = {"e6eaef": "283141", "dfe5ea": "283141", "d6dce4": "323c4e", "e6eaf0": "283141", "d6dbe2": "323c4e", "e3e8ee": "283141"}
 
@@ -107,9 +109,9 @@ def var_kind(name, val):
     n = name.lower()
     if any(k in n for k in ("line", "bd", "border")):
         return "line"
-    if any(k in n for k in ("bg", "surf", "card", "paper")):
+    if n.strip("-") == "cl" or any(k in n for k in ("bg", "surf", "card", "paper")):
         return "bg"
-    if any(k in n for k in ("ink", "muted", "tx", "text", "fg", "blue", "red", "teal", "amber", "green", "navy", "acc")):
+    if any(k in n for k in ("ink", "muted", "tx", "text", "fg", "blue", "red", "teal", "amber", "green", "navy", "acc", "vio")):
         return "navy" if n.strip("-") == "navy" else "fg"
     return None
 
@@ -203,6 +205,10 @@ def convert(css):
                 continue
             p, v = d.split(":", 1)
             p, v = p.strip().lower(), v.strip()
+            vv = v.replace(" ", "").replace("!important", "")
+            if p in ("background", "background-color") and vv in SOLID:   # 흰 글자를 얹는 진한 색 배경: 다크에서 밝아진 변수 대신 진한 색 그대로
+                decls.append(f"{p}:{SOLID[vv]}")
+                continue
             if p in ("color", "fill", "stroke") and v.replace(" ", "").startswith("var(--navy)"):   # 네이비 글자: 다크에선 --navy 가 어두운 배경색이라 밝은 남색으로
                 decls.append(f"{p}:#93a5e8")
                 continue
@@ -271,6 +277,10 @@ html.dk .hero,html.dk .all{background:#1f2850;border:1px solid #2e3866}
 html.dk .sgth>b{background:#2e3a50 !important;box-shadow:0 2px 8px rgba(0,0,0,.35) !important}
 html.dk .sgs>button.on{background:transparent !important}
 html.dk input,html.dk select,html.dk textarea{background:#181f2c;color:#e9edf3;border-color:#323c4e}
+html.dk .rkc.lt{color:var(--c)}
+html.dk .rkc.cs:not(.lt){background:#2f5fe8}html.dk .rkc.cj:not(.lt){background:#12806d}html.dk .rkc.cr:not(.lt){background:#c9503a}html.dk .rkc.cg:not(.lt){background:#6a4be0}
+html.dk #sale .kinds button.on{color:#fff !important}
+html.dk .chip.cs{background:#2f5fe8 !important}html.dk .chip.cj{background:#12806d !important}
 html.dk input::placeholder,html.dk textarea::placeholder{color:#6f7a8c}
 """
 

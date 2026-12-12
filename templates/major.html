@@ -95,7 +95,7 @@ const eok = p => { const e = Math.floor(p / 1e4), r = p % 1e4; return (e ? e + '
 const COL = { '84타입': ['cs', 'var(--blue)'], '59타입': ['cj', 'var(--teal)'], '기타': ['cx', '#6b7686'] };
 function section(k, rows, wide) {
   const [cc, bg] = COL[k];
-  return `<div class="sec"><h2><span class="chip" style="background:${bg}">${k}</span><span class="n">금액순 · ${rows.length}건</span></h2><div class="list${wide ? ' wide' : ''}"${wide ? ` style="grid-template-rows:repeat(${Math.max(1, Math.ceil(rows.length / 2))},auto)"` : ''}>`
+  return `<div class="sec"><h2><span class="chip ${cc}" style="background:${bg}">${k}</span><span class="n">금액순 · ${rows.length}건</span></h2><div class="list${wide ? ' wide' : ''}"${wide ? ` style="grid-template-rows:repeat(${Math.max(1, Math.ceil(rows.length / 2))},auto)"` : ''}>`
     + (rows.length ? rows.map((r, i) => {
       const [n, gu, ty, py, f, p, pre, up, h] = r;
       const inner = `<span class="rkc ${cc}${i >= 3 ? ' lt' : ''}">${i + 1}</span><span class="nm"><span class="nt">${esc(n)}</span>${ty === '기타' && py ? `<span class="pyg">${py}평</span>` : ''}${pre ? '<span class="ptag">분양권</span>' : ''}${up ? '<span class="stk">신고가</span>' : ''}</span><span class="fl">${/^-?\d+$/.test(f) ? f + '층' : esc(f || '-')}</span><span class="pr">${eok(p)}</span>`;
