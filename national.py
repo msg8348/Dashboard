@@ -1342,7 +1342,8 @@ def main():
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
         f.write(env.get_template("nearby.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "settings.html"), "w", encoding="utf-8") as f:   # 설정 (화면 모드 · 나중에 알림)
-        f.write(env.get_template("settings.html").render(today=now.strftime("%Y%m%d")))
+        f.write(env.get_template("settings.html").render(today=now.strftime("%Y%m%d"),   # 알림 지역 고르기용 (시·도 → 구·군)
+                rg=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"], [[c["name"], c["href"]] for c in h["chips"]]] for h in home if h["ready"]]))
     if CX.GEO:   # 내 주변 단지용 좌표: 0.2도(약 20km) 칸마다 geo/{위도칸}_{경도칸}.json
         cells = defaultdict(list)
         for g in CX.GEO:

@@ -195,7 +195,7 @@ def prefix(sel):
 def convert(css):
     rules = []
     for media, sel, body in parse(css):
-        if "{{" in sel or "{%" in sel or not sel or sel.startswith("@"):
+        if "{{" in sel or "{%" in sel or not sel or sel.startswith("@") or "html.dk" in sel:   # 이미 다크용으로 직접 쓴 규칙은 그대로 둠
             continue
         decls = []
         for d in body.split(";"):
