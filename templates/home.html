@@ -205,7 +205,7 @@
     {% endfor %}
   </div>
   <div class="foot">
-    <button class="fb" type="button" id="addHome" onclick="addHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/></svg>홈 화면에 추가</button>
+    <button class="fb" type="button" id="addHome" onclick="addHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/></svg>앱 설치</button>
     <button class="fb" type="button" id="notiBtn" onclick="openNoti()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16V11a6 6 0 0 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림 설정</button>
   </div>
   <section class="about">   <!-- 검색엔진·처음 온 사람용: 오늘의 신고가 (매일 갱신) -->
@@ -355,7 +355,7 @@ async function addHome() {
   if (isAndroid) return showAH(D, [`오른쪽 위 ${DOTS_I} 메뉴 누르기`, '<b>홈 화면에 추가</b> 누르기', '<b>설치</b>(추가) 누르기']);
   showAH('PC에서는 크롬·엣지에서 앱으로 설치할 수 있어요.', ['주소창 오른쪽의 <b>설치</b> 아이콘 누르기 (또는 메뉴 ⋮ → <b>옆집얼마 설치</b>)', '<b>설치</b> 누르기']);
 }
-if (standalone()) { const b = document.getElementById('addHome'); if (b) b.lastChild.textContent = '홈 화면에 추가됨'; }
+if (standalone()) { const b = document.getElementById('addHome'); if (b) b.lastChild.textContent = '앱 설치됨'; }
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
 // ── 알림 설정 ── 알림 종류를 고르고, 휴대폰의 알림 허용 창을 띄움 (선택은 이 기기에 저장)
 const NKEY = 'ndp_notify';
@@ -425,7 +425,7 @@ function notiLabel() {
   if (b) b.lastChild.textContent = (v.fav || v.daily) && 'Notification' in window && Notification.permission === 'granted' ? '알림 켜짐' : '알림 설정';
 }
 notiLabel();
-if (new URLSearchParams(location.search).get('install') && !standalone()) setTimeout(() => toast('아래 홈 화면에 추가를 눌러 주세요'), 600);
+if (new URLSearchParams(location.search).get('install') && !standalone()) setTimeout(() => toast('아래 앱 설치를 눌러 주세요'), 600);
 function soon() { toast('준비 중이에요'); }   // 아직 개발 전 메뉴
 function closeSheet() { document.getElementById('sheet').hidden = true; document.getElementById('dim').hidden = true; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeMenu(); closeAH(); } });
