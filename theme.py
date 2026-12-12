@@ -206,6 +206,8 @@ def convert(css):
             if not COLOR.search(re.sub(r"url\([^)]*\)", "", v)) or "{{" in v:
                 continue
             k = kind_of(p)
+            if p == "box-shadow" and "100vmax" in v:   # 상단 바를 화면 끝까지 늘리는 그림자 = 배경색
+                k = "bg"
             if p.startswith("--"):
                 k = var_kind(p, v)
                 if k == "navy":
