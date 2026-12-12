@@ -201,7 +201,7 @@ function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과
   const body = !g ? '오늘의 실거래를 확인해 보세요'
     : !data.new ? `오늘은 새로 공개된 실거래가 없어요\n${nums}`
     : nums + (g.t ? `\n${g.t}` : '');
-  return { title: `🔥 ${name} 오늘의 주요거래${dl}`, body, url: rec.region, tag: 'sum' };
+  return { title: `🔥 ${name} 오늘의 주요거래${dl}`, body, url: 'major.html?s=' + encodeURIComponent(rec.region.split('/')[0]), tag: 'sum' };   // 누르면 그 시도 주요거래 화면
 }
 
 let tablesReady = false;
