@@ -912,9 +912,15 @@ def main():
     # 알림 서버(cloudflare/push)가 읽는 오늘의 알림 재료: 관심단지별 신규 거래 문구, 지역별 요약 숫자
     push = {"date": now.strftime("%Y%m%d"), "new": not fallback, "apts": {}, "regions": {}}
 
+    def pwon(p):   # 알림용 금액: 1억 이상은 천만 단위 반올림 → '10.5억' / '21억', 1억 미만은 '9,500만'
+        if p < 10000:
+            return D.fmt_short(p)
+        t = (p + 500) // 1000
+        return f"{t // 10}억" if t % 10 == 0 else f"{t // 10}.{t % 10}억"
+
     def push_msg(c):
         kind = {"sale": "매매", "pre": "분양권"}.get(c["k"], "월세" if c.get("m") else "전세")
-        price = D.fmt_short(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
+        price = pwon(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
     def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11억2,600 · 래미안어반파크1단지 7억8,000'
@@ -923,7 +929,7 @@ def main():
             for c in sorted((c for c in cards if c["k"] in ("sale", "pre") and c.get("ty") == ty), key=lambda c: -c["p"]):
                 if c["n"] not in seen:
                     seen.add(c["n"])
-                    top.append(f"{c['n']} {D.fmt_short(c['p'])}")
+                    top.append(f"{c['n']} {pwon(c['p'])}")
                 if len(top) == 2:
                     break
             if top:
