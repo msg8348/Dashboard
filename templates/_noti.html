@@ -86,6 +86,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   rb.onclick = function (e) { e.preventDefault(); pickRg(); };
   fav.onchange = save; daily.onchange = save;
   window.addEventListener('ndpfav', favCount);
+  window.addEventListener('ndprg', function () { NDPRg.paint(rb); });
   window.addEventListener('load', favCount);
   function gate() {   // 웹페이지: 꺼 둔 채로 막고, 누르면 앱 설치 안내 (설정 페이지)
     var ask = $('ask'), dim = $('askDim'); if (app || !ask) return;

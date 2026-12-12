@@ -327,7 +327,7 @@ export async function sendPush(sub, msg, v) {
 
 // ───────── 카카오 로그인 · 관심단지 저장 ─────────
 // 세션: 무작위 토큰(사이트 localStorage) → KV 'ss:'+sha256(토큰) = 사용자키 (180일)
-// 사용자: KV 'u:'+sha256('kakao:'+회원번호) = { fav: [[단지명, 위치, 주소]...], bud: {AI단지추천 조건}, cmp: [[단지명, 위치, 주소]...], at }
+// 사용자: KV 'u:'+sha256('kakao:'+회원번호) = { fav: [[단지명, 위치, 주소]...], bud: {AI단지추천 조건}, cmp: [[단지명, 위치, 주소]...], rg: {관심지역 k·d}, at }
 const SESSION_TTL = 180 * 86400;
 const FAV_MAX = 200;
 async function sha(s) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))).slice(0, 32); }
@@ -355,7 +355,13 @@ const cleanBud = v => {   // AI단지추천 입력 조건 (숫자·선택값 몇
   const t = JSON.stringify(v);
   return t.length <= 4000 ? JSON.parse(t) : null;
 };
-const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); } };   // 단지비교: 최대 3곳
+const cleanRg = v => {   // 관심지역: { k: 시도 코드, d: 시도 폴더 } — 해제는 빈 값
+  if (!v || typeof v !== 'object') return null;
+  const k = String(v.k == null ? '' : v.k), d = String(v.d == null ? '' : v.d);
+  if (!k && !d) return { k: '', d: '' };
+  return /^[0-9A-Za-z_-]{1,12}$/.test(k) && /^[a-z-]{2,24}$/.test(d) ? { k, d } : null;
+};
+const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); }, rg: cleanRg };   // 단지비교: 최대 3곳 · 관심지역
 async function auth(req, env, url, json) {
   const self = url.origin;
   const redirect = self + '/auth/kakao/cb';
@@ -398,7 +404,7 @@ async function auth(req, env, url, json) {
     await env.SUBS.put(uid, JSON.stringify(Object.assign(cur, { fav, at: Date.now() })));
     return json({ ok: true, n: fav.length });
   }
-  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교)
+  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교) | rg (관심지역)
     const k = url.searchParams.get('k') || '';
     if (!DATA[k]) return json({ ok: false, error: 'bad' }, 400);
     const cur = JSON.parse(await env.SUBS.get(uid) || 'null') || {};

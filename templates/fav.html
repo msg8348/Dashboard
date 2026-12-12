@@ -238,6 +238,7 @@ function setRg(k) {
   const r = REGS.find(x => x[0] === k);
   try { if (r) { localStorage.setItem('ndp_region_fav', r[0]); localStorage.setItem('ndp_region_fav_dir', r[2]); } else { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } } catch (e) {}
   drawRg(); closeSet();
+  try { window.dispatchEvent(new Event('ndprg')); } catch (e) {}
 }
 function openRg() { drawRg(); document.getElementById('dim').hidden = false; document.getElementById('rsheet').hidden = false; }
 function addFav() {
@@ -246,6 +247,7 @@ function addFav() {
 }
 window.addEventListener('ndpfav', () => { loadCards(); if (!document.getElementById('fsheet').hidden) drawSet(); });
 drawRg();
+window.addEventListener('ndprg', drawRg);   // 다른 기기에서 바꾼 관심지역
 loadCards();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
