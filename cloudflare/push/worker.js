@@ -1,8 +1,8 @@
 // 옆집얼마 알림 서버 (Cloudflare Worker)
-// - 사이트의 '알림 켜기' → POST /sub 로 기기별 구독·선택(관심단지, 아침 요약 지역)을 KV 에 저장
+// - 사이트의 '알림 켜기' → POST /sub 로 기기별 구독·선택(관심단지, 주요거래 소식 지역)을 KV 에 저장
 // - 5분마다(cron) 사이트의 push.json(그날 알림 재료)을 읽어
 //     ① 새 공개일이면: 관심단지에 새 거래가 있는 기기에 '관심단지 실거래' 알림
-//     ② 한국시간 07시 이후 하루 한 번: 아침 요약을 켠 기기에 관심지역 요약 알림 (누르면 지역 페이지)
+//     ② 한국시간 07시 이후 하루 한 번: 주요거래 소식을 켠 기기에 관심지역 요약·대표 거래 알림 (누르면 지역 페이지)
 //   기기가 많으면 한 번에 BATCH 개씩 나눠 보내고 다음 실행에서 이어 보냄.
 // - 단지·분양권 페이지 조회 수(/hit) → D1, 인기단지 '실시간 검색' 순위(/rank)
 // - 알림 서명 키(VAPID)는 처음 요청 때 만들어 KV 에 보관 (밖으로 나가는 건 공개키뿐)
@@ -191,16 +191,14 @@ function favMsg(rec, data) {
     tag: 'fav-' + data.date,
   };
 }
-function sumMsg(rec, data) {
+function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과 합침): 관심지역 숫자 요약 + 오늘 대표 거래
   if (!rec.daily || !rec.region) return null;
   const g = data.regions && data.regions[rec.region];
-  const d = data.date || '';
-  const dl = d ? `${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : '';
   const name = (g && g.n) || rec.rname || '관심지역';
-  const body = g
-    ? `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h}건${g.r != null ? ` · 전월세 ${g.r.toLocaleString()}건` : ''}${data.new ? '' : ' (새 공개 없음)'}`
-    : '오늘의 실거래를 확인해 보세요';
-  return { title: `${name} 아침 요약 · ${dl} 기준`, body, url: rec.region, tag: 'sum' };
+  const body = !g ? '오늘의 실거래를 확인해 보세요'
+    : !data.new ? `오늘은 새로 공개된 실거래가 없어요 · 최근 신규 매매 ${g.c.toLocaleString()}건`
+    : `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h}건` + (g.t ? `\n${g.t}` : '');
+  return { title: `🔥 ${name} 오늘의 주요거래`, body, url: rec.region, tag: 'sum' };
 }
 
 let tablesReady = false;
