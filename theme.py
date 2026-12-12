@@ -291,7 +291,11 @@ HEAD = ("<script>(function(){var d=document.documentElement,m,q=window.matchMedi
         "try{window.dispatchEvent(new Event('ndptheme'))}catch(e){}}"
         "a();if(q&&q.addEventListener)q.addEventListener('change',function(){if(m==='system')a()});"
         "document.addEventListener('DOMContentLoaded',a);"
-        "window.ndpTheme=function(v){if(!v)return m;m=v;try{localStorage.setItem('ndp_theme',v)}catch(e){}a();return m}})()</script>"
+        "window.ndpTheme=function(v){if(!v)return m;m=v;try{localStorage.setItem('ndp_theme',v)}catch(e){}a();return m};"
+        # 이미지 저장(html2canvas)은 다크 모드여도 항상 밝은 화면으로
+        "var h;try{Object.defineProperty(window,'html2canvas',{configurable:true,get:function(){return h},set:function(f){"
+        "h=typeof f!=='function'?f:function(el,o){o=Object.assign({},o);var c=o.onclone;o.onclone=function(x,y){x.documentElement.classList.remove('dk');return c&&c(x,y)};return f(el,o)}}})}catch(e){}"
+        "})()</script>"
         '<link rel="stylesheet" href="/dark.css?v={av}">')
 _cache = {}
 
