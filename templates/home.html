@@ -336,8 +336,12 @@ function openExternal() {   // 앱 안 브라우저 → Safari/Chrome 으로 바
   if (isAndroid) { location.href = 'intent://' + location.host + '/?install=1#Intent;scheme=https;package=com.android.chrome;end'; return true; }
   return false;
 }
+// 스토어 주소 — 앱이 출시되면 채우기. 비어 있으면 홈 화면 추가 안내로 대신함
+const STORE = { ios: '', android: '' };   // 예: 'https://apps.apple.com/kr/app/id1234567890', 'https://play.google.com/store/apps/details?id=com.nextdoorprice.app'
 async function addHome() {
   if (standalone()) return toast('이미 홈 화면 앱으로 보고 있어요');
+  const st = isIOS ? STORE.ios : isAndroid ? STORE.android : '';
+  if (st) { location.href = st; return; }   // 아이폰 → App Store 앱, 안드로이드 → Play 스토어 앱이 열림
   if (installEvt) {   // 브라우저 설치 창
     installEvt.prompt();
     const r = await installEvt.userChoice.catch(() => ({}));
