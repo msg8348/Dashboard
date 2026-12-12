@@ -252,8 +252,8 @@ EXTRA = """
 html.dk{color-scheme:dark}
 html.dk body{background:#0e131c}
 html.dk img:not([src$=".svg"]){filter:brightness(.92)}
-html.dk .brand-tx b i{color:#f2f4f8}
-html.dk .brand-tx b em{color:#6fb398}
+html.dk .brand-tx b i{color:#f2f4f8 !important}
+html.dk .brand-tx b em{color:#6fb398 !important}
 html.dk svg [fill="#2c3563"]{fill:#8e9bd6}
 html.dk svg [stroke="#2c3563"]{stroke:#8e9bd6}
 html.dk svg.brand-ic [fill="#2c3563"]{fill:#f2f4f8}
