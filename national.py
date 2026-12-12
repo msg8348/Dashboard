@@ -917,6 +917,12 @@ def main():
         price = D.fmt_short(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
+    def push_top(cards, gu=True):   # 주요거래 알림 대표 거래: 오늘 신규 매매·분양권 중 최고가 → '해운대구 경남마리나 21억 신고가'
+        cs = [c for c in cards if c["k"] in ("sale", "pre")]
+        if not cs:
+            return ""
+        c = max(cs, key=lambda c: c["p"])
+        return f"{(c.get('gu') or '') if gu else ''} {c['n']} {'분양권 ' if c['k'] == 'pre' else ''}{D.fmt_short(c['p'])}".strip() + (" 신고가" if c.get("up") else "")
     search = []
     moved_paths = {}
     for sd in sidos:
@@ -1142,7 +1148,7 @@ def main():
                 redirect(f"r/{key}/{l['key']}.html", f"{sdir}/{l2slug[l['key']]}.html")
                 with open(os.path.join(SITE, sdir, f"{l2slug[l['key']]}.html"), "w", encoding="utf-8") as f:
                     f.write(tpl.render(c2))
-                chips.append({"name": l["name"], "href": f"{sdir}/{l2slug[l['key']]}.html", "cnt": s2["cnt"], "high": s2["high_cnt"]})
+                chips.append({"name": l["name"], "href": f"{sdir}/{l2slug[l['key']]}.html", "cnt": s2["cnt"], "high": s2["high_cnt"], "top": push_top(s2["cards"], False)})
         chips.sort(key=lambda c: c["name"])   # 지역 선택 시트도 가나다순
         for c in sale_ctx["cards"]:
             if c.get("h"):
@@ -1150,9 +1156,9 @@ def main():
                 if len(pa["t"]) < 5:
                     pa["t"].append(push_msg(c))
         nm = "전남광주" if sd["short"] == "광주전남" else sd["short"]
-        push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"]}
+        push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         for c in chips:
-            push["regions"][c["href"]] = {"n": f"{nm} {c['name']}", "c": c["cnt"], "h": c["high"]}
+            push["regions"][c["href"]] = {"n": f"{nm} {c['name']}", "c": c["cnt"], "h": c["high"], "t": c.get("top", "")}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
                             NT.load(os.path.join(STORE, "notice.json")), cinfo)
