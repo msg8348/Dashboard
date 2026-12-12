@@ -50,7 +50,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     if (!v.fav && !v.daily) return '알림이 모두 꺼져 있어요.';
     return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
   }
-  function favCount() { var n = ((window.NDPFav && NDPFav.get()) || []).length; $('favTx').innerHTML = (n ? '현재 관심단지 <em>' + n + '곳</em>의 실거래 소식을 알려드려요.' : '아직 관심단지가 없어요 —<br>단지 페이지의 <span class="fvm">관심</span>로 추가해 주세요.'); }
+  function favCount() { var n = ((window.NDPFav && NDPFav.get()) || []).length; $('favTx').innerHTML = (n ? '현재 관심단지 <em>' + n + '곳</em>의 실거래 소식을 알려드려요.' : '아직 관심단지가 없어요<br>단지 페이지의 <span class="fvm">관심</span>로 추가해 주세요.'); }
   function load() {
     var v = nGet();
     NDPRg.paint(rb);
