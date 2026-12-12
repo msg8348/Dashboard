@@ -86,6 +86,7 @@ try { Object.assign(S, JSON.parse(sessionStorage.getItem('ndp_major')) || {}); }
 const sel = document.getElementById('sido');
 const has = v => !!v && [...sel.options].some(o => o.value === v);
 if (S.fv !== FV) { S.fv = FV; S.s = ''; S.g = ''; }
+try { const q = new URLSearchParams(location.search).get('s'); if (q) S.s = q; } catch (e) {}   // 알림·링크로 들어온 지역 (major.html?s=busan)
 S.s = has(S.s) ? S.s : has(FV) ? FV : has('seoul') ? 'seoul' : sel.value;
 sel.value = S.s;
 const cache = {};
