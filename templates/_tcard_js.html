@@ -42,15 +42,21 @@ function tCard(r, i) {
 async function shareCard(btn) {   // 카드 1장 이미지 — 실거래 탭·관심단지 공통
   const label = btn.innerHTML;
   btn.disabled = true;
-  try { const f = await cardFile(btn.closest('.tcard')); window.EVK = 'card'; shareFiles([f]); }
+  try { const f = await cardFileP(btn.closest('.tcard')); window.EVK = 'card'; shareFiles([f]); }
   catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }
 }
+// 아이폰은 누른 뒤 이미지 만드는 시간이 길면 공유창을 막아서(NotAllowedError) — 손가락이 닿는 순간 미리 만들기 시작하고, 만든 이미지는 다시 씀
+const CARDF = new WeakMap();
+function cardFileP(el) { if (!CARDF.has(el)) CARDF.set(el, cardFile(el).catch(e => { CARDF.delete(el); throw e; })); return CARDF.get(el); }
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.tshare'); const c = b && b.closest('.tcard'); if (c) cardFileP(c); }, { passive: true });
 async function cardFile(el) {   // 카드 1장 → PNG 파일. 카드 테두리가 이미지 끝에 딱 붙고 모서리 곡률은 카톡 사진 말풍선에 맞춤
   {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const canvas = await html2canvas(el, {
       scale: 2, backgroundColor: null, useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
+      // 이 카드와 그 위 부모, 그리고 head(글꼴·스타일)만 복제 — 카드 수백 장인 페이지에서 통째로 복제하느라 느려지던 것 줄임
+      ignoreElements: n => !(n === el || el.contains(n) || n.contains(el) || n.tagName === 'HEAD' || (n.closest && n.closest('head'))),
       onclone: doc => {
         const c = doc.querySelector(`.tcard[data-i="${el.dataset.i}"]`);
         const pg = c.closest('.page');
