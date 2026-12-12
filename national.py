@@ -1163,7 +1163,7 @@ def main():
                 redirect(f"r/{key}/{l['key']}.html", f"{sdir}/{l2slug[l['key']]}.html")
                 with open(os.path.join(SITE, sdir, f"{l2slug[l['key']]}.html"), "w", encoding="utf-8") as f:
                     f.write(tpl.render(c2))
-                chips.append({"name": l["name"], "href": f"{sdir}/{l2slug[l['key']]}.html", "cnt": s2["cnt"], "high": s2["high_cnt"], "rent": r2["cnt"], "top": push_top(s2["cards"])})
+                chips.append({"name": l["name"], "href": f"{sdir}/{l2slug[l['key']]}.html", "cnt": s2["cnt"], "high": s2["high_cnt"]})
         chips.sort(key=lambda c: c["name"])   # 지역 선택 시트도 가나다순
         for c in sale_ctx["cards"]:
             if c.get("h"):
@@ -1172,8 +1172,6 @@ def main():
                     pa["t"].append(push_msg(c))
         nm = "전남광주" if sd["short"] == "광주전남" else sd["short"]
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
-        for c in chips:
-            push["regions"][c["href"]] = {"n": f"{nm} {c['name']}", "c": c["cnt"], "h": c["high"], "r": c.get("rent"), "t": c.get("top", "")}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
                             NT.load(os.path.join(STORE, "notice.json")), cinfo)

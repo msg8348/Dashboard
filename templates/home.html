@@ -376,16 +376,10 @@ function openNoti() {
     <div class="nt">
       <label class="op ${v.fav ? 'on' : ''}"><input type="checkbox" id="nFav" ${v.fav ? 'checked' : ''}><span class="t"><b>관심단지 실거래</b><small>관심단지에 새 실거래가 올라오면 바로 알려드려요.<br>${favN ? `지금 관심단지 <em>${favN}곳</em>` : '아직 관심단지가 없어요 — 단지 페이지의 ☆로 추가해 주세요.'}</small></span></label>
       <label class="op ${v.daily ? 'on' : ''}"><input type="checkbox" id="nDaily" ${v.daily ? 'checked' : ''}><span class="t"><b>주요거래 소식</b><small>매일 아침 7시, 관심지역 신규 거래·신고가 수와 오늘의 대표 거래를 알려드려요.</small>
-        <span class="rg"><select id="nSido">${RG.map(r => `<option value="${esc2(r[1])}" ${r === sido ? 'selected' : ''}>${esc2(r[0])}</option>`).join('')}</select><select id="nGu"></select></span></span></label>
+        <span class="rg"><select id="nSido">${RG.map(r => `<option value="${esc2(r[1])}" ${r === sido ? 'selected' : ''}>${esc2(r[0])}</option>`).join('')}</select></span></span></label>
     </div>
     <div class="row2"><button type="button" onclick="closeAH()">닫기</button><button type="button" class="p" id="nGo" onclick="saveNoti()">알림 켜기</button></div>
     <p class="st" id="nSt">${permText()}</p>`;
-  const fillGu = () => {
-    const r = RG.find(x => x[1] === document.getElementById('nSido').value) || ['', '', []];
-    document.getElementById('nGu').innerHTML = `<option value="${esc2(r[1])}">${esc2(r[0])} 전체</option>` + r[2].map(c => `<option value="${esc2(c[1])}" ${c[1] === rsel ? 'selected' : ''}>${esc2(c[0])}</option>`).join('');
-  };
-  fillGu();
-  document.getElementById('nSido').onchange = fillGu;
   el.querySelectorAll('label.op input').forEach(i => i.onchange = () => { i.closest('label').classList.toggle('on', i.checked); upd(); });
   const upd = () => { document.getElementById('nGo').textContent = (document.getElementById('nFav').checked || document.getElementById('nDaily').checked) ? '알림 켜기' : '알림 끄기'; };
   upd();
@@ -393,7 +387,7 @@ function openNoti() {
 }
 async function saveNoti() {
   const fav = document.getElementById('nFav').checked, daily = document.getElementById('nDaily').checked;
-  const gu = document.getElementById('nGu'), region = gu.value, rname = gu.selectedOptions[0] ? gu.selectedOptions[0].textContent.replace(' 전체', '') : '';
+  const sd = document.getElementById('nSido'), region = sd.value, rname = sd.selectedOptions[0] ? sd.selectedOptions[0].textContent : '';   // 주요거래 소식은 시·도 단위
   nSet({ fav, daily, region, rname, at: Date.now() });
   if (!fav && !daily) { if (window.NDPPush) NDPPush.sync().catch(() => {}); notiLabel(); closeAH(); return toast('알림을 껐어요'); }
   if (!('Notification' in window)) {   // 아이폰 Safari 탭: 홈 화면 앱에서만 알림 가능
