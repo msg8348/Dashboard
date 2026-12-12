@@ -251,14 +251,13 @@
     const dim = box.querySelector('.ndm-dim'), dr = box.querySelector('.ndm');
     const acc = box.querySelector('.ndm-acc');
     const KS = '<svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>';
-    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (서버에 카카오 키가 있을 때만)
-      if (!Cloud.on() && !(await Cloud.ready())) { acc.hidden = true; return; }
+    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (로그인 안 했으면 항상 버튼 보임)
       acc.hidden = false;
       acc.innerHTML = Cloud.on()
         ? `<div class="on"><i class="kd">${KS}</i><span>카카오 로그인 중</span><button type="button" class="out">로그아웃</button></div>`
         : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
-      if (b) b.onclick = () => Cloud.login();
+      if (b) b.onclick = async () => { if (await Cloud.ready()) Cloud.login(); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('카카오 로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
       if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 관심단지는 계정에 남아 있고, 다시 로그인하면 볼 수 있어요.')) return; await Cloud.logout(); };
     };
     window.addEventListener('ndpauth', paintAcc);

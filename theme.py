@@ -252,6 +252,7 @@ EXTRA = """
 html.dk{color-scheme:dark}
 html.dk body{background:#0e131c}
 html.dk img:not([src$=".svg"]){filter:brightness(.92)}
+html.dk .kb{color:rgba(0,0,0,.85) !important;background:#FEE500 !important}
 html.dk .brand-tx b i{color:#f2f4f8 !important}
 html.dk .brand-tx b em{color:#6fb398 !important}
 html.dk svg [fill="#2c3563"]{fill:#8e9bd6}
