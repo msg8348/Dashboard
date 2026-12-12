@@ -292,9 +292,9 @@ html.dk .chip.cs{background:#2f5fe8 !important}html.dk .chip.cj{background:#1280
 html.dk svg [stroke="#eef1f5"],html.dk svg [stroke="#eef1f4"],html.dk svg [stroke="#eef0f4"],html.dk svg [stroke="#e3e7ee"],html.dk svg [stroke="#e6eaef"]{stroke:#2a3342}
 html.dk svg [stroke="#c9d0da"]{stroke:#3d485c}
 html.dk svg line[stroke="#17202c"]{stroke:#e9edf3}
-html.dk .rw .rt{background:#323c4e}html.dk .rw .rf{background:#7891d8}
+html.dk .rw .rt{background:#566279 !important}html.dk .rw .rf{background:#a3b4f0 !important}
 html.dk .rw input::-webkit-slider-thumb{border-color:#93a5e8}html.dk .rw input::-moz-range-thumb{border-color:#93a5e8}
-html.dk .fl .fill{background:linear-gradient(90deg,#1b2340,#27346a);border-right-color:#7891d8}
+html.dk .fl .fill{background:linear-gradient(90deg,#2a3970,#3f56a8) !important;border-right-color:#b4c2f5 !important}
 html.dk input::placeholder,html.dk textarea::placeholder{color:#6f7a8c}
 """
 
