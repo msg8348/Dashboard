@@ -917,13 +917,18 @@ def main():
         price = D.fmt_short(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
-    def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 매매·분양권 최고가 + 나머지 주요거래(금액 상위 8건) 수 → '경남마리나 21억 신고가 외 7건'
-        cs = sorted((c for c in cards if c["k"] in ("sale", "pre")), key=lambda c: -c["p"])
-        if not cs:
-            return ""
-        c, more = cs[0], min(len(cs), 8) - 1
-        return (f"{c['n']} {'분양권 ' if c['k'] == 'pre' else ''}{D.fmt_short(c['p'])}" + (" 신고가" if c.get("up") else "")
-                + (f" 외 {more}건" if more else ""))
+    def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11억2,600 · 래미안어반파크1단지 7억8,000'
+        for ty in ("84타입", "59타입"):
+            top, seen = [], set()
+            for c in sorted((c for c in cards if c["k"] in ("sale", "pre") and c.get("ty") == ty), key=lambda c: -c["p"]):
+                if c["n"] not in seen:
+                    seen.add(c["n"])
+                    top.append(f"{c['n']} {D.fmt_short(c['p'])}")
+                if len(top) == 2:
+                    break
+            if top:
+                return " · ".join(top)
+        return ""
     search = []
     moved_paths = {}
     for sd in sidos:
