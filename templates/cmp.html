@@ -165,8 +165,13 @@
   function monthly(s, ty) {   // 계약월 → [월, 평균 금액(보증금, 튀는 거래 빼고 — 다 튀면 null), 건수]
     const m = {}, o = odd(s);
     s.forEach(t => { if (ty !== 'all' && typeOf(t[4]) !== ty) return; const ym = Math.floor(t[0] / 100); (m[ym] = m[ym] || []).push(t); });
-    return Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => { const ok = m[ym].filter(t => !o.has(t)).map(t => t[1]);
+    const r = Object.keys(m).map(Number).sort((a, b) => a - b).map(ym => { const ok = m[ym].filter(t => !o.has(t)).map(t => t[1]);
       return [ym, ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, m[ym].length]; });
+    // 거래 드문 시기: 선의 앞뒤 2개 점(값 있는 달) 중간값에서 30% 넘게 벗어난 달은 선에서 뺌
+    const v = r.filter(q => q[1] !== null), md = a => { a = a.slice().sort((x, y) => x - y); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
+    const drop = v.filter((q, i) => { const nb = v.slice(Math.max(0, i - 2), i).concat(v.slice(i + 1, i + 3)).map(z => z[1]); return nb.length >= 2 && Math.abs(q[1] / md(nb) - 1) > .3; });
+    drop.forEach(q => { q[1] = null; });
+    return r;
   }
   const mi = ym => Math.floor(ym / 100) * 12 + ym % 100 - 1;
 
