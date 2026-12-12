@@ -12,6 +12,7 @@
 호출 한도에 걸리면 그 출처는 멈추고 받은 데까지 저장한 뒤 다음 실행에서 이어 받는다.
 """
 import argparse
+import theme
 import gzip
 import json
 import os
@@ -897,8 +898,10 @@ def main():
     seen_days = {t.get("seen") for src in ("sale", "rent") for db in dbs[src].values() for t in db["trades"]}
     days = [today_s] + sorted((d for d in seen_days if d and d7 <= d < today_s), reverse=True)
     print(f"🗓️ 날짜 선택: {', '.join(days)}")
+    theme.build()   # static/dark.css (다크 모드) — asset_ver 보다 먼저
     env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
     env.globals["AV"] = D.asset_ver()   # js·css 내용이 바뀌면 주소도 바뀜 (같은 날 다시 배포해도 브라우저가 새 파일을 받음)
+    theme.install(env, env.globals["AV"])   # 모든 페이지에 화면 모드(시스템·밝게·어둡게) + 페이지별 다크 색
     tpl = env.get_template("report_template.html")
     shutil.rmtree(SITE, ignore_errors=True)
     if os.path.isdir("static"):   # 아이콘·매니페스트
@@ -1338,6 +1341,8 @@ def main():
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
         f.write(env.get_template("nearby.html").render(today=now.strftime("%Y%m%d")))
+    with open(os.path.join(SITE, "settings.html"), "w", encoding="utf-8") as f:   # 설정 (화면 모드 · 나중에 알림)
+        f.write(env.get_template("settings.html").render(today=now.strftime("%Y%m%d")))
     if CX.GEO:   # 내 주변 단지용 좌표: 0.2도(약 20km) 칸마다 geo/{위도칸}_{경도칸}.json
         cells = defaultdict(list)
         for g in CX.GEO:

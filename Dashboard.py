@@ -656,8 +656,11 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
 # 6. HTML 생성
 # ==========================================
 def render(context, out_path):
+    import theme
+    theme.build()
     env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
     env.globals["AV"] = asset_ver()   # js·css 내용이 바뀌면 주소도 바뀜 (같은 날 다시 배포해도 브라우저가 새 파일을 받음)
+    theme.install(env, env.globals["AV"])
     html = env.get_template("report_template.html").render(context)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)

@@ -1,0 +1,68 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설정 | 옆집얼마</title>
+<link rel="canonical" href="https://nextdoorprice.com/settings.html">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef1f4">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef; --navy:#2b3a67; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 16px 40px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto}
+{{ brand_css() }}
+  .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .tbtns{display:flex;gap:8px}
+  .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}
+  .menu-btn svg{width:22px;height:22px}
+  .sec{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:18px 16px 16px;margin-top:10px}
+  .sec h2{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+  .sec h2 svg{width:20px;height:20px;color:var(--ink-2)}
+  .sec p.d{font-size:13px;color:var(--muted);margin:4px 0 14px;line-height:1.5}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mode{border:2px solid #e3e8ee;border-radius:16px;background:#fff;padding:10px 8px 10px;cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:8px}
+  .mode.on{border-color:#2754d6;background:#f3f6ff}
+  .mode b{font-size:14px;font-weight:800}
+  .mode .rd{width:18px;height:18px;border-radius:50%;border:2px solid #c3cad5;display:grid;place-items:center}
+  .mode.on .rd{border-color:#2754d6}.mode.on .rd::after{content:'';width:9px;height:9px;border-radius:50%;background:#2754d6}
+  .pv{width:100%;aspect-ratio:1/1.15;border-radius:10px;overflow:hidden;position:relative;border:1px solid #e3e8ee}
+  .pv i{position:absolute;left:12%;right:12%;border-radius:4px}
+  .pv .a{top:12%;height:18%}.pv .b{top:38%;height:12%}.pv .c{top:56%;height:12%}.pv .e{top:74%;height:12%}
+  .pv.s{display:flex}.pv.s>div{flex:1;position:relative}
+  .pv.s>div i{left:20%;right:0;border-radius:4px 0 0 4px}.pv.s>div:last-child i{left:0;right:20%;border-radius:0 4px 4px 0}
+  .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
+  html.dk .mode.on{border-color:#7f9dff;background:#1a2340}html.dk .mode.on .rd{border-color:#7f9dff}html.dk .mode.on .rd::after{background:#7f9dff}
+</style>
+</head>
+<body><div class="wrap">
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">설정</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
+
+<section class="sec" id="theme">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>화면 모드</h2>
+  <p class="d">옆집얼마 화면을 밝게 또는 어둡게 볼 수 있어요.</p>
+  <div class="modes" role="radiogroup" aria-label="화면 모드">
+    <button class="mode" type="button" role="radio" data-m="system"><span class="pv s"><div style="background:#eef1f4"><i class="a" style="background:#2c3563"></i><i class="b" style="background:#fff"></i><i class="c" style="background:#fff"></i><i class="e" style="background:#fff"></i></div><div style="background:#0e131c"><i class="a" style="background:#1f2850"></i><i class="b" style="background:#1d2534"></i><i class="c" style="background:#1d2534"></i><i class="e" style="background:#1d2534"></i></div></span><b>시스템 설정</b><span class="rd"></span></button>
+    <button class="mode" type="button" role="radio" data-m="light"><span class="pv l" style="background:#eef1f4"><i class="a" style="background:#2c3563"></i><i class="b" style="background:#fff"></i><i class="c" style="background:#fff"></i><i class="e" style="background:#fff"></i></span><b>밝게</b><span class="rd"></span></button>
+    <button class="mode" type="button" role="radio" data-m="dark"><span class="pv k" style="background:#0e131c;border-color:#283141"><i class="a" style="background:#1f2850"></i><i class="b" style="background:#1d2534"></i><i class="c" style="background:#1d2534"></i><i class="e" style="background:#1d2534"></i></span><b>어둡게</b><span class="rd"></span></button>
+  </div>
+  <p class="note">시스템 설정을 고르면 휴대폰·컴퓨터의 밝은 모드·다크 모드를 그대로 따라가요.</p>
+</section>
+</div>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.mode');
+  function paint() {
+    var m = (window.ndpTheme && window.ndpTheme()) || 'system';
+    bs.forEach(function (b) { var on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  }
+  bs.forEach(function (b) { b.onclick = function () { if (window.ndpTheme) window.ndpTheme(b.dataset.m); paint(); }; });
+  paint();
+})();
+</script>
+<script src="search.js?v={{ today }}{{ AV }}"></script>
+</body>
+</html>

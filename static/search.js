@@ -224,6 +224,7 @@
 .ndm{position:fixed;top:0;right:0;height:100%;width:min(320px,82vw);background:#fff;z-index:61;transform:translateX(100%);transition:transform .25s ease;box-shadow:-8px 0 30px rgba(20,30,60,.18);overflow:auto;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 .ndm.open{transform:none}
 .ndm-top{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 10px 24px;font-size:18px;color:#17202c}
+.ndm-tb{display:inline-flex;align-items:center;gap:4px}.ndm-set{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:999px;border:1px solid #dfe5ea;color:#4a5566;font-size:14px;font-weight:700;text-decoration:none}.ndm-set svg{width:18px;height:18px}
 .ndm-x{width:40px;height:40px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#17202c}.ndm-x svg{width:24px;height:24px}
 .ndm-list{border-top:1px solid #e6eaf0;padding:10px 14px 24px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ndm-list .ndm-it{padding:9px 8px;gap:9px;font-size:15px;border-radius:12px;letter-spacing:-.3px}.ndm-list .ndm-it em{display:none}.ndm-list .ndm-it .l{white-space:nowrap}
@@ -242,7 +243,7 @@
 .ndm-foot a{color:#8a94a3;text-decoration:none}.ndm-foot a:hover{color:#4a5566}.ndm-foot span{width:100%;color:#a3abb7;font-size:11.5px;margin-top:4px}`;
     const st = document.createElement('style'); st.textContent = mcss; document.head.appendChild(st);
     const box = document.createElement('div');
-    box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="ndm-acc" hidden></div>`
+    box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><span class="ndm-tb"><a class="ndm-set" href="${ROOT}settings.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></a><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><div class="ndm-acc" hidden></div>`
       + `<div class="ndm-list">${ITEMS.map(([h, ic, l]) => `<a class="ndm-it" href="${ROOT}${h === '__card' ? cardHref() : h}"${h === '__card' ? ' data-card="1"' : ''}><span class="ndm-ic">${ic}</span><span class="l">${l}</span><em>›</em></a>`).join('')}</div>`
       + `<div class="ndm-foot"><a href="${ROOT}privacy.html">개인정보처리방침</a><a href="${ROOT}terms.html">이용안내·저작권</a><a href="${ROOT}contact.html">문의하기</a><span>contact@nextdoorprice.com</span></div></aside>`;
     document.body.appendChild(box);
@@ -250,14 +251,13 @@
     const dim = box.querySelector('.ndm-dim'), dr = box.querySelector('.ndm');
     const acc = box.querySelector('.ndm-acc');
     const KS = '<svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>';
-    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (서버에 카카오 키가 있을 때만)
-      if (!Cloud.on() && !(await Cloud.ready())) { acc.hidden = true; return; }
+    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (로그인 안 했으면 항상 버튼 보임)
       acc.hidden = false;
       acc.innerHTML = Cloud.on()
         ? `<div class="on"><i class="kd">${KS}</i><span>카카오 로그인 중</span><button type="button" class="out">로그아웃</button></div>`
         : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
-      if (b) b.onclick = () => Cloud.login();
+      if (b) b.onclick = async () => { if (await Cloud.ready()) Cloud.login(); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('카카오 로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
       if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 관심단지는 계정에 남아 있고, 다시 로그인하면 볼 수 있어요.')) return; await Cloud.logout(); };
     };
     window.addEventListener('ndpauth', paintAcc);
@@ -585,6 +585,10 @@
     const sync = () => { try { const r = localStorage.getItem('ndp_region_fav') || ''; W && W.set({ region: r }).catch(() => {}); } catch (_) {} };
     if (W) { sync(); addEventListener('storage', sync); addEventListener('pageshow', sync); document.addEventListener('visibilitychange', sync); }
   } catch (_) {}
+  // 화면 모드(밝게·어둡게)에 맞춰 위쪽 상태 표시줄 글자색
+  const SB = C.Plugins && C.Plugins.StatusBar;
+  const sbar = () => { if (SB) SB.setStyle({ style: document.documentElement.classList.contains('dk') ? 'DARK' : 'LIGHT' }).catch(() => {}); };
+  sbar(); addEventListener('ndptheme', sbar);
   // 아이콘 바로가기 '단지 검색'
   if (location.hash === '#search' && typeof window.openSearch === 'function') setTimeout(() => window.openSearch(), 300);
   const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /\.workers\.dev$/.test(h);
