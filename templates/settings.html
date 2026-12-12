@@ -1,4 +1,4 @@
-{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+{% from "_brand.html" import brand, brand_css %}{% from "_noti.html" import noti_css, noti_body, noti_js %}<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -15,6 +15,7 @@
   body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 16px 40px;-webkit-font-smoothing:antialiased}
   .wrap{max-width:720px;margin:0 auto}
 {{ brand_css() }}
+{{ noti_css() }}
   .topbar{position:sticky;top:0;z-index:15;background:rgba(238,241,244,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
   .tbtns{display:flex;gap:8px}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}
@@ -35,27 +36,22 @@
   .pv.s{display:flex}.pv.s>div{flex:1;position:relative}
   .pv.s>div i{left:20%;right:0;border-radius:4px 0 0 4px}.pv.s>div:last-child i{left:0;right:20%;border-radius:0 4px 4px 0}
   .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
-  .tg{display:flex;align-items:center;gap:12px;padding:13px 2px;cursor:pointer}
-  .tg+.tg{border-top:1px solid #eef1f4}
-  .tg .t{flex:1;min-width:0}.tg b{display:block;font-size:15.5px;font-weight:800}.tg small{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
-  .tg small em{font-style:normal;color:#2754d6;font-weight:700}
-  .sw{position:relative;width:50px;height:30px;flex:none}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-  .sw i{position:absolute;inset:0;border-radius:999px;background:#d5dbe3;transition:background .2s}
-  .sw i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
-  .sw input:checked+i{background:#34c759}.sw input:checked+i::after{transform:translateX(20px)}
-  .rg{display:flex;gap:8px;margin:2px 0 6px}.rg select{flex:1;min-width:0;font:inherit;font-size:14px;font-weight:700;padding:9px 10px;border:1px solid #dfe5ea;border-radius:12px;background:#fff;color:var(--ink)}
-  .rg[hidden]{display:none}
-  .st{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5;background:#f5f7fa;border-radius:12px;padding:10px 12px}.st b{color:var(--ink-2)}
-  .st.ok{color:#1d7a4f;background:#eaf7f0}.st.err{color:#b2341c;background:#fdeeea}
-  .tg.off{opacity:.45}
-  .need{display:flex;align-items:center;gap:10px;background:#f3f6ff;border:1px solid #dbe4ff;border-radius:14px;padding:11px 12px;margin:-4px 0 6px;font-size:13px;line-height:1.45;color:#3b4a72}
-  .need[hidden]{display:none}.need span{flex:1}.need a{flex:none;background:#2754d6;color:#fff;font-weight:800;font-size:13.5px;text-decoration:none;border-radius:999px;padding:8px 13px}
   .ask-dim{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}.ask{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:20px 18px 16px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .ask[hidden],.ask-dim[hidden]{display:none}.ask b{display:block;font-size:17px;font-weight:800}.ask p{font-size:14px;color:var(--ink-2);margin:6px 0 16px;line-height:1.5}
   .ask .bt{display:flex;gap:8px}.ask .bt>*{flex:1;text-align:center;font:inherit;font-size:15px;font-weight:800;border-radius:14px;padding:12px 0;border:1px solid #dfe5ea;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}.ask .bt a{background:#2754d6;border-color:#2754d6;color:#fff}
   html.dk .ask .bt a,html.dk .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
-  html.dk .sw i{background:#3a4456 !important}html.dk .sw input:checked+i{background:#34c759 !important}html.dk .sw i::after{background:#fff !important}
   html.dk .mode.on{border-color:#7f9dff;background:#1a2340}html.dk .mode.on .rd{border-color:#7f9dff}html.dk .mode.on .rd::after{background:#7f9dff}
+.rgsh-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
+.rgsh{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;max-height:80vh;background:#fff;border-radius:24px 24px 0 0;z-index:61;padding:10px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;text-align:left}
+.rgsh[hidden],.rgsh-dim[hidden],.rgsh .rgoff[hidden]{display:none}
+.rgsh .grab{width:44px;height:5px;background:#d9dee6;border-radius:3px;margin:0 auto 12px;flex:none}
+.rgsh h2{font-size:18px;font-weight:900;display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;color:var(--ink)}
+.rgsh h2 button{border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:var(--muted);cursor:pointer}
+.rgsh .rgl{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:6px 0 4px;overflow-y:auto}
+.rgsh .rgl button{font:inherit;font-size:14.5px;font-weight:800;border:0;background:#f0f2f5;color:var(--ink);border-radius:12px;padding:12px 4px;cursor:pointer;white-space:nowrap}
+.rgsh .rgl button.on{background:#2754d6;color:#fff}
+.rgsh .rgn{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0 10px}
+.rgsh .rgoff{margin-top:8px;font:inherit;font-size:14px;font-weight:800;border:1.5px solid #f3c9bf;color:var(--red,#d4462b);background:#fff;border-radius:12px;padding:11px;cursor:pointer;flex:none}
 </style>
 </head>
 <body><div class="wrap">
@@ -75,16 +71,14 @@
 <section class="sec" id="noti">
   <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>알림</h2>
   <p class="d">받고 싶은 알림을 켜 주세요. 이 기기에서만 적용돼요.</p>
-  <div class="need" id="needApp" hidden><span>알림은 <b>옆집얼마 앱</b>에서만 받을 수 있어요. 앱을 설치하면 켤 수 있어요.</span><a href="index.html#install">앱 설치하기</a></div>
-  <label class="tg"><span class="t"><b>⭐ 관심단지 실거래</b><small id="favTx">관심단지에 새 실거래가 올라오면 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
-  <label class="tg"><span class="t"><b>🔥 주요거래 소식</b><small>매일 아침 7시, 관심지역의 신규 거래·신고가와 84타입 상위 거래를 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
-  <div class="rg" id="rgBox" hidden><select id="nSido" aria-label="시·도"></select></div>
-  <p class="st" id="nSt"></p>
+  <div class="nts">
+{{ noti_body() }}  </div>
 </section>
 <div class="ask-dim" id="askDim" hidden></div>
 <div class="ask" id="ask" role="dialog" aria-label="앱 설치 안내" hidden><b>알림은 앱에서 받을 수 있어요</b><p>옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p><div class="bt"><button type="button" id="askNo">닫기</button><a href="index.html#install">앱 설치하기</a></div></div>
 </div>
-<script type="application/json" id="rgLinks">{{ rg|tojson }}</script>
+{% include "_rgsheet.html" %}
+<script>NDPRg.init({{ regs|tojson }});</script>
 <script>
 (function () {
   var bs = document.querySelectorAll('.mode');
@@ -95,67 +89,10 @@
   bs.forEach(function (b) { b.onclick = function () { if (window.ndpTheme) window.ndpTheme(b.dataset.m); paint(); }; });
   paint();
 })();
-(function () {   // 알림: 홈의 알림 설정과 같은 저장소(ndp_notify) · 같은 서버 등록(NDPPush.sync)
-  var NKEY = 'ndp_notify', RG = JSON.parse(document.getElementById('rgLinks').textContent || '[]');
-  var $ = function (id) { return document.getElementById(id); };
-  var fav = $('nFav'), daily = $('nDaily'), sido = $('nSido'), box = $('rgBox'), st = $('nSt');
-  var ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function nGet() { try { return JSON.parse(localStorage.getItem(NKEY)) || {}; } catch (e) { return {}; } }
-  function nSet(v) { try { localStorage.setItem(NKEY, JSON.stringify(v)); } catch (e) {} }
-  function say(html, cls) { st.className = 'st' + (cls ? ' ' + cls : ''); st.innerHTML = html; }
-  var app = native || standalone;   // 알림은 앱(홈 화면 앱 포함)에서만
-  function base() {
-    if (!app) return '웹페이지에서는 알림을 받을 수 없어요.';
-    if (native) return '앱 알림은 다음 앱 업데이트부터 받을 수 있어요. 지금 고른 설정이 그대로 적용돼요.';
-    if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
-    var v = nGet();
-    if (!v.fav && !v.daily) return '알림이 모두 꺼져 있어요.';
-    return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마(또는 브라우저) 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
-  }
-  function favCount() { var n = ((window.NDPFav && NDPFav.get()) || []).length; $('favTx').innerHTML = '관심단지에 새 실거래가 올라오면 알려드려요. ' + (n ? '지금 관심단지 <em>' + n + '곳</em>' : '아직 관심단지가 없어요 — 단지 페이지의 ☆로 추가해 주세요.'); }
-  function load() {
-    var v = nGet(), rsel = v.region || (RG[0] && RG[0][1]) || '';
-    var sd = RG.filter(function (r) { return r[1] === rsel || r[2].some(function (c) { return c[1] === rsel; }); })[0] || RG[0] || ['', '', []];
-    sido.innerHTML = RG.map(function (r) { return '<option value="' + esc(r[1]) + '"' + (r === sd ? ' selected' : '') + '>' + esc(r[0]) + '</option>'; }).join('');
-    fav.checked = !!v.fav; daily.checked = !!v.daily; box.hidden = !v.daily;
-    favCount(); say(base());
-  }
-  var busy = false;
-  async function save() {
-    if (busy) return; busy = true;
-    var on = fav.checked || daily.checked;
-    box.hidden = !daily.checked;
-    var rname = sido.selectedOptions[0] ? sido.selectedOptions[0].textContent : '';   // 주요거래 소식은 시·도 단위
-    nSet({ fav: fav.checked, daily: daily.checked, region: sido.value, rname: rname, at: Date.now() });
-    try {
-      if (native) { say(base()); return; }
-      if (!on) { if (window.NDPPush) await NDPPush.sync().catch(function () {}); say('알림을 모두 껐어요.'); return; }
-      if (!('Notification' in window)) { say(base(), 'err'); return; }
-      var p = Notification.permission;
-      if (p === 'default') p = await Notification.requestPermission();   // 휴대폰 알림 허용 창
-      if (p !== 'granted') { say(p === 'denied' ? '휴대폰 알림이 <b>차단됨</b> — 휴대폰 설정에서 알림을 켜 주세요.' : '알림을 허용하지 않아서 아직 꺼져 있어요.', 'err'); return; }
-      say('저장 중…');
-      var res = 'error';
-      try { res = await NDPPush.sync(true); } catch (e) { res = 'error'; }
-      if (res === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : ''].filter(Boolean).join(' · '), 'ok');
-      else say(res === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요.' : '알림 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
-    } finally { busy = false; }
-  }
-  fav.onchange = save; daily.onchange = save; sido.onchange = save;
-  window.addEventListener('ndpfav', favCount);
-  load();
-  if (!app) {   // 웹페이지: 꺼 둔 채로 막고, 누르면 앱 설치 안내
-    $('needApp').hidden = false;
-    var ask = $('ask'), dim = $('askDim'), shut = function () { ask.hidden = dim.hidden = true; };
-    [fav, daily].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
-    box.hidden = true; $('askNo').onclick = shut; dim.onclick = shut;
-  }
-  window.addEventListener('load', favCount);
-})();
+
 </script>
+{{ noti_js() }}
+<script>NDPNoti.load(true);</script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 </body>
 </html>

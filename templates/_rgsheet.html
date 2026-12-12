@@ -1,0 +1,36 @@
+{#- 관심지역 고르기 시트 (관심단지 페이지와 같은 모양 · 같은 값: ndp_region_fav = 시도 코드, ndp_region_fav_dir = 시도 폴더) -#}
+<div class="rgsh-dim" id="rgDim" hidden></div>
+<div class="rgsh" id="rgSh" role="dialog" aria-label="관심지역" hidden>
+  <div class="grab"></div>
+  <h2>관심지역<button type="button" id="rgX">닫기</button></h2>
+  <p class="rgn">관심지역은 홈 첫 화면과 다른 메뉴(최고가·인기단지·청약단지 등)가 처음 보여줄 지역이에요.</p>
+  <div class="rgl" id="rgL"></div>
+  <button class="rgoff" id="rgOff" type="button">관심지역 해제</button>
+</div>
+<script>
+window.NDPRg = (function () {
+  var L = [], cb = null, $ = function (i) { return document.getElementById(i); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function get() { try { var k = localStorage.getItem('ndp_region_fav'); return L.filter(function (r) { return r[0] === k; })[0] || null; } catch (e) { return null; } }
+  function btn(r) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="' + (r ? '#2754d6' : '#8a94a3') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>관심지역 <b>' + (r ? esc(r[1]) : '없음') + '</b>';
+  }
+  function paint(el) { var r = get(); el.classList.toggle('off', !r); el.innerHTML = btn(r); return r; }
+  function close() { $('rgSh').hidden = $('rgDim').hidden = true; var f = cb; cb = null; if (f) f(get()); }
+  function set(k) {
+    var r = L.filter(function (x) { return x[0] === k; })[0];
+    try { if (r) { localStorage.setItem('ndp_region_fav', r[0]); localStorage.setItem('ndp_region_fav_dir', r[2]); } else { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } } catch (e) {}
+    close();
+    try { window.dispatchEvent(new Event('ndprg')); } catch (e) {}
+  }
+  function open(f) {
+    cb = f || null; var r = get();
+    $('rgL').innerHTML = L.map(function (x) { var on = r && r[0] === x[0]; return '<button type="button" class="' + (on ? 'on' : '') + '" data-k="' + (on ? '' : esc(x[0])) + '">' + esc(x[1]) + '</button>'; }).join('');
+    $('rgOff').hidden = !r; $('rgSh').hidden = $('rgDim').hidden = false;
+  }
+  $('rgL').onclick = function (e) { var b = e.target.closest && e.target.closest('button'); if (b) set(b.dataset.k); };
+  $('rgOff').onclick = function () { set(''); };
+  $('rgX').onclick = $('rgDim').onclick = close;
+  return { init: function (l) { L = l; }, get: get, paint: paint, open: open };
+})();
+</script>
