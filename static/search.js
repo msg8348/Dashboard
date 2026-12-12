@@ -12,7 +12,7 @@
     if (document.querySelector('.ndp-copy')) return;
     const d = document.createElement('div');
     d.className = 'ndp-copy';
-    d.textContent = '© ' + new Date().getFullYear() + ' 옆집얼마 · nextdoorprice.com · 무단 복제·배포 금지';
+    d.textContent = '© ' + new Date().getFullYear() + ' 옆집얼마 · nextdoorprice.com';
     d.style.cssText = 'text-align:center;font-size:11px;color:#9aa3b0;font-weight:500;padding:18px 16px 22px;font-family:inherit;letter-spacing:-.1px';
     document.body.appendChild(d);
   };
