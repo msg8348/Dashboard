@@ -253,8 +253,10 @@ const kpi = (label, val, sub, dl, vals, col) => `<div class="kpi" style="border-
 const last14 = (days, i = 1) => (days || []).slice(-14).map(x => x[i] || 0);
 const daysAt = (days, back) => { const x = (days || [])[(days || []).length - 1 - back]; return x ? x[1] : null; };
 const sumFrom = (days, from) => (days || []).filter(x => x[0] >= from).reduce((t, x) => t + (x[1] || 0), 0);
+// 표 숫자: 1,000 넘으면 1.9k 처럼 (소수 한 자리)
+const kf = x => { const m = /^([+]?)([\d,]+)$/.exec(String(x)); if (!m) return x; const n = +m[2].replace(/,/g, ''); return n >= 1000 ? m[1] + (n / 1000).toFixed(1) + 'k' : x; };
 function tbl(cols, rows) {   // 기간별 요약 표: 첫 칸(오늘)은 파란색
-  return `<table class="tbl"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map((x, i) => `<td${i === 0 ? ' class="td"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  return `<table class="tbl"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map((x, i) => `<td${i === 0 ? ' class="td"' : ''}>${kf(x)}</td>`).join('')}</tr>`).join('')}</table>`;
 }
 const sec = (title, sub, body) => `<section class="sec"><div class="h2">${title}${sub ? `<span>${sub}</span>` : ''}</div>${body}</section>`;
 const imgDays = (rows, today) => {   // 이미지 저장 [[날짜, 화면, 수]] → 최근 14일 날짜별
