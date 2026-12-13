@@ -81,6 +81,7 @@ async function stats(req, env, ctx, url) {
   ]);
   if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
+  if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
   LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
   return json(out);
@@ -110,18 +111,29 @@ async function gql(env, tag, start, end, body) {
   return j.data.viewer.accounts[0];
 }
 // 하루 단위로 받아야 정확함 — 긴 기간을 한 번에 물으면 Cloudflare 가 표본(약 10%)만 읽고 ×10 해서 10단위 추정치가 나옴
-const MEM = new Map();   // 지난 날 결과 (workers.dev 에서는 Cache API 가 동작하지 않아 메모리에도 보관)
-async function dayStat(env, tag, day, isToday) {   // 하루치 { v 방문, pv 페이지뷰, top 페이지별 } — 지난 날은 바뀌지 않으므로 보관
-  const ck = new Request(`https://stats.cache/day/${tag}/${day}`), mk = tag + day;
-  if (!isToday) {
-    if (MEM.has(mk)) return MEM.get(mk);
-    const hit = await caches.default.match(ck); if (hit) { const j = await hit.json(); MEM.set(mk, j); return j; }
-  }
+// 지난 날 결과는 바뀌지 않으므로 메모리 + D1(stats_day)에 보관 — workers.dev 에서는 Cache API 가 동작하지 않고,
+// 매번 30일치를 새로 물으면 요청 한 번에 외부 호출 50개 제한(Too many subrequests)을 넘음
+const MEM = new Map();
+const DAY_NEW_MAX = 12;   // 한 번 요청에서 사이트마다 새로 묻는 지난 날 수 (나머지는 다음 요청에서 채움)
+async function dayLoad(env, tag) {   // D1 에 보관된 지난 날을 한 번에 메모리로
+  if (!env.HITS) return;
+  try {
+    await env.HITS.prepare('CREATE TABLE IF NOT EXISTS stats_day (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
+    const r = await env.HITS.prepare('SELECT k, v FROM stats_day WHERE k >= ?1 AND k < ?2').bind(tag + '|', tag + '|~').all();
+    for (const x of r.results) if (!MEM.has(x.k)) MEM.set(x.k, JSON.parse(x.v));
+  } catch (e) {}
+}
+async function dayStat(env, tag, day, isToday) {   // 하루치 { v 방문, pv 페이지뷰, top 페이지별 }
+  const mk = tag + '|' + day;
+  if (!isToday && MEM.has(mk)) return MEM.get(mk);
   const s = Date.parse(day + 'T00:00:00+09:00'), e = Math.min(s + 86400e3, Date.now());
   const a = await gql(env, tag, s, e, 't: rumPageloadEventsAdaptiveGroups(limit: 1, filter: FILTER) { count sum { visits } } '
     + 'p: rumPageloadEventsAdaptiveGroups(limit: 300, orderBy: [count_DESC], filter: FILTER) { count dimensions { requestPath } }');
   const out = { v: a.t[0]?.sum.visits || 0, pv: a.t[0]?.count || 0, top: a.p.map(r => [r.dimensions.requestPath || '/', r.count]) };
-  if (!isToday) { MEM.set(mk, out); await caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=2592000' } })); }
+  if (!isToday) {
+    MEM.set(mk, out);
+    if (env.HITS) await env.HITS.prepare('INSERT OR REPLACE INTO stats_day (k, v) VALUES (?1, ?2)').bind(mk, JSON.stringify(out)).run().catch(() => {});
+  }
   return out;
 }
 async function daily(env, tag, start, end) {   // (30일보다 오래된 날만) 시간 단위로 받아 날짜별로 합침 — 추정치일 수 있음
@@ -175,8 +187,12 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
   const hoursP = gql(env, tag, h0, now, 'h: rumPageloadEventsAdaptiveGroups(limit: 100, filter: FILTER) { count sum { visits } dimensions { datetimeHour } }');
   const oldP = older.length ? daily(env, tag, start, Date.parse(recent[0] + 'T00:00:00+09:00')) : Promise.resolve({});
   const st = {};
-  for (let i = 0; i < recent.length; i += 10) {   // 10일씩 나눠서 (한꺼번에 너무 많이 묻지 않게)
-    const part = recent.slice(i, i + 10);
+  await dayLoad(env, tag);
+  // 보관 안 된 지난 날은 최근 날짜부터 DAY_NEW_MAX 개까지만 새로 물음 (처음 한두 번만 해당 — 다음 요청에서 마저 채움)
+  const miss = recent.filter(d => d !== todayS && !MEM.has(tag + '|' + d)).slice(-DAY_NEW_MAX);
+  const ask = recent.filter(d => d === todayS || MEM.has(tag + '|' + d) || miss.includes(d));
+  for (let i = 0; i < ask.length; i += 10) {   // 10일씩 나눠서 (한꺼번에 너무 많이 묻지 않게)
+    const part = ask.slice(i, i + 10);
     (await Promise.all(part.map(d => dayStat(env, tag, d, d === todayS)))).forEach((x, j) => { st[part[j]] = x; });
   }
   const old = await oldP, hours = await hoursP;
