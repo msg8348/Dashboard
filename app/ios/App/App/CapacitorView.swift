@@ -59,6 +59,7 @@ class MainViewController: CAPBridgeViewController {
         refresher.addTarget(self, action: #selector(pullRefresh), for: .valueChanged)
         wv.scrollView.refreshControl = refresher
         wv.scrollView.bounces = true
+        wv.allowsBackForwardNavigationGestures = true   // 화면 왼쪽 끝에서 밀면 뒤로 · 오른쪽 끝에서 밀면 앞으로 (사파리처럼)
         loadingObs = wv.observe(\.isLoading, options: [.new]) { [weak self] w, _ in
             if !w.isLoading { DispatchQueue.main.async { self?.refresher.endRefreshing() } }
         }
