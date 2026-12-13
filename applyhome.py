@@ -233,18 +233,6 @@ def area_labels(pairs, area):
     return ex or {l for x, l in pairs if abs(x - a) < 0.006}
 
 
-def one_label(labs):
-    """area_labels 결과 → 표시할 타입 글자. 하나면 그대로, 같은 면적에 타입이 여럿이면
-    (디에이치 방배 84A·84C 둘 다 84.98 — 신고 자료로는 못 가름) 숫자가 같고 3개까지면 '84A·C' 로 함께, 아니면 ''."""
-    labs = [l for l in labs if l]
-    if len(labs) == 1:
-        return labs[0] if labs[0][-1].isalpha() else ""
-    sp = [re.match(r"(\d+)([A-Z].*)$", l) for l in labs]
-    if 1 < len(sp) <= 3 and all(sp) and len({m.group(1) for m in sp}) == 1:   # 4개 이상이면 너무 길어 글자 안 붙임
-        return sp[0].group(1) + "·".join(sorted(m.group(2) for m in sp))
-    return ""
-
-
 def area_py(rows, area):
     """공고 주택형 [.., 전용면적(넷째 자리)=4, .., 공급면적=6] 중 거래 면적에 맞는 것의 평형.
     네이버 부동산과 같게 공급면적 ÷ 3.3 을 소수 첫째 자리로 맞춘 뒤 버림 (양정자이더샵 89.09㎡ → 27평, 101.44㎡ → 30평, 103.23㎡ → 31평).
