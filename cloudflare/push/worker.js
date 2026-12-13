@@ -141,6 +141,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(env));
     ctx.waitUntil(cleanup(env).catch(() => {}));
+    ctx.waitUntil(memberBackfill(env).catch(() => {}));
   },
 };
 
@@ -387,6 +388,33 @@ export async function sendPush(sub, msg, v) {
 // 세션: 무작위 토큰(사이트 localStorage) → KV 'ss:'+sha256(토큰) = 사용자키 (180일)
 // 사용자: KV 'u:'+sha256('kakao:'+회원번호 | 'apple:'+애플 사용자 번호) = { fav: [[단지명, 위치, 주소]...], bud: {AI단지추천 조건}, cmp: [[단지명, 위치, 주소]...], rg: {관심지역 k·d}, at }
 const SESSION_TTL = 180 * 86400;
+// 가입자 수 (사이트 현황용): D1 members = { k 사용자키(이미 해시), p 'kakao'|'apple', at 처음 로그인 ms } — 계정 삭제하면 지움
+async function memberTable(env) {
+  await env.HITS.prepare('CREATE TABLE IF NOT EXISTS members (k TEXT PRIMARY KEY, p TEXT NOT NULL, at INTEGER NOT NULL)').run();
+}
+async function memberAdd(env, uid, p, at = Date.now()) {
+  if (!env.HITS) return;
+  try { await memberTable(env); await env.HITS.prepare('INSERT OR IGNORE INTO members (k, p, at) VALUES (?1, ?2, ?3)').bind(uid, p, at).run(); } catch (e) {}
+}
+// 이 기능 전에 로그인한 사람을 한 번만 채움: 살아 있는 세션(ss:)의 사용자키 — 로그인 시각 = 만료 - 180일, Apple 은 ar: 키가 있는 사람
+async function memberBackfill(env) {
+  if (!env.HITS || await env.SUBS.get('_mb_done')) return;
+  await memberTable(env);
+  const first = {};
+  let cursor;
+  do {
+    const l = await env.SUBS.list({ prefix: 'ss:', cursor });
+    for (const k of l.keys) {
+      const uid = await env.SUBS.get(k.name);
+      if (!uid || !uid.startsWith('u:')) continue;
+      const at = k.expiration ? k.expiration * 1000 - SESSION_TTL * 1000 : Date.now();
+      if (!first[uid] || at < first[uid]) first[uid] = at;
+    }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  for (const [uid, at] of Object.entries(first)) await memberAdd(env, uid, (await env.SUBS.get('ar:' + uid)) ? 'apple' : 'kakao', at);
+  await env.SUBS.put('_mb_done', String(Date.now()));
+}
 const FAV_MAX = 200;
 async function sha(s) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))).slice(0, 32); }
 function rand() { return b64u(crypto.getRandomValues(new Uint8Array(32))); }
@@ -446,6 +474,7 @@ async function auth(req, env, url, json) {
     const me = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(r => r.json()).catch(() => ({}));
     if (!me.id) return fail('user');
     const uid = 'u:' + await sha('kakao:' + me.id);   // 회원번호 원문은 저장하지 않음
+    await memberAdd(env, uid, 'kakao');
     const tok = rand();
     await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
     return Response.redirect(SITE + back + '#ndp_login=' + tok, 302);
@@ -485,6 +514,7 @@ async function auth(req, env, url, json) {
     const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
     await env.SUBS.delete(uid);
     await env.SUBS.delete('ss:' + await sha(m[1]));
+    if (env.HITS) await env.HITS.prepare('DELETE FROM members WHERE k = ?1').bind(uid).run().catch(() => {});   // 가입자 수에서 빠짐
     const art = await env.SUBS.get('ar:' + uid);   // Apple 로그인 사용자: 애플에 연결 해제(토큰 폐기) 요청 — 앱스토어 계정 삭제 규정
     if (art) {
       await env.SUBS.delete('ar:' + uid);
@@ -539,6 +569,7 @@ async function appleAuth(req, env, url) {
     if (!sub) return fail('token');
     const uid = 'u:' + await sha('apple:' + sub);   // 사용자 번호 원문은 저장하지 않음
     if (t.refresh_token) await env.SUBS.put('ar:' + uid, t.refresh_token);
+    await memberAdd(env, uid, 'apple');
     const tok = rand();
     await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
     return Response.redirect(SITE + back + '#ndp_login=' + tok + '&p=apple', 303);
