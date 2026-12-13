@@ -34,38 +34,6 @@ export default {
     try {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
-      if (url.pathname === '/apns-last') {   // 앱 알림 점검용 — 키 값은 보이지 않고 모양만 (맞음/틀림)
-        const kid = String(env.APNS_KEY_ID || ''), tid = String(env.APPLE_TEAM_ID || ''), pk = String(env.APNS_PRIVATE_KEY || '');
-        const chk = { keyId10: /^[A-Z0-9]{10}$/.test(kid.trim()), keyIdSpaces: kid !== kid.trim(), team10: /^[A-Z0-9]{10}$/.test(tid.trim()), teamSpaces: tid !== tid.trim(),
-          pemHead: /-----BEGIN PRIVATE KEY-----/.test(pk), sameAsAppleLoginKey: !!env.APPLE_KEY_ID && kid.trim() === String(env.APPLE_KEY_ID).trim() };
-        let fp = '';   // .p8 에서 나오는 공개키 지문 (비밀 아님) — 맥에 있는 파일과 같은 키인지 비교용
-        try {
-          const der = Uint8Array.from(atob(pk.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
-          const j = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']));
-          const xy = new Uint8Array([...unb64u(j.x), ...unb64u(j.y)]);
-          fp = [...new Uint8Array(await crypto.subtle.digest('SHA-256', xy))].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
-        } catch (e) { fp = 'error'; }
-        return json({ on: apnsOn(env), keyId: kid.trim(), teamId: tid.trim(), keyFingerprint: fp, check: chk, last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });
-      }   // 앱 알림 점검용 (토큰·키 없이 결과만)
-      if (url.pathname === '/sub' && req.method === 'POST') {
-        if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
-        const b = await req.json();
-        if (b && typeof b.apns === 'string') return json(await subApns(env, b));   // iOS 앱 (Apple 푸시)
-        const s = b && b.sub;
-        if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ ok: false, error: 'bad subscription' }, 400);
-        const rec = {
-          sub: { endpoint: s.endpoint, keys: { p256dh: String(s.keys.p256dh), auth: String(s.keys.auth) } },
-          fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
-          favOn: !!b.favOn,
-          daily: !!b.daily,
-          region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
-          rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
-          at: Date.now(),
-        };
-        if (!rec.favOn && !rec.daily) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
-        await env.SUBS.put(await subKey(s.endpoint), JSON.stringify(rec));
-        return json({ ok: true });
-      }
       if (url.pathname === '/unsub' && req.method === 'POST') {
         const b = await req.json();
         if (b && typeof b.endpoint === 'string') await env.SUBS.delete(await subKey(b.endpoint));
@@ -300,12 +268,11 @@ async function sendApns(env, rec, msg, kvKey) {   // 결과: 200 성공 · 410 �
   const go = sb => fetch(`https://api${sb ? '.sandbox' : ''}.push.apple.com/3/device/${rec.apns}`, { method: 'POST', body, headers: {
     authorization: 'bearer ' + jwt, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
     'apns-expiration': String(Math.floor(Date.now() / 1000) + 86400), ...(msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}) } });
-  const note = async (rr, sb) => { const why = rr.ok ? '' : ((await rr.clone().json().catch(() => ({}))).reason || ''); await env.SUBS.put('_apns_last', JSON.stringify({ at: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19), status: rr.status, reason: why, sandbox: sb, tag: msg.tag || '' })).catch(() => {}); };
-  let r = await go(!!rec.sb); await note(r, !!rec.sb);
+  let r = await go(!!rec.sb);
   if (r.status === 400 || r.status === 403) {   // 개발용·배포용 서버가 바뀐 기기 → 반대쪽으로 한 번 더
     const why = (await r.json().catch(() => ({}))).reason || '';
     if (why !== 'BadDeviceToken' && why !== 'BadEnvironmentKeyInToken' && why !== 'InvalidProviderToken') return r;   // 키가 개발용·배포용 한쪽 전용이면 InvalidProviderToken 으로 옴
-    const r2 = await go(!rec.sb); await note(r2, !rec.sb);
+    const r2 = await go(!rec.sb);
     if (r2.ok) { rec.sb = !rec.sb; if (kvKey) await env.SUBS.put(kvKey, JSON.stringify(rec)); return r2; }
     return why === 'BadDeviceToken' && r2.status === 400 ? new Response(null, { status: 410 }) : r2;
   }
