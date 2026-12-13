@@ -288,7 +288,7 @@
 .ndm-btns{display:inline-flex;align-items:center;gap:8px}
 .ndm-acc{border-top:1px solid #e6eaf0;padding:12px 24px}.ndm-acc[hidden]{display:none}
 .ndm-acc .kb,.ndm-acc .ab{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:12px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}
-.ndm-acc .kb svg,.ndm-acc .ab svg,.ndm-acc .kd svg{width:16px;height:16px}.ndm-acc .ab{margin-top:8px;background:#000;color:#fff}.ndm-acc .kd.ad{background:#000;color:#fff}.ndm-acc small{display:block;font-size:12px;color:#8a94a3;margin-top:7px;text-align:center}
+.ndm-acc .kb svg,.ndm-acc .ab svg,.ndm-acc .kd svg{width:16px;height:16px}.ndm-acc .lr{display:flex;gap:8px}.ndm-acc .lr button{flex:1;min-width:0;white-space:nowrap;padding:12px 6px;letter-spacing:-.3px}.ndm-acc .ab{background:#000;color:#fff}.ndm-acc .kd.ad{background:#000;color:#fff}.ndm-acc small{display:block;font-size:12px;color:#8a94a3;margin-top:7px;text-align:center}
 .ndm-acc .on{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:700;color:#17202c}.ndm-acc .on span{flex:1}
 .ndm-acc .kd{width:26px;height:26px;border-radius:50%;background:#FEE500;display:grid;place-items:center;flex:none}.ndm-acc .kd svg{width:13px;height:13px}
 .ndm-acc .del{display:block;margin:8px 0 0 auto;font:inherit;font-size:12px;font-weight:600;border:0;background:none;color:#a3abb7;text-decoration:underline;cursor:pointer;padding:2px 0}.ndm-acc .out{font:inherit;font-size:13px;font-weight:700;border:1px solid #d6dce4;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5566;cursor:pointer}
@@ -311,7 +311,7 @@
       if (!Cloud.on()) await Cloud.ready();
       acc.innerHTML = Cloud.on()
         ? `<div class="on"><i class="kd${ap ? ' ad' : ''}">${ap ? AS : KS}</i><span>${ap ? 'Apple' : '카카오'} 로그인 중</span><button type="button" class="out">로그아웃</button></div><button type="button" class="del">계정 삭제</button>`
-        : `<button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple로 로그인</button>` : ''}<small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
+        : `<div class="lr"><button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple로 로그인</button>` : ''}</div><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), a = acc.querySelector('.ab'), o = acc.querySelector('.out');
       const go = p => async () => { if (await Cloud.ready()) Cloud.login(p); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
       if (b) b.onclick = go('kakao');
