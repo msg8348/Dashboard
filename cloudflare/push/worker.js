@@ -297,7 +297,7 @@ async function sendApns(env, rec, msg, kvKey) {   // 결과: 200 성공 · 410 �
   let r = await go(!!rec.sb); await note(r, !!rec.sb);
   if (r.status === 400 || r.status === 403) {   // 개발용·배포용 서버가 바뀐 기기 → 반대쪽으로 한 번 더
     const why = (await r.json().catch(() => ({}))).reason || '';
-    if (why !== 'BadDeviceToken' && why !== 'BadEnvironmentKeyInToken') return r;
+    if (why !== 'BadDeviceToken' && why !== 'BadEnvironmentKeyInToken' && why !== 'InvalidProviderToken') return r;   // 키가 개발용·배포용 한쪽 전용이면 InvalidProviderToken 으로 옴
     const r2 = await go(!rec.sb); await note(r2, !rec.sb);
     if (r2.ok) { rec.sb = !rec.sb; if (kvKey) await env.SUBS.put(kvKey, JSON.stringify(rec)); return r2; }
     return why === 'BadDeviceToken' && r2.status === 400 ? new Response(null, { status: 410 }) : r2;
