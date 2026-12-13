@@ -34,6 +34,7 @@ export default {
     try {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
+      if (url.pathname === '/apns-last') return json({ on: apnsOn(env), last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });   // 앱 알림 점검용 (토큰·키 없이 결과만)
       if (url.pathname === '/sub' && req.method === 'POST') {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
@@ -287,11 +288,12 @@ async function sendApns(env, rec, msg, kvKey) {   // 결과: 200 성공 · 410 �
   const go = sb => fetch(`https://api${sb ? '.sandbox' : ''}.push.apple.com/3/device/${rec.apns}`, { method: 'POST', body, headers: {
     authorization: 'bearer ' + jwt, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
     'apns-expiration': String(Math.floor(Date.now() / 1000) + 86400), ...(msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}) } });
-  let r = await go(!!rec.sb);
+  const note = async (rr, sb) => { const why = rr.ok ? '' : ((await rr.clone().json().catch(() => ({}))).reason || ''); await env.SUBS.put('_apns_last', JSON.stringify({ at: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19), status: rr.status, reason: why, sandbox: sb, tag: msg.tag || '' })).catch(() => {}); };
+  let r = await go(!!rec.sb); await note(r, !!rec.sb);
   if (r.status === 400 || r.status === 403) {   // 개발용·배포용 서버가 바뀐 기기 → 반대쪽으로 한 번 더
     const why = (await r.json().catch(() => ({}))).reason || '';
     if (why !== 'BadDeviceToken' && why !== 'BadEnvironmentKeyInToken') return r;
-    const r2 = await go(!rec.sb);
+    const r2 = await go(!rec.sb); await note(r2, !rec.sb);
     if (r2.ok) { rec.sb = !rec.sb; if (kvKey) await env.SUBS.put(kvKey, JSON.stringify(rec)); return r2; }
     return why === 'BadDeviceToken' && r2.status === 400 ? new Response(null, { status: 410 }) : r2;
   }
