@@ -38,7 +38,14 @@ export default {
         const kid = String(env.APNS_KEY_ID || ''), tid = String(env.APPLE_TEAM_ID || ''), pk = String(env.APNS_PRIVATE_KEY || '');
         const chk = { keyId10: /^[A-Z0-9]{10}$/.test(kid.trim()), keyIdSpaces: kid !== kid.trim(), team10: /^[A-Z0-9]{10}$/.test(tid.trim()), teamSpaces: tid !== tid.trim(),
           pemHead: /-----BEGIN PRIVATE KEY-----/.test(pk), sameAsAppleLoginKey: !!env.APPLE_KEY_ID && kid.trim() === String(env.APPLE_KEY_ID).trim() };
-        return json({ on: apnsOn(env), check: chk, last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });
+        let fp = '';   // .p8 에서 나오는 공개키 지문 (비밀 아님) — 맥에 있는 파일과 같은 키인지 비교용
+        try {
+          const der = Uint8Array.from(atob(pk.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+          const j = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']));
+          const xy = new Uint8Array([...unb64u(j.x), ...unb64u(j.y)]);
+          fp = [...new Uint8Array(await crypto.subtle.digest('SHA-256', xy))].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) { fp = 'error'; }
+        return json({ on: apnsOn(env), keyId: kid.trim(), teamId: tid.trim(), keyFingerprint: fp, check: chk, last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });
       }   // 앱 알림 점검용 (토큰·키 없이 결과만)
       if (url.pathname === '/sub' && req.method === 'POST') {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
