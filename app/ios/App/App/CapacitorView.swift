@@ -3,6 +3,7 @@ import UIKit
 import Capacitor
 import StoreKit
 import WidgetKit
+import WebKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -52,10 +53,15 @@ enum NdpRouter {
 class MainViewController: CAPBridgeViewController {
     private let refresher = UIRefreshControl()
     private var loadingObs: NSKeyValueObservation?
+    private var navGuard: NavGuard?
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
         guard let wv = webView else { return }
+        if let inner = wv.navigationDelegate {   // 사용자가 멈춘 로딩(새로고침 연타·뒤로 스와이프 등)은 '인터넷 연결 안 됨' 화면으로 보내지 않음
+            navGuard = NavGuard(inner)
+            wv.navigationDelegate = navGuard
+        }
         refresher.addTarget(self, action: #selector(pullRefresh), for: .valueChanged)
         wv.scrollView.refreshControl = refresher
         wv.scrollView.bounces = true
@@ -116,5 +122,36 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         d.set(call.getString("regionName") ?? "", forKey: "regionName")
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
+    }
+}
+
+// MARK: - 진짜 연결 실패일 때만 오프라인 화면 (취소·중단된 로딩은 무시)
+
+final class NavGuard: NSObject, WKNavigationDelegate {
+    private weak var inner: WKNavigationDelegate?
+    init(_ inner: WKNavigationDelegate) { self.inner = inner }
+
+    override func responds(to sel: Selector!) -> Bool {
+        super.responds(to: sel) || (inner?.responds(to: sel) ?? false)
+    }
+    override func forwardingTarget(for sel: Selector!) -> Any? {
+        (inner?.responds(to: sel) ?? false) ? inner : nil
+    }
+
+    /// 새 이동이 이전 로딩을 끊은 경우 (NSURLErrorCancelled -999, WebKit 102 'Frame load interrupted', 204 플러그인 처리)
+    private static func interrupted(_ e: Error) -> Bool {
+        let n = e as NSError
+        if n.domain == NSURLErrorDomain { return n.code == NSURLErrorCancelled }
+        return n.domain == "WebKitErrorDomain" && (n.code == 102 || n.code == 204)
+    }
+
+    func webView(_ w: WKWebView, didFail nav: WKNavigation!, withError e: Error) {
+        if Self.interrupted(e) { return }
+        inner?.webView?(w, didFail: nav, withError: e)
+    }
+
+    func webView(_ w: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError e: Error) {
+        if Self.interrupted(e) { return }
+        inner?.webView?(w, didFailProvisionalNavigation: nav, withError: e)
     }
 }
