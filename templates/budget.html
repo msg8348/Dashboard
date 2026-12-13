@@ -211,12 +211,12 @@
 </div>
 <div id="out"></div>
 </div>
-<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 저장하기를 눌러야 카카오 계정에 저장돼요(로그인하지 않으면 다시 들어올 때 처음부터 시작해요).</div>
+<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 저장하기를 눌러야 로그인한 계정(카카오·Apple)에 저장돼요(로그인하지 않으면 다시 들어올 때 처음부터 시작해요).</div>
 </div>
 <script>
 const RU = {{ rules|tojson }};
 const KEY = 'ndp_budget';
-// 조건 저장: 카카오 로그인한 사람만 계정에 저장 — 로그인 안 했으면 새로 들어올 때마다 처음부터 (새로고침·뒤로가기는 그대로)
+// 조건 저장: 로그인한 사람만 계정에 저장 — 로그인 안 했으면 새로 들어올 때마다 처음부터 (새로고침·뒤로가기는 그대로)
 const AUTHED = (() => { try { return !!localStorage.getItem('ndp_auth') || /[#&]ndp_login=/.test(location.hash); } catch (e) { return false; } })();
 const NAVT = (() => { try { return (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) { return ''; } })();
 const FRESH = NAVT !== 'reload' && NAVT !== 'back_forward';
@@ -564,7 +564,7 @@ sidoEl.value = V.sido;
   b.onclick = () => {
     if (A.on()) return save();
     try { sessionStorage.setItem('ndp_bud_pend', JSON.stringify(V)); } catch (e) {}
-    G.sheet('💾 조건 저장', '카카오 로그인하면 입력한 조건을 저장하고<br>다음에 들어와도 그대로 이어서 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} });
+    G.sheet('💾 조건 저장', '로그인하면 입력한 조건을 저장하고<br>다음에 들어와도 그대로 이어서 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} });
   };
   if (BPEND && A.on()) save();
   else if (A.on() && FRESH) A.getData('bud').then(v => {   // 저장해 둔 조건으로 시작 (이 기기에서 바꾸고 저장 안 한 값은 되돌림)

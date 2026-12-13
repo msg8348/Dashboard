@@ -53,6 +53,17 @@ jobs:
         run: |
           if [ -n "$KAKAO_REST_KEY" ]; then printf '%s' "$KAKAO_REST_KEY" | $WRANGLER secret put KAKAO_REST_KEY >/dev/null && echo "KAKAO_REST_KEY 설정"; else echo "KAKAO_REST_KEY 없음 — 로그인 버튼 숨김"; fi
           if [ -n "$KAKAO_CLIENT_SECRET" ]; then printf '%s' "$KAKAO_CLIENT_SECRET" | $WRANGLER secret put KAKAO_CLIENT_SECRET >/dev/null && echo "KAKAO_CLIENT_SECRET 설정"; fi
+      - name: Apple 로그인 키 (GitHub Secrets → Worker secret, 4개 다 있어야 버튼이 보임 · 없으면 건너뜀)
+        env:
+          APPLE_SERVICES_ID: ${{ secrets.APPLE_SERVICES_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+        run: |
+          for k in APPLE_SERVICES_ID APPLE_TEAM_ID APPLE_KEY_ID APPLE_PRIVATE_KEY; do
+            v="${!k}"
+            if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — Apple 로그인 버튼 숨김"; fi
+          done
       - name: 확인
         run: |
           sleep 5
