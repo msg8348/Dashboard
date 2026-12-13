@@ -66,7 +66,7 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg, ndDw, ndDb] = await Promise.all([
+  const [nd, jr, ndImg, ndDw, ndDb, ndMem] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
@@ -78,13 +78,26 @@ async function stats(req, env, ctx, url) {
     // 체류시간 구간별 방문 수 [[날짜, 화면, 구간, 수]] (dwbin)
     env.HITS ? env.HITS.prepare("SELECT day, page, b, n FROM dwbin").all()
       .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.b, x.n])).catch(() => []) : Promise.resolve(null),
+    // 옆집얼마 로그인 가입자 [[처음 로그인 ms, 'kakao'|'apple']] (알림 서버 D1 의 members)
+    env.HITS ? env.HITS.prepare('SELECT at, p FROM members').all().then(r => r.results.map(x => [x.at, x.p])).catch(() => null) : Promise.resolve(null),
   ]);
-  if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; }
+  if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
   LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
   return json(out);
+}
+
+function members(rows, now) {   // 가입자: 오늘·이번 주 신규, 누적, 카카오·Apple, 날짜별·최근 24시간 신규
+  const R = ranges(now), at = rows.map(x => x[0]);
+  const cnt = s => at.filter(t => t >= s).length;
+  const join = {}, h0 = Math.floor(now / 3600e3) * 3600e3 - 23 * 3600e3, jh = new Array(24).fill(0);
+  for (const t of at) { const d = kstDay(t); join[d] = (join[d] || 0) + 1; if (t >= h0) jh[Math.min(23, Math.floor((t - h0) / 3600e3))]++; }
+  const days = [];
+  for (let t = kstMidnight(Math.min(Date.parse(ND_START + 'T00:00:00+09:00'), ...at)); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
+  return { today: cnt(R.today), week: cnt(R.week), total: at.length, kakao: rows.filter(x => x[1] === 'kakao').length, apple: rows.filter(x => x[1] === 'apple').length,
+    days, h24: jh.map((n, i) => [new Date(h0 + i * 3600e3 + KST).getUTCHours(), n]) };
 }
 
 // ---- 날짜 (한국 시간)
