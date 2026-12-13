@@ -189,13 +189,31 @@ def amen(cache, keys, ver="a1", budget=1500, workers=6):
 def load(path):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            s = f.read()
+        try:
+            return json.loads(s)
+        except ValueError:   # 중간에 잘린 파일(저장 중 중단) — 온전한 단지까지만 살림
+            out, dec, i = {}, json.JSONDecoder(), 1
+            try:
+                while s[i] == '"':
+                    k, i = dec.raw_decode(s, i)
+                    v, i = dec.raw_decode(s, i + 1)
+                    out[k] = v
+                    if s[i] != ",":
+                        break
+                    i += 1
+            except (ValueError, IndexError):
+                pass
+            print(f"⚠️ {os.path.basename(path)} 가 잘려 있어 {len(out)}곳만 살림")
+            return out
     return {}
 
 
 def save(path, cache):
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = path + ".tmp"   # 다 쓴 뒤 바꿔치기 — 중단돼도 원본이 잘리지 않게
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
 
 
 def school_walk(x, y, name):
