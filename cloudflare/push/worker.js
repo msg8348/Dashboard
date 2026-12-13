@@ -37,6 +37,7 @@ export default {
       if (url.pathname === '/sub' && req.method === 'POST') {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
+        if (b && typeof b.apns === 'string') return json(await subApns(env, b));   // iOS 앱 (Apple 푸시)
         const s = b && b.sub;
         if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ ok: false, error: 'bad subscription' }, 400);
         const rec = {
@@ -55,6 +56,7 @@ export default {
       if (url.pathname === '/unsub' && req.method === 'POST') {
         const b = await req.json();
         if (b && typeof b.endpoint === 'string') await env.SUBS.delete(await subKey(b.endpoint));
+        if (b && typeof b.apns === 'string' && /^[0-9a-f]{64,200}$/.test(b.apns)) await env.SUBS.delete(await subKey('apns:' + b.apns));
         return json({ ok: true });
       }
       if (url.pathname === '/ev' && req.method === 'POST') {   // 이미지 저장·공유 1회 ('img|화면') — 날짜·종류·화면·횟수만
@@ -165,7 +167,7 @@ async function run(env) {
     if (!rec) continue;
     const msg = job.type === 'fav' ? favMsg(rec, data) : sumMsg(rec, data);
     if (!msg) continue;
-    const res = await sendPush(rec.sub, msg, keys).catch(() => null);
+    const res = rec.apns ? await sendApns(env, rec, msg, k.name).catch(() => null) : await sendPush(rec.sub, msg, keys).catch(() => null);
     if (res && (res.status === 404 || res.status === 410)) await env.SUBS.delete(k.name);   // 알림을 끄거나 앱을 지운 기기
     else if (res && res.ok) job.sent++;
   }
@@ -258,6 +260,62 @@ const kstDate = (d = 0) => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOSt
 async function subKey(endpoint) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
   return 's:' + b64u(new Uint8Array(h)).slice(0, 32);
+}
+
+// ───────── iOS 앱 알림 (Apple 푸시 APNs) ─────────
+// secret: APNS_KEY_ID · APNS_PRIVATE_KEY(.p8 내용, 'Apple Push Notifications service' 키) + APPLE_TEAM_ID
+// 기기 토큰은 KV 's:'+sha256('apns:'+토큰) 에 웹 알림 구독과 같은 모양으로 보관 (rec.apns). Xcode 로 설치한 개발용 앱은 sandbox 서버 (rec.sb)
+const APNS_TOPIC = 'com.nextdoorprice.app';
+const apnsOn = env => !!(env.APNS_KEY_ID && env.APNS_PRIVATE_KEY && env.APPLE_TEAM_ID);
+let apnsTok = null;
+async function apnsJWT(env) {   // 애플 규정: 20분~1시간마다 새로 (여기서는 40분)
+  if (apnsTok && Date.now() - apnsTok.at < 40 * 60e3) return apnsTok.t;
+  const pem = String(env.APNS_PRIVATE_KEY).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const part = o => b64u(enc.encode(JSON.stringify(o)));
+  const head = part({ alg: 'ES256', kid: env.APNS_KEY_ID }) + '.' + part({ iss: env.APPLE_TEAM_ID, iat: Math.floor(Date.now() / 1000) });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head));
+  apnsTok = { t: head + '.' + b64u(new Uint8Array(sig)), at: Date.now() };
+  return apnsTok.t;
+}
+async function sendApns(env, rec, msg, kvKey) {   // 결과: 200 성공 · 410 지울 기기 (앱 삭제·알림 끔·잘못된 토큰)
+  if (!apnsOn(env)) return null;
+  const jwt = await apnsJWT(env);
+  const body = JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default', 'thread-id': String(msg.tag || '').split('-')[0] || 'ndp' }, url: msg.url || '' });
+  const go = sb => fetch(`https://api${sb ? '.sandbox' : ''}.push.apple.com/3/device/${rec.apns}`, { method: 'POST', body, headers: {
+    authorization: 'bearer ' + jwt, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
+    'apns-expiration': String(Math.floor(Date.now() / 1000) + 86400), ...(msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}) } });
+  let r = await go(!!rec.sb);
+  if (r.status === 400 || r.status === 403) {   // 개발용·배포용 서버가 바뀐 기기 → 반대쪽으로 한 번 더
+    const why = (await r.json().catch(() => ({}))).reason || '';
+    if (why !== 'BadDeviceToken' && why !== 'BadEnvironmentKeyInToken') return r;
+    const r2 = await go(!rec.sb);
+    if (r2.ok) { rec.sb = !rec.sb; if (kvKey) await env.SUBS.put(kvKey, JSON.stringify(rec)); return r2; }
+    return why === 'BadDeviceToken' && r2.status === 400 ? new Response(null, { status: 410 }) : r2;
+  }
+  return r;
+}
+async function subApns(env, b) {   // 앱이 알림 설정을 저장 (POST /sub {apns, favOn, fav, daily, region, rname, hello})
+  const tok = String(b.apns).toLowerCase();
+  if (!/^[0-9a-f]{64,200}$/.test(tok)) return { ok: false, error: 'bad token' };
+  const kvKey = await subKey('apns:' + tok);
+  const old = JSON.parse(await env.SUBS.get(kvKey) || 'null');
+  const rec = {
+    apns: tok, sb: old ? !!old.sb : false,
+    fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
+    favOn: !!b.favOn, daily: !!b.daily,
+    region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
+    rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
+    at: Date.now(),
+  };
+  if (!rec.favOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
+  await env.SUBS.put(kvKey, JSON.stringify(rec));
+  if (b.hello && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회
+    const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.daily ? `주요거래 소식(${rec.rname || '관심지역'})` : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
+    return { ok: true, push: r ? r.status : 0 };
+  }
+  return { ok: true };
 }
 
 // ───────── Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID) ─────────

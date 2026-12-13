@@ -64,6 +64,15 @@ jobs:
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — Apple 로그인 버튼 숨김"; fi
           done
+      - name: 앱 푸시 키 (APNs · GitHub Secrets → Worker secret, 없으면 앱 알림만 건너뜀)
+        env:
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
+        run: |
+          for k in APNS_KEY_ID APNS_PRIVATE_KEY; do
+            v="${!k}"
+            if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — 앱 알림 꺼짐"; fi
+          done
       - name: 확인
         run: |
           sleep 5
