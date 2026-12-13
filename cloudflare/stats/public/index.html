@@ -404,7 +404,6 @@ function jrView(jr) {
   if (jw.today) rows.push(['방문자', fmt(jw.today.v), fmt(jw.week.v), fmt(jw.total.v)]);
   if (rows.length) h += sec('기간별', '방문 누적 · 11.01부터', tbl(['오늘', '이번 주', '누적'], rows));
   else if (jw.error) h += sec('방문', '', `<div class="err">${esc(jw.error)}</div>`);
-  if (jr.funnel) h += `<section class="sec">${funnelView(jr.funnel, today)}</section>`;
   // 콘텐츠
   h += '<section class="sec"><div class="h2">콘텐츠</div>';
   h += `${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '이미지 저장']])}${seg('jrQ', RANGES)}`;
@@ -425,6 +424,8 @@ function jrView(jr) {
     }
   }
   h += '</section>';
+  // 가입 전환 (콘텐츠 아래)
+  if (jr.funnel) h += `<section class="sec">${funnelView(jr.funnel, today)}</section>`;
   return h;
 }
 
