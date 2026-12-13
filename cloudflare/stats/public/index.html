@@ -409,13 +409,16 @@ function gate(msg) {
   $('#app').innerHTML = `<div class="gate"><b>내 사이트 현황</b><p style="font-size:13px;color:var(--mut);margin-top:6px">${msg}</p><input id="kk" type="password" placeholder="접속 키"><button class="rf" id="go">열기</button></div>`;
   $('#go').onclick = () => { KEY = $('#kk').value.trim(); try { localStorage.setItem('k', KEY); } catch (e) {} load(true); };
 }
-async function load(fresh) {
+async function load(fresh, retry = 1) {
   if (!KEY) return gate('처음 한 번만 접속 키를 넣어 주세요');
   const b = $('#rf'); if (b) b.classList.add('ing');
   try {
     const r = await fetch(`/api/stats${fresh ? '?fresh=1' : ''}`, { headers: { 'x-key': KEY } });
     if (r.status === 401) { try { localStorage.removeItem('k'); } catch (e) {} KEY = ''; return gate('키가 맞지 않아요'); }
-    render(await r.json());
+    const j = await r.json();
+    // 숫자를 못 받아 온 칸이 있으면 한 번 더 자동으로 (새로고침을 누르지 않아도 되게)
+    if (retry > 0 && ((j.nd && j.nd.error) || (j.jr && j.jr.web && j.jr.web.error))) return setTimeout(() => load(true, retry - 1), 1200);
+    render(j);
   } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
 }
 load(true);   // 열 때마다 최신 숫자
