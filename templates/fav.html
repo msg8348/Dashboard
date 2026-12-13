@@ -240,7 +240,7 @@ function setRg(k) {
   drawRg(); closeSet();
   try { window.dispatchEvent(new Event('ndprg')); } catch (e) {}
 }
-function openRg() { drawRg(); document.getElementById('dim').hidden = false; document.getElementById('rsheet').hidden = false; }
+function openRg() { if (window.NDPGate && NDPGate.rg()) return; drawRg(); document.getElementById('dim').hidden = false; document.getElementById('rsheet').hidden = false; }
 function addFav() {
   closeSet();
   openSearch(it => { NDPFav.add(it); loadCards(); openSet(); });

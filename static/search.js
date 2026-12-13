@@ -93,6 +93,7 @@
     drop() {   // 로그아웃·세션 만료: 이 기기의 관심단지도 비움 (다시 로그인하면 계정 목록이 돌아옴)
       try { localStorage.removeItem(AKEY); localStorage.removeItem(AKEY + '_p'); } catch (e) {}
       if (Fav.get().length) { Fav.set([], true); window.dispatchEvent(new Event('ndpfav')); }
+      if (RgSync.cur().k) { try { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {} window.dispatchEvent(new Event('ndprg')); }   // 관심지역도 로그인해야만
       window.dispatchEvent(new Event('ndpauth'));
     },
     async logout() { await Cloud.req('/me/logout', { method: 'POST' }).catch(() => {}); Cloud.drop(); },
@@ -129,12 +130,21 @@
     },
   };
   window.addEventListener('ndprg', () => { if (Cloud.on()) setTimeout(() => RgSync.push(), 300); });
-  // 관심단지 저장은 로그인 후에만 (서버에 로그인 키가 있을 때) — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
+  // 관심단지·관심지역 저장은 무조건 로그인 후에만 — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
   const Gate = {
-    need() { try { return !Cloud.on() && sessionStorage.getItem('ndp_kok') === '1'; } catch (e) { return false; } },
+    need() { return !Cloud.on(); },
+    async show(title, text, onClose) {   // 로그인 방법(카카오·Apple)을 확인한 뒤 안내 시트
+      if (await Cloud.ready().catch(() => false)) Gate.sheet(title, text, onClose);
+      else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} if (onClose) onClose(); alert('로그인을 잠시 사용할 수 없어요. 잠시 후 다시 시도해 주세요.'); }
+    },
     ask(it) {
       try { sessionStorage.setItem('ndp_pend', JSON.stringify(it)); } catch (e) {}
-      Gate.sheet('⭐ 관심단지 저장', '로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
+      Gate.show('⭐ 관심단지 저장', '로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
+    },
+    rg() {   // 관심지역 고르기 전: 로그인 안 했으면 안내 시트 띄우고 true
+      if (Cloud.on()) return false;
+      Gate.show('📍 관심지역 저장', '로그인하면 관심지역을 저장하고<br>어느 기기에서나 볼 수 있어요');
+      return true;
     },
     sheet(title, text, onClose) {   // 로그인 안내 시트 (관심단지·조건 저장 공통)
       let g = document.getElementById('ndpGate');
@@ -169,7 +179,10 @@
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
     if (m) { localStorage.setItem(AKEY, m[1]); localStorage.setItem(AKEY + '_p', mp ? mp[1] : 'kakao'); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
     else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
-    else if (!Cloud.on() && Fav.get().length && sessionStorage.getItem('ndp_kok') !== '0') Fav.set([], true);   // 로그인 안 했으면 관심단지 목록 없음 (로그인 전 기기에 남은 목록 정리)
+    else if (!Cloud.on()) {   // 로그인 안 했으면 관심단지·관심지역 없음 (로그인 전 기기에 남은 값 정리)
+      if (RgSync.cur().k) try { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {}
+      if (Fav.get().length) { try { localStorage.setItem(FKEY, '[]'); } catch (e) {} setTimeout(() => Push.later(), 0); }   // Push 는 아래에서 정의 → 다음 틱에 알림 서버에도 반영
+    }
     else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); RgSync.pull().catch(() => {}); }   // 다른 기기에서 바꾼 목록·관심지역 (창마다 한 번)
   } catch (e) {}
   if (!Cloud.on()) Cloud.ready().catch(() => {});   // 로그인 가능 여부를 미리 확인 — 메뉴를 안 열어도 관심단지 추가 시 로그인 안내가 뜨게
