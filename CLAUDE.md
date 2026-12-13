@@ -1,0 +1,12 @@
+# 옆집얼마 (nextdoorprice.com)
+
+작업 전에 읽을 문서:
+- `docs/ARCHITECTURE.md` — 사이트 전체 구조 (생성기·배포·알림 서버·주소 구조·데이터 출처·운영 규칙)
+- `cloudflare/stats/README.md` — 내 사이트 현황 (지표 정의)
+- `app/README.md` — iOS 앱
+- `docs/TODO.md` — 나중에 할 일 · 운영 규칙
+
+규칙 요약:
+- 사용자에게는 한국어로, 시각은 KST.
+- 저장소는 공개 — 키·토큰은 GitHub Secrets / Cloudflare 에만. 로그·코드에 남기지 않음.
+- 화면만 고친 배포는 Dashboard.yml `fetch: false`.
