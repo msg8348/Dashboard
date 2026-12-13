@@ -182,6 +182,7 @@
   const Push = {
     later() { clearTimeout(pushT); pushT = setTimeout(() => Push.sync().catch(() => {}), 800); },   // 관심단지가 바뀌면 서버에도 반영
     async sync(create) {
+      if (Push.pn()) return Push.app(create);
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
       const v = nGet(), on = v.fav || v.daily;
       const reg = await navigator.serviceWorker.getRegistration();
@@ -202,6 +203,37 @@
       return r.ok ? 'ok' : 'server';
     },
   };
+  // iOS 앱: Apple 푸시 (기기 토큰을 알림 서버에 저장 — 웹 알림과 같은 선택·관심단지)
+  Push.pn = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.PushNotifications; };
+  Push.token = () => new Promise((ok, no) => {   // 애플에서 기기 토큰 받기
+    const P = Push.pn(), hs = [], end = () => hs.forEach(h => h && h.remove && h.remove());
+    const t = setTimeout(() => { end(); no(new Error('timeout')); }, 15000);
+    Promise.all([P.addListener('registration', r => { clearTimeout(t); end(); ok(r.value); }), P.addListener('registrationError', e => { clearTimeout(t); end(); no(e); })])
+      .then(a => { hs.push(...a); return P.register(); }).catch(e => { clearTimeout(t); end(); no(e); });
+  });
+  Push.app = async create => {
+    const P = Push.pn(), v = nGet(), on = v.fav || v.daily;
+    let tok = ''; try { tok = localStorage.getItem('ndp_apns') || ''; } catch (e) {}
+    const post = (path, body) => fetch(PUSH_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!on) { if (tok) await post('/unsub', { apns: tok }).catch(() => {}); return 'off'; }
+    let perm = (await P.checkPermissions()).receive;
+    if (perm !== 'granted') {
+      if (!create || perm === 'denied') return perm === 'denied' ? 'denied' : 'none';
+      perm = (await P.requestPermissions()).receive;   // 휴대폰 알림 허용 창
+      if (perm !== 'granted') return 'denied';
+    }
+    const day = new Date().toDateString(); let td = ''; try { td = localStorage.getItem('ndp_apns_d') || ''; } catch (e) {}
+    if (!tok || create || td !== day) { tok = await Push.token(); try { localStorage.setItem('ndp_apns', tok); localStorage.setItem('ndp_apns_d', day); } catch (e) {} }   // 토큰은 바뀔 수 있어 하루 한 번 새로 받음
+    let hi = false; try { hi = create && !localStorage.getItem('ndp_apns_hi'); } catch (e) {}
+    const r = await post('/sub', { apns: tok, favOn: !!v.fav, fav: Fav.get().map(x => x[2]), daily: !!v.daily, region: v.region || '', rname: v.rname || '', hello: hi });
+    if (r.ok && hi) try { localStorage.setItem('ndp_apns_hi', '1'); } catch (e) {}
+    return r.ok ? 'ok' : 'server';
+  };
+  Push.perm = async () => { const P = Push.pn(); return P ? (await P.checkPermissions()).receive : ''; };   // 'granted' | 'denied' | 'prompt'
+  if (Push.pn()) {   // 알림을 누르면 그 화면으로 · 앱을 열 때마다 토큰·관심단지 갱신
+    Push.pn().addListener('pushNotificationActionPerformed', a => { const u = a && a.notification && a.notification.data && a.notification.data.url; location.href = new URL(u || '', location.origin + '/').href; });
+    setTimeout(() => { const v = nGet(); let td = ''; try { td = localStorage.getItem('ndp_apns_d'); } catch (e) {} if ((v.fav || v.daily) && td !== new Date().toDateString()) Push.sync().catch(() => {}); }, 1500);   // 하루 한 번
+  }
   window.NDPPush = Push;
   // ---- 인기단지 '실시간 검색': 단지·분양권 페이지를 보면 서버에 1회 기록 (같은 기기·같은 단지는 하루 한 번, 개인 정보 없음)
   (function hit() {

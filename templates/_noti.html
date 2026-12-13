@@ -42,9 +42,14 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   function nSet(v) { try { localStorage.setItem(NKEY, JSON.stringify(v)); } catch (e) {} }
   function say(html, cls) { st.className = 'st' + (cls ? ' ' + cls : ''); st.innerHTML = html; }
   var app = native || standalone;   // 알림은 앱(홈 화면 앱 포함)에서만
+  var nperm = '';
   function base() {
     if (!app) return '웹페이지에서는 알림을 받을 수 없어요.';
-    if (native) return '앱 알림은 다음 앱 업데이트부터 받을 수 있어요. 지금 고른 설정이 그대로 적용돼요.';
+    if (native) {   // iOS 앱: Apple 푸시 허용 상태 (nperm)
+      var nv = nGet();
+      if (!nv.fav && !nv.daily) return '알림이 모두 꺼져 있어요.';
+      return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
+    }
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();
     if (!v.fav && !v.daily) return '알림이 모두 꺼져 있어요.';
@@ -56,6 +61,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     NDPRg.paint(rb);
     fav.checked = !!v.fav; daily.checked = !!v.daily; box.hidden = !v.daily;
     favCount(); say(base());
+    if (native && window.NDPPush && NDPPush.perm) NDPPush.perm().then(function (p) { nperm = p; say(base()); }).catch(function () {});
   }
   var busy = false;
   async function save() {
@@ -67,7 +73,16 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     var rname = rr ? rr[1] : '';
     nSet({ fav: fav.checked, daily: daily.checked, region: rr ? rr[2] + '/index.html' : '', rname: rname, at: Date.now() });
     try {
-      if (native) { say(base()); return; }
+      if (native) {   // iOS 앱: 허용 창 → 기기 토큰 → 알림 서버
+        if (!on) { await NDPPush.sync().catch(function () {}); say('알림을 모두 껐어요.'); return; }
+        say('저장 중…');
+        var nr = 'error';
+        try { nr = await NDPPush.sync(true); } catch (e) { nr = 'error'; }
+        try { nperm = await NDPPush.perm(); } catch (e) {}
+        if (nr === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : ''].filter(Boolean).join(' · '), 'ok');
+        else say(nr === 'denied' ? '휴대폰 알림이 <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' : '알림 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+        return;
+      }
       if (!on) { if (window.NDPPush) await NDPPush.sync().catch(function () {}); say('알림을 모두 껐어요.'); return; }
       if (!('Notification' in window)) { say(base(), 'err'); return; }
       var p = Notification.permission;
