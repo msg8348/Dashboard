@@ -968,7 +968,10 @@ def main():
             if ml:   # 직접 넣은 타입 (tools/type_manual.json)
                 return ml
             labs = applyhome.area_labels([(x[4], x[2]) for x in ttypes(t)], t["a"])
-            return applyhome.one_label(labs)   # 같은 면적에 타입이 여럿이면 '84A·C'
+            if len(labs) == 1:   # 같은 면적에 타입이 여럿(84A·84B 면적 같음)이면 글자를 붙이지 않음
+                lab = labs.pop()
+                return lab if lab[-1].isalpha() else ""
+            return ""
 
         def ttypes(t, sd=sd, tlc=tlc):
             """이 거래 단지의 청약홈 주택형 목록 (같은 시군구·같은 이름의 공고 · 옛 공고 · 직접 이은 공고)."""

@@ -59,6 +59,11 @@ def label_of(types, area):
     return best[1] if best else None
 
 
+def same_area(types, t):
+    """label_of 로 고른 주택형과 전용면적이 같은(±0.006) 다른 타입까지 — 2개 이상이면 거래만으로 타입을 못 가름."""
+    return [x for x in types if abs(x[4] - t[4]) < 0.006]
+
+
 def load_hist(hist_dir, key):
     p = os.path.join(hist_dir, f"pre_{key}.json.gz")
     if not os.path.exists(p):
@@ -178,6 +183,12 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             t = label_of(types, a)
             if not t:
                 continue
+            cand = same_area(types, t)
+            if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 평균
+                bs = [notice.price_at(prices, c[2], f) if prices else 0 for c in cand]
+                ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
+                trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0])
+                continue
             base = notice.price_at(prices, t[2], f) if prices else 0
             trades.append([dt, p, f, t[2], (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0), 1 if base else 0])
         if not trades:
@@ -200,7 +211,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
         data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
-        xs = [[dt, p, f, t[2]] for dt, p, f, a in sorted(xby.get(hid, []), key=lambda r: -r[0]) for t in [label_of(types, a)] if t]
+        xs = [[dt, p, f, t[2]] for dt, p, f, a in sorted(xby.get(hid, []), key=lambda r: -r[0]) for t0 in [label_of(types, a)] if t0 for t in [t0 if len(same_area(types, t0)) == 1 else [0, 0, f"{int(a * 100 + 1e-6) / 100:g}"]]]
         if xs:
             data["x"] = xs
         pp = pcache.get(f"pre:{hid}") or {}
