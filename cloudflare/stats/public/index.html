@@ -17,14 +17,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .th{display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .th svg{width:15px;height:15px}
 .rf svg{width:15px;height:15px}.rf.ing svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.sc{border-radius:20px;padding:14px 12px 12px}.sc.nd{background:var(--ndt)}.sc.jr{background:var(--jrt)}
-.sc .nm{display:flex;align-items:center;gap:7px;font-size:15.5px;font-weight:900}.sc .nm img{width:22px;height:22px;border-radius:6px;object-fit:contain}
-.sc .hl{font-size:15px;font-weight:900;margin:10px 0 2px}.sc.nd .hl{color:var(--nd)}.sc.jr .hl{color:var(--jrd)}
-.sc .hl b{font-size:23px;letter-spacing:-.5px;margin-left:4px}
-.sc .ln{font-size:12.5px;color:var(--ink2);font-weight:600;margin-bottom:10px}.sc .ln b{color:var(--ink);font-weight:900}
-.sc .mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.sc .mini div{background:var(--card);border-radius:12px;padding:8px 9px}.sc .mini small{display:block;white-space:nowrap;font-size:11px;color:var(--mut);font-weight:700}.sc .mini b{font-size:16px;font-weight:900;letter-spacing:-.3px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--tab);border-radius:14px;padding:4px;margin-bottom:12px}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border:0;border-radius:11px;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink2);cursor:pointer}
 .tabs button img{width:18px;height:18px;border-radius:5px}
@@ -66,11 +58,25 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .cbx{display:flex;gap:5px;padding:4px 10px 0;font-size:10.5px;color:var(--mut);font-weight:700}.cbx span{flex:1;text-align:center}
 .note{font-size:11px;color:var(--mut);font-weight:600;margin-top:6px;line-height:1.5}
 .td{color:var(--today)!important}
-.k b,.sc .mini b{display:block;text-align:right;font-variant-numeric:tabular-nums}   /* 박스: 이름은 왼쪽, 숫자는 오른쪽 */
+.k b{display:block;text-align:right;font-variant-numeric:tabular-nums}   /* 박스: 이름은 왼쪽, 숫자는 오른쪽 */
 .k.cmp{display:grid;grid-template-columns:1fr 1fr}
 .k.cmp>div:first-child{padding-right:10px}.k.cmp>div+div{border-left:1px solid var(--line);padding-left:10px}
 .k.cmp .pv small,.k.cmp .pv b{color:var(--mut)}
 .k.wide{grid-column:1 / -1}
+.tabs button.on.nd{box-shadow:inset 0 -3px 0 var(--nd),0 1px 4px rgba(20,30,60,.12)}.tabs button.on.jr{box-shadow:inset 0 -3px 0 var(--jrd),0 1px 4px rgba(20,30,60,.12)}
+.hd{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:900;margin:16px 4px 8px}.hd span,.h2 span{font-size:11.5px;color:var(--mut);font-weight:600}
+.kpis{display:flex;flex-direction:column;gap:8px}
+.kpi{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:16px;padding:13px 16px;border-left:5px solid var(--nd)}
+.kl small{display:block;font-size:12.5px;color:var(--ink2);font-weight:800}.kl b{display:block;font-size:29px;font-weight:900;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
+.kl em{display:block;font-style:normal;font-size:12px;color:var(--mut);font-weight:600}.kl i{font-style:normal;font-weight:800;margin-left:3px}
+.kl i.up{color:#1f9d6b}.kl i.dn{color:#d2493b}.kl i.eq{color:var(--mut)}.spk{flex:none}
+.sec{background:var(--card);border-radius:18px;padding:16px 14px 14px;margin-top:12px}
+.h2{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;font-weight:900;margin:0 2px 12px}
+.sec .chart{margin-top:4px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{font-size:11.5px;color:var(--mut);font-weight:700;text-align:right;padding:0 4px 8px}
+.tbl td{padding:11px 4px;border-top:1px solid var(--line);text-align:right;font-weight:900;font-variant-numeric:tabular-nums}.tbl td:first-child{text-align:left;font-weight:700;color:var(--ink2)}
+.split{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;background:var(--sub)}.split i{display:block;height:100%}
+.spl{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;font-weight:600;color:var(--ink2)}.spl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.spl b{color:var(--ink);font-weight:900;margin:0 4px}
 .save{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
 .save svg{width:17px;height:17px}
 .err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
@@ -198,11 +204,64 @@ function dwellView(rows, from) {   // 체류시간: 화면별 평균 (초 합계
 }
 const rlab = r => r === '24h' ? '오늘' : RLAB[r];
 
+// ---- 오늘 지표 줄 (가로로 길게): 이름 · 큰 숫자 · 어제 비교 · 최근 14일 선
+function spark(vals, col) {
+  if (!vals || vals.length < 2) return '';
+  const w = 92, h = 34, m = Math.max(1, ...vals), n = vals.length;
+  const pts = vals.map((v, i) => `${(i * (w - 6) / (n - 1) + 3).toFixed(1)},${(h - 4 - v / m * (h - 10)).toFixed(1)}`);
+  const [lx, ly] = pts[n - 1].split(',');
+  return `<svg class="spk" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="3" fill="${col}"/></svg>`;
+}
+// d: 오늘 vs 어제 — pct 면 %, 아니면 차이(단위)
+function delta(t, y, pct, unit = '') {
+  if (t == null || y == null) return '';
+  if (t === y) return `<i class="eq">― 같음</i>`;
+  const up = t > y, v = pct ? (y ? Math.round(Math.abs(t - y) / y * 100) + '%' : '') : fmt(Math.abs(t - y)) + unit;
+  return v ? `<i class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${v}</i>` : '';
+}
+const kpi = (label, val, sub, dl, vals, col) => `<div class="kpi" style="border-left-color:${col}"><div class="kl"><small>${label}</small><b>${val}</b><em>${sub}${dl ? ' ' + dl : ''}</em></div>${spark(vals, col)}</div>`;
+const last14 = (days, i = 1) => (days || []).slice(-14).map(x => x[i] || 0);
+const daysAt = (days, back) => { const x = (days || [])[(days || []).length - 1 - back]; return x ? x[1] : null; };
+const sumFrom = (days, from) => (days || []).filter(x => x[0] >= from).reduce((t, x) => t + (x[1] || 0), 0);
+function tbl(cols, rows) {   // 기간별 요약 표: 첫 칸(오늘)은 파란색
+  return `<table class="tbl"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map((x, i) => `<td${i === 0 ? ' class="td"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+const sec = (title, sub, body) => `<section class="sec"><div class="h2">${title}${sub ? `<span>${sub}</span>` : ''}</div>${body}</section>`;
+const imgDays = (rows, today) => {   // 이미지 저장 [[날짜, 화면, 수]] → 최근 14일 날짜별
+  const m = {}; for (const [d, , n] of rows || []) m[d] = (m[d] || 0) + n;
+  return Array.from({ length: 14 }, (_, i) => [addD(today, i - 13), m[addD(today, i - 13)] || 0]);
+};
+
 function ndView(nd) {
-  if (nd.error) return err('방문자', nd.error);
-  const nu = nd.users, nj = ST.ndM === 'join' && nu;
-  const d = nj ? series(nu.days, nu.h24 || [], ST.ndR) : series(nd.days || nd.d14, nd.h24 || [], ST.ndR), pr = nd.prev || {}, P = (o, k) => o ? fmt(o[k]) : '-';
-  const today = (S.at || '').slice(0, 10);
+  if (nd.error) return sec('옆집얼마', '', `<div class="err">${esc(nd.error)}</div>`);
+  const pr = nd.prev || {}, nu = nd.users, today = (S.at || '').slice(0, 10), C = 'var(--nd)';
+  const yv = pr.yday ? pr.yday.v : null, ypv = pr.yday ? pr.yday.pv : null;
+  const im = imgDays(nd.imgs, today);
+  let h = `<div class="hd">오늘<span>어제 하루 대비 · 선은 최근 14일</span></div><div class="kpis">
+  ${kpi('방문자', fmt(nd.today.v), `어제 ${fmt(yv)}`, delta(nd.today.v, yv, 1), last14(nd.days || nd.d14), C)}
+  ${kpi('페이지뷰', fmt(nd.today.pv), `어제 ${fmt(ypv)}`, delta(nd.today.pv, ypv, 1), last14(nd.days || nd.d14, 2), C)}
+  ${nu ? kpi('신규 가입', plus(nu.today), `누적 ${fmt(nu.total)}명`, delta(nu.today, daysAt(nu.days, 1), 0, '명'), last14(nu.days), C) : ''}
+  ${nd.imgs ? kpi('이미지 저장', fmt(im[13][1]), `어제 ${fmt(im[12][1])}`, delta(im[13][1], im[12][1], 1), im.map(x => x[1]), C) : ''}</div>`;
+  // 추이
+  const nj = ST.ndM === 'join' && nu;
+  const d = nj ? series(nu.days, nu.h24 || [], ST.ndR) : series(nd.days || nd.d14, nd.h24 || [], ST.ndR);
+  h += sec('추이', '', `${nu ? seg('ndM', [['visit', '방문자 · 페이지뷰'], ['join', '신규 가입']]) : ''}${seg('ndR', RANGES)}
+  <div class="chart">${nj ? bars(d, 'var(--nd)', null, 'nd') : bars(d, 'var(--nd)', 'var(--nd2)', 'nd')}${axis(d, ST.ndR)}</div>
+  <div class="lgd">${nj ? `<span><i style="background:var(--nd)"></i>신규 가입</span><em>합계 +${fmt(sum(d, 1))}</em>`
+    : `<span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span><em>합계 ${fmt(sum(d, 1))} · ${fmt(sum(d, 2))}</em>`}</div>`);
+  // 기간별 요약
+  const R = { week: addD(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7)), month: today.slice(0, 8) + '01' };
+  const rows = [['방문자', fmt(nd.today.v), fmt(nd.week.v), fmt(nd.month.v), fmt(nd.total.v)], ['페이지뷰', fmt(nd.today.pv), fmt(nd.week.pv), fmt(nd.month.pv), fmt(nd.total.pv)]];
+  if (nu) rows.push(['신규 가입', plus(nu.today), plus(nu.week), plus(sumFrom(nu.days, R.month)), fmt(nu.total)]);
+  h += sec('기간별 요약', '누적 · 11.14부터', tbl(['오늘', '이번 주', '이번 달', '누적'], rows));
+  // 가입자
+  if (nu) {
+    const t = Math.max(1, nu.total), kp = nu.kakao / t * 100, ap = nu.apple / t * 100;
+    h += sec('가입자', `누적 ${fmt(nu.total)}명`, nu.total ? `<div class="split"><i style="width:${kp}%;background:#f5d000"></i><i style="width:${ap}%;background:var(--ink)"></i></div>
+    <div class="spl"><span><i style="background:#f5d000"></i>카카오 <b>${fmt(nu.kakao)}</b>${pct(nu.kakao, nu.total)}</span><span><i style="background:var(--ink)"></i>Apple <b>${fmt(nu.apple)}</b>${pct(nu.apple, nu.total)}</span></div>
+    <div class="note">가입 = 처음 로그인한 계정 · 탈퇴한 계정은 빠져요</div>` : '<div class="err">아직 가입자가 없어요</div>');
+  }
+  // 콘텐츠
   let rank;
   if (ST.ndT === 'img') {
     const list = aggr(nd.imgs, fromOf(ST.ndQ, today));
@@ -210,26 +269,8 @@ function ndView(nd) {
   } else if (ST.ndT === 'dw') {
     rank = `<div class="lab">체류시간 <span>${rlab(ST.ndQ)} · 화면별 평균 (화면이 보이는 동안만)</span></div>${dwellView(nd.dwell, fromOf(ST.ndQ, today))}${dwbinView(nd.dwbin, fromOf(ST.ndQ, today))}`;
   } else rank = `<div class="lab">많이 본 페이지 <span>Top 30 · ${RLAB[ST.ndQ]} 페이지뷰</span></div>${ranking((nd.tops || {})[ST.ndQ] || nd.top, 'ndP', 3, pname)}`;
-  return `
-  <div class="lab">그래프 <span>${nj ? '신규 가입' : '방문자 · 페이지뷰'}</span></div>
-  ${seg('ndM', [['visit', '방문자'], ['join', '신규 가입']])}${seg('ndR', RANGES)}
-  ${nj ? `<div class="chart">${bars(d, 'var(--nd)', null, 'nd')}${axis(d, ST.ndR)}
-  <div class="lgd"><span><i style="background:var(--nd)"></i>신규 가입</span><em>합계 +${fmt(sum(d, 1))}</em></div></div>`
-  : `<div class="chart">${bars(d, 'var(--nd)', 'var(--nd2)', 'nd')}${axis(d, ST.ndR)}
-  <div class="lgd"><span><i style="background:var(--nd)"></i>방문자</span><span><i style="background:var(--nd2)"></i>페이지뷰</span><em>합계 ${fmt(sum(d, 1))} · ${fmt(sum(d, 2))}</em></div></div>`}
-  ${nu ? `<div class="lab">로그인 가입자 <span>카카오 · Apple</span></div>
-  <div class="k3">${kb('오늘 신규', plus(nu.today), 1)}${kb('이번 주 신규', plus(nu.week))}${kb('누적 가입', fmt(nu.total))}</div>
-  <div class="fn" style="margin-top:10px">${[['카카오', nu.kakao, '#f7d417'], ['Apple', nu.apple, 'var(--ink)']].map(([l, n, c]) => `<div class="fr"><span>${l}</span><div class="tr"><i style="width:${n / Math.max(1, nu.total) * 100}%;background:${c}"></i></div><b>${fmt(n)}</b><em>${pct(n, nu.total)}</em></div>`).join('')}</div>
-  <div class="note">카카오 · Apple = 누적 가입 나눔 · 가입 = 처음 로그인한 계정 수 · 탈퇴한 계정은 빠져요</div>` : ''}
-  <div class="lab">방문자 <span>Cloudflare 웹 분석</span></div>
-  <div class="k4">${kc('오늘', fmt(nd.today.v), '어제', P(pr.yday, 'v'), 1)}${kc('이번 주', fmt(nd.week.v), '지난주', P(pr.lweek, 'v'))}
-  ${kc('이번 달', fmt(nd.month.v), '지난달', P(pr.lmonth, 'v'))}${kb('누적 · 11.14부터', fmt(nd.total.v))}</div>
-  <div class="lab">페이지뷰</div>
-  <div class="k4">${kc('오늘', fmt(nd.today.pv), '어제', P(pr.yday, 'pv'), 1)}${kc('이번 주', fmt(nd.week.pv), '지난주', P(pr.lweek, 'pv'))}
-  ${kc('이번 달', fmt(nd.month.pv), '지난달', P(pr.lmonth, 'pv'))}${kb('누적 · 11.14부터', fmt(nd.total.pv))}</div>
-  <div class="lab">순위</div>
-  ${seg('ndT', [['page', '많이 본 페이지'], ['img', '많이 저장한 이미지'], ['dw', '체류시간']])}${seg('ndQ', RANGES)}
-  ${rank}`;
+  h += sec('콘텐츠', '', `${seg('ndT', [['page', '많이 본 페이지'], ['img', '이미지 저장'], ['dw', '체류시간']])}${seg('ndQ', RANGES)}${rank}`);
+  return h;
 }
 // ---- 가입 전환 (미리보기 → 가입): funnel [[날짜, 단계, 횟수]]
 const FR = [['today', '오늘'], ['7d', '7일'], ['30d', '30일'], ['all', '전체']];
@@ -240,7 +281,7 @@ function funnelView(rows, today) {
   const g = k => c[k] || 0, kakao = g('kakao_landing') + g('kakao_tour'), sign = g('signup_new') + g('signup_join');
   const steps = [['첫 화면 방문', g('landing')], ['미리보기 열기', g('tour_open')], ['미리보기 끝까지', g('tour_end')], ['카카오 시작 누름', kakao], ['로그인 완료', g('login')], ['가입 완료', sign]];
   const top = Math.max(1, ...steps.map(x => x[1]));
-  return `<div class="lab">가입 전환 <span>미리보기 → 가입 · 휴대폰 기준</span></div>
+  return `<div class="h2">가입 전환<span>미리보기 → 가입 · 휴대폰 기준</span></div>
   ${seg('jfR', FR)}
   <div class="fn">${steps.map(([l, n], i) => `<div class="fr"><span>${l}</span><div class="tr"><i style="width:${n / top * 100}%"></i></div><b${r === 'today' ? ' class="td"' : ''}>${fmt(n)}</b><em>${i ? pct(n, steps[i - 1][1]) : ''}</em></div>`).join('')}</div>
   <div class="k3" style="margin-top:6px">
@@ -250,29 +291,38 @@ function funnelView(rows, today) {
   <div class="note">가입 완료 ${fmt(sign)} = 새 가족 ${fmt(g('signup_new'))} · 초대 합류 ${fmt(g('signup_join'))}<br>같은 휴대폰은 단계마다 하루 한 번만 세요. 다른 기기·브라우저는 따로 세는 대략적인 흐름이에요. 초대 링크로 온 가족도 첫 화면부터 세요.</div>`;
 }
 function jrView(jr) {
-  const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null);
-  const today = jr.today || (S.at || '').slice(0, 10);
+  const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null), C = 'var(--jrd)';
+  const today = jr.today || (S.at || '').slice(0, 10), pr = jw.prev || {};
+  let h = `<div class="hd">오늘<span>어제 하루 대비 · 선은 최근 14일</span></div><div class="kpis">`;
+  h += u ? kpi('신규 가입', plus(u.today), `누적 ${fmt(u.total)}명`, delta(u.today, daysAt(u.days, 1), 0, '명'), last14(u.days), C) : '';
+  h += jw.today ? kpi('방문자', fmt(jw.today.v), `어제 ${fmt(pr.yday ? pr.yday.v : null)}`, delta(jw.today.v, pr.yday ? pr.yday.v : null, 1), last14(jw.days), C) : '';
+  if (u) {
+    h += kpi('기록한 가족', fmt(jr.familiesToday), `가족 공간 ${f ? fmt(f.total) : '-'}곳`, '', null, C);
+    h += kpi('기록 수', fmt(jr.logsToday), `가족당 ${jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-'}`, '', null, C);
+  }
+  h += '</div>';
+  if (!u && jr.error) h += sec('가입자', '', `<div class="err">${esc(jr.error)}</div>`);
+  // 추이
   const join = ST.jrM === 'join', ok = join ? u && u.days : jw.days;
-  let h = `<div class="lab">그래프 <span>${join ? '신규 가입' : '방문자'}</span></div>
-  ${seg('jrM', [['join', '신규 가입'], ['visit', '방문자']])}${seg('jrR', RANGES)}`;
+  let g = `${seg('jrM', [['join', '신규 가입'], ['visit', '방문자']])}${seg('jrR', RANGES)}`;
   if (ok) {
     const d = join ? series(u.days, u.h24 || [], ST.jrR) : series(jw.days.map(x => [x[0], x[1]]), (jw.h24 || []).map(x => [x[0], x[1]]), ST.jrR);
-    h += `<div class="chart">${bars(d, join ? 'var(--jr)' : 'var(--jrd)', null, 'jr')}${axis(d, ST.jrR)}
-    <div class="lgd"><span><i style="background:${join ? 'var(--jr)' : 'var(--jrd)'}"></i>${join ? '신규 가입' : '방문자'}</span><em>합계 ${join ? '+' : ''}${fmt(sum(d, 1))}</em></div></div>`;
-  } else h += '<div class="err">새로고침하면 그래프가 나와요</div>';
-  h += u ? `<div class="lab">카카오 로그인 가입자 <span>Supabase</span></div>
-  <div class="k3">${kb('오늘 신규', plus(u.today), 1)}${kb('이번 주 신규', plus(u.week))}${kb('누적 가입', fmt(u.total))}</div>
-  <div class="lab">가족 공간</div>
-  <div class="k3">${kb('오늘 신규', f ? plus(f.today) : '-', 1)}${kb('이번 주 신규', f ? plus(f.week) : '-')}${kb('누적', f ? fmt(f.total) : '-')}</div>`
-    : err('카카오 로그인 가입자', jr.error);
-  const pr = jw.prev || {};
-  h += jw.error || !jw.today ? err('방문', jw.error) : `<div class="lab">방문 <span>Cloudflare 웹 분석</span></div>
-  <div class="k4">${kc('오늘', fmt(jw.today.v), '어제', pr.yday ? fmt(pr.yday.v) : '-', 1)}${kc('이번 주', fmt(jw.week.v), '지난주', pr.lweek ? fmt(pr.lweek.v) : '-')}
-  <div class="k wide"><small>누적 · 11.01부터</small><b>${fmt(jw.total.v)}</b></div></div>`;
-  if (u) h += `<div class="lab">이용 <span>오늘</span></div>
-  <div class="k3">${kb('기록한 가족', fmt(jr.familiesToday), 1)}${kb('기록 수', fmt(jr.logsToday), 1)}${kb('가족당 평균 기록', jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-', 1)}</div>`;
+    g += `<div class="chart">${bars(d, join ? 'var(--jr)' : 'var(--jrd)', null, 'jr')}${axis(d, ST.jrR)}</div>
+    <div class="lgd"><span><i style="background:${join ? 'var(--jr)' : 'var(--jrd)'}"></i>${join ? '신규 가입' : '방문자'}</span><em>합계 ${join ? '+' : ''}${fmt(sum(d, 1))}</em></div>`;
+  } else g += '<div class="err">새로고침하면 그래프가 나와요</div>';
+  h += sec('추이', '', g);
+  // 기간별 요약
+  const rows = [];
+  if (u) rows.push(['신규 가입', plus(u.today), plus(u.week), fmt(u.total)]);
+  if (u && f) rows.push(['가족 공간', f.today != null ? plus(f.today) : '-', f.week != null ? plus(f.week) : '-', fmt(f.total)]);
+  if (jw.today) rows.push(['방문자', fmt(jw.today.v), fmt(jw.week.v), fmt(jw.total.v)]);
+  if (rows.length) h += sec('기간별 요약', '방문 누적 · 11.01부터', tbl(['오늘', '이번 주', '누적'], rows));
+  else if (jw.error) h += sec('방문', '', `<div class="err">${esc(jw.error)}</div>`);
+  if (jr.funnel) h += `<section class="sec">${funnelView(jr.funnel, today)}</section>`;
+  // 콘텐츠
+  h += '<section class="sec"><div class="h2">콘텐츠</div>';
   // 순위: 많이 이용한 화면 | 많이 저장한 이미지 (그래프 기간 기준, 24시간은 오늘)
-  h += `<div class="lab">순위</div>${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '많이 저장한 이미지']])}${seg('jrQ', RANGES)}`;
+  h += `${seg('jrT', [['scr', '많이 이용한 화면'], ['img', '이미지 저장']])}${seg('jrQ', RANGES)}`;
   const from = fromOf(ST.jrQ, today);
   if (ST.jrT === 'img') {
     const im = jr.imgs;
@@ -289,7 +339,7 @@ function jrView(jr) {
       h += `<div class="err" style="margin-top:6px;text-align:left">${why}</div>`;
     }
   }
-  if (jr.funnel) h += funnelView(jr.funnel, today);   // 가입 전환은 맨 아래
+  h += '</section>';
   return h;
 }
 
@@ -312,25 +362,12 @@ let S = null;
 function render(s) {
   S = s;
   const nd = s.nd || {}, jr = s.jr || {}, jw = jr.web || {}, u = jr.users || null;
-  const v = (o, k) => o && o[k] ? fmt(o[k].v) : '-';
   const y = window.scrollY;
   $('#app').innerHTML = `
 <div class="top"><div><h1>내 사이트 현황</h1><small>마지막 갱신 · ${s.at.slice(5).replace('-', '.')}</small></div>
 <div class="tb"><button class="th" id="th" aria-label="화면 모드 바꾸기">${themeBtn()}</button><button class="rf ic" id="rf" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div></div>
-<div class="two">
- <div class="sc nd"><div class="nm"><img src="logo-nd.png" alt="">옆집얼마</div>
-  <div class="hl">오늘 방문<b>${v(nd, 'today')}</b></div>
-  <div class="ln">오늘 가입 <b>${nd.users ? plus(nd.users.today) : '-'}</b></div>
-  <div class="mini"><div><small>이번 주 방문</small><b>${v(nd, 'week')}</b></div><div><small>누적 가입</small><b>${nd.users ? fmt(nd.users.total) : '-'}</b></div></div></div>
- <div class="sc jr"><div class="nm"><img src="logo-jr.png" alt="">매일자람</div>
-  <div class="hl">오늘 가입<b>${u ? plus(u.today) : '-'}</b></div>
-  <div class="ln">오늘 방문 <b>${v(jw, 'today')}</b></div>
-  <div class="mini"><div><small>주간 가입</small><b>${u ? plus(u.week) : '-'}</b></div><div><small>누적 가입</small><b>${u ? fmt(u.total) : '-'}</b></div></div></div>
-</div>
-<div class="tabs"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
-<section class="site">
-  ${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
-</section>
+<div class="tabs"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on nd' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on jr' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
+${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
 <button class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button>`;
   window.scrollTo(0, y);
   $('#rf').onclick = () => load(true);
