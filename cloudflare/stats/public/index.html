@@ -8,7 +8,8 @@
 :root[data-theme="dark"]{--jrg:#5fae8e;--jrg2:#2c4a3e;--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:4px 14px 40px}
-#app{max-width:520px;margin:0 auto}
+#app{max-width:520px;margin:0 auto;overflow-x:clip}
+#pg{will-change:transform}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .top h1{font-size:21px;font-weight:900;letter-spacing:-.4px}.top small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
 .rf{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
@@ -452,8 +453,8 @@ function render(s) {
   $('#app').innerHTML = `
 <div class="top2"><div class="utab"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on nd' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on jr' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
 <div class="tb"><button class="rf ic" id="th" aria-label="화면 모드 바꾸기">${TH_I[THEME]}</button><button class="rf ic" id="rf" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div></div>
-${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
-<button class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button>`;
+<div id="pg">${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
+<button class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button></div>`;
   window.scrollTo(0, y);
   $('#rf').onclick = () => load(true);
   $('#th').onclick = () => { setTheme(THEME === 'dark' ? 'light' : 'dark', true); $('#th').innerHTML = TH_I[THEME]; };
@@ -552,24 +553,51 @@ async function load(fresh, retry = 1) {
   } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
 }
 load(true);   // 열 때마다 최신 숫자
-// ---- 좌우로 밀어서 탭 바꾸기: 왼쪽으로 밀면 매일자람, 오른쪽으로 밀면 옆집얼마
+// ---- 좌우로 밀어서 탭 바꾸기: 페이지가 손가락을 따라오고, 놓으면 부드럽게 넘어감
+//      왼쪽으로 밀면 매일자람, 오른쪽으로 밀면 옆집얼마. 갈 곳이 없는 쪽은 살짝만 끌리고 돌아옴
 (function () {
-  let x0 = null, y0 = 0, t0 = 0;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, EASE = 'cubic-bezier(.22,1,.36,1)';
+  let g = null, busy = false;
+  const pg = () => document.getElementById('pg');
+  const set = (el, x, t, op) => { el.style.transition = t ? `transform ${t}ms ${EASE}, opacity ${t}ms ${EASE}` : 'none'; el.style.transform = x ? `translate3d(${x}px,0,0)` : ''; el.style.opacity = op == null ? '' : op; };
+  const after = (ms, f) => setTimeout(f, ms + 20);
   document.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || !S || e.target.closest('select, input')) { x0 = null; return; }
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    if (busy || e.touches.length !== 1 || !S || !pg() || e.target.closest('select, input')) { g = null; return; }
+    const t = e.touches[0];
+    g = { x0: t.clientX, y0: t.clientY, t0: Date.now(), dx: 0, lock: null, W: pg().offsetWidth || innerWidth };
   }, { passive: true });
-  document.addEventListener('touchend', e => {
-    if (x0 == null) return;
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 800) return;
-    const to = dx < 0 ? 'jr' : 'nd';
-    if (ST.tab === to) return;
-    ST.tab = to; TIP = { nd: -1, jr: -1 }; keep(); render(S);
-    const app = $('#app');
-    if (app.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      app.animate([{ transform: `translateX(${dx < 0 ? 28 : -28}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
-  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    if (!g.lock) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v'; }
+    if (g.lock !== 'h') return;
+    e.preventDefault();   // 옆으로 미는 중에는 위아래 스크롤 막음
+    g.dx = dx;
+    const can = dx < 0 ? ST.tab === 'nd' : ST.tab === 'jr';
+    const x = can ? dx : dx * 0.22;   // 갈 곳이 없으면 고무줄처럼 조금만
+    set(pg(), x, 0, can ? 1 - Math.min(Math.abs(dx) / g.W, 1) * 0.35 : 1);
+  }, { passive: false });
+  const end = () => {
+    if (!g) return;
+    const G = g; g = null;
+    if (G.lock !== 'h') return;
+    const el = pg(), dx = G.dx, v = dx / Math.max(1, Date.now() - G.t0);
+    const can = dx < 0 ? ST.tab === 'nd' : ST.tab === 'jr';
+    if (!can || (Math.abs(dx) < G.W * 0.22 && Math.abs(v) < 0.45)) { set(el, 0, 260); after(260, () => set(el, 0, 0)); return; }
+    busy = true;
+    const dir = dx < 0 ? -1 : 1, out = RM ? 0 : 180;
+    set(el, dir * G.W, out, 0.2);   // 지금 페이지는 밀던 방향으로 나가고
+    after(out, () => {
+      ST.tab = dir < 0 ? 'jr' : 'nd'; TIP = { nd: -1, jr: -1 }; keep(); render(S);
+      const nw = pg();
+      if (RM) { busy = false; return; }
+      set(nw, -dir * G.W * 0.35, 0, 0.2); nw.offsetWidth;   // 새 페이지는 반대쪽에서 들어옴
+      set(nw, 0, 320, 1);
+      after(320, () => { set(nw, 0, 0); busy = false; });
+    });
+  };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
 })();
 // ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 96% 로 살짝 작아졌다가 부드럽게 돌아옴 (현황 페이지)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
