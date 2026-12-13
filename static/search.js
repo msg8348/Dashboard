@@ -172,6 +172,7 @@
     else if (!Cloud.on() && Fav.get().length && sessionStorage.getItem('ndp_kok') !== '0') Fav.set([], true);   // 로그인 안 했으면 관심단지 목록 없음 (로그인 전 기기에 남은 목록 정리)
     else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); RgSync.pull().catch(() => {}); }   // 다른 기기에서 바꾼 목록·관심지역 (창마다 한 번)
   } catch (e) {}
+  if (!Cloud.on()) Cloud.ready().catch(() => {});   // 로그인 가능 여부를 미리 확인 — 메뉴를 안 열어도 관심단지 추가 시 로그인 안내가 뜨게
   try { if (sessionStorage.getItem('ndp_mig') !== new Date().toDateString()) { sessionStorage.setItem('ndp_mig', new Date().toDateString()); Fav.migrate().then(ch => { if (ch) window.dispatchEvent(new Event('ndpfav')); }); } } catch (e) {}
   // ---- 알림: 이 기기의 선택(ndp_notify)과 관심단지를 알림 서버에 저장 (cloudflare/push)
   const PUSH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
