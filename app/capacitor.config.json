@@ -11,7 +11,9 @@
       "nextdoorprice-push.newreds22.workers.dev",
       "kauth.kakao.com",
       "accounts.kakao.com",
-      "logins.daum.net"
+      "logins.daum.net",
+      "appleid.apple.com",
+      "idmsa.apple.com"
     ]
   },
   "ios": {

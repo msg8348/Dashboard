@@ -77,6 +77,35 @@ npx cap sync ios
 
 `App.entitlements` 에 `applinks:nextdoorprice.com` 을 넣어 두었어요. 애플 승인 후 팀 ID 를 알려 주시면 사이트에 확인 파일(`/.well-known/apple-app-site-association`)을 올려 마무리해요.
 
+## Apple로 로그인 설정 (처음 한 번)
+
+앱에 카카오 로그인이 있어서 애플 규정(4.8)상 **Apple로 로그인**도 있어야 해요. 사이트와 앱 모두 웹 방식으로 같은 버튼을 써요(Xcode 설정 불필요). 키 4개가 GitHub Secrets 에 들어가면 버튼이 자동으로 보여요.
+
+[developer.apple.com](https://developer.apple.com/account) → Certificates, Identifiers & Profiles 에서:
+
+1. **Identifiers → App IDs → `com.nextdoorprice.app`** → Capabilities 에서 **Sign In with Apple** 체크 → Save
+2. **Identifiers → `+` → Services IDs** → Description `옆집얼마 웹 로그인`, Identifier `com.nextdoorprice.web` → Continue → Register
+3. 방금 만든 `com.nextdoorprice.web` 열기 → **Sign In with Apple** 체크 → Configure
+   - Primary App ID: `com.nextdoorprice.app`
+   - Domains and Subdomains: `nextdoorprice-push.newreds22.workers.dev`
+   - Return URLs: `https://nextdoorprice-push.newreds22.workers.dev/auth/apple/cb`
+   - Next → Done → Continue → Save
+4. **Keys → `+`** → Key Name `옆집얼마 로그인` → **Sign In with Apple** 체크 → Configure → Primary App ID `com.nextdoorprice.app` → Save → Continue → Register → **Download** (`AuthKey_XXXXXXXXXX.p8`, 한 번만 받을 수 있어요) · 화면의 **Key ID** 적어두기
+5. 오른쪽 위 계정 이름 아래 **Team ID** (10자리) 적어두기
+
+GitHub 저장소 → Settings → Secrets and variables → Actions → New repository secret 으로 4개 넣기 (채팅에 붙여넣지 말기):
+
+| 이름 | 값 |
+|---|---|
+| `APPLE_SERVICES_ID` | `com.nextdoorprice.web` |
+| `APPLE_TEAM_ID` | Team ID (10자리) |
+| `APPLE_KEY_ID` | Key ID (10자리) |
+| `APPLE_PRIVATE_KEY` | `.p8` 파일을 텍스트 편집기로 열어 `-----BEGIN PRIVATE KEY-----` 부터 `-----END PRIVATE KEY-----` 까지 전부 |
+
+넣은 뒤 Actions → **Push** 워크플로를 Run workflow 로 한 번 돌리면 알림 서버에 키가 들어가고, 메뉴·관심단지 저장 창에 **Apple로 로그인** 버튼이 생겨요.
+
+계정 삭제: 메뉴의 로그인 영역 **계정 삭제**(또는 개인정보처리방침의 저장 정보 삭제)를 누르면 저장된 관심단지·조건을 지우고, Apple 로그인이었으면 애플에 연결 해제(토큰 폐기)까지 요청해요.
+
 ## 앱스토어에 올리기
 
 1. Xcode 위쪽 기기 선택 → **Any iOS Device (arm64)**

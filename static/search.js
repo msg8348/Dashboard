@@ -73,22 +73,25 @@
     return ch;
   };
   window.NDPFav = Fav;
-  // ---- 카카오 로그인: 관심단지를 계정에 저장 (알림 서버 /auth/kakao · /me/fav) — 토큰은 이 기기 localStorage
+  // ---- 카카오·Apple 로그인: 관심단지를 계정에 저장 (알림 서버 /auth/kakao · /auth/apple · /me/fav) — 토큰은 이 기기 localStorage
   const AKEY = 'ndp_auth', AUTH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
   let cloudT;
   const Cloud = {
     token() { try { return localStorage.getItem(AKEY) || ''; } catch (e) { return ''; } },
     on() { return !!Cloud.token(); },
-    async ready() {   // 서버에 카카오 키가 설정됐는지 (창마다 한 번)
-      try { const v = sessionStorage.getItem('ndp_kok'); if (v) return v === '1'; } catch (e) {}
-      const ok = await fetch(AUTH_API + '/auth/ok').then(r => r.json()).then(j => !!j.kakao).catch(() => false);
-      try { sessionStorage.setItem('ndp_kok', ok ? '1' : '0'); } catch (e) {}
+    async ready() {   // 서버에 로그인 키가 설정됐는지 (창마다 한 번) — 카카오·Apple 중 하나라도 되면 true
+      try { const v = sessionStorage.getItem('ndp_kok'); if (v && sessionStorage.getItem('ndp_kok_a')) return v === '1'; } catch (e) {}
+      const j = await fetch(AUTH_API + '/auth/ok').then(r => r.json()).catch(() => ({}));
+      const ok = !!(j.kakao || j.apple);
+      try { sessionStorage.setItem('ndp_kok', ok ? '1' : '0'); sessionStorage.setItem('ndp_kok_k', j.kakao ? '1' : '0'); sessionStorage.setItem('ndp_kok_a', j.apple ? '1' : '0'); } catch (e) {}
       return ok;
     },
-    login() { location.href = AUTH_API + '/auth/kakao?r=' + encodeURIComponent(location.pathname); },
+    has(p) { try { return sessionStorage.getItem('ndp_kok_' + p[0]) === '1'; } catch (e) { return false; } },   // 'kakao' | 'apple' 로그인 가능한지 (ready() 뒤)
+    prov() { try { return localStorage.getItem(AKEY + '_p') || 'kakao'; } catch (e) { return 'kakao'; } },   // 지금 로그인한 방법
+    login(p) { location.href = AUTH_API + '/auth/' + (p === 'apple' ? 'apple' : 'kakao') + '?r=' + encodeURIComponent(location.pathname); },
     req(path, opt) { return fetch(AUTH_API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + Cloud.token(), 'Content-Type': 'application/json' }, (opt || {}).headers) })); },
     drop() {   // 로그아웃·세션 만료: 이 기기의 관심단지도 비움 (다시 로그인하면 계정 목록이 돌아옴)
-      try { localStorage.removeItem(AKEY); } catch (e) {}
+      try { localStorage.removeItem(AKEY); localStorage.removeItem(AKEY + '_p'); } catch (e) {}
       if (Fav.get().length) { Fav.set([], true); window.dispatchEvent(new Event('ndpfav')); }
       window.dispatchEvent(new Event('ndpauth'));
     },
@@ -111,7 +114,7 @@
     },
   };
   window.NDPAuth = Cloud;
-  // 관심지역(시도)도 카카오 계정에 저장 → 다른 기기에서 같은 관심지역 (값: ndp_region_fav = 시도 코드, ndp_region_fav_dir = 시도 폴더)
+  // 관심지역(시도)도 로그인 계정에 저장 → 다른 기기에서 같은 관심지역 (값: ndp_region_fav = 시도 코드, ndp_region_fav_dir = 시도 폴더)
   const RgSync = {
     sent: null,
     cur() { try { return { k: localStorage.getItem('ndp_region_fav') || '', d: localStorage.getItem('ndp_region_fav_dir') || '' }; } catch (e) { return { k: '', d: '' }; } },
@@ -126,12 +129,12 @@
     },
   };
   window.addEventListener('ndprg', () => { if (Cloud.on()) setTimeout(() => RgSync.push(), 300); });
-  // 관심단지 저장은 카카오 로그인 후에만 (서버에 카카오 키가 있을 때) — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
+  // 관심단지 저장은 로그인 후에만 (서버에 로그인 키가 있을 때) — 로그인 전에 누른 단지는 로그인하고 돌아오면 저장
   const Gate = {
     need() { try { return !Cloud.on() && sessionStorage.getItem('ndp_kok') === '1'; } catch (e) { return false; } },
     ask(it) {
       try { sessionStorage.setItem('ndp_pend', JSON.stringify(it)); } catch (e) {}
-      Gate.sheet('⭐ 관심단지 저장', '카카오 로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
+      Gate.sheet('⭐ 관심단지 저장', '로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
     },
     sheet(title, text, onClose) {   // 로그인 안내 시트 (관심단지·조건 저장 공통)
       let g = document.getElementById('ndpGate');
@@ -139,16 +142,18 @@
         const st = document.createElement('style');
         st.textContent = `.ndg-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:80}.ndg{position:fixed;left:0;right:0;bottom:0;z-index:81;background:#fff;border-radius:20px 20px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:520px;margin:0 auto;text-align:center}
 .ndg b{display:block;font-size:18px;font-weight:800;color:#17202c}.ndg p{font-size:14px;color:#5b6676;margin:8px 0 16px;line-height:1.5}
-.ndg .kb{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:14px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}.ndg .kb svg{width:18px;height:18px}
+.ndg .kb,.ndg .ab{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:14px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}.ndg .kb svg,.ndg .ab svg{width:18px;height:18px}.ndg .ab{margin-top:8px;background:#000;color:#fff}.ndg .ab[hidden],.ndg .kb[hidden]{display:none}
 .ndg .no{margin-top:8px;width:100%;font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:#8a94a3;padding:10px;cursor:pointer}`;
         document.head.appendChild(st);
         g = document.createElement('div'); g.id = 'ndpGate';
-        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="카카오 로그인"><b></b><p></p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
+        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="로그인"><b></b><p></p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="ab" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Apple로 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
         document.body.appendChild(g);
         const close = () => { g.hidden = true; if (g._close) g._close(); };
         g.querySelector('.ndg-dim').onclick = close; g.querySelector('.no').onclick = close;
-        g.querySelector('.kb').onclick = () => Cloud.login();
+        g.querySelector('.kb').onclick = () => Cloud.login('kakao');
+        g.querySelector('.ab').onclick = () => Cloud.login('apple');
       }
+      g.querySelector('.kb').hidden = !Cloud.has('kakao'); g.querySelector('.ab').hidden = !Cloud.has('apple');
       g.querySelector('.ndg b').textContent = title; g.querySelector('.ndg p').innerHTML = text; g._close = onClose;
       g.hidden = false;
     },
@@ -159,11 +164,11 @@
   };
   window.NDPGate = Gate;
   try {
-    const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h);
+    const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h), mp = /[#&]p=(apple|kakao)\b/.exec(h);
     if (m) sessionStorage.setItem('ndp_kok', '1');
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
-    if (m) { localStorage.setItem(AKEY, m[1]); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
-    else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
+    if (m) { localStorage.setItem(AKEY, m[1]); localStorage.setItem(AKEY + '_p', mp ? mp[1] : 'kakao'); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
+    else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
     else if (!Cloud.on() && Fav.get().length && sessionStorage.getItem('ndp_kok') !== '0') Fav.set([], true);   // 로그인 안 했으면 관심단지 목록 없음 (로그인 전 기기에 남은 목록 정리)
     else if (Cloud.on() && !sessionStorage.getItem('ndp_pull')) { sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(false).catch(() => {}); RgSync.pull().catch(() => {}); }   // 다른 기기에서 바꾼 목록·관심지역 (창마다 한 번)
   } catch (e) {}
@@ -249,11 +254,11 @@
 .ndm-ic{width:38px;height:38px;border-radius:12px;background:#f2f4f7;display:grid;place-items:center;flex:none}.ndm-ic svg{width:22px;height:22px}
 .ndm-btns{display:inline-flex;align-items:center;gap:8px}
 .ndm-acc{border-top:1px solid #e6eaf0;padding:12px 24px}.ndm-acc[hidden]{display:none}
-.ndm-acc .kb{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:12px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}
-.ndm-acc .kb svg,.ndm-acc .kd svg{width:16px;height:16px}.ndm-acc small{display:block;font-size:12px;color:#8a94a3;margin-top:7px;text-align:center}
+.ndm-acc .kb,.ndm-acc .ab{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:12px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}
+.ndm-acc .kb svg,.ndm-acc .ab svg,.ndm-acc .kd svg{width:16px;height:16px}.ndm-acc .ab{margin-top:8px;background:#000;color:#fff}.ndm-acc .kd.ad{background:#000;color:#fff}.ndm-acc small{display:block;font-size:12px;color:#8a94a3;margin-top:7px;text-align:center}
 .ndm-acc .on{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:700;color:#17202c}.ndm-acc .on span{flex:1}
 .ndm-acc .kd{width:26px;height:26px;border-radius:50%;background:#FEE500;display:grid;place-items:center;flex:none}.ndm-acc .kd svg{width:13px;height:13px}
-.ndm-acc .out{font:inherit;font-size:13px;font-weight:700;border:1px solid #d6dce4;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5566;cursor:pointer}
+.ndm-acc .del{display:block;margin:8px 0 0 auto;font:inherit;font-size:12px;font-weight:600;border:0;background:none;color:#a3abb7;text-decoration:underline;cursor:pointer;padding:2px 0}.ndm-acc .out{font:inherit;font-size:13px;font-weight:700;border:1px solid #d6dce4;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5566;cursor:pointer}
 .ndm-foot{border-top:1px solid #e6eaf0;margin:4px 24px 0;padding:14px 0 28px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
 .ndm-foot a{color:#8a94a3;text-decoration:none}.ndm-foot a:hover{color:#4a5566}.ndm-foot span{width:100%;color:#a3abb7;font-size:11.5px;margin-top:4px}`;
     const st = document.createElement('style'); st.textContent = mcss; document.head.appendChild(st);
@@ -266,13 +271,20 @@
     const dim = box.querySelector('.ndm-dim'), dr = box.querySelector('.ndm');
     const acc = box.querySelector('.ndm-acc');
     const KS = '<svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>';
-    const paintAcc = async () => {   // 카카오 로그인 · 로그아웃 (로그인 안 했으면 항상 버튼 보임)
+    const AS = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>';
+    const paintAcc = async () => {   // 카카오·Apple 로그인 · 로그아웃 (로그인 안 했으면 항상 버튼 보임 — Apple 은 서버에 키가 있을 때만)
       acc.hidden = false;
+      const ap = Cloud.prov() === 'apple';
+      if (!Cloud.on()) await Cloud.ready();
       acc.innerHTML = Cloud.on()
-        ? `<div class="on"><i class="kd">${KS}</i><span>카카오 로그인 중</span><button type="button" class="out">로그아웃</button></div>`
-        : `<button type="button" class="kb">${KS}카카오 로그인</button><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
-      const b = acc.querySelector('.kb'), o = acc.querySelector('.out');
-      if (b) b.onclick = async () => { if (await Cloud.ready()) Cloud.login(); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('카카오 로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
+        ? `<div class="on"><i class="kd${ap ? ' ad' : ''}">${ap ? AS : KS}</i><span>${ap ? 'Apple' : '카카오'} 로그인 중</span><button type="button" class="out">로그아웃</button></div><button type="button" class="del">계정 삭제</button>`
+        : `<button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple로 로그인</button>` : ''}<small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
+      const b = acc.querySelector('.kb'), a = acc.querySelector('.ab'), o = acc.querySelector('.out');
+      const go = p => async () => { if (await Cloud.ready()) Cloud.login(p); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
+      if (b) b.onclick = go('kakao');
+      if (a) a.onclick = go('apple');
+      const d = acc.querySelector('.del');   // 계정 삭제: 저장된 관심단지·조건을 지우고 로그아웃 (Apple 은 연결 해제까지) — 앱스토어 규정상 앱 안에서 바로 찾을 수 있게
+      if (d) d.onclick = async () => { if (!confirm('계정을 삭제할까요?\n계정에 저장된 관심단지·조건이 모두 지워지고 로그아웃돼요. 되돌릴 수 없어요.')) return; await Cloud.wipe(); alert('계정을 삭제했어요.'); };
       if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 관심단지는 계정에 남아 있고, 다시 로그인하면 볼 수 있어요.')) return; await Cloud.logout(); };
     };
     window.addEventListener('ndpauth', paintAcc);
@@ -606,7 +618,7 @@
   sbar(); addEventListener('ndptheme', sbar);
   // 아이콘 바로가기 '단지 검색'
   if (location.hash === '#search' && typeof window.openSearch === 'function') setTimeout(() => window.openSearch(), 300);
-  const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /\.workers\.dev$/.test(h);
+  const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /^(appleid|idmsa)\.apple\.com$/.test(h) || /\.workers\.dev$/.test(h);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a || e.defaultPrevented) return;
