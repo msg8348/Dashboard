@@ -146,7 +146,7 @@
 .ndg .no{margin-top:8px;width:100%;font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:#8a94a3;padding:10px;cursor:pointer}`;
         document.head.appendChild(st);
         g = document.createElement('div'); g.id = 'ndpGate';
-        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="로그인"><b></b><p></p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="ab" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Apple로 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
+        g.innerHTML = `<div class="ndg-dim"></div><div class="ndg" role="dialog" aria-label="로그인"><b></b><p></p><button type="button" class="kb"><svg viewBox="0 0 24 24"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button><button type="button" class="ab" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Apple 로그인</button><button type="button" class="no">다음에 할게요</button></div>`;
         document.body.appendChild(g);
         const close = () => { g.hidden = true; if (g._close) g._close(); };
         g.querySelector('.ndg-dim').onclick = close; g.querySelector('.no').onclick = close;
@@ -311,7 +311,7 @@
       if (!Cloud.on()) await Cloud.ready();
       acc.innerHTML = Cloud.on()
         ? `<div class="on"><i class="kd${ap ? ' ad' : ''}">${ap ? AS : KS}</i><span>${ap ? 'Apple' : '카카오'} 로그인 중</span><button type="button" class="out">로그아웃</button></div><button type="button" class="del">계정 삭제</button>`
-        : `<div class="lr"><button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple로 로그인</button>` : ''}</div><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
+        : `<div class="lr"><button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple 로그인</button>` : ''}</div><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
       const b = acc.querySelector('.kb'), a = acc.querySelector('.ab'), o = acc.querySelector('.out');
       const go = p => async () => { if (await Cloud.ready()) Cloud.login(p); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
       if (b) b.onclick = go('kakao');
