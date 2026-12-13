@@ -17,7 +17,8 @@
     ]
   },
   "ios": {
-    "contentInset": "never",
+    "contentInset": "always",
+    "backgroundColor": "#eef1f4",
     "scheme": "옆집얼마",
     "limitsNavigationsToAppBoundDomains": false
   },
