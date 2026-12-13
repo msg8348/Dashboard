@@ -549,6 +549,25 @@ async function load(fresh, retry = 1) {
   } catch (e) { if (b) b.classList.remove('ing'); alert('불러오지 못했어요'); }
 }
 load(true);   // 열 때마다 최신 숫자
+// ---- 좌우로 밀어서 탭 바꾸기: 왼쪽으로 밀면 매일자람, 오른쪽으로 밀면 옆집얼마
+(function () {
+  let x0 = null, y0 = 0, t0 = 0;
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || !S || e.target.closest('select, input')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 800) return;
+    const to = dx < 0 ? 'jr' : 'nd';
+    if (ST.tab === to) return;
+    ST.tab = to; TIP = { nd: -1, jr: -1 }; keep(); render(S);
+    const app = $('#app');
+    if (app.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      app.animate([{ transform: `translateX(${dx < 0 ? 28 : -28}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, { passive: true });
+})();
 // ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 96% 로 살짝 작아졌다가 부드럽게 돌아옴 (현황 페이지)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
