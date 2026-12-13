@@ -42,12 +42,13 @@
   .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .nm{font-size:17px;font-weight:800;letter-spacing:-.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ds{flex:none;font-size:12.5px;font-weight:800;color:var(--teal);background:#e4f4ee;border-radius:999px;padding:3px 9px}
-  .lc{font-size:12.5px;color:#6b7686;margin:3px 0 8px}
-  .r3{display:flex;align-items:center;gap:6px}
+  .lc{font-size:12.5px;color:#6b7686;margin:3px 0 7px}
+  .r3{display:flex;align-items:baseline;gap:6px}.r3 .kd{align-self:center;flex:none}.r3 .pr{flex:none}
   .kd{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}.kd.s{color:#2754d6;background:#eaf0fd}.kd.b{color:#c2185b;background:#fde4ec}
   .pr{font-size:20px;font-weight:800;letter-spacing:-.5px}
-  .r4{display:flex;justify-content:space-between;font-size:12.5px;color:#6b7686;margin-top:5px}
-  .nc.old .pr{color:#8a94a3}.old .r4 .d{color:#b0b7c2}
+  .am{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#6b7686;margin-left:2px}   /* 면적·층: 가격 옆 (좁으면 말줄임) */
+  .r3 .d{flex:none;margin-left:auto;padding-left:6px;font-size:12.5px;color:#6b7686}
+  .nc.old .pr{color:#8a94a3}
   .msg{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:28px 18px;text-align:center;color:var(--ink-2);font-size:14.5px;line-height:1.6}
   .msg b{display:block;font-size:16px;color:var(--ink);margin-bottom:6px}
   .msg button{margin-top:12px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:11px 22px;cursor:pointer}
@@ -135,8 +136,7 @@
       const t = g[7], old = t[0] < d1y, b = g[8] === 'b';
       const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
       return `<a class="nc${old ? ' old' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${g[0]}</span><span class="ds">${dsL(m)}</span></div>` +
-        `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span></div>` +
-        `<div class="r4"><span>${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${old ? '최근 1년 거래 없음 · ' : ''}${dL(t[0])}</span></div></a>`;
+        `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span><span class="am">${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
     }).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
     const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; draw(); };
   }
