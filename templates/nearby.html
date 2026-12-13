@@ -57,7 +57,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">내 주변 단지</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div>
-<div class="loc"><span class="t" id="loc">📍 현재 위치를 확인하고 있어요…</span><button class="rf" id="rf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>위치 새로고침</button></div>
+<div class="loc"><span class="t" id="loc">📍 현재 위치를 확인하고 있어요…</span><button class="rf" id="rf" type="button" aria-label="위치 새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>위치</button></div>
 <div class="chips" id="chips"><button type="button" data-r="500">500m</button><button type="button" data-r="1000" class="on">1km</button><button type="button" data-r="5000">5km</button><button type="button" data-r="10000">10km</button>
   <select id="so" aria-label="정렬"><option value="d">가까운순</option><option value="t">최근 거래순</option><option value="lo">낮은 가격순</option><option value="hi">높은 가격순</option></select></div>
 <div class="pf"><div class="h"><span>가격 <b id="pfl">전체</b></span><button type="button" id="pfr" hidden>초기화</button></div>
@@ -70,13 +70,12 @@
 (function () {
   const TODAY = '{{ today }}', $ = id => document.getElementById(id);
   const d1y = +(String(+TODAY.slice(0, 4) - 1) + TODAY.slice(4));
-  let R = 1000, SO = 'd', shown = 20, here = null, rows = [];
+  let R = 1000, SO = 'hi', shown = 20, here = null, rows = [];
   // 가격 칸 (만원) — 낮은 쪽은 촘촘하게. 맨 끝은 '30억 이상'(위 제한 없음)
   const PS = [0, 5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 70000, 80000, 100000, 120000, 150000, 200000, 250000, 300000], TOP = PS.length - 1;
   let P0 = 0, P1 = TOP;
-  try { R = +localStorage.getItem('ndp_near_r') || 1000; SO = localStorage.getItem('ndp_near_so') || 'd'; const pp = (localStorage.getItem('ndp_near_p') || '').split(','); if (pp.length === 2) { P0 = Math.max(0, Math.min(TOP, +pp[0] || 0)); P1 = Math.max(P0, Math.min(TOP, +pp[1] || TOP)); } } catch (_) {}
-  if (![500, 1000, 5000, 10000].includes(R)) R = 1000;   // 예전 2km 선택은 1km 로
-  if (!['d', 't', 'lo', 'hi'].includes(SO)) SO = 'd';
+  try { const pp = (localStorage.getItem('ndp_near_p') || '').split(','); if (pp.length === 2) { P0 = Math.max(0, Math.min(TOP, +pp[0] || 0)); P1 = Math.max(P0, Math.min(TOP, +pp[1] || TOP)); } } catch (_) {}
+  // 열 때마다 1km · 높은 가격순부터 (가격 범위만 기기에 기억)
   const pL = i => i >= TOP ? '30억+' : i <= 0 ? '0' : won(PS[i]);
   function pfDraw() {
     $('pmin').max = $('pmax').max = TOP; $('pmin').value = P0; $('pmax').value = P1;
@@ -141,8 +140,8 @@
     }).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
     const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; draw(); };
   }
-  $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; R = +b.dataset.r; shown = 20; try { localStorage.setItem('ndp_near_r', R); } catch (_) {} draw(); });
-  $('so').onchange = () => { SO = $('so').value; shown = 20; try { localStorage.setItem('ndp_near_so', SO); } catch (_) {} draw(); };
+  $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; R = +b.dataset.r; shown = 20; draw(); });
+  $('so').onchange = () => { SO = $('so').value; shown = 20; draw(); };
   $('rf').onclick = locate;
   const pIn = w => () => {   // 두 손잡이가 서로 넘지 않게
     let a = +$('pmin').value, b = +$('pmax').value;
