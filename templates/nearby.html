@@ -73,7 +73,7 @@
   let R = 1000, SO = 'hi', shown = 20, here = null, rows = [];
   // 가격 칸 (만원) — 낮은 쪽은 촘촘하게. 맨 끝은 '30억 이상'(위 제한 없음)
   const PS = [0, 5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 70000, 80000, 100000, 120000, 150000, 200000, 250000, 300000], TOP = PS.length - 1;
-  let P0 = 0, P1 = TOP;
+  let P0 = PS.indexOf(60000), P1 = TOP;   // 처음엔 6억 이상 (바꾸면 기기에 기억)
   try { const pp = (localStorage.getItem('ndp_near_p') || '').split(','); if (pp.length === 2) { P0 = Math.max(0, Math.min(TOP, +pp[0] || 0)); P1 = Math.max(P0, Math.min(TOP, +pp[1] || TOP)); } } catch (_) {}
   // 열 때마다 1km · 높은 가격순부터 (가격 범위만 기기에 기억)
   const pL = i => i >= TOP ? '30억+' : i <= 0 ? '0' : won(PS[i]);
