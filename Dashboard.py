@@ -443,11 +443,18 @@ def comp_type(a):
     return ty if ty != "기타" else f"{round(a)}㎡"
 
 
+def apt_key(t):
+    """단지 묶음 키 — 1·2·3단지를 합친 단지는 대표 단지번호 (거래 건수·전세 평균을 합쳐서 셈)."""
+    s = t.get("s")
+    return APT_ALIAS[s][0] if s and s in APT_ALIAS else (s or t["n"])
+
+
 def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
     """실거래 카드·리스트용 압축 데이터."""
-    key = t.get("s") or t["n"]
+    key = apt_key(t)
     ty = area_type(t["a"])
-    r = {"k": t["src"], "n": t["n"], "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
+    nm = APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"]   # 합친 단지는 합친 이름 (마포래미안푸르지오3단지 → 마포래미안푸르지오, 세대수도 합친 단지 기준)
+    r = {"k": t["src"], "n": nm, "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
          "a": int(t["a"] * 100 + 1e-6) / 100, "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
     if t.get("m"):
         r["m"] = t["m"]
@@ -455,7 +462,7 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
         tl = TYPE_LABEL(t)
         if tl:
             r["tl"] = tl
-    if t.get("s") and t["s"] in APT_ALIAS:   # 합친 단지: 링크는 대표 페이지, 이름은 실거래 원래 단지명 그대로 (예: 레이카운티(2단지))
+    if t.get("s") and t["s"] in APT_ALIAS:   # 합친 단지: 링크는 대표 페이지
         r["h"] = f"apt/{APT_ALIAS[t['s']][0]}"
     elif t.get("s") and t["s"] in APT_PAGES:
         r["h"] = f"apt/{t['s']}"   # 단지 페이지 있음
@@ -496,12 +503,12 @@ def build_trades(dbs, today, cinfo=None):
     highs_r = mark_highs(new_rent, rent, dbs["rent"].get("highs3", {}), eligible=is_jeonse)
 
     def srow(t):
-        return {"name": t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
+        return {"name": APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
                 "type": area_type(t["a"]), "pre": t["src"] == "pre", "up": t["up"]}
 
     def rrow(t):
         mon = t.get("m") or 0
-        return {"name": t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
+        return {"name": APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
                 "monthly": bool(mon), "conv": t["p"] + mon * 10000 // RENT_PER_EOK,
                 "price": f"{fmt_short(t['p']) if t['p'] else '0'}/{mon:,}" if mon else fmt_short(t["p"])}
 
@@ -511,16 +518,16 @@ def build_trades(dbs, today, cinfo=None):
     # 실거래 카드용: 단지별 최근 3개월 매매 건수, 같은 단지·타입 최근 1개월 전세 평균
     d3 = (today - timedelta(days=92)).strftime("%Y%m%d")
     d1 = (today - timedelta(days=31)).strftime("%Y%m%d")
-    cnt3 = Counter((t.get("s") or t["n"]) for t in sale + pre if t["dt"] > d3)
+    cnt3 = Counter(apt_key(t) for t in sale + pre if t["dt"] > d3)
     jsum = defaultdict(list)
     for t in rent:
         if not t.get("m") and t["dt"] > d1:
-            jsum[(t.get("s") or t["n"], comp_type(t["a"]))].append(t["p"])
+            jsum[(apt_key(t), comp_type(t["a"]))].append(t["p"])
     jeon1 = {k: round(sum(v) / len(v)) for k, v in jsum.items()}
     ssum = defaultdict(list)
     for t in sale:
         if t["dt"] > d1:
-            ssum[(t.get("s") or t["n"], comp_type(t["a"]))].append(t["p"])
+            ssum[(apt_key(t), comp_type(t["a"]))].append(t["p"])
     sale1 = {k: round(sum(v) / len(v)) for k, v in ssum.items()}
     cards = [trade_card(t, cnt3, jeon1, cinfo, sale1) for t in sorted(new_s, key=lambda x: -x["p"])]
     cards += [trade_card(t, cnt3, jeon1, cinfo, sale1) for t in sorted(new_rent, key=lambda x: -(x["p"] + (x.get("m") or 0) * 10000 // RENT_PER_EOK))]
