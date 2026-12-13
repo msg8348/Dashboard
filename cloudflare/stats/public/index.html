@@ -3,9 +3,9 @@
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--today:#2f6fe4;--ndt:#e3e8f3;--jrt:#fbe8de;--jrd:#c2643a;--tab:#e2e6ec;--bg:#eef1f5;--card:#fff;--ink:#17202c;--ink2:#4a5566;--mut:#8a94a3;--line:#e6eaf0;--sub:#f6f8fa;--nd:#2b3a67;--nd2:#b9c3dc;--jr:#f08a5d;--jr2:#ffd7c4}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}}
-:root[data-theme="dark"]{--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}
+:root{--jrg:#356b56;--jrg2:#c6dcd1;--today:#2f6fe4;--ndt:#e3e8f3;--jrt:#fbe8de;--jrd:#c2643a;--tab:#e2e6ec;--bg:#eef1f5;--card:#fff;--ink:#17202c;--ink2:#4a5566;--mut:#8a94a3;--line:#e6eaf0;--sub:#f6f8fa;--nd:#2b3a67;--nd2:#b9c3dc;--jr:#f08a5d;--jr2:#ffd7c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--jrg:#5fae8e;--jrg2:#2c4a3e;--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}}
+:root[data-theme="dark"]{--jrg:#5fae8e;--jrg2:#2c4a3e;--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:4px 14px 40px}
 #app{max-width:520px;margin:0 auto}
@@ -106,7 +106,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .tile{background:var(--card);border-radius:18px;padding:14px 14px 12px;min-width:0}.tile small{font-size:12.5px;color:var(--ink2);font-weight:800}
 .tile b{display:block;font-size:25px;font-weight:900;letter-spacing:-.6px;margin:2px 0 1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile em.up{color:#1f9d6b}.tile em.dn{color:#d2493b}
-.mb{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:10px}.mb i{flex:1;border-radius:3px 3px 1px 1px;background:var(--nd2);min-height:2px}
+.mb{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:10px}.mb i{flex:1;border-radius:3px 3px 1px 1px;background:var(--nd2);min-height:2px}.grid.jr .mb i{background:var(--jrg2)}
 .save{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
 .save svg{width:17px;height:17px}
 .err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
@@ -375,7 +375,7 @@ function funnelView(rows, today) {
   <div class="note">가입 완료 ${fmt(sign)} = 새 가족 ${fmt(g('signup_new'))} · 초대 합류 ${fmt(g('signup_join'))}<br>같은 휴대폰은 단계마다 하루 한 번만 세요. 다른 기기·브라우저는 따로 세는 대략적인 흐름이에요. 초대 링크로 온 가족도 첫 화면부터 세요.</div>`;
 }
 function jrView(jr) {
-  const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null), C = 'var(--jrd)';
+  const u = jr.users, jw = jr.web || {}, f = jr.fam || (jr.families != null ? { total: jr.families } : null), C = 'var(--jrg)';
   const today = jr.today || (S.at || '').slice(0, 10), pr = jw.prev || {}, yv = pr.yday ? pr.yday.v : null;
   let h = `<div class="date">${dateLine(S.at)}</div><div class="lead jr">${u ? `오늘 매일자람에 ${u.today ? `새로 ${hl(fmt(u.today) + '명')}이 가입했고` : '새 가입은 아직 없고'}<br>${hl(fmt(jr.familiesToday || 0) + '가족')}이 기록을 남겼어요` : jw.today ? `오늘 매일자람에 ${hl(fmt(jw.today.v) + '명')}이 방문했어요` : '오늘 숫자를 불러오는 중이에요'}</div>`;
   if (!u && jr.error) h += sec('가입자', '', `<div class="err">${esc(jr.error)}</div>`);
@@ -394,7 +394,7 @@ function jrView(jr) {
     t += tile('기록한 가족', fmt(jr.familiesToday), `가족 공간 ${f ? fmt(f.total) : '-'}곳`, '', null, C);
     t += tile('기록 수', fmt(jr.logsToday), `가족당 ${jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-'}`, '', null, C);
   }
-  if (t) h += `<div class="grid">${t}</div>`;
+  if (t) h += `<div class="grid jr">${t}</div>`;
   // 기간별
   const rows = [];
   if (u) rows.push(['신규 가입', plus(u.today), plus(u.week), fmt(u.total)]);
