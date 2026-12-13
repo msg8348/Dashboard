@@ -308,12 +308,13 @@ async function subApns(env, b) {   // 앱이 알림 설정을 저장 (POST /sub 
     favOn: !!b.favOn, daily: !!b.daily,
     region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
     rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
-    at: Date.now(),
+    at: Date.now(), ...(old && old.hi ? { hi: 1 } : {}),
   };
   if (!rec.favOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
   await env.SUBS.put(kvKey, JSON.stringify(rec));
-  if (b.hello && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회
+  if ((b.hello || !rec.hi) && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회 (실제로 보내진 뒤에야 hi 로 기억)
     const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.daily ? `주요거래 소식(${rec.rname || '관심지역'})` : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
+    if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
     return { ok: true, push: r ? r.status : 0 };
   }
   return { ok: true };
