@@ -24,7 +24,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const mIdx = ym => Math.floor(ym / 100) * 12 + (ym % 100) - 1;
   const ago = days => { const t = new Date(+TODAY.slice(0, 4), +TODAY.slice(4, 6) - 1, +TODAY.slice(6, 8) - days); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const d92 = ago(92);
-  const grp = l => l.replace(/[A-Za-z]+$/, '');
+  const grp = l => l.replace(/[A-Za-z]+$/, '').replace(/\.\d+$/, '');   // 84A → 84, 타입을 못 가른 면적 84.98 → 84
 
   // 타입별 분양가·프리미엄 표
   const hasBal = Object.keys(BAL).length > 0;
