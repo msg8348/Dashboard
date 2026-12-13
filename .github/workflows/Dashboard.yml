@@ -116,7 +116,7 @@ jobs:
           python tools/r2_backup.py store data
 
       - name: 실거래 저장소 저장 (data 브랜치, 매번 한 커밋으로 교체)
-        if: !cancelled() && steps.gen.outputs.skip != 'true'   # 취소(중단)된 실행은 쓰다 만 파일을 덮어쓰지 않게 저장 안 함
+        if: ${{ !cancelled() && steps.gen.outputs.skip != 'true' }}   # 취소(중단)된 실행은 쓰다 만 파일을 덮어쓰지 않게 저장 안 함
         env:
           TOKEN: ${{ github.token }}
         run: |
