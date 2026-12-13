@@ -104,10 +104,17 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const X = (D.x || []).filter(t => AREAS[grp(t[4])] && isCur(t) && !(OK.has(KY(t)) && RG.add(KY(t))));
     const L = (KS.has('s') ? T.map(t => ['s', t]).concat(X.map(t => ['x', t])) : []).concat(RT.filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['r', t]));
     L.sort((a, b) => soCmp(a[1], b[1])); soHead();
-    let prev = 0;
+    const O = D.o && cur === 'all' && SK === 'd' && SD < 0   // 재건축 전 단지 거래: 전체 평형 · 계약일 최신순일 때 목록 맨 아래에 (통계·신고가엔 안 씀)
+      ? (KS.has('s') ? D.o.s.map(t => ['os', t]) : []).concat((D.o.r || []).filter(t => KS.has(t[2] > 0 ? 'w' : 'j')).map(t => ['or', t])).sort((a, b) => b[1][0] - a[1][0]) : [];
+    L.push(...O);
+    let prev = 0, ob = 0;
     $('rows').innerHTML = L.length ? L.slice(0, shown).map(([k, t]) => {
       const ym = ymOf(t[0]), nm = SK !== 'd' || ym !== prev; prev = ym;   // 금액순이면 줄마다 연.월
-      const d = `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
+      const ol = k[0] === 'o', bar = ol && !ob++ ? `<tr class="obar"><td colspan="5">재건축 전 · <b>${D.o.n}</b> <span>(${D.o.by}년 준공)</span></td></tr>` : '';
+      if (bar) prev = ym;
+      const d = bar + `<tr class="${nm || bar ? 'm1' : ''}${ol ? ' old' : ''}"><td class="dt"><b>${nm || bar ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
+      if (k === 'os') return d + `<td class="p"><span class="kd s">매매</span><span class="pv">${won(t[1])}</span></td><td class="ty">${grp(t[4])}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt"></td></tr>`;
+      if (k === 'or') { const w = t[2] > 0; return d + `<td class="p ${w ? 'w' : 'j'}"><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span>${w ? won(t[1]) + '/' + t[2].toLocaleString() : '<span class="pv">' + won(t[1]) + '</span>'}</td><td class="ty">${grp(t[4])}</td><td class="df">${t[3]}층</td><td class="nt"></td></tr>`; }
       if (k === 'x') return d + `<td class="p xr"><span class="kd x">매매</span><span class="pv">${won(t[1])}</span></td>` +
         `<td class="ty xr">${tyL(t)}</td><td class="df xr">${dong(t[3])}${t[2]}층</td><td class="nt"><span class="nb xb">해제</span></td></tr>`;
       if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +

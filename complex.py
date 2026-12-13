@@ -209,6 +209,41 @@ def collect(hist, sale, rent, oldest_ym, rhist=None):
     return apts
 
 
+def merge_rebuild(apts, ckey):
+    """재건축: 같은 법정동·같은 지번에 15년 넘게 뒤 준공한 새 단지(다른 단지번호·이름)가 있고, 옛 단지 거래가 새 단지
+    준공 해까지 끝난 경우 — 옛 단지 거래를 새 단지의 'o'(재건축 전)로 옮긴다. 최고가·신고가·그래프엔 섞지 않고 목록 아래에만.
+    (반도보라맨션 1985 → 한화포레나부산대연 2026, 대연동 455-25) {옛 단지번호: 새 단지번호} 반환."""
+    groups = defaultdict(list)
+    for k, a in apts.items():
+        if (a["j"] or "").strip() and a["c"] and str(a["by"]).isdigit() and not a.get("mem"):
+            groups[(a["c"], a["j"].strip())].append(k)
+    alias = {}
+    for ks in groups.values():
+        if len(ks) < 2:
+            continue
+        new = max(ks, key=lambda k: (int(apts[k]["by"]), len(apts[k]["s"])))
+        b, nb = apts[new], int(apts[new]["by"])
+        if not b["s"] and not b["r"]:
+            continue
+        for k in sorted(ks, key=lambda k: -int(apts[k]["by"])):
+            a = apts[k]
+            if k == new or nb - int(a["by"]) < 15 or ckey(a["n"]) == ckey(b["n"]):
+                continue
+            if max([x[0] for x in a["s"] + a["r"]], default=0) // 10000 > nb:
+                continue   # 새 단지 준공 뒤에도 거래가 있으면 다른 단지
+            o = b.setdefault("o", {"n": a["n"], "by": int(a["by"]), "s": [], "r": []})
+            o["s"] += a["s"]
+            o["r"] += a["r"]
+            alias[k] = new
+    for k in alias:
+        apts.pop(k)
+    for a in apts.values():
+        if a.get("o"):
+            a["o"]["s"].sort(key=lambda x: -x[0])
+            a["o"]["r"].sort(key=lambda x: -x[0])
+    return alias
+
+
 NUM = re.compile(r"(제?\d+단지|\d+차)\)?$")
 DAN = re.compile(r"\(?제?\d+단지\)?$")
 
@@ -444,6 +479,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             moved[hid] = k
         if moved:
             print(f"🔁 {sd['short']}: 입주한 분양권 {len(moved)}곳 거래를 매매 단지로 옮김")
+    rb = merge_rebuild(apts, ckey)
+    if rb:
+        alias.update(rb)
+        alias.update({k: rb[to] for k, to in alias.items() if to in rb})   # 옛 단지로 합쳐졌던 번호도 새 단지로
+        print(f"🏗️ {sd['short']}: 재건축 전 단지 {len(rb)}곳 거래를 새 단지 '재건축 전'으로 붙임")
     idx = kapt_index(sd["sido"])
     ppath = os.path.join(store, "poi.json")   # 주변 정보 (카카오·TAGO) — 거래 많은 단지부터 조금씩 채움
     pcache = poi.load(ppath)
@@ -535,6 +575,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         data = {"s": a["s"], "r": a["r"], "by": year, "hh": info.get("hh", 0)}
         if xrows.get(k):
             data["x"] = sorted(xrows[k], key=lambda x: -x[0])
+        if a.get("o"):   # 재건축 전 단지 거래 (목록 맨 아래, 계약일 최신순일 때만)
+            data["o"] = a["o"]
         lab = tlab.get((a["c"], ckey(a["n"]))) or old_lab.get((a["c"], "".join(sorted(ckey(applyhome.name_alias(a["n"]))))))
         lid = None if lab else applyhome.type_link((gu.split() or [""])[-1], a["n"])
         if lid:   # 이름이 달라 못 잇던 단지 — 전국 스캔으로 찾은 공고 (tools/type_link.json)
