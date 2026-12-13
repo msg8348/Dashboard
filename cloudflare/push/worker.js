@@ -34,7 +34,12 @@ export default {
     try {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
-      if (url.pathname === '/apns-last') return json({ on: apnsOn(env), last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });   // 앱 알림 점검용 (토큰·키 없이 결과만)
+      if (url.pathname === '/apns-last') {   // 앱 알림 점검용 — 키 값은 보이지 않고 모양만 (맞음/틀림)
+        const kid = String(env.APNS_KEY_ID || ''), tid = String(env.APPLE_TEAM_ID || ''), pk = String(env.APNS_PRIVATE_KEY || '');
+        const chk = { keyId10: /^[A-Z0-9]{10}$/.test(kid.trim()), keyIdSpaces: kid !== kid.trim(), team10: /^[A-Z0-9]{10}$/.test(tid.trim()), teamSpaces: tid !== tid.trim(),
+          pemHead: /-----BEGIN PRIVATE KEY-----/.test(pk), sameAsAppleLoginKey: !!env.APPLE_KEY_ID && kid.trim() === String(env.APPLE_KEY_ID).trim() };
+        return json({ on: apnsOn(env), check: chk, last: JSON.parse(await env.SUBS.get('_apns_last') || 'null') });
+      }   // 앱 알림 점검용 (토큰·키 없이 결과만)
       if (url.pathname === '/sub' && req.method === 'POST') {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
@@ -276,7 +281,7 @@ async function apnsJWT(env) {   // 애플 규정: 20분~1시간마다 새로 (�
   const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const part = o => b64u(enc.encode(JSON.stringify(o)));
-  const head = part({ alg: 'ES256', kid: env.APNS_KEY_ID }) + '.' + part({ iss: env.APPLE_TEAM_ID, iat: Math.floor(Date.now() / 1000) });
+  const head = part({ alg: 'ES256', kid: String(env.APNS_KEY_ID).trim() }) + '.' + part({ iss: String(env.APPLE_TEAM_ID).trim(), iat: Math.floor(Date.now() / 1000) });   // 붙여넣을 때 섞인 공백·줄바꿈 제거
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head));
   apnsTok = { t: head + '.' + b64u(new Uint8Array(sig)), at: Date.now() };
   return apnsTok.t;
