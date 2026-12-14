@@ -119,6 +119,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     today_s = today.strftime("%Y%m%d")
     months = D.month_list(today, D.WINDOW_MONTHS)
     oldest = months[-1]
+    rm = D.REFRESH_MONTHS if today.weekday() == 5 or today.day <= 5 else 2   # 매일 다시 받는 개월: 이번 달·지난달 (신고 기한 30일) — 3개월 전(늦은 해제·정정)은 토요일·월초 5일만 → 호출 1/3 줄임
     tasks = []
     for sd in sidos:
         fetched = set(dbs[sd["key"]]["fetched"])
@@ -126,7 +127,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
             for i, ym in enumerate(months):
                 k = f"{code}|{ym}"
                 if k in fetched:
-                    if i < D.REFRESH_MONTHS:
+                    if i < rm:
                         tasks.append((0, sd["key"], code, name, ym))
                 else:
                     tasks.append((1 if i < D.REFRESH_MONTHS else 2, sd["key"], code, name, ym))
