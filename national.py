@@ -928,6 +928,9 @@ def main():
         price = eok(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
+    def push_sale(c):   # 관심단지 알림(매매만): '84타입 8.5억 12층 신고가' (분양권은 앞에 '분양권')
+        fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
+        return ("분양권 " if c["k"] == "pre" else "") + f"{c.get('tl') or str(round(c['a'])) + '㎡'} {eok(c['p'])}{fl}" + (" 신고가" if c.get("up") else "")
     def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11.26억 · 래미안어반파크1단지 7.8억'
         for ty in ("84타입", "59타입"):
             top, seen = [], set()
@@ -1169,9 +1172,11 @@ def main():
         chips.sort(key=lambda c: c["name"])   # 지역 선택 시트도 가나다순
         for c in sale_ctx["cards"]:
             if c.get("h"):
-                pa = push["apts"].setdefault(f"{sdir}/{c['h']}.html", {"n": c["n"], "t": []})
+                pa = push["apts"].setdefault(f"{sdir}/{c['h']}.html", {"n": c["n"], "t": [], "s": []})
                 if len(pa["t"]) < 5:
                     pa["t"].append(push_msg(c))
+                if c["k"] in ("sale", "pre") and len(pa["s"]) < 5:   # 매매만 (금액 높은 순으로 들어옴): [문구, 금액, 신고가]
+                    pa["s"].append([push_sale(c), c["p"], 1 if c.get("up") else 0])
         nm = "전남광주" if sd["short"] == "광주전남" else sd["short"]
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
