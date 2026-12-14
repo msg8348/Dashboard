@@ -52,7 +52,12 @@ enum NdpRouter {
 
 class MainViewController: CAPBridgeViewController {
     private let refresher = UIRefreshControl()
+    private let houses = HouseRefreshView()   // 기본 뱅글뱅글 대신 옆집얼마 집 두 채
+    private let topCover = UIView()           // 상태바 영역 덮개: 스크롤한 내용이 시계·배터리 뒤로 비치지 않게
     private var loadingObs: NSKeyValueObservation?
+    private var offsetObs: NSKeyValueObservation?
+    private static let bgLight = UIColor(red: 0xee / 255.0, green: 0xf1 / 255.0, blue: 0xf4 / 255.0, alpha: 1)
+    private static let bgDark = UIColor(red: 0x0e / 255.0, green: 0x13 / 255.0, blue: 0x1c / 255.0, alpha: 1)
     private var navGuard: NavGuard?
 
     override func capacitorDidLoad() {
@@ -65,9 +70,33 @@ class MainViewController: CAPBridgeViewController {
         refresher.addTarget(self, action: #selector(pullRefresh), for: .valueChanged)
         wv.scrollView.refreshControl = refresher
         wv.scrollView.bounces = true
+        refresher.tintColor = .clear
+        houses.translatesAutoresizingMaskIntoConstraints = false
+        refresher.addSubview(houses)
+        NSLayoutConstraint.activate([
+            houses.centerXAnchor.constraint(equalTo: refresher.centerXAnchor),
+            houses.centerYAnchor.constraint(equalTo: refresher.centerYAnchor),
+            houses.widthAnchor.constraint(equalToConstant: 42),
+            houses.heightAnchor.constraint(equalToConstant: 31)
+        ])
+        offsetObs = wv.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] sv, _ in
+            guard let self = self, !self.refresher.isRefreshing else { return }
+            let pull = -(sv.contentOffset.y + sv.adjustedContentInset.top)
+            self.houses.setProgress(min(max(pull / 80, 0), 1))
+        }
+        topCover.isUserInteractionEnabled = false
+        topCover.backgroundColor = Self.bgLight
+        topCover.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(topCover)
+        NSLayoutConstraint.activate([
+            topCover.topAnchor.constraint(equalTo: view.topAnchor),
+            topCover.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            topCover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            topCover.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+        ])
         wv.allowsBackForwardNavigationGestures = true   // 화면 왼쪽 끝에서 밀면 뒤로 · 오른쪽 끝에서 밀면 앞으로 (사파리처럼)
         loadingObs = wv.observe(\.isLoading, options: [.new]) { [weak self] w, _ in
-            if !w.isLoading { DispatchQueue.main.async { self?.refresher.endRefreshing() } }
+            if !w.isLoading { DispatchQueue.main.async { self?.endRefresh() } }
         }
         NotificationCenter.default.addObserver(self, selector: #selector(openPending), name: NdpRouter.note, object: nil)
         if NdpRouter.pending != nil {
@@ -77,8 +106,22 @@ class MainViewController: CAPBridgeViewController {
 
     @objc private func pullRefresh() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        houses.setProgress(1)
+        houses.startHop()
         webView?.reload()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refresher.endRefreshing() }   // 혹시 끝 신호를 못 받아도
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.endRefresh() }   // 혹시 끝 신호를 못 받아도
+    }
+
+    private func endRefresh() {
+        refresher.endRefreshing()
+        houses.stopHop()
+    }
+
+    /// 사이트가 상태바 글자색을 바꿀 때(다크 모드) 덮개 색도 같이
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        let s = super.preferredStatusBarStyle
+        topCover.backgroundColor = s == .lightContent ? Self.bgDark : Self.bgLight
+        return s
     }
 
     @objc private func openPending() {
@@ -102,6 +145,95 @@ class MainViewController: CAPBridgeViewController {
             guard let scene = self?.view.window?.windowScene else { return }
             AppStore.requestReview(in: scene)
         }
+    }
+}
+
+// MARK: - 당겨서 새로고침 아이콘: 사이트 로고의 집 두 채 (당기는 만큼 올라오고, 새로고침 중엔 번갈아 콩콩)
+
+final class HouseRefreshView: UIView {
+    private let left = CALayer(), right = CALayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        // 로고 SVG (viewBox 60×44) 그대로: 남색 집 + 흰 창, 녹색 집 + 살구색 창
+        left.addSublayer(Self.shape("M3 19 L17 5 L31 19 V41 H3 Z", fill: 0x2c3563, stroke: true))
+        left.addSublayer(Self.rect(CGRect(x: 9, y: 22, width: 7, height: 7), fill: 0xffffff))
+        right.addSublayer(Self.shape("M25 26 L40 12 L55 26 V41 H25 Z", fill: 0x5f9a86, stroke: true))
+        right.addSublayer(Self.rect(CGRect(x: 36, y: 27, width: 8, height: 8), fill: 0xd7a77a))
+        for l in [left, right] { layer.addSublayer(l) }
+        setProgress(0)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let k = bounds.width / 60
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        for l in [left, right] {
+            l.bounds = CGRect(x: 0, y: 0, width: 60, height: 44)
+            l.position = CGPoint(x: bounds.midX, y: bounds.midY)
+            l.transform = CATransform3DMakeScale(k, k, 1)
+        }
+        CATransaction.commit()
+    }
+
+    /// p 0~1: 왼쪽 집이 먼저, 오른쪽 집이 뒤따라 아래에서 올라옴
+    func setProgress(_ p: CGFloat) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        let a = min(max(p / 0.6, 0), 1), b = min(max((p - 0.3) / 0.7, 0), 1)
+        left.opacity = Float(a); right.opacity = Float(b)
+        left.sublayerTransform = CATransform3DMakeTranslation(0, (1 - a) * 14, 0)
+        right.sublayerTransform = CATransform3DMakeTranslation(0, (1 - b) * 14, 0)
+        CATransaction.commit()
+    }
+
+    func startHop() {
+        for (l, delay) in [(left, 0.0), (right, 0.22)] {
+            let h = CAKeyframeAnimation(keyPath: "sublayerTransform.translation.y")
+            h.values = [0, -9, 0, 0]
+            h.keyTimes = [0, 0.25, 0.5, 1]
+            h.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn), CAMediaTimingFunction(name: .linear)]
+            h.duration = 0.9
+            h.repeatCount = .infinity
+            h.beginTime = CACurrentMediaTime() + delay
+            l.add(h, forKey: "hop")
+        }
+    }
+
+    func stopHop() {
+        left.removeAnimation(forKey: "hop"); right.removeAnimation(forKey: "hop")
+        setProgress(0)
+    }
+
+    private static func color(_ hex: Int) -> CGColor {
+        UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1).cgColor
+    }
+    private static func shape(_ d: String, fill: Int, stroke: Bool) -> CAShapeLayer {
+        let path = UIBezierPath(), t = d.split(separator: " ")
+        var i = 0, x: CGFloat = 0, y: CGFloat = 0
+        while i < t.count {   // M x y / L x y / V y / H x / Z 만 쓰는 짧은 경로
+            let c = t[i]
+            if c.hasPrefix("M") || c.hasPrefix("L") {
+                x = CGFloat(Double(c.dropFirst()) ?? 0); y = CGFloat(Double(t[i + 1]) ?? 0); i += 2
+                if c.hasPrefix("M") { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+            } else if c.hasPrefix("V") {
+                y = CGFloat(Double(c.dropFirst()) ?? 0); i += 1; path.addLine(to: CGPoint(x: x, y: y))
+            } else if c.hasPrefix("H") {
+                x = CGFloat(Double(c.dropFirst()) ?? 0); i += 1; path.addLine(to: CGPoint(x: x, y: y))
+            } else { path.close(); i += 1 }
+        }
+        let l = CAShapeLayer()
+        l.path = path.cgPath
+        l.fillColor = color(fill)
+        if stroke { l.strokeColor = color(fill); l.lineWidth = 4; l.lineJoin = .round }
+        return l
+    }
+    private static func rect(_ r: CGRect, fill: Int) -> CAShapeLayer {
+        let l = CAShapeLayer()
+        l.path = UIBezierPath(roundedRect: r, cornerRadius: 1.5).cgPath
+        l.fillColor = color(fill)
+        return l
     }
 }
 
