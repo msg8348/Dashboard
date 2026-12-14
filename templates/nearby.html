@@ -65,15 +65,20 @@
   .rgp .pk:after{content:'';flex:none;width:7px;height:7px;border-right:2px solid #8a94a3;border-bottom:2px solid #8a94a3;transform:translateY(-2px) rotate(45deg);margin-left:2px}
   .rgp select{flex:none;margin-left:auto;height:38px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);padding:0 10px}
   .gdim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
-  .gsh{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;max-height:86vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px 0}
+  .gsh{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px 0}
   .gsh .grab{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
   .gsh h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;color:var(--ink)}
   .gsh h2 button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
-  .gsh .lb{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 8px}
+  .gsh .stp{display:flex;align-items:center;gap:4px;margin:12px 0 10px;border-bottom:1px solid #edf0f3}
+  .gsh .stp button{flex:1;min-width:0;padding:8px 2px 10px;border:0;border-bottom:2.5px solid transparent;margin-bottom:-1px;background:none;font:inherit;font-size:14.5px;font-weight:800;color:#a3adba;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gsh .stp button.v{color:var(--ink)}
+  .gsh .stp button.on{color:var(--teal);border-bottom-color:var(--teal)}
+  .gsh .stp i{font-style:normal;color:#c3cbd5;font-size:13px}
+  .gsh .gb{position:relative;height:min(330px,46vh);overflow:auto;overscroll-behavior:contain}   /* 단계마다 시트 높이 고정 — 목록이 길면 이 안에서만 스크롤 */
   .gsh .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .gsh .g button{min-height:40px;padding:4px 2px;border:0;border-radius:11px;background:#f3f5f8;font:inherit;font-size:13.5px;font-weight:700;color:#34404f;cursor:pointer;word-break:keep-all;line-height:1.2}
   .gsh .g button.on{background:var(--teal);color:#fff}
-  .gsh .ok{position:sticky;bottom:0;background:#fff;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+  .gsh .ok{background:#fff;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
   .gsh .ok button{width:100%;height:50px;border:0;border-radius:14px;background:var(--teal);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
   .gsh .ok button:disabled{background:#c9d1da}
 </style>
@@ -91,9 +96,8 @@
 <p class="note">위치는 이 기기에서 가까운 단지를 찾는 데만 쓰고 저장하지 않아요.</p>
 <div class="gdim" id="gdim" hidden></div>
 <div class="gsh" id="gsh" role="dialog" aria-label="동네 고르기" hidden><div class="grab"></div><h2>동네 고르기<button type="button" id="gx">닫기</button></h2>
-  <div class="lb">시·도</div><div class="g" id="gs"></div>
-  <div class="lb" id="ggl">구·군</div><div class="g" id="gg"></div>
-  <div class="lb" id="gdl">동</div><div class="g" id="gd"></div>
+  <div class="stp" id="gstp"><button type="button" data-k="s"></button><i>›</i><button type="button" data-k="g"></button><i>›</i><button type="button" data-k="d"></button></div>
+  <div class="gb" id="gb"><div class="g" id="gl"></div></div>
   <div class="ok"><button type="button" id="gok">구·군을 골라 주세요</button></div></div>
 </div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
@@ -196,33 +200,46 @@
     $('list').innerHTML = L.slice(0, shown).map(g => card(g, null)).join('') + more(L.length);
     moreOn();
   }
+  let stp = 's';   // 시트에서 지금 고르는 단계 — 시·도(s) › 구·군(g) › 동(d), 한 번에 한 목록만 보여 줌
   function paintG() {
     const S = IDX.find(x => x[0] === tmp.s), gus = S ? S[2] : [];
-    $('gs').innerHTML = IDX.map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.s ? 'on' : ''}">${esc(x[1])}</button>`).join('');
     if (!gus.some(x => x[0] === tmp.g)) { tmp.g = ''; tmp.d = ''; }
-    $('ggl').hidden = $('gg').hidden = !S;
-    $('gg').innerHTML = gus.map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.g ? 'on' : ''}">${esc(x[0])}</button>`).join('');
     const G = gus.find(x => x[0] === tmp.g);
     if (G && tmp.d && !G[1].some(x => x[0] === tmp.d)) tmp.d = '';
-    $('gdl').hidden = $('gd').hidden = !G || !G[1].length;
-    $('gd').innerHTML = G ? `<button type="button" data-i="-1" class="${tmp.d ? '' : 'on'}">전체</button>` + G[1].map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.d ? 'on' : ''}">${esc(x[0])}</button>`).join('') : '';
+    if (stp === 'd' && !G) stp = S ? 'g' : 's';
+    if (stp === 'g' && !S) stp = 's';
+    const bt = (t, i, on) => `<button type="button" data-i="${i}" class="${on ? 'on' : ''}">${esc(t)}</button>`;
+    $('gl').innerHTML = stp === 's' ? IDX.map((x, i) => bt(x[1], i, x[0] === tmp.s)).join('')
+      : stp === 'g' ? gus.map((x, i) => bt(x[0], i, x[0] === tmp.g)).join('')
+      : bt('전체', -1, !tmp.d) + G[1].map((x, i) => bt(x[0], i, x[0] === tmp.d)).join('');
+    const lab = { s: S ? S[1] : '시·도', g: G ? G[0] : '구·군', d: tmp.d || (G ? '전체' : '동') };
+    $('gstp').querySelectorAll('button').forEach(b => {
+      const k = b.dataset.k;
+      b.textContent = lab[k];
+      b.className = (k === stp ? 'on ' : '') + ((k === 's' && S) || (k === 'g' && G) || (k === 'd' && G) ? 'v' : '');
+      b.disabled = (k === 'g' && !S) || (k === 'd' && !G);
+    });
     $('gok').disabled = !G;
     $('gok').textContent = !S ? '시·도를 골라 주세요' : !G ? '구·군을 골라 주세요' : `${tmp.d || tmp.g + ' 전체'} 단지 보기`;
   }
+  const step = k => { stp = k; paintG(); $('gb').scrollTop = 0; const on = $('gl').querySelector('.on'); if (on) $('gb').scrollTop = on.offsetTop - $('gb').clientHeight / 2 + on.offsetHeight / 2; };
   async function openG() {
     await idxLoad();
     if (!IDX.length) return alert('동네 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     tmp = Object.assign({}, sel || guess());
     if (!IDX.some(x => x[0] === tmp.s)) tmp = { s: '', g: '', d: '' };
-    paintG();
     $('gsh').hidden = $('gdim').hidden = false;
-    const on = $('gd').querySelector('.on') || $('gg').querySelector('.on');
-    if (on) setTimeout(() => on.scrollIntoView({ block: 'center' }), 0);
+    step(tmp.g ? 'd' : tmp.s ? 'g' : 's');
   }
   const closeG = () => { $('gsh').hidden = $('gdim').hidden = true; };
-  $('gs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tmp = { s: IDX[+b.dataset.i][0], g: '', d: '' }; paintG(); };
-  $('gg').onclick = e => { const b = e.target.closest('button'); if (!b) return; tmp.g = IDX.find(x => x[0] === tmp.s)[2][+b.dataset.i][0]; tmp.d = ''; paintG(); setTimeout(() => $('gdl').scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
-  $('gd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = IDX.find(x => x[0] === tmp.s)[2].find(x => x[0] === tmp.g); tmp.d = +b.dataset.i < 0 ? '' : G[1][+b.dataset.i][0]; paintG(); };
+  $('gstp').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) step(b.dataset.k); };
+  $('gl').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = +b.dataset.i, S = IDX.find(x => x[0] === tmp.s);
+    if (stp === 's') { tmp = { s: IDX[i][0], g: '', d: '' }; step('g'); }
+    else if (stp === 'g') { tmp.g = S[2][i][0]; tmp.d = ''; step(S[2][i][1].length ? 'd' : 'g'); }
+    else { tmp.d = i < 0 ? '' : S[2].find(x => x[0] === tmp.g)[1][i][0]; paintG(); }
+  };
   $('gok').onclick = () => { sel = tmp; try { localStorage.setItem('ndp_dong', JSON.stringify(sel)); } catch (_) {} closeG(); gload(); };
   $('gx').onclick = $('gdim').onclick = closeG;
   $('pk').onclick = openG;
