@@ -533,7 +533,23 @@
     gwangju: [35.1595, 126.8526], 'gwangju-jeonnam': [35.1595, 126.8526], jeonnam: [34.8161, 126.4629], daejeon: [36.3504, 127.3845], ulsan: [35.5384, 129.3114], sejong: [36.4800, 127.2890],
     gangwon: [37.8813, 127.7298], chungbuk: [36.6424, 127.4890], chungnam: [36.8151, 127.1139], jeonbuk: [35.8242, 127.1480], gyeongbuk: [36.0190, 129.3435], gyeongnam: [35.2280, 128.6811], jeju: [33.4996, 126.5312] };
   // 단지 페이지 '지도' 버튼: ?c=단지주소&y=위도&x=경도 → 그 자리로 확대하고 단지카드 열기
-  const Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x } : null; } catch (_) { return null; } })();
+  let Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x } : null; } catch (_) { return null; } })();
+  // 지도에서 단지 검색: 단지 페이지로 가지 않고 지도 안에서 그 단지로 이동해 카드 열기 (좌표는 단지 페이지의 '지도' 버튼 주소에서)
+  window.ndpSearchPick = href => {
+    if (!M) return false;
+    (async () => {
+      try {
+        const h = await fetch(href).then(r => r.ok ? r.text() : '');
+        const m = /map\.html\?c=([^"&]+)&(?:amp;)?y=([\d.]+)&(?:amp;)?x=([\d.]+)/.exec(h);
+        if (!m) throw 0;
+        Q = { c: decodeURIComponent(m[1]), y: +m[2], x: +m[3] };
+        pick = null; CT = null;
+        M.setCenter(new naver.maps.LatLng(Q.y, Q.x)); M.setZoom(17);
+        setTimeout(() => { if (!Q.done) refresh(); }, 600);   // 같은 자리라 지도 이동 신호가 안 와도
+      } catch (_) { location.href = href; }
+    })();
+    return true;
+  };
   function init() {
     if (!window.naver || !naver.maps) return fail();
     let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}

@@ -443,6 +443,7 @@
   function go(a) {
     if (pickFn) { const f = pickFn; close(); f([a[0], a[1], a[2]]); return; }
     setRecent([[a[0], a[1], a[2]], ...getRecent().filter(x => x[2] !== a[2])]);
+    if (window.ndpSearchPick && window.ndpSearchPick(ROOT + a[2], a)) { close(); return; }   // 지도: 페이지 이동 대신 지도 안에서 그 단지로
     location.href = ROOT + a[2];
   }
   // 처음 손가락이 닿은 항목 기억 — 아이폰은 누르는 순간 키보드가 내려가며 목록이 밀려, click 이 그 아래 다른 단지에 떨어짐
