@@ -277,13 +277,41 @@ final class NavGuard: NSObject, WKNavigationDelegate {
         return n.domain == "WebKitErrorDomain" && (n.code == 102 || n.code == 204)
     }
 
+    /// 잠깐 끊긴 연결(앱 복귀 직후·와이파이↔LTE 전환·느린 응답)은 오프라인 화면 전에 조용히 다시 시도
+    private static let transient: Set<Int> = [
+        NSURLErrorTimedOut, NSURLErrorNetworkConnectionLost, NSURLErrorNotConnectedToInternet,
+        NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed,
+        NSURLErrorSecureConnectionFailed, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff
+    ]
+    private var retries = 0
+
+    private func retried(_ w: WKWebView, _ e: Error) -> Bool {
+        let n = e as NSError
+        guard n.domain == NSURLErrorDomain, Self.transient.contains(n.code), retries < 3 else { return false }
+        retries += 1
+        let url = (n.userInfo[NSURLErrorFailingURLErrorKey] as? URL) ?? w.url
+        let delay = Double(retries) * 1.2   // 1.2초 → 2.4초 → 3.6초
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak w] in
+            guard let w = w else { return }
+            if let u = url, u.scheme == "https" { w.load(URLRequest(url: u)) } else { w.reload() }
+        }
+        return true
+    }
+
+    func webView(_ w: WKWebView, didFinish nav: WKNavigation!) {
+        retries = 0
+        inner?.webView?(w, didFinish: nav)
+    }
+
     func webView(_ w: WKWebView, didFail nav: WKNavigation!, withError e: Error) {
-        if Self.interrupted(e) { return }
+        if Self.interrupted(e) || retried(w, e) { return }
+        retries = 0
         inner?.webView?(w, didFail: nav, withError: e)
     }
 
     func webView(_ w: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError e: Error) {
-        if Self.interrupted(e) { return }
+        if Self.interrupted(e) || retried(w, e) { return }
+        retries = 0
         inner?.webView?(w, didFailProvisionalNavigation: nav, withError: e)
     }
 }
