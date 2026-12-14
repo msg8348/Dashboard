@@ -162,18 +162,19 @@ async function run(env) {
 }
 const save = (env, st) => env.SUBS.put('_state', JSON.stringify(st));
 
-function favMsg(rec, data) {
+function favMsg(rec, data) {   // 관심단지 알림: 매매만 — 여러 단지면 단지마다 대표 매매 한 줄(최대 3줄), 한 단지면 그 단지 매매 최대 3줄
   if (!rec.favOn || !rec.fav || !rec.fav.length) return null;
-  const hit = rec.fav.filter(p => data.apts && data.apts[p]);
+  const hit = rec.fav.filter(p => data.apts && data.apts[p] && data.apts[p].s && data.apts[p].s.length);
   if (!hit.length) return null;
-  const a = data.apts[hit[0]];
-  const more = hit.length > 1 ? ` 외 ${hit.length - 1}곳` : '';
-  return {
-    title: `⭐ ${a.n}${more} 오늘의 실거래 소식`,
-    body: a.t.slice(0, 3).join('\n'),
-    url: hit.length > 1 ? 'fav.html' : hit[0],
-    tag: 'fav-' + data.date,
-  };
+  if (hit.length === 1) {
+    const a = data.apts[hit[0]];
+    return { title: `⭐ ${a.n} 오늘의 매매 소식`, body: a.s.slice(0, 3).map(x => x[0]).join('\n'), url: hit[0], tag: 'fav-' + data.date };
+  }
+  const top = hit.map(p => { const a = data.apts[p], b = a.s.find(x => x[2]) || a.s[0]; return { n: a.n, l: b[0], p: b[1], up: b[2] }; })
+    .sort((x, y) => (y.up - x.up) || (y.p - x.p));   // 신고가 먼저, 그다음 금액 높은 순
+  const lines = top.slice(0, 3).map(x => `${x.n} ${x.l.replace(/^(분양권 )?\S+타입 |^(분양권 )?\d+㎡ /, '$1$2')}`);
+  if (top.length > 3) lines[2] += ` 외 ${top.length - 3}곳`;
+  return { title: `⭐ 관심단지 ${top.length}곳 오늘의 매매 소식`, body: lines.join('\n'), url: 'fav.html', tag: 'fav-' + data.date };
 }
 function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과 합침): 관심지역 숫자 요약 + 오늘 대표 거래
   if (!rec.daily || !rec.region) return null;
