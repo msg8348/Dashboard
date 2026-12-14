@@ -309,7 +309,7 @@
     const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}">관심</button></div>`;
     const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
     const done = () => {
-      $('bBack').onclick = () => { pick = null; draw(); shSet('full'); sheet(); };
+      $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
       $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
     };
     if (b) {   // 분양권: 같은 타입 최근 거래
@@ -328,7 +328,7 @@
     if (!D) {   // 데이터 받는 동안: 지도 요약으로
       const s = CT === x.a ? x.s : null;
       body = `<div class="hr"><div><span>매매 ${s ? (s[2] ? s[2] + '개월 평균 · ' + s[1] + '건' : '최근 거래') : ''}</span><span class="v">${s ? eok1(s[0]) : '…'}</span></div></div><div class="cw"><div class="emp">불러오는 중…</div></div>`;
-      dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) one(g); });
+      dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) glide(() => one(g)); });
     } else {
       const S = (D.s || []).filter(t => t[4] && Math.floor(t[4]) === CT).map(t => [t[0], t[1], t[2]]);
       const R = (D.r || []).filter(t => t[4] && Math.floor(t[4]) === CT), J = R.filter(t => !t[2]).map(t => [t[0], t[1]]);
@@ -347,11 +347,60 @@
     $('cRg').onclick = e => { const t = e.target.closest('button'); if (!t) return; CR = +t.dataset.n; one(g); };
     done();
   }
-  $('shd').onclick = () => { if (pick) return; shSet(SM === 'full' ? 'peek' : 'full'); };
-  let ty0 = null;
-  $('shd').addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
-  $('shd').addEventListener('touchend', e => { if (ty0 == null) return; const dy = e.changedTouches[0].clientY - ty0; ty0 = null; if (Math.abs(dy) < 30) return; e.preventDefault(); if (pick && dy > 0) { pick = null; draw(); shSet('peek'); sheet(); return; } if (!pick) shSet(dy < 0 ? 'full' : 'peek'); });
-  $('bL').onclick = () => { pick = null; draw(); shSet(SM === 'full' ? 'peek' : 'full'); sheet(); };
+  // 시트 높이 바꿀 때 부드럽게: 지금 높이 → 바뀐 높이로 미끄러지듯 (auto 높이인 단지 카드도)
+  const SH = $('sh'), EASE = 'height .3s cubic-bezier(.2,.8,.2,1)';
+  let glT = 0;
+  function glide(fn, from) {
+    const h0 = from != null ? from : SH.offsetHeight;
+    fn();
+    SH.style.transition = 'none'; SH.style.height = ''; const h1 = SH.offsetHeight;
+    if (Math.abs(h1 - h0) < 2) { SH.style.transition = ''; return; }
+    SH.style.height = h0 + 'px'; SH.offsetHeight;
+    SH.style.transition = EASE; SH.style.height = h1 + 'px';
+    clearTimeout(glT); glT = setTimeout(() => { SH.style.transition = ''; SH.style.height = ''; }, 340);
+  }
+  const close1 = from => glide(() => { pick = null; draw(); shSet('peek'); sheet(); }, from);
+  $('shd').onclick = () => { if (pick || drg) return; glide(() => shSet(SM === 'full' ? 'peek' : 'full')); };
+  $('bL').onclick = () => glide(() => { pick = null; draw(); shSet(SM === 'full' ? 'peek' : 'full'); sheet(); });
+  // 손가락 따라 시트 끌기: 카드·목록 어디서든 아래로(목록은 맨 위일 때), 손잡이는 위아래 모두
+  let dg = null, drg = false;
+  SH.addEventListener('touchstart', e => {
+    if (e.touches.length > 1 || e.target.closest('input,select,textarea')) { dg = null; return; }
+    const t = e.touches[0], inBody = !e.target.closest('#shd');
+    dg = { y0: t.clientY, x0: t.clientX, h0: SH.offsetHeight, inBody, st: $('sbd').scrollTop, on: false, pts: [[t.clientY, e.timeStamp]] };
+    drg = false;
+  }, { passive: true });
+  SH.addEventListener('touchmove', e => {
+    if (!dg) return;
+    const t = e.touches[0], dy = t.clientY - dg.y0, dx = t.clientX - dg.x0;
+    if (!dg.on) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy)) { dg = null; return; }   // 가로(평형 탭 넘기기 등)는 그대로
+      if (dg.inBody && SM !== 'peek' && (dy < 0 || dg.st > 0)) { dg = null; return; }   // 위로 끌기·목록 스크롤은 그대로
+      dg.on = drg = true; dg.y0 = t.clientY; SH.style.transition = 'none'; clearTimeout(glT);
+    }
+    e.preventDefault();
+    const d = t.clientY - dg.y0, max = innerHeight - 70;
+    let h = dg.h0 - d;
+    if (SM === 'one' && h > dg.h0) h = dg.h0 + (h - dg.h0) * 0.25;   // 카드는 위로는 살짝만 (고무줄)
+    SH.style.height = Math.max(60, Math.min(max, h)) + 'px';
+    dg.pts.push([t.clientY, e.timeStamp]); if (dg.pts.length > 6) dg.pts.shift();
+  }, { passive: false });
+  const dEnd = e => {
+    const g = dg; dg = null;
+    if (!g || !g.on) return;
+    setTimeout(() => { drg = false; }, 50);
+    const a = g.pts[0], b = g.pts[g.pts.length - 1], v = (b[0] - a[0]) / Math.max(1, b[1] - a[1]);   // px/ms, 아래가 +
+    const cur = SH.offsetHeight, moved = g.h0 - cur;   // 아래로 내린 만큼 +
+    if (SM === 'one') { if (moved > 80 || v > 0.45) return close1(cur); return glide(() => {}, cur); }
+    // 목록: 가까운 쪽(작게/크게)으로, 빠르게 튕기면 그 방향으로
+    const peekH = (() => { SH.style.transition = 'none'; const keep = SH.style.height; SH.style.height = ''; const c = SH.className; SH.className = 'sh'; const x = SH.offsetHeight; SH.className = c; SH.style.height = keep; return x; })();
+    const fullH = (() => { const keep = SH.style.height; SH.style.height = ''; const c = SH.className; SH.className = 'sh full'; const x = SH.offsetHeight; SH.className = c; SH.style.height = keep; return x; })();
+    const to = v < -0.45 ? 'full' : v > 0.45 ? 'peek' : (cur - peekH < fullH - cur ? 'peek' : 'full');
+    glide(() => shSet(to), cur);
+  };
+  SH.addEventListener('touchend', dEnd); SH.addEventListener('touchcancel', dEnd);
+  SH.addEventListener('click', e => { if (drg) { e.stopPropagation(); e.preventDefault(); } }, true);   // 끈 뒤 손 뗄 때 버튼 눌림 방지
 
   // ---- 지도
   const ZC = 15, ZD = 13, ZG = 10;   // 15↑ 단지 · 13~14 동 · 10~12 구·군 · 그 아래는 확대 안내
@@ -411,10 +460,10 @@
   }
   function choose(g) {
     if (pick !== g) CT = null;
-    pick = g; draw(); shSet('one'); sheet();
-    requestAnimationFrame(() => {   // 고른 단지가 카드에 가리면 지도를 위로
+    glide(() => { pick = g; draw(); shSet('one'); sheet(); });
+    setTimeout(() => {   // 고른 단지가 카드에 가리면 지도를 위로 (카드가 다 올라온 뒤)
       try { const o = M.getProjection().fromCoordToOffset(new naver.maps.LatLng(g[1], g[2])), mw = $('mw').getBoundingClientRect(), top = $('sh').getBoundingClientRect().top - mw.top, y = o.y; if (y > top - 24 && M.panBy) M.panBy(new naver.maps.Point(0, y - Math.max(90, top * 0.55))); } catch (_) {}
-    });
+    }, 320);
   }
   async function refresh() {
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
@@ -444,7 +493,7 @@
     let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}
     M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : 37.5665, v ? v[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
     let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
-    naver.maps.Event.addListener(M, 'click', () => { if (pick) { pick = null; draw(); shSet('peek'); sheet(); } });
+    naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
     sheet();
     locate(!v);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
   }
