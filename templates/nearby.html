@@ -46,6 +46,7 @@
   .r3{display:flex;align-items:baseline;gap:6px}.r3 .kd{align-self:center;flex:none}.r3 .pr{flex:none}
   .kd{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}.kd.s{color:#2754d6;background:#eaf0fd}.kd.b{color:#c2185b;background:#fde4ec}
   .pr{font-size:20px;font-weight:800;letter-spacing:-.5px}
+  .stk{flex:none;align-self:center;font-size:10.5px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 5px}   /* 최근 거래가 신고가 */
   .am{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#6b7686;margin-left:2px}   /* 면적·층: 가격 옆 (좁으면 말줄임) */
   .r3 .d{flex:none;margin-left:auto;padding-left:6px;font-size:12.5px;color:#6b7686}
   .nc.old .pr{color:#8a94a3}
@@ -136,7 +137,7 @@
       const t = g[7], old = t[0] < d1y, b = g[8] === 'b';
       const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
       return `<a class="nc${old ? ' old' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${g[0]}</span><span class="ds">${dsL(m)}</span></div>` +
-        `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span><span class="am">${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
+        `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span>${g[9] ? '<span class="stk">신고가</span>' : ''}<span class="am">${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
     }).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
     const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; draw(); };
   }
