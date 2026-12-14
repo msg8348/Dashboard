@@ -430,7 +430,12 @@ const cleanRg = v => {   // 관심지역: { k: 시도 코드, d: 시도 폴더 }
   if (!k && !d) return { k: '', d: '' };
   return /^[0-9A-Za-z_-]{1,12}$/.test(k) && /^[a-z-]{2,24}$/.test(d) ? { k, d } : null;
 };
-const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); }, rg: cleanRg };   // 단지비교: 최대 3곳 · 관심지역
+const cleanMf = v => {   // 지도 필터: { t 거래유형, b 분양권만, y [평형], p [가격 눈금], a 입주연차, h 세대수 } — 작은 정수만
+  if (!v || typeof v !== 'object') return null;
+  const n = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi, r = (a, lo, hi) => Array.isArray(a) && a.length === 2 && n(a[0], lo, hi) && n(a[1], lo, hi);
+  return n(v.t, 0, 2) && r(v.y, 0, 100) && r(v.p, 0, 50) && n(v.a, 0, 10) && n(v.h, 0, 10) ? { t: v.t, b: v.b ? 1 : 0, y: v.y, p: v.p, a: v.a, h: v.h } : null;
+};
+const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); }, rg: cleanRg, mf: cleanMf };   // 단지비교: 최대 3곳 · 관심지역 · 지도 필터
 async function auth(req, env, url, json) {
   const self = url.origin;
   const redirect = self + '/auth/kakao/cb';
@@ -475,7 +480,7 @@ async function auth(req, env, url, json) {
     await env.SUBS.put(uid, JSON.stringify(Object.assign(cur, { fav, at: Date.now() })));
     return json({ ok: true, n: fav.length });
   }
-  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교) | rg (관심지역)
+  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교) | rg (관심지역) | mf (지도 필터)
     const k = url.searchParams.get('k') || '';
     if (!DATA[k]) return json({ ok: false, error: 'bad' }, 400);
     const cur = JSON.parse(await env.SUBS.get(uid) || 'null') || {};

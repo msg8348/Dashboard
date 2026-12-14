@@ -107,6 +107,7 @@
   .rs input::-webkit-slider-runnable-track{background:none}
   .ax{position:relative;height:16px;margin:2px 2px 0;font-size:10.5px;color:var(--muted);font-weight:600}.ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
+  .fs .sv{margin:2px 0 10px;font-size:12.5px;color:#6b7684;font-weight:600;text-align:center}.fs .sv button{border:0;background:none;padding:0 0 0 4px;font:inherit;font-weight:800;color:#0f8a74;text-decoration:underline;cursor:pointer}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r{flex:0 0 30%;background:#f3f5f8;color:#4a5566}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
   html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
@@ -153,7 +154,23 @@
   const F0 = () => ({ t: 0, b: 0, y: [PY0, PY1], p: [0, PS.length - 1], a: 0, h: 0 });
   let F = F0();
   try { const o = JSON.parse(localStorage.getItem('ndp_map_f2') || '{}'); if (o && Array.isArray(o.y) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
-  const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} };
+  const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} MF.push(); };
+  // 로그인하면 필터를 계정에도 저장 → 다른 기기·앱 다시 설치해도 같은 조건 (/me/data?k=mf)
+  const MF = {
+    t: 0, sent: null,
+    on() { return !!(window.NDPAuth && window.NDPAuth.on()); },
+    push() { if (!MF.on()) return; clearTimeout(MF.t); MF.t = setTimeout(() => { const s = JSON.stringify(F); if (s !== MF.sent) window.NDPAuth.putData('mf', F).then(k => { if (k) MF.sent = s; }).catch(() => {}); }, 800); },
+    async pull() {
+      if (!MF.on()) return;
+      const v = await window.NDPAuth.getData('mf').catch(() => null);
+      if (!v || !Array.isArray(v.y) || !Array.isArray(v.p)) return MF.push();   // 계정에 아직 없으면 이 기기 조건을 올림
+      MF.sent = JSON.stringify(v);
+      if (MF.sent === JSON.stringify(F)) return;
+      F = Object.assign(F0(), v);
+      try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {}
+      flDraw(); if (!$('fs').hidden) fsDraw(); if (M) render();
+    },
+  };
   const yOn = () => F.y[0] > PY0 || F.y[1] < PY1;
   // 평형 필터를 쓰면: 대표 평형이 범위 밖이어도 범위 안 평형(거래 많은 순)이 있으면 그 평형으로 보기 (마커·목록·카드·가격 필터 모두)
   function V(g, f) {
@@ -205,6 +222,7 @@
       `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sH"><div class="sl"><span>세대수</span></div><div class="ch" id="fH">${HO.map((o, i) => `<button type="button" data-i="${i}" class="${F.h === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
+      (MF.on() ? `<p class="sv">☁️ 이 조건은 로그인 계정에 저장돼요</p>` : `<p class="sv">로그인하면 이 조건을 저장해 어느 기기에서나 쓸 수 있어요 <button type="button" id="fL">로그인</button></p>`) +
       `<div class="ok"><button type="button" class="r" id="fR">초기화</button><button type="button" class="g" id="fG"></button></div>`;
     const rs = (id, key, lab, out) => {
       const w = $(id), [a, b] = w.querySelectorAll('input'), lo = +a.min, hi = +a.max;
@@ -220,6 +238,7 @@
     $('fH').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.h = +b.dataset.i; fsDraw(); apply(); };
     $('fR').onclick = () => { F = F0(); fsDraw(); apply(); };
     $('fG').onclick = fClose;
+    const fl = $('fL'); if (fl) fl.onclick = () => window.NDPGate && window.NDPGate.show('🔎 검색 조건 저장', '로그인하면 지도 필터 조건을 저장하고<br>어느 기기에서나 같은 조건으로 볼 수 있어요');
     count();
   }
   const count = () => { const n = M ? inView().filter(ok).length : 0; const g = $('fG'); if (g) g.textContent = `단지 ${n.toLocaleString()}곳 보기`; };
@@ -526,6 +545,7 @@
     }
   }
   $('bM').onclick = () => M && locate(true, true);
+  MF.pull(); addEventListener('ndpauth', () => { MF.sent = null; MF.pull(); if (!$('fs').hidden) fsDraw(); });   // 로그인·로그아웃하면 계정 필터 다시
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
   // 관심지역 중심 (내 위치를 못 찾을 때 시작 자리)
