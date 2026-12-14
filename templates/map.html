@@ -266,7 +266,10 @@
   // ---- 단지 카드: 평형 탭 · 매매 1개월 평균(없으면 3개월) · 최고가(최근 1개월 신고가면 스티커) · 5년 추이 · 전세·갭
   const DC = new Map();
   function dataOf(g) {   // 단지 거래 데이터 (단지 페이지와 같은 파일)
-    if (g[8] === 'b') return Promise.resolve(null);
+    if (g[8] === 'b') {   // 분양권: 페이지 안 pdata (T: [계약일, 금액, 층, 타입, 분양가, …] 최신순 · ty: [타입, 세대수, 최고분양가])
+      if (!DC.has(g[3])) DC.set(g[3], fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="pdata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; }).catch(() => null));
+      return DC.get(g[3]);
+    }
     if (!DC.has(g[3])) DC.set(g[3], (DATA ? fetch(`${DATA}/${g[3].replace(/\.html$/, '.json')}?v=${TODAY}`).then(r => r.ok ? r.json() : null)
       : fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; })).catch(() => null));
     return DC.get(g[3]);
@@ -310,9 +313,31 @@
       $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
     };
     const per = v => v[2] ? `${v[2]}개월 평균` : '최근 거래';
-    if (b) {   // 분양권: 같은 타입 최근 거래
-      const s = x.s;
-      $('sbd').innerHTML = `<div class="nv">${head}<div class="pr"><div><span>분양권 ${s ? per(s) + ' · ' + s[1] + '건' : '최근 거래'}</span><b class="v">${eok1(s ? s[0] : g[7][1])}</b></div></div><p class="tx">${esc(pyL(g))} · ${g[7][2]}층 · 마지막 거래 ${dL(g[7][0])} <b>${eok1(g[7][1])}</b></p></div>` + btn;
+    if (b) {   // 분양권: 타입 탭 · 타입별 1개월(없으면 3개월) 평균 · 분양가 · 프리미엄 · 전체 기간 그래프
+      const D = DC.get(g[3]) && DC.get(g[3]).v;
+      const types = [...new Set((x.t && x.t.length ? x.t.map(t => String(t[0])) : []).concat(D && D.t ? D.t.map(t => String(t[3])) : []).concat(x.a ? [String(x.a)] : []))]
+        .sort((p, q) => parseFloat(p) - parseFloat(q) || (p > q ? 1 : -1));
+      if (CT == null || !types.includes(String(CT))) CT = x.a ? String(x.a) : types[0];
+      const tabs = types.length > 1 ? `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${esc(t)}" class="${t === CT ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>` : '';
+      let s = null, S = [], last = null, bp = 0;
+      if (!D) {
+        if (CT === String(x.a)) s = x.s;
+        last = CT === String(g[7][3]) ? g[7] : null;
+        dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) glide(() => one(g)); });
+      } else {
+        const T = (D.t || []).filter(t => String(t[3]) === CT);
+        S = T.map(t => [t[0], t[1], t[2]]); s = avg(S); last = T[0] || null;
+        const ty = (D.ty || []).find(t => String(t[0]) === CT); bp = ty && ty[2] || (T.find(t => t[4]) || [])[4] || 0;
+      }
+      const sp = D ? spark2(S, [], 96, 58) : '';
+      const pm = s && bp ? s[0] - bp : null;
+      const body = `<div class="pr"><div><span>분양권 ${s ? per(s) + (s[2] ? ' · ' + s[1] + '건' : '') : D ? '거래 없음' : '불러오는 중…'}</span><b class="v">${s ? eok1(s[0]) : '-'}</b></div>` +
+        (pm != null ? `<div><span>프리미엄</span><b class="v j">${pm >= 0 ? '+' : '-'}${eok1(Math.abs(pm))}</b></div>` : '') + (sp ? `<div class="r">${sp}</div>` : '') + `</div>` +
+        `<p class="tx">${[bp ? `분양가 <b>${eok1(bp)}</b>` : '', last ? `마지막 거래 ${dL(last[0])} <b>${eok1(last[1])}</b>` + (last[2] ? ` · ${last[2]}층` : '') : ''].filter(Boolean).join(' · ') || '&nbsp;'}</p>`;
+      $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
+      const rr = $('sbd').querySelector('.nv .pr .r');
+      if (rr) { const pr = rr.parentNode; let used = 0; [...pr.children].forEach(c => { if (c !== rr) used += c.getBoundingClientRect().width + 14; }); const w = Math.floor(pr.clientWidth - used); if (w > 96) rr.innerHTML = spark2(S, [], Math.min(220, w), 68); }
+      if ($('cTy')) $('cTy').onclick = e => { const t = e.target.closest('button'); if (!t) return; CT = t.dataset.a; one(g); };
       return done();
     }
     const D = DC.get(g[3]) && DC.get(g[3]).v;
