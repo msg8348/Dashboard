@@ -55,17 +55,46 @@
   .msg button{margin-top:12px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:11px 22px;cursor:pointer}
   .more{display:block;width:100%;height:46px;border-radius:14px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer;margin-top:4px}
   .note{font-size:11.5px;color:#8a94a3;text-align:center;margin:14px 0 0}
+  /* 탭: 내 주변 · 동네 고르기 */
+  .seg{display:flex;background:#e1e6ec;border-radius:12px;padding:3px;margin:2px 0 10px}
+  .seg button{flex:1;height:36px;border:0;border-radius:10px;background:none;font:inherit;font-size:14.5px;font-weight:800;color:#6b7686;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .rgp{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+  .rgp .pk{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid #dfe5ea;font:inherit;font-size:14px;font-weight:800;color:var(--ink);cursor:pointer}
+  .rgp .pk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rgp .pk:after{content:'';flex:none;width:7px;height:7px;border-right:2px solid #8a94a3;border-bottom:2px solid #8a94a3;transform:translateY(-2px) rotate(45deg);margin-left:2px}
+  .rgp select{flex:none;margin-left:auto;height:38px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);padding:0 10px}
+  .gdim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
+  .gsh{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;max-height:86vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px 0}
+  .gsh .grab{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
+  .gsh h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;color:var(--ink)}
+  .gsh h2 button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
+  .gsh .lb{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 8px}
+  .gsh .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .gsh .g button{min-height:40px;padding:4px 2px;border:0;border-radius:11px;background:#f3f5f8;font:inherit;font-size:13.5px;font-weight:700;color:#34404f;cursor:pointer;word-break:keep-all;line-height:1.2}
+  .gsh .g button.on{background:var(--teal);color:#fff}
+  .gsh .ok{position:sticky;bottom:0;background:#fff;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+  .gsh .ok button{width:100%;height:50px;border:0;border-radius:14px;background:var(--teal);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+  .gsh .ok button:disabled{background:#c9d1da}
 </style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">내 주변 실거래</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div>
-<div class="loc"><span class="t" id="loc">📍 현재 위치를 확인하고 있어요…</span><button class="rf" id="rf" type="button" aria-label="위치 새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>위치</button></div>
+<div class="seg" id="seg"><button type="button" data-m="n" class="on">📍 내 주변</button><button type="button" data-m="g">🏘️ 동네 고르기</button></div>
+<div id="mN"><div class="loc"><span class="t" id="loc">📍 현재 위치를 확인하고 있어요…</span><button class="rf" id="rf" type="button" aria-label="위치 새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>위치</button></div>
 <div class="chips" id="chips"><button type="button" data-r="500">500m</button><button type="button" data-r="1000" class="on">1km</button><button type="button" data-r="5000">5km</button><button type="button" data-r="10000">10km</button>
-  <select id="so" aria-label="정렬"><option value="d">가까운순</option><option value="t">최근 거래순</option><option value="lo">낮은 가격순</option><option value="hi">높은 가격순</option></select></div>
+  <select id="so" aria-label="정렬"><option value="d">가까운순</option><option value="t">최근 거래순</option><option value="lo">낮은 가격순</option><option value="hi">높은 가격순</option></select></div></div>
+<div id="mG" hidden><div class="rgp" id="rgp"><button type="button" class="pk" id="pk"><span>동네를 골라 주세요</span></button></div><div class="loc"><span class="t" id="gcnt"></span></div></div>
 <div class="pf"><div class="h"><span>가격 <b id="pfl">전체</b><small> · 최근 1년 이내 마지막 거래가 기준</small></span><button type="button" id="pfr" hidden>초기화</button></div>
   <div class="rs"><div class="tk"></div><div class="fl" id="pff"></div><input type="range" id="pmin" min="0" step="1" aria-label="최저 가격"><input type="range" id="pmax" min="0" step="1" aria-label="최고 가격"><div class="ax" id="pax"></div></div></div>
 <div id="list"></div>
 <p class="note">위치는 이 기기에서 가까운 단지를 찾는 데만 쓰고 저장하지 않아요.</p>
+<div class="gdim" id="gdim" hidden></div>
+<div class="gsh" id="gsh" role="dialog" aria-label="동네 고르기" hidden><div class="grab"></div><h2>동네 고르기<button type="button" id="gx">닫기</button></h2>
+  <div class="lb">시·도</div><div class="g" id="gs"></div>
+  <div class="lb" id="ggl">구·군</div><div class="g" id="gg"></div>
+  <div class="lb" id="gdl">동</div><div class="g" id="gd"></div>
+  <div class="ok"><button type="button" id="gok">구·군을 골라 주세요</button></div></div>
 </div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 <script>
@@ -93,7 +122,8 @@
   const dL = d => { const s = String(d); return `${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371000; };
   const dsL = m => m < 995 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km';
-  const msg = (t, s, btn) => { $('list').innerHTML = `<div class="msg"><b>${t}</b>${s || ''}${btn ? `<br><button type="button" id="again">${btn}</button>` : ''}</div>`; const a = $('again'); if (a) a.onclick = locate; };
+  const msg = (t, s, btn, fn) => { $('list').innerHTML = `<div class="msg"><b>${t}</b>${s || ''}${btn ? `<br><button type="button" id="again">${btn}</button>` : ''}</div>`; const a = $('again'); if (a) a.onclick = fn || locate; };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   function getPos() {
     const C = window.Capacitor, G = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Geolocation;
@@ -108,21 +138,111 @@
   }
   async function locate() {
     $('loc').innerHTML = '📍 현재 위치를 확인하고 있어요…';
-    msg('위치를 확인하고 있어요', '잠시만 기다려 주세요.');
+    if (M === 'n') msg('위치를 확인하고 있어요', '잠시만 기다려 주세요.');
     let c;
     try { c = await getPos(); }
     catch (e) {
       $('loc').textContent = '📍 위치를 확인하지 못했어요';
-      return msg('위치 권한이 필요해요', '아이폰 설정 → 옆집얼마 → 위치에서<br>"앱을 사용하는 동안"을 켜 주세요.', '다시 시도');
+      return M === 'n' && msg('위치 권한이 필요해요', '아이폰 설정 → 옆집얼마 → 위치에서<br>"앱을 사용하는 동안"을 켜 주세요.', '다시 시도');
     }
     here = [c.latitude, c.longitude];
     const all = await load(here[0], here[1]);
     rows = all.map(g => ({ g, m: km(here[0], here[1], g[1], g[2]) })).sort((a, b) => a.m - b.m);
+    if (M === 'n') { shown = 20; draw(); }
+  }
+  const card = (g, m) => {
+    const t = g[7], old = t[0] < d1y, b = g[8] === 'b';
+    const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
+    return `<a class="nc${old ? ' old' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${g[0]}</span>${m == null ? '' : `<span class="ds">${dsL(m)}</span>`}</div>` +
+      `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span>${g[9] ? '<span class="stk">신고가</span>' : ''}<span class="am">${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
+  };
+  const more = n => (shown < n ? `<button class="more" type="button" id="more">더보기 (${(n - shown).toLocaleString()}곳 남음)</button>` : '');
+  const moreOn = () => { const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; draw(); }; };
+
+  // ---- 동네 고르기: 시·도 → 구·군 → 동 (geo/rg/idx.json · 구·군마다 geo/rg/{시도}-{번호}.json)
+  let M = 'n', IDX = null, sel = null, tmp = null, grows = null, gkey = '';
+  try { sel = JSON.parse(localStorage.getItem('ndp_dong')); if (!sel || !sel.s || !sel.g) sel = null; } catch (_) { sel = null; }
+  const idxLoad = async () => IDX || (IDX = await fetch(`geo/rg/idx.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).catch(() => []));
+  const sName = s => ((IDX || []).find(x => x[0] === s) || [])[1] || '';
+  function guess() {   // 처음엔 지금 위치의 구·동 → 없으면 관심지역 시·도
+    const n = rows[0];
+    if (n && n.m < 3000 && n.g[4]) {
+      const w = n.g[4].split(' '), s = n.g[3].split('/')[0];
+      return w.length > 1 ? { s, g: w[0], d: w.slice(1).join(' ') } : s === 'sejong' ? { s, g: sName(s), d: w[0] } : { s, g: w[0], d: '' };
+    }
+    let rf = ''; try { rf = localStorage.getItem('ndp_region_fav_dir') || ''; } catch (_) {}
+    return { s: rf, g: '', d: '' };
+  }
+  async function gload() {
+    if (!sel) return draw();
+    await idxLoad();
+    const S = IDX.find(x => x[0] === sel.s), i = S ? S[2].findIndex(x => x[0] === sel.g) : -1;
+    if (i < 0) { sel = null; return draw(); }
+    const k = `${sel.s}-${i}`;
+    if (k !== gkey || !grows) { grows = null; draw(); grows = await fetch(`geo/rg/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).catch(() => []); gkey = k; }
     shown = 20; draw();
   }
+  function drawG() {
+    pfDraw();
+    $('pk').innerHTML = `<span>${sel ? esc(`${sName(sel.s)} ${sel.g === sName(sel.s) ? '' : sel.g + ' '}${sel.d || '전체'}`) : '동네를 골라 주세요'}</span>`;
+    if (!sel) { $('gcnt').textContent = ''; return msg('동네를 골라 주세요', '시·도 → 구·군 → 동 순서로 고르면<br>그 동네 단지를 보여드려요.', '동네 고르기', openG); }
+    if (!grows) { $('gcnt').textContent = ''; return msg('단지를 불러오고 있어요', '잠시만 기다려 주세요.'); }
+    const L = grows.filter(g => (!sel.d || g[g.length - 1] === sel.d) && g[7][0] >= d1y && pOk(g[7][1]));
+    $('gcnt').innerHTML = `🏘️ <span><b>${esc(sel.d || sel.g + ' 전체')}</b> 아파트 <b>${L.length}곳</b> · 최근 1년 거래</span>`;
+    if (!L.length) return msg('이 동네에 맞는 단지가 없어요', P0 || P1 < TOP ? '가격 범위를 넓혀 보세요.' : '최근 1년 안에 거래된 단지가 없어요.');
+    if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]);
+    else if (SO === 'lo') L.sort((a, b) => a[7][1] - b[7][1]);
+    else L.sort((a, b) => b[7][1] - a[7][1]);
+    $('list').innerHTML = L.slice(0, shown).map(g => card(g, null)).join('') + more(L.length);
+    moreOn();
+  }
+  function paintG() {
+    const S = IDX.find(x => x[0] === tmp.s), gus = S ? S[2] : [];
+    $('gs').innerHTML = IDX.map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.s ? 'on' : ''}">${esc(x[1])}</button>`).join('');
+    if (!gus.some(x => x[0] === tmp.g)) { tmp.g = ''; tmp.d = ''; }
+    $('ggl').hidden = $('gg').hidden = !S;
+    $('gg').innerHTML = gus.map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.g ? 'on' : ''}">${esc(x[0])}</button>`).join('');
+    const G = gus.find(x => x[0] === tmp.g);
+    if (G && tmp.d && !G[1].some(x => x[0] === tmp.d)) tmp.d = '';
+    $('gdl').hidden = $('gd').hidden = !G || !G[1].length;
+    $('gd').innerHTML = G ? `<button type="button" data-i="-1" class="${tmp.d ? '' : 'on'}">전체</button>` + G[1].map((x, i) => `<button type="button" data-i="${i}" class="${x[0] === tmp.d ? 'on' : ''}">${esc(x[0])}</button>`).join('') : '';
+    $('gok').disabled = !G;
+    $('gok').textContent = !S ? '시·도를 골라 주세요' : !G ? '구·군을 골라 주세요' : `${tmp.d || tmp.g + ' 전체'} 단지 보기`;
+  }
+  async function openG() {
+    await idxLoad();
+    if (!IDX.length) return alert('동네 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    tmp = Object.assign({}, sel || guess());
+    if (!IDX.some(x => x[0] === tmp.s)) tmp = { s: '', g: '', d: '' };
+    paintG();
+    $('gsh').hidden = $('gdim').hidden = false;
+    const on = $('gd').querySelector('.on') || $('gg').querySelector('.on');
+    if (on) setTimeout(() => on.scrollIntoView({ block: 'center' }), 0);
+  }
+  const closeG = () => { $('gsh').hidden = $('gdim').hidden = true; };
+  $('gs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tmp = { s: IDX[+b.dataset.i][0], g: '', d: '' }; paintG(); };
+  $('gg').onclick = e => { const b = e.target.closest('button'); if (!b) return; tmp.g = IDX.find(x => x[0] === tmp.s)[2][+b.dataset.i][0]; tmp.d = ''; paintG(); setTimeout(() => $('gdl').scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
+  $('gd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = IDX.find(x => x[0] === tmp.s)[2].find(x => x[0] === tmp.g); tmp.d = +b.dataset.i < 0 ? '' : G[1][+b.dataset.i][0]; paintG(); };
+  $('gok').onclick = () => { sel = tmp; try { localStorage.setItem('ndp_dong', JSON.stringify(sel)); } catch (_) {} closeG(); gload(); };
+  $('gx').onclick = $('gdim').onclick = closeG;
+  $('pk').onclick = openG;
+  function setMode(m) {
+    M = m;
+    document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $('mN').hidden = m !== 'n'; $('mG').hidden = m !== 'g';
+    (m === 'g' ? $('rgp') : $('chips')).appendChild($('so'));
+    $('so').querySelector('option[value="d"]').hidden = m === 'g';   // 동네 고르기엔 거리순 없음
+    if (m === 'g' && SO === 'd') SO = 'hi';
+    try { sessionStorage.setItem('ndp_near_m', m); } catch (_) {}
+    shown = 20;
+    if (m === 'g') { if (sel) gload(); else { draw(); openG(); } } else draw();
+  }
+  $('seg').onclick = e => { const b = e.target.closest('button[data-m]'); if (b && b.dataset.m !== M) setMode(b.dataset.m); };
+
   function draw() {
     document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', +b.dataset.r === R));
     $('so').value = SO;
+    if (M === 'g') return drawG();
     if (!here) return;
     pfDraw();
     const L = rows.filter(x => x.m <= R && x.g[7][0] >= d1y && pOk(x.g[7][1]));   // 최근 1년 안에 거래된 단지만
@@ -133,13 +253,8 @@
     if (SO === 't') L.sort((a, b) => b.g[7][0] - a.g[7][0] || a.m - b.m);
     else if (SO === 'lo') L.sort((a, b) => a.g[7][1] - b.g[7][1] || a.m - b.m);
     else if (SO === 'hi') L.sort((a, b) => b.g[7][1] - a.g[7][1] || a.m - b.m);
-    $('list').innerHTML = L.slice(0, shown).map(({ g, m }) => {
-      const t = g[7], old = t[0] < d1y, b = g[8] === 'b';
-      const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
-      return `<a class="nc${old ? ' old' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${g[0]}</span><span class="ds">${dsL(m)}</span></div>` +
-        `<div class="lc">${meta}</div><div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span>${g[9] ? '<span class="stk">신고가</span>' : ''}<span class="am">${b ? t[3] : t[3] + '㎡'} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
-    }).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
-    const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; draw(); };
+    $('list').innerHTML = L.slice(0, shown).map(({ g, m }) => card(g, m)).join('') + more(L.length);
+    moreOn();
   }
   $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; R = +b.dataset.r; shown = 20; draw(); });
   $('so').onchange = () => { SO = $('so').value; shown = 20; draw(); };
@@ -148,13 +263,14 @@
     let a = +$('pmin').value, b = +$('pmax').value;
     if (a > b) { if (w === 0) a = b; else b = a; }
     P0 = a; P1 = b; shown = 20; pfDraw();
-    if (here) draw();
+    if (here || M === 'g') draw();
   };
   const pSave = () => { try { localStorage.setItem('ndp_near_p', P0 + ',' + P1); } catch (_) {} };
   $('pmin').addEventListener('input', pIn(0)); $('pmax').addEventListener('input', pIn(1));
   $('pmin').addEventListener('change', pSave); $('pmax').addEventListener('change', pSave);
-  $('pfr').onclick = () => { P0 = 0; P1 = TOP; pSave(); shown = 20; pfDraw(); if (here) draw(); };
+  $('pfr').onclick = () => { P0 = 0; P1 = TOP; pSave(); shown = 20; pfDraw(); if (here || M === 'g') draw(); };
   paxDraw(); pfDraw(); draw(); locate();
+  try { if (sessionStorage.getItem('ndp_near_m') === 'g' || location.hash === '#dong') setMode('g'); } catch (_) {}   // 뒤로 돌아오면 보던 탭
 })();
 </script>
 </body>
