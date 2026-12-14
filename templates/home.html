@@ -88,6 +88,12 @@
   .bar{height:5px;background:#eef1f6;border-radius:3px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
   /* 메뉴: 연회색 둥근 네모 아이콘 + 이름, 흰 카드 안에 4개씩 2줄 (PC 8개 한 줄) */
   .srow{display:grid;grid-template-columns:7fr 3fr;gap:8px;margin-bottom:10px}   /* 단지 검색 7 : 관심단지 3 */
+  .mapbn{display:flex;align-items:center;gap:12px;height:72px;margin:0 0 10px;padding:0 16px;border-radius:20px;background:#0f8a74;color:#fff;text-decoration:none;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}   /* 앱: 지도 배너 */
+  .mapbn:active{transform:scale(.98)}
+  .mapbn .ic{width:44px;height:44px;flex:none;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center}.mapbn .ic svg{width:30px;height:30px}
+  .mapbn .tx{flex:1;min-width:0}.mapbn b{display:block;font-size:18px;font-weight:900;letter-spacing:-.4px}.mapbn small{font-size:13px;font-weight:600;opacity:.85}
+  .mapbn i{font-style:normal;font-size:24px;font-weight:700;opacity:.9}
+  html.dk .mapbn{background:#127a67}
   .srow .sbar{margin-bottom:0;min-width:0}
   .fbtn{display:flex;align-items:center;justify-content:center;gap:5px;height:50px;background:#fff;border:1.5px solid #d6dbe2;border-radius:16px;font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap;text-decoration:none}
   .fbtn svg{width:20px;height:20px;flex:none}@media(hover:hover){.fbtn:hover{border-color:var(--navy)}}
@@ -206,15 +212,12 @@
   <div class="more-dim" id="moreDim" hidden onclick="closeMore()"></div>
   <div class="more" id="more" role="dialog" aria-label="더보기" hidden><div class="more-h"><b>더보기</b><button type="button" aria-label="닫기" onclick="closeMore()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="more-g"><a class="it" href="act.html"><span class="ib"><svg viewBox="0 0 32 32"><path d="M4 16l12-10 12 10v12H4z" fill="#cdeee6"/><path d="M4 19h6l2.5-5 4 9 3-6 2 2H28" fill="none" stroke="#0f8a74" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">거래활발도</span></a><a class="it" href="rate.html"><span class="ib"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#cdeef5"/><path d="M21.5 10.5l-11 11" stroke="#0e7490" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="2.6" fill="#0e7490"/><circle cx="20.5" cy="20.5" r="2.6" fill="#0e7490"/></svg></span><span class="lb">금리</span></a></div></div>
-  <script>/* 앱(iOS)에서만: '지도' 메뉴 추가 + 순서 변경, 입주·미분양은 더보기로 (웹은 그대로) */(function () {
+  <script>/* 앱(iOS)에서만: 실거래 카드 아래 '지도로 시세 보기' 큰 배너 (웹은 그대로) */(function () {
     var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
-    var m = document.querySelector('.menu'), g = document.querySelector('.more-g'); if (!m || !g) return;
-    var by = function (h) { return m.querySelector('a[href="' + h + '"]'); };
-    var nb = document.createElement('a'); nb.className = 'it'; nb.href = 'map.html';
-    nb.innerHTML = '<span class="ib"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="28" rx="7" ry="2" fill="#d5dbe3"/><path d="M16 2.5c-5.6 0-9.8 4.2-9.8 9.6 0 7.2 9.8 15.6 9.8 15.6s9.8-8.4 9.8-15.6c0-5.4-4.2-9.6-9.8-9.6z" fill="#171c3b"/><path d="M10.6 12.6L16 8l5.4 4.6V18H10.6z" fill="#fff"/><rect x="14.6" y="14" width="2.8" height="4" fill="#4b8770"/></svg></span><span class="lb">지도</span>';
-    var sup = by('supply.html'), order = [by('major.html'), nb, by('hi.html'), by('pop.html'), by('weekly.html'), by('sub.html'), by('budget.html'), by('cmp.html'), by('school.html'), m.querySelector('button.it')];
-    if (!sup || order.some(function (x) { return !x; })) return;
-    order.forEach(function (x) { m.appendChild(x); }); g.insertBefore(sup, g.firstChild);
+    var r = document.querySelector('.srow'); if (!r) return;
+    var a = document.createElement('a'); a.className = 'mapbn'; a.href = 'map.html';
+    a.innerHTML = '<span class="ic"><svg viewBox="0 0 32 32"><path d="M16 2.5c-5.6 0-9.8 4.2-9.8 9.6 0 7.2 9.8 15.6 9.8 15.6s9.8-8.4 9.8-15.6c0-5.4-4.2-9.6-9.8-9.6z" fill="#fff"/><path d="M10.6 12.6L16 8l5.4 4.6V18H10.6z" fill="#171c3b"/><rect x="14.6" y="14" width="2.8" height="4" fill="#4fd1a5"/></svg></span><span class="tx"><b>지도로 시세 보기</b><small>내 주변 단지 1개월 평균 가격</small></span><i>›</i>';
+    r.parentNode.insertBefore(a, r);
   })();</script>
   <div class="rtitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지역 선택<button class="q" type="button" aria-label="지역 즐겨찾기 안내" onclick="fvHelp()">?</button></div>
   <div class="grid" id="rgrid">
