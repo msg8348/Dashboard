@@ -418,7 +418,7 @@ def price_ranks(apts, now, pre_rows=None):
     return out
 
 
-GEO = []   # 내 주변 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권), 신고가(1)]
+GEO = []   # 내 주변·지도 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권), 신고가(1), 평형]
 SCHOOL_APTS = {}   # 학군: {시도폴더: {배정 초등학교: [[단지, 주소, 세대수], ...]}} (통학구역)
 BLDG = {}   # 마지막으로 만든 시도의 건축물대장 캐시·법정동 이름 함수 (national.py 카드 평형용)
 
@@ -616,8 +616,13 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         if gc.get("x") and a["s"]:
             t0 = a["s"][0]
             prev = [x[1] for x in a["s"][1:] if x[4] and int(x[4]) == int(t0[4])]   # 신고가: 같은 평형(전용 정수) 이전 최고가를 넘은 거래 (단지 페이지와 같은 기준)
+            try:   # 평형: 단지 카드와 같은 계산 (청약 공고 → 건축물대장 공급면적, 없으면 전용 ÷ 0.75)
+                gpy = pyf({"c": a["c"], "n": a["n"], "d": gu, "u": a["u"], "j": a["j"], "a": t0[4]}) if pyf and t0[4] else None
+            except Exception:
+                gpy = None
+            gpy = gpy or (round(float(t0[4]) / 0.75 / 3.3058) if t0[4] else 0)
             GEO.append([dn, round(float(gc["y"]), 5), round(float(gc["x"]), 5), f"{sdir}/{APT_DIR}/{k}.html", " ".join(x for x in (gu.split()[-1] if gu else "", a["u"]) if x),
-                        year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", 1 if prev and t0[1] > max(prev) else 0])
+                        year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", 1 if prev and t0[1] > max(prev) else 0, gpy])
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
