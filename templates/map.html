@@ -500,19 +500,29 @@
   }
   function render() { if (!M) return; pick = null; draw(); shSet(SM === 'one' ? 'peek' : SM); sheet(); }
 
+  function geo() { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Geolocation; }
   function getPos() {
-    const C = window.Capacitor, G = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Geolocation;
-    if (G) return G.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }).then(p => p.coords);
-    return new Promise((ok_, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok_(p.coords), no, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }) : no(new Error('no geolocation')));
+    const G = geo(), o = { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 };   // 10분 안의 위치면 그대로 (실내·지하에서 시간 초과 줄이기)
+    if (G) return G.getCurrentPosition(o).then(p => p.coords);
+    return new Promise((ok_, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok_(p.coords), no, o) : no(new Error('no geolocation')));
   }
-  async function locate(move) {
+  async function denied(e) {   // 진짜 권한 거부인지 (시간 초과·일시적 실패는 아님)
+    const G = geo();
+    if (G && G.checkPermissions) { try { const r = await G.checkPermissions(); return r.location === 'denied'; } catch (_) {} }
+    return !!e && (e.code === 1 || /denied|permission/i.test(e.message || ''));
+  }
+  async function locate(move, tap) {
     try {
       const c = await getPos(), p = new naver.maps.LatLng(c.latitude, c.longitude);
       if (meMk) meMk.setPosition(p); else meMk = new naver.maps.Marker({ position: p, map: M, icon: html('<div class="me"></div>'), zIndex: 5, clickable: false });
       if (move) M.morph(p, Math.max(M.getZoom(), 16));
-    } catch (e) { if (move) alert('위치를 확인하지 못했어요.\n아이폰 설정 → 옆집얼마 → 위치에서 "앱을 사용하는 동안"을 켜 주세요.'); }
+    } catch (e) {
+      if (!tap) return;   // 지도를 열 때 자동으로 찾다 실패한 건 조용히 넘어감 (기본 위치 그대로)
+      if (await denied(e)) alert('위치 권한이 꺼져 있어요.\n아이폰 설정 → 옆집얼마 → 위치에서 "앱을 사용하는 동안"을 켜 주세요.');
+      else alert('지금 위치를 잡지 못했어요. 잠시 후 다시 눌러 주세요.');
+    }
   }
-  $('bM').onclick = () => M && locate(true);
+  $('bM').onclick = () => M && locate(true, true);
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
   // 단지 페이지 '지도' 버튼: ?c=단지주소&y=위도&x=경도 → 그 자리로 확대하고 단지카드 열기
