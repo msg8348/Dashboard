@@ -9,5 +9,13 @@ button{margin-top:10px;border:0;border-radius:12px;background:#2a3566;color:#fff
 <img src="icon.png" alt=""><h1>인터넷에 연결되지 않았어요</h1>
 <p>옆집얼마는 최신 실거래를 불러오기 위해<br>인터넷 연결이 필요해요.</p>
 <button type="button" onclick="location.replace('https://nextdoorprice.com')">다시 시도</button>
-<script>addEventListener('online', function () { location.replace('https://nextdoorprice.com'); });   // 연결이 돌아오면 자동으로 다시 열기</script>
+<script>
+function go(){ location.replace('https://nextdoorprice.com'); }
+addEventListener('online', go);   // 연결이 돌아오면 자동으로 다시 열기
+var n = 0, t = setInterval(function () {   // 'online' 신호가 안 와도 5초마다 사이트에 닿는지 확인 (최대 2분)
+  if (++n > 24) return clearInterval(t);
+  if (navigator.onLine === false) return;
+  fetch('https://nextdoorprice.com/favicon.ico?r=' + Date.now(), { cache: 'no-store', mode: 'no-cors' }).then(go, function () {});
+}, 5000);
+</script>
 </body></html>
