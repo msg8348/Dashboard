@@ -468,7 +468,7 @@ def _clean(L):
 def geo_sum(sale, rent, now, pyc=None):
     """지도 마커·목록용 요약 — 대표 평형(최근 3개월 거래 가장 많은 평형) 기준.
     sale: [(계약일, 금액, 평형키)], rent: [(계약일, 보증금, 월세, 평형키)], pyc(평형키) → 평
-    반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 대표 평형 최근 1개월 신고가 1/0, "q": 전체 기간 평균 추이(최대 24칸, 0.1억), "t": [[평형키, 평], ...]}
+    반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 대표 평형 최근 1개월 신고가 1/0, "q": 전체 기간 평균 추이(최대 24칸, 0.1억), "t": [[평형키, 평, 매매, 전세, 월세, 신고가], ...] (대표 평형은 [평형키, 평])}
     기간: 1 = 최근 1개월 평균, 3 = 최근 3개월 평균, 0 = 최근 1년 안 마지막 거래 1건"""
     d1, d3, d12, d60 = (_mback(now, m) for m in (1, 3, 12, 60))
     cnt = Counter(t[2] for t in sale if t[0] >= d3) or Counter(t[2] for t in sale if t[0] >= d12) or Counter(t[3] for t in rent if t[0] >= d12)
@@ -493,17 +493,24 @@ def geo_sum(sale, rent, now, pyc=None):
         o["s"] = s
     if j:
         o["j"] = j
-    w = pick([(t[0], t[1]) for t in W])
-    if w:   # 월세: 보증금 평균과 같은 거래들의 월세 평균
+    def wpick(W):   # 월세: 보증금 평균과 같은 거래들의 월세 평균
+        w = pick([(t[0], t[1]) for t in W])
+        if not w:
+            return None
         ws = [t for t in W if t[0] >= (d1 if w[2] == 1 else d3)] if w[2] else W[:1]
-        o["w"] = [w[0], round(sum(t[2] for t in ws) / len(ws)), w[1], w[2]]
-    hi = 0   # 최근 1개월 안에 대표 평형(마커에 보이는 평형)이 예전 최고가를 넘은 거래
-    mx = None
-    for t in sorted((t for t in sale if t[2] == rep), key=lambda t: t[0]):
-        if mx is not None and t[1] > mx and t[0] >= d1:
-            hi = 1
-        mx = t[1] if mx is None else max(mx, t[1])
-    if hi:
+        return [w[0], round(sum(t[2] for t in ws) / len(ws)), w[1], w[2]]
+
+    def hiof(k):   # 최근 1개월 안에 그 평형이 예전 최고가를 넘은 거래
+        mx = None
+        for t in sorted((t for t in sale if t[2] == k), key=lambda t: t[0]):
+            if mx is not None and t[1] > mx and t[0] >= d1:
+                return 1
+            mx = t[1] if mx is None else max(mx, t[1])
+        return 0
+    w = wpick(W)
+    if w:
+        o["w"] = w
+    if hiof(rep):   # 대표 평형(마커에 보이는 평형)이 신고가일 때만
         o["h"] = 1
     # 전체 기간 평균 추이 (목록 작은 그래프): 첫 거래부터 지금까지를 최대 24칸으로 (칸 너비 3개월 이상)
     mo = lambda d: (d // 10000) * 12 + (d // 100) % 100 - 1
@@ -522,7 +529,17 @@ def geo_sum(sale, rent, now, pyc=None):
         if sum(1 for v in q if v) >= 3:
             o["q"] = [round(sum(v) / len(v) / 1000) if v else 0 for v in q]
     tc = Counter(t[2] for t in sale if t[0] >= d60) + Counter(t[3] for t in rent if t[0] >= d60)
-    o["t"] = [[k, (pyc(k) if pyc else 0) or 0] for k, _ in tc.most_common(6)]
+    # 평형들: [평형키, 평, 매매, 전세, 월세, 신고가] — 대표 평형 말고는 평형별 시세도 (지도 평형 필터: 범위 안 평형으로 마커 표시)
+    o["t"] = []
+    for k, _ in tc.most_common(6):
+        e = [k, (pyc(k) if pyc else 0) or 0]
+        if k != rep:
+            ks = pick(sorted(((t[0], t[1]) for t in sale if t[2] == k), reverse=True))
+            kj = pick(sorted(((t[0], t[1]) for t in rent if t[3] == k and not t[2]), reverse=True))
+            kw = wpick(sorted(((t[0], t[1], t[2]) for t in rent if t[3] == k and t[2]), reverse=True))
+            if ks or kj or kw:
+                e += [ks or 0, kj or 0, kw or 0, hiof(k)]
+        o["t"].append(e)
     return o
 
 
