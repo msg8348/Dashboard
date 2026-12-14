@@ -245,7 +245,7 @@
   }
 
   // ---- 아래 시트
-  let SM = 'peek', SO = 'hi', shown = 20, pick = null, vis = [];
+  let SM = 'peek', SO = 'hi', shown = 20, pick = null, vis = [], ready = false;   // ready: 첫 단지 데이터를 받았는지
   function shSet(m) { SM = m; $('sh').className = 'sh' + (m === 'peek' ? '' : ' ' + m); $('sbd').scrollTop = 0; }
   const metaOf = (g, full) => [full ? g[4] : (g[4] || '').split(' ').pop(), g[5] ? (full ? `${g[5]}년 입주` : `${g[5]}년`) : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
   function row(g) {
@@ -263,6 +263,7 @@
     const L = vis.slice(), pv = g => priceOf(g) || 0;
     if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => pv(a) - pv(b)); else L.sort((a, b) => pv(b) - pv(a));
     const kind = F.b ? '분양권 ' : F.t ? TN[F.t] + ' ' : '';
+    if (!ready) { $('stt').innerHTML = '<span>단지를 불러오는 중…</span>'; $('sbd').innerHTML = ''; return; }   // 받기 전엔 '0곳'이라고 하지 않음
     $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 ${kind}단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
     const so = $('so'); if (so) { so.value = SO; so.onclick = e => e.stopPropagation(); so.onchange = () => { SO = so.value; shown = 20; sheet(); }; }
     $('sbd').innerHTML = Z < ZC ? `<p class="sub">동네 동그라미를 누르거나 지도를 확대하면 단지별 가격이 보여요.</p>`
@@ -493,7 +494,7 @@
   }
   async function refresh() {
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
-    await load();
+    await load(); ready = true;
     if (pick && !all.includes(pick)) pick = null;
     if (Q && !Q.done) { Q.done = 1; const g = all.find(g => g[3].replace(/\.html$/, '') === Q.c); if (g) { choose(g); return; } }
     draw(); if (!pick) { shown = 20; sheet(); }
@@ -525,13 +526,21 @@
   $('bM').onclick = () => M && locate(true, true);
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
+  // 관심지역 중심 (내 위치를 못 찾을 때 시작 자리)
+  const RC = { seoul: [37.5665, 126.978], gyeonggi: [37.2636, 127.0286], incheon: [37.4563, 126.7052], busan: [35.1796, 129.0756], daegu: [35.8714, 128.6014],
+    gwangju: [35.1595, 126.8526], 'gwangju-jeonnam': [35.1595, 126.8526], jeonnam: [34.8161, 126.4629], daejeon: [36.3504, 127.3845], ulsan: [35.5384, 129.3114], sejong: [36.4800, 127.2890],
+    gangwon: [37.8813, 127.7298], chungbuk: [36.6424, 127.4890], chungnam: [36.8151, 127.1139], jeonbuk: [35.8242, 127.1480], gyeongbuk: [36.0190, 129.3435], gyeongnam: [35.2280, 128.6811], jeju: [33.4996, 126.5312] };
   // 단지 페이지 '지도' 버튼: ?c=단지주소&y=위도&x=경도 → 그 자리로 확대하고 단지카드 열기
   const Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x } : null; } catch (_) { return null; } })();
   function init() {
     if (!window.naver || !naver.maps) return fail();
     let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}
+    let back = false; try { back = performance.getEntriesByType('navigation')[0].type === 'back_forward'; } catch (_) {}
+    if (!back) v = null;   // 뒤로 돌아온 때만 보던 자리 그대로 · 새로 열면 내 위치(못 찾으면 관심지역)에서 시작
     if (Q) v = [Q.y, Q.x, 17];
-    M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : 37.5665, v ? v[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
+    let home = null;
+    if (!v) { try { home = RC[localStorage.getItem('ndp_region_fav_dir') || ''] || null; } catch (_) {} }
+    M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : home ? home[0] : 37.5665, v ? v[1] : home ? home[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
     let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
     naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
     sheet();
