@@ -4,6 +4,8 @@ on:
   schedule:
     # 보조 알람 (주 알람은 Cloudflare Worker). 화~토 KST 05:00 = 월~금 UTC 20:00
     - cron: '0 20 * * 1-5'
+    # 다시 확인 (화~토 KST 08:00) — 새벽 실행이 늦게 공개된 거래·느린 국토부 응답으로 덜 받았으면 이어 받아 배포, 다 받았으면 바로 끝남
+    - cron: '0 23 * * 1-5'
   workflow_dispatch:
     inputs:
       fetch:
@@ -25,7 +27,7 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -73,7 +75,7 @@ jobs:
           HIST_DIR: hist
           R2_OUT: ${{ secrets.R2_ACCESS_KEY_ID != '' && 'r2out' || '' }}
         run: |
-          python national.py --minutes 70 ${{ inputs.fetch == false && '--no-fetch' || '' }} ${{ (github.event_name == 'schedule' || inputs.probe) && '--probe' || '' }} ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
+          python national.py --minutes 85 ${{ inputs.fetch == false && '--no-fetch' || '' }} ${{ (github.event_name == 'schedule' || inputs.probe) && '--probe' || '' }} ${{ github.event.schedule == '0 20 * * 1-5' && '--skip-if-done' || '' }}
           if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: 단지 거래 데이터 R2 업로드 (바뀐 파일만)
