@@ -41,6 +41,7 @@
   .about .hl .p{flex:none;text-align:right;color:var(--red);font-weight:800}.about .hl .p small{color:var(--muted);font-weight:500;font-size:11px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
   .top{position:sticky;top:0;z-index:15;margin-top:-18px;padding-top:calc(18px - 8px);padding-bottom:8px;background:#eef1f4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
+  .top::before{content:'';position:absolute;left:50%;bottom:100%;width:100vw;height:160px;transform:translateX(-50%);background:inherit;pointer-events:none}   /* 상단 줄 위(앱 상태바 영역)로 스크롤된 내용이 비치지 않게 덮음 */
 {{ brand_css() }}
 {{ noti_css() }}
 .nsh-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:50}

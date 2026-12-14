@@ -251,16 +251,6 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     c.appendChild($('actf'));   // 공유 버튼은 평당가 칸 아래로 (이미지에 평당가까지 들어감)
   })();
 
-  // 네이버지도: 휴대폰은 앱에서 단지 위치에 핀 (앱이 없으면 웹 검색으로)
-  const nm = document.querySelector('.nmap[data-lat]');
-  if (nm && /Android/i.test(navigator.userAgent))   // 아이폰은 https 링크 그대로 (묻는 창 없이 네이버지도 앱이 열림)
-   nm.addEventListener('click', e => {
-    e.preventDefault();
-    const web = nm.href, t = Date.now();
-    location.href = `nmap://place?lat=${nm.dataset.lat}&lng=${nm.dataset.lng}&name=${encodeURIComponent(nm.dataset.name)}&appname=nextdoorprice.com`;
-    const tm = setTimeout(() => { if (!document.hidden && Date.now() - t < 3500) location.href = web; }, 2500);   // 앱이 열리면(화면이 숨으면) 웹 검색 안 함
-    const stop = () => clearTimeout(tm); window.addEventListener('pagehide', stop, { once: true }); document.addEventListener('visibilitychange', stop, { once: true }); window.addEventListener('blur', stop, { once: true });
-  });
 
   // 탭: 실거래 · 단지분석 (주소 #a 로 단지분석 바로 열기)
   const tabs = $('tabs'), tb = document.querySelector('.topbar');

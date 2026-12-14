@@ -422,7 +422,7 @@
   function draw() {
     clear();
     Z = M.getZoom();
-    vis = inView().filter(ok);
+    vis = inView().filter(g => g === pick || ok(g));   // 고른 단지는 필터에 걸려도 보이게
     $('hint').hidden = Z >= ZG; if (Z < ZG) $('hint').textContent = '지도를 확대하면 동네별 시세가 보여요';
     if (Z < ZG) return;
     const P = M.getProjection(), px = g => P.fromCoordToOffset(new naver.maps.LatLng(g[1], g[2]));
@@ -461,6 +461,7 @@
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
     await load();
     if (pick && !all.includes(pick)) pick = null;
+    if (Q && !Q.done) { Q.done = 1; const g = all.find(g => g[3].replace(/\.html$/, '') === Q.c); if (g) { choose(g); return; } }
     draw(); if (!pick) { shown = 20; sheet(); }
   }
   function render() { if (!M) return; pick = null; draw(); shSet(SM === 'one' ? 'peek' : SM); sheet(); }
@@ -480,9 +481,12 @@
   $('bM').onclick = () => M && locate(true);
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
+  // 단지 페이지 '지도' 버튼: ?c=단지주소&y=위도&x=경도 → 그 자리로 확대하고 단지카드 열기
+  const Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x } : null; } catch (_) { return null; } })();
   function init() {
     if (!window.naver || !naver.maps) return fail();
     let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}
+    if (Q) v = [Q.y, Q.x, 17];
     M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : 37.5665, v ? v[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
     let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
     naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
