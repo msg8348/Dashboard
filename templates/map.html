@@ -298,7 +298,7 @@
     return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([i, v]) => [i, v.reduce((a, b) => a + b, 0) / v.length]);
   }
   let CT = null;   // 카드에서 고른 평형
-  function spark2(S, J, W, H) {   // 카드 오른쪽 작은 그래프: 첫 거래부터 지금까지 월별 매매(남색)·전세(초록)
+  function spark2(S, J, W, H) {   // 카드 오른쪽 작은 그래프 (높이 = 가격 칸 높이라 탭 아래 여백 안 생김): 첫 거래부터 지금까지 월별 매매(남색)·전세(초록)
     const all0 = S.concat(J); if (!all0.length) return '';
     const n = Math.max(12, mi(+TODAY) - Math.min(...all0.map(t => mi(t[0]))) + 1), a = monthly(S, n), b = monthly(J, n);
     if (a.length + b.length < 2) return '';
@@ -344,7 +344,7 @@
         `<p class="tx">${[bp ? `분양가 <b>${eok1(bp)}</b>` : '', last ? `마지막 거래 ${dL(last[0])} <b>${eok1(last[1])}</b>` + (last[2] ? ` · ${last[2]}층` : '') : ''].filter(Boolean).join(' · ') || '&nbsp;'}</p>`;
       $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
       const rr = $('sbd').querySelector('.nv .pr .r');
-      if (rr) { const pr = rr.parentNode; let used = 0; [...pr.children].forEach(c => { if (c !== rr) used += c.getBoundingClientRect().width + 14; }); const w = Math.floor(pr.clientWidth - used); if (w > 96) rr.innerHTML = spark2(S, [], Math.min(180, w), 50); }
+      if (rr) { const pr = rr.parentNode; let used = 0, lh = 0; [...pr.children].forEach(c => { if (c !== rr) { const q = c.getBoundingClientRect(); used += q.width + 14; lh = Math.max(lh, q.height); } }); const w = Math.floor(pr.clientWidth - used), gh = Math.max(40, Math.round(lh)); if (w > 96) rr.innerHTML = spark2(S, [], Math.min(180, w), gh); }
       if ($('cTy')) $('cTy').onclick = e => { const t = e.target.closest('button'); if (!t) return; CT = t.dataset.a; one(g); };
       return done();
     }
@@ -370,7 +370,7 @@
       `<p class="tx">${[mx ? `최고가 <b>${eok1(mx[1])}</b> · ${dL(mx[0])}` : '', s && j ? `갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
     $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
     const rr = $('sbd').querySelector('.nv .pr .r');   // 그래프: 가격 옆 남는 폭을 다 쓰게 (96~220px)
-    if (rr) { const pr = rr.parentNode; let used = 0; [...pr.children].forEach(c => { if (c !== rr) used += c.getBoundingClientRect().width + 14; }); const w = Math.floor(pr.clientWidth - used); if (w > 96) rr.innerHTML = spark2(S, J, Math.min(180, w), 50); }
+    if (rr) { const pr = rr.parentNode; let used = 0, lh = 0; [...pr.children].forEach(c => { if (c !== rr) { const q = c.getBoundingClientRect(); used += q.width + 14; lh = Math.max(lh, q.height); } }); const w = Math.floor(pr.clientWidth - used), gh = Math.max(40, Math.round(lh)); if (w > 96) rr.innerHTML = spark2(S, J, Math.min(180, w), gh); }
     $('cTy').onclick = e => { const t = e.target.closest('button'); if (!t) return; CT = +t.dataset.a || t.dataset.a; one(g); };
     done();
   }
