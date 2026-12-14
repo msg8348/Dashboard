@@ -69,7 +69,7 @@
   /* 상단 박스: 왼쪽 오늘 숫자, 오른쪽 60일 계약일별 매매 막대 */
   .hero{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}.hero:active{transform:scale(.99)}
   .hero{background:var(--navy);color:#fff;border-radius:22px;padding:18px 18px 16px;margin-bottom:10px}
-  .hero .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hero h1{font-size:19px;font-weight:900;letter-spacing:-.3px;white-space:nowrap}.hero .t small{font-size:12px;color:#9aa4c7;font-weight:600;white-space:nowrap}
+  .hero .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hero h1{font-size:19px;font-weight:900;letter-spacing:-.3px;white-space:nowrap}.hero .t small{font-size:12px;color:#9aa4c7;font-weight:600;white-space:nowrap}.hero .go{flex:none;display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 7px 0 11px;border-radius:13px;background:rgba(255,255,255,.14);font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;align-self:center}.hero .go svg{width:15px;height:15px}   /* 눌리는 카드라는 표시 */
   .hero .bd{display:flex;gap:12px;align-items:flex-end;margin-top:12px}
   .hero .l{flex:none}.hero .k{font-size:12px;color:#b9c1dc;font-weight:700}.hero .v{font-size:30px;font-weight:900;letter-spacing:-1px;line-height:1.1}.hero .v span{font-size:13px;color:#b9c1dc;margin-left:2px}
   .hero .s{font-size:12.5px;color:#b9c1dc;font-weight:700;margin-top:4px;white-space:nowrap}.hero .s b{color:#fff}.hero .s b.r{color:#ff9c88}
@@ -189,7 +189,7 @@
 <div class="wrap">
   <div class="top">{{ brand("index.html") }}<span class="tr"><span class="dt">{{ date_label }} 신규 공개</span><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
   {%- set n = daily|length %}{% set known = daily|selectattr(1)|map(attribute=1)|list %}{% set mx = (known|max if known else 1) * 1.05 %}{% set avg = (known|sum) / (known|length or 1) %}
-  <div class="hero" id="hero" role="link" tabindex="0" onclick="heroGo()" onkeydown="if(event.key==='Enter')heroGo()"><div class="t"><h1 id="hTitle">전국 아파트 실거래</h1><small>최근 30 공개일 신규 매매</small></div>
+  <div class="hero" id="hero" role="link" tabindex="0" onclick="heroGo()" onkeydown="if(event.key==='Enter')heroGo()"><div class="t"><h1 id="hTitle">전국 아파트 실거래</h1><span class="go">전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></div>
     <div class="bd"><div class="l"><div class="k">신규 매매 · {{ date_label[3:] }}</div><div class="v"><b id="hCnt">{{ "{:,}".format(tot.cnt) }}</b><span>건</span></div>
       <div class="s">신고가 <b class="r" id="hHigh">{{ "{:,}".format(tot.high) }}</b> · 전월세 <b id="hRent">{{ "{:,}".format(tot.rent) }}</b></div></div>
     <div class="c"><svg class="ch" id="hCh" viewBox="0 0 {{ n * 10 }} 62" preserveAspectRatio="none" aria-label="최근 30 공개일 신규 매매 건수">
@@ -301,7 +301,14 @@ function hBars(vals) {
   return h;
 }
 // 상단 박스를 누르면: 지역 즐겨찾기가 있으면 그 지역, 없으면(전국) 서울 실거래 카드형으로
-function heroGo() {
+function heroGo(ok) {
+  if (!getFav() && !ok) {   // 관심지역 없으면(전국): 서울이 열린다고 먼저 알려 줌
+    const el = document.getElementById('ah');
+    el.innerHTML = `<div class="grab"></div><h3>서울 실거래로 이동해요</h3><p class="d sm">관심지역을 정하기 전에는 <b>서울</b> 지역이 보여요.<br>지역 카드를 누르고 위쪽 <b style="color:#f5b301">★</b>을 누르면 관심지역으로 정할 수 있어요.</p>`
+      + `<div class="row2"><button type="button" onclick="closeAH();document.querySelector('.rtitle').scrollIntoView({behavior:'smooth',block:'start'})">관심지역 정하기</button><button type="button" class="p" onclick="closeAH();heroGo(1)">서울 보기</button></div>`;
+    el.hidden = false; document.getElementById('ahDim').hidden = false;
+    return;
+  }
   const f = getFav(), k = f && HD.rg[f] && HD.rg[f][4] ? f : Object.keys(HD.rg).find(x => HD.rg[x][0] === '서울' && HD.rg[x][4]);
   if (k) location.href = `${HD.rg[k][4]}/index.html?v=card`;
   else document.querySelector('.rtitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
