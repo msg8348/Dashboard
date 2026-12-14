@@ -139,7 +139,7 @@
   const X = g => g[11] || {};   // 지도 요약: a 대표 평형 · y 평 · s 매매[평균, 건수, 기간] · j 전세 · w 월세[보증금, 월세, 건수, 기간] · h 1개월 신고가 · q 5년 분기 평균(0.1억) · t 평형들 · sd 시도
   const pyOf = g => X(g).y || g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 페이지와 같은 값
   const pyL = g => { const p = pyOf(g); return p ? p + '평' : g[7][3]; };
-  const hiOf = g => g[11] ? !!g[11].h : !!g[9] && g[7][0] >= D1;   // 최근 1개월 안 신고가 → 빨간 마커·스티커
+  const hiOf = g => !!X(g).h;   // 마커에 보이는 평형이 최근 1개월 안 신고가일 때만 → 빨간 마커·스티커
   const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
   setTop(); addEventListener('resize', setTop); setTimeout(setTop, 300); setTimeout(setTop, 1200);
 
