@@ -926,13 +926,14 @@ def main():
         price = pwon(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
-    def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11억2,600 · 래미안어반파크1단지 7억8,000'
+    def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11.26억 · 래미안어반파크1단지 7.8억'
         for ty in ("84타입", "59타입"):
             top, seen = [], set()
             for c in sorted((c for c in cards if c["k"] in ("sale", "pre") and c.get("ty") == ty), key=lambda c: -c["p"]):
                 if c["n"] not in seen:
                     seen.add(c["n"])
-                    top.append(f"{c['n']} {pwon(c['p'])}")
+                    eok = ("%.2f" % (c["p"] / 10000)).rstrip("0").rstrip(".")
+                    top.append(f"{c['n']} {eok}억")   # 알림은 짧게: 11억2,600 → 11.26억
                 if len(top) == 2:
                     break
             if top:
