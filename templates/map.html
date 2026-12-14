@@ -40,11 +40,11 @@
   .mk .bx span{display:block;font-size:10.5px;font-weight:600;opacity:.82;max-width:120px;overflow:hidden;text-overflow:ellipsis}
   .mk .bx b{font-size:13px;font-weight:800;letter-spacing:-.2px}
   .mk i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:var(--c,#171c3b);margin-top:-1px}
-  #map.t0{--mc:#2f5bd3}#map.t1{--mc:#0f8a74}   /* 마커 색: 매매(분양권) 파랑 · 전세 초록 · 월세 남색 */
-  .mk{--c:var(--mc,#171c3b)}.mk.h{--c:#e5484d}.mk.s{--c:#171c3b;transform:translate(-50%,-100%) scale(1.1)}
-  .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--mc,#171c3b);border:2px solid #fff;opacity:.75;cursor:pointer}
+  #map.t0{--mc:#2f5bd3}#map.t1{--mc:#0f8a74}   /* 고른 단지 마커 색: 매매(분양권) 파랑 · 전세 초록 · 월세 남색 — 나머지는 검정(남색) */
+  .mk.h{--c:#e5484d}.mk.s{--c:var(--mc,#171c3b);transform:translate(-50%,-100%) scale(1.1)}
+  .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#171c3b;border:2px solid #fff;opacity:.75;cursor:pointer}
   .md.h{background:#e5484d}
-  .cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:74px;height:74px;padding:0 8px;border-radius:37px;background:var(--mc,#171c3b);opacity:.93;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
+  .cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:74px;height:74px;padding:0 8px;border-radius:37px;background:rgba(23,28,59,.9);color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
   .cl span{font-size:12px;font-weight:700;opacity:.85}.cl b{font-size:15px;font-weight:800}.cl small{font-size:11px;font-weight:600;opacity:.75}
   .me{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,128,237,.18)}
   /* 아래 시트: 접힘(peek) · 펼침(full) · 단지(one) */
