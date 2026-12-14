@@ -153,6 +153,8 @@
   let F = F0();
   try { const o = JSON.parse(localStorage.getItem('ndp_map_f2') || '{}'); if (o && Array.isArray(o.y) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
   const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} };
+  const yOn = () => F.y[0] > PY0 || F.y[1] < PY1;
+  const aQ = (g, a) => a != null && g[8] !== 'b' ? `${g[3]}?a=${a}` : g[3];   // 단지 페이지로 평형 넘김 (평형 필터 쓴 때·카드에서 고른 평형)
   const fOn = () => F.t || F.b || F.y[0] > PY0 || F.y[1] < PY1 || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
   const mode = () => F.b ? 0 : F.t;
   function priceOf(g) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
@@ -245,7 +247,7 @@
     else if (t === 0) lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` + (x.s ? ` · 갭 <b>${eok1(Math.max(0, x.s[0] - x.j[0]))}</b>` : '') : x.w ? `월세 <b>${dep(x.w[0])}/${x.w[1]}</b>` : '';
     else if (t === 1) lt = x.s ? `매매 <b>${eok1(x.s[0])}</b> · 갭 <b>${eok1(Math.max(0, x.s[0] - v))}</b>` : '';
     else lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` : x.s ? `매매 <b>${eok1(x.s[0])}</b>` : '';
-    return `<a class="li" href="${g[3]}"><div class="l"><div class="nm"><b>${esc(g[0])}</b>${hiOf(g) && t === 0 ? '<span class="stk">신고가</span>' : ''}</div><div class="mm">${esc(metaOf(g))}</div><div class="lt">${lt || '&nbsp;'}</div></div>` +
+    return `<a class="li" href="${aQ(g, yOn() ? x.a : null)}"><div class="l"><div class="nm"><b>${esc(g[0])}</b>${hiOf(g) && t === 0 ? '<span class="stk">신고가</span>' : ''}</div><div class="mm">${esc(metaOf(g))}</div><div class="lt">${lt || '&nbsp;'}</div></div>` +
       `<div class="pr2"><b>${priceL(g)}</b><small>${esc(pyL(g))} ${b ? '분양권' : TN[t]}</small></div><div class="sp">${t === 0 ? spark(x.q) : ''}</div></a>`;
   }
   function sheet() {
@@ -303,6 +305,7 @@
     const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}">관심</button></div>`;
     const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
     const done = () => {
+      const lk = document.querySelector('#sh .bt a.b'); if (lk) lk.href = aQ(g, yOn() || (CT != null && CT !== x.a) ? CT : null);
       $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
       $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
     };
