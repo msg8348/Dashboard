@@ -40,10 +40,11 @@
   .mk .bx span{display:block;font-size:10.5px;font-weight:600;opacity:.82;max-width:120px;overflow:hidden;text-overflow:ellipsis}
   .mk .bx b{font-size:13px;font-weight:800;letter-spacing:-.2px}
   .mk i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:var(--c,#171c3b);margin-top:-1px}
-  .mk.h{--c:#e5484d}.mk.s{--c:#0f8a74;transform:translate(-50%,-100%) scale(1.1)}
-  .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#171c3b;border:2px solid #fff;opacity:.75;cursor:pointer}
+  #map.t0{--mc:#2f5bd3}#map.t1{--mc:#0f8a74}   /* 마커 색: 매매(분양권) 파랑 · 전세 초록 · 월세 남색 */
+  .mk{--c:var(--mc,#171c3b)}.mk.h{--c:#e5484d}.mk.s{--c:#171c3b;transform:translate(-50%,-100%) scale(1.1)}
+  .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--mc,#171c3b);border:2px solid #fff;opacity:.75;cursor:pointer}
   .md.h{background:#e5484d}
-  .cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:74px;height:74px;padding:0 8px;border-radius:37px;background:rgba(23,28,59,.9);color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
+  .cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:74px;height:74px;padding:0 8px;border-radius:37px;background:var(--mc,#171c3b);opacity:.93;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
   .cl span{font-size:12px;font-weight:700;opacity:.85}.cl b{font-size:15px;font-weight:800}.cl small{font-size:11px;font-weight:600;opacity:.75}
   .me{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,128,237,.18)}
   /* 아래 시트: 접힘(peek) · 펼침(full) · 단지(one) */
@@ -82,7 +83,7 @@
   .nv .ty button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .nv .pr{display:flex;align-items:flex-end;gap:14px}.nv .pr>div{min-width:0}.nv .pr .r{margin-left:auto;flex:none}.nv .pr svg{display:block;overflow:visible}
   .nv .pr span{display:block;font-size:11.5px;color:#6b7684;font-weight:700;white-space:nowrap}
-  .nv .pr .v{display:block;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15}.nv .pr .v.j{color:#0f8a74}
+  .nv .pr .v{display:block;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15;color:#2f5bd3}.nv .pr .v.j{color:#0f8a74}
   .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
   .nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
   .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
@@ -108,7 +109,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r{flex:0 0 30%;background:#f3f5f8;color:#4a5566}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
   html.dk .ch button,html.dk .fs .ok .r{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
@@ -307,7 +308,7 @@
     const x = i => 2 + (W - 6) * i / (n - 1), y = v => 3 + (H - 3 - pb) * (1 - (v - lo) / (hi - lo));
     const ln = (P, c, w, area) => { if (!P.length) return ''; const d = 'M' + P.map(p => x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' L'), e = P[P.length - 1];
       return (area ? `<path d="${d} L${x(e[0]).toFixed(1)} ${H - pb} L${x(P[0][0]).toFixed(1)} ${H - pb} Z" fill="url(#sg)"/>` : '') + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="${x(e[0])}" cy="${y(e[1])}" r="2.8" fill="${c}"/>`; };
-    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1d2a4a" stop-opacity=".12"/><stop offset="1" stop-color="#1d2a4a" stop-opacity="0"/></linearGradient></defs>${ln(b, '#12a88a', 1.8)}${ln(a, '#1d2a4a', 2, 1)}</svg>`;
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f5bd3" stop-opacity=".12"/><stop offset="1" stop-color="#2f5bd3" stop-opacity="0"/></linearGradient></defs>${ln(b, '#0f8a74', 1.8)}${ln(a, '#2f5bd3', 2, 1)}</svg>`;
   }
   const favIt = g => [g[0], `${X(g).sd || ''} ${g[4] || ''}`.trim(), g[3]];
   function one(g) {
@@ -456,6 +457,7 @@
   function add(pos, h, z, fn) { const m = new naver.maps.Marker({ position: pos, map: M, icon: html(h), zIndex: z }); if (fn) naver.maps.Event.addListener(m, 'click', fn); OV.push(m); return m; }
   function draw() {
     clear();
+    $('map').classList.remove('t0', 't1'); if (mode() < 2) $('map').classList.add('t' + mode());
     Z = M.getZoom();
     vis = inView().filter(g => g === pick || ok(g));   // 고른 단지는 필터에 걸려도 보이게
     $('hint').hidden = Z >= ZG; if (Z < ZG) $('hint').textContent = '지도를 확대하면 동네별 시세가 보여요';
