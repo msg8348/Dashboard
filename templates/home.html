@@ -304,8 +304,8 @@ function hBars(vals) {
 function heroGo(ok) {
   if (!getFav() && !ok) {   // 관심지역 없으면(전국): 서울이 열린다고 먼저 알려 줌
     const el = document.getElementById('ah');
-    el.innerHTML = `<div class="grab"></div><h3>서울 실거래로 이동해요</h3><p class="d sm">관심지역을 정하기 전에는 <b>서울</b> 지역이 보여요.<br>지역 카드를 누르고 위쪽 <b style="color:#f5b301">★</b>을 누르면 관심지역으로 정할 수 있어요.</p>`
-      + `<div class="row2"><button type="button" onclick="closeAH();document.querySelector('.rtitle').scrollIntoView({behavior:'smooth',block:'start'})">관심지역 정하기</button><button type="button" class="p" onclick="closeAH();heroGo(1)">서울 보기</button></div>`;
+    el.innerHTML = `<div class="grab"></div><h3>서울 실거래로 이동해요</h3><p class="d sm">관심지역을 정하기 전에는 <b>서울</b> 지역이 보여요.<br>카카오 로그인 후 지역 카드 위쪽 <b style="color:#f5b301">★</b>을 누르면 관심지역으로 정할 수 있어요.</p>`
+      + `<div class="row2"><button type="button" onclick="closeAH();if(!(window.NDPGate&&NDPGate.rg()))document.querySelector('.rtitle').scrollIntoView({behavior:'smooth',block:'start'})">관심지역 정하기</button><button type="button" class="p" onclick="closeAH();heroGo(1)">서울 보기</button></div>`;
     el.hidden = false; document.getElementById('ahDim').hidden = false;
     return;
   }
@@ -330,6 +330,7 @@ function fvPaint() {
 }
 function toggleFav(k) {
   const on = getFav() === k;
+  if (!on && window.NDPGate && NDPGate.rg()) return;   // 관심지역 정하기는 로그인 후 (해제는 그냥)
   try { on ? localStorage.removeItem(FV_KEY) : localStorage.setItem(FV_KEY, k); } catch (e) {}
   syncFavDir();
   fvPaint();
@@ -339,7 +340,7 @@ function toggleFav(k) {
 function fvHelp() {
   const el = document.getElementById('ah'), star = '<svg viewBox="0 0 24 24" fill="#f5b301" style="color:#f5b301"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   el.innerHTML = `<div class="grab"></div><h3>지역 즐겨찾기</h3><p class="d sm">자주 보는 지역 한 곳을 정하면 홈에서 바로 볼 수 있어요</p><ol class="sm">`
-    + `<li><span class="n">1</span><span>지역 카드를 누르고, 열린 창 위쪽의 ${star}<b>별</b>을 누르세요</span></li>`
+    + `<li><span class="n">1</span><span>카카오 로그인 후, 지역 카드를 누르고 열린 창 위쪽의 ${star}<b>별</b>을 누르세요</span></li>`
     + `<li><span class="n">2</span><span>그 지역 카드가 <b>맨 앞</b>으로 오고 이름 옆에 <b style="color:#f5b301">★</b>가 붙어요</span></li>`
     + `<li><span class="n">3</span><span>맨 위 박스와 <b>최고가·거래활발도·인기단지·청약단지·AI단지추천</b>이 그 지역으로 먼저 열려요</span></li>`
     + `<li><span class="n">4</span><span>한 곳만 정할 수 있어요. 다른 지역 별을 누르면 바뀌고, 같은 별을 다시 누르면 해제돼요</span></li></ol>`
