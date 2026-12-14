@@ -921,9 +921,11 @@ def main():
         t = (p + 50) // 100
         return f"{t // 100}.{t % 100:02d}".rstrip("0").rstrip(".") + "억"
 
+    def eok(p):   # 알림용 짧은 금액: 112600 → '11.26억', 85000 → '8.5억'
+        return ("%.2f" % (p / 10000)).rstrip("0").rstrip(".") + "억"
     def push_msg(c):
         kind = {"sale": "매매", "pre": "분양권"}.get(c["k"], "월세" if c.get("m") else "전세")
-        price = pwon(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
+        price = eok(c["p"]) + (f"/{c['m']:,}" if c.get("m") else "")
         fl = f" {c['f']}층" if str(c.get("f", "")).lstrip("-").isdigit() else ""
         return f"{kind} {c.get('tl') or str(round(c['a'])) + '㎡'} {price}{fl}" + (" 신고가" if c.get("up") else "")
     def push_top(cards):   # 주요거래 알림 둘째 줄: 오늘 신규 84타입 금액 상위 2건 (단지 중복 없이, 84타입이 없으면 59타입) → '서면 써밋 더뉴 11.26억 · 래미안어반파크1단지 7.8억'
@@ -932,8 +934,7 @@ def main():
             for c in sorted((c for c in cards if c["k"] in ("sale", "pre") and c.get("ty") == ty), key=lambda c: -c["p"]):
                 if c["n"] not in seen:
                     seen.add(c["n"])
-                    eok = ("%.2f" % (c["p"] / 10000)).rstrip("0").rstrip(".")
-                    top.append(f"{c['n']} {eok}억")   # 알림은 짧게: 11억2,600 → 11.26억
+                    top.append(f"{c['n']} {eok(c['p'])}")   # 알림은 짧게: 11억2,600 → 11.26억
                 if len(top) == 2:
                     break
             if top:
