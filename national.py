@@ -42,7 +42,8 @@ regions.PATH = os.path.join(STORE, "regions.json")
 IND_PATH = os.path.join(STORE, "indicators.json")
 HIST = os.environ.get("HIST_DIR", "hist")
 BUSAN = "26"
-WORKERS = int(os.environ.get("FETCH_WORKERS", "8"))   # 동시 요청 수
+WORKERS = int(os.environ.get("FETCH_WORKERS", "12"))   # 동시 요청 수 (국토부 응답이 느린 날 대비해 8 → 12)
+BUDGET = {"sale": 45, "pre": 10, "rent": 30}   # 출처별 수집 시간 한도(분) — 매매 먼저, 합쳐 85분 (느린 날 5시간 넘겨 배포 못 하던 문제)
 APT_SIDOS = {"11", "12", "26", "27", "28", "30", "31", "36", "41", "43", "44", "47", "48", "50", "51", "52"}   # 단지 페이지를 연 시도 — 과거 매매 수집 완료(26.11.22)로 전 시도
 
 
@@ -207,6 +208,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     total = sum(len(sd["codes"]) for sd in sidos) * len(months)
     have = sum(len(db["fetched"]) for db in dbs.values())
     print(f"✅ {D.SOURCES[src][2]}: 호출 {calls}회(성공 {ok}, 실패 {errs}) · 지역·월 {have}/{total} · {time.time() - started:.0f}초")
+    return sum(1 for t in tasks[i:] if t[0] < 2) + errs   # 이번에 못 받은 최근 개월 수 (다음 확인 실행이 이어 받음)
 
 
 # ---------------------------------------------------------------- 지표단지
@@ -808,8 +810,19 @@ def redirect(old, new):
 PROBE_CODES = ["11680", "41135", "26350", "11650"]   # 강남구 · 성남 분당구 · 해운대구 · 서초구
 
 
+TODO_FILE = os.path.join(STORE, "fetch_todo.json")
+
+
 def probe(dbs, sidos, today):
     """국토부에 새 거래가 공개됐는지 몇 곳만 빠르게 확인 (이번 달·지난달 매매 건수 비교)."""
+    try:
+        with open(TODO_FILE) as f:
+            left = json.load(f).get("left", 0)
+        if left:
+            print(f"🔁 지난 실행에서 못 받은 {left}건이 있어 이어서 수집")
+            return True
+    except (OSError, ValueError):
+        pass
     names = {c: n for sd in sidos for c, n in sd["codes"].items()}
     months = D.month_list(today, 2)
     for code in PROBE_CODES:
@@ -834,7 +847,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--max-calls", type=int, default=40000)
-    ap.add_argument("--minutes", type=float, default=70, help="출처별 수집 시간 한도(분)")
+    ap.add_argument("--minutes", type=float, default=85, help="전체 수집 시간 한도(분) — 출처별 한도는 BUDGET")
     ap.add_argument("--probe", action="store_true", help="새 공개가 있을 때만 수집·배포 (예약 실행용)")
     ap.add_argument("--skip-if-done", action="store_true", help="오늘 신규 공개분을 이미 수집했으면 건너뜀 (GitHub 보조 예약 실행용 — 주 실행은 Cloudflare)")
     ap.add_argument("--only", default="", help="시도 코드만 (예: 26,41) — 시험용")
@@ -864,8 +877,19 @@ def main():
         open("SKIP_DEPLOY", "w").close()
         return
     if D.MOLIT_API_KEY and not args.no_fetch:
-        for src in D.SOURCES:
-            update(src, dbs[src], sidos, now, args.max_calls, args.minutes)
+        t0, todo = time.time(), 0
+        for src in D.SOURCES:   # 매매 → 분양권 → 전월세 순서, 전체 시간 한도 안에서만 (남은 건 다음 실행에서 이어 받음)
+            left = args.minutes - (time.time() - t0) / 60
+            if left < 3:
+                print(f"⏸️ 수집 시간 한도({args.minutes:.0f}분) — {D.SOURCES[src][2]}는 다음 실행에서 받음")
+                todo += 1
+                continue
+            todo += update(src, dbs[src], sidos, now, args.max_calls, min(BUDGET.get(src, 30), left)) or 0
+        try:   # 덜 받았으면 표시 → 08시 확인 실행이 새 공개가 없어 보여도 이어 받음
+            with open(TODO_FILE, "w") as f:
+                json.dump({"day": now.strftime("%Y%m%d"), "left": todo}, f)
+        except OSError:
+            pass
     elif not D.MOLIT_API_KEY:
         print("⚠️ MOLIT_API_KEY 가 없어 저장된 데이터로만 만듭니다.")
 
