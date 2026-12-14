@@ -9,7 +9,7 @@ import gzip
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import bldg
 import kapt
@@ -418,7 +418,7 @@ def price_ranks(apts, now, pre_rows=None):
     return out
 
 
-GEO = []   # 내 주변·지도 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권), 신고가(1), 평형]
+GEO = []   # 내 주변·지도 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권), 최근 1개월 신고가(1), 평형, 지도 요약(geo_sum)]
 SCHOOL_APTS = {}   # 학군: {시도폴더: {배정 초등학교: [[단지, 주소, 세대수], ...]}} (통학구역)
 BLDG = {}   # 마지막으로 만든 시도의 건축물대장 캐시·법정동 이름 함수 (national.py 카드 평형용)
 
@@ -436,6 +436,87 @@ def type_labels(sd, houses, ckey):
         if code:
             out.setdefault((code, ckey(h["name"])), []).extend(ty)
     return out
+
+
+def _mback(now, m):
+    """now 에서 m개월 전 날짜 (YYYYMMDD 정수)"""
+    y, mo = now.year, now.month - m
+    while mo < 1:
+        mo, y = mo + 12, y - 1
+    return y * 10000 + mo * 100 + min(now.day, 28)
+
+
+def _clean(L):
+    """튀는 낮은 거래 빼기: 같은 평형 앞뒤 3개월 거래(3건 이상) 중간값보다 30% 넘게 낮은 거래 (직거래·특수거래 등) — L: [(계약일, 금액), ...]"""
+    mi = lambda d: (d // 10000) * 12 + (d // 100) % 100
+    by = defaultdict(list)
+    for t in L:
+        by[mi(t[0])].append(t[1])
+    out = []
+    for t in L:
+        i = mi(t[0])
+        nb = sorted(v for k in range(i - 3, i + 4) for v in by.get(k, ()))
+        if len(nb) >= 4:   # 자기 자신 빼고 3건 이상
+            h = len(nb) // 2
+            md = nb[h] if len(nb) % 2 else (nb[h - 1] + nb[h]) / 2
+            if t[1] < md * 0.7:
+                continue
+        out.append(t)
+    return out
+
+
+def geo_sum(sale, rent, now, pyc=None):
+    """지도 마커·목록용 요약 — 대표 평형(최근 3개월 거래 가장 많은 평형) 기준.
+    sale: [(계약일, 금액, 평형키)], rent: [(계약일, 보증금, 월세, 평형키)], pyc(평형키) → 평
+    반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 최근 1개월 신고가 1/0, "q": 5년 분기 평균(0.1억), "t": [[평형키, 평], ...]}
+    기간: 1 = 최근 1개월 평균, 3 = 최근 3개월 평균, 0 = 최근 1년 안 마지막 거래 1건"""
+    d1, d3, d12, d60 = (_mback(now, m) for m in (1, 3, 12, 60))
+    cnt = Counter(t[2] for t in sale if t[0] >= d3) or Counter(t[2] for t in sale if t[0] >= d12) or Counter(t[3] for t in rent if t[0] >= d12)
+    if not cnt:
+        return None
+    rep = cnt.most_common(1)[0][0]
+
+    def pick(L):   # L: 같은 평형 [(계약일, 금액)] 최신순
+        L6 = _clean([t for t in L if t[0] >= _mback(now, 6)])
+        for d, m in ((d1, 1), (d3, 3)):
+            v = [t[1] for t in L6 if t[0] >= d]
+            if v:
+                return [round(sum(v) / len(v)), len(v), m]
+        v = [t for t in L if t[0] >= d12]
+        return [v[0][1], 1, 0] if v else None
+    S = sorted(((t[0], t[1]) for t in sale if t[2] == rep), reverse=True)
+    J = sorted(((t[0], t[1]) for t in rent if t[3] == rep and not t[2]), reverse=True)
+    W = sorted(((t[0], t[1], t[2]) for t in rent if t[3] == rep and t[2]), reverse=True)
+    o = {"a": rep, "y": (pyc(rep) if pyc else 0) or 0}
+    s, j = pick(S), pick(J)
+    if s:
+        o["s"] = s
+    if j:
+        o["j"] = j
+    w = pick([(t[0], t[1]) for t in W])
+    if w:   # 월세: 보증금 평균과 같은 거래들의 월세 평균
+        ws = [t for t in W if t[0] >= (d1 if w[2] == 1 else d3)] if w[2] else W[:1]
+        o["w"] = [w[0], round(sum(t[2] for t in ws) / len(ws)), w[1], w[2]]
+    hi = 0   # 최근 1개월 안에 같은 평형 예전 최고가를 넘은 거래
+    for k in {t[2] for t in sale if t[0] >= d1}:
+        mx = None
+        for t in sorted((t for t in sale if t[2] == k), key=lambda t: t[0]):
+            if mx is not None and t[1] > mx and t[0] >= d1:
+                hi = 1
+            mx = t[1] if mx is None else max(mx, t[1])
+    if hi:
+        o["h"] = 1
+    q = [[] for _ in range(20)]   # 5년 분기 평균 (목록 작은 그래프)
+    y0 = (now.year * 12 + now.month - 1) // 3 - 19
+    for t in _clean([t for t in S if t[0] >= d60]):
+        i = ((t[0] // 10000) * 12 + (t[0] // 100) % 100 - 1) // 3 - y0
+        if 0 <= i < 20:
+            q[i].append(t[1])
+    if sum(1 for v in q if v) >= 3:
+        o["q"] = [round(sum(v) / len(v) / 1000) if v else 0 for v in q]
+    tc = Counter(t[2] for t in sale if t[0] >= d60) + Counter(t[3] for t in rent if t[0] >= d60)
+    o["t"] = [[k, (pyc(k) if pyc else 0) or 0] for k, _ in tc.most_common(6)]
+    return o
 
 
 def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None, pyf=None):
@@ -615,14 +696,26 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         gc = pcache.get(k) or {}
         if gc.get("x") and a["s"]:
             t0 = a["s"][0]
-            prev = [x[1] for x in a["s"][1:] if x[4] and int(x[4]) == int(t0[4])]   # 신고가: 같은 평형(전용 정수) 이전 최고가를 넘은 거래 (단지 페이지와 같은 기준)
             try:   # 평형: 단지 카드와 같은 계산 (청약 공고 → 건축물대장 공급면적, 없으면 전용 ÷ 0.75)
                 gpy = pyf({"c": a["c"], "n": a["n"], "d": gu, "u": a["u"], "j": a["j"], "a": t0[4]}) if pyf and t0[4] else None
             except Exception:
                 gpy = None
             gpy = gpy or (round(float(t0[4]) / 0.75 / 3.3058) if t0[4] else 0)
+            amap = {}   # 평형키(전용 정수) → 실제 면적 (평 계산용)
+            for x in a["s"] + a["r"]:
+                if x[4]:
+                    amap.setdefault(int(x[4]), x[4])
+
+            def pyc(ai):
+                try:
+                    v = pyf({"c": a["c"], "n": a["n"], "d": gu, "u": a["u"], "j": a["j"], "a": amap.get(ai, ai)}) if pyf else None
+                except Exception:
+                    v = None
+                return v or round(float(amap.get(ai, ai)) / 0.75 / 3.3058)
+            gs = geo_sum([(x[0], x[1], int(x[4])) for x in a["s"] if x[4]], [(x[0], x[1], x[2] or 0, int(x[4])) for x in a["r"] if x[4]], now, pyc) or {}
+            gs["sd"] = sd["short"]
             GEO.append([dn, round(float(gc["y"]), 5), round(float(gc["x"]), 5), f"{sdir}/{APT_DIR}/{k}.html", " ".join(x for x in (gu.split()[-1] if gu else "", a["u"]) if x),
-                        year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", 1 if prev and t0[1] > max(prev) else 0, gpy])
+                        year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", gs.get("h", 0), gpy, gs])   # [11] 지도 요약 (geo_sum)
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,

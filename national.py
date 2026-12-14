@@ -1347,7 +1347,8 @@ def main():
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
         f.write(env.get_template("nearby.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "map.html"), "w", encoding="utf-8") as f:   # 지도 (앱 메뉴) — 네이버 지도 Client ID 는 GitHub Secrets(NAVER_MAP_ID), 없으면 목록(nearby)으로 안내
-        f.write(env.get_template("map.html").render(today=now.strftime("%Y%m%d"), naver_map_id=os.environ.get("NAVER_MAP_ID", "").strip()))
+        f.write(env.get_template("map.html").render(today=now.strftime("%Y%m%d"), naver_map_id=os.environ.get("NAVER_MAP_ID", "").strip(),
+                                                    data_base=os.environ.get("R2_PUBLIC", "https://data.nextdoorprice.com") if os.environ.get("R2_OUT") else ""))   # 단지 카드: 거래 데이터 JSON (R2) — 없으면 단지 페이지 안의 데이터
     with open(os.path.join(SITE, "settings.html"), "w", encoding="utf-8") as f:   # 설정 (화면 모드 · 나중에 알림)
         f.write(env.get_template("settings.html").render(today=now.strftime("%Y%m%d"),   # 알림 지역 고르기용 (시·도 → 구·군)
                 regs=[[h["key"], "전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
@@ -1368,7 +1369,7 @@ def main():
             if not w:
                 continue
             gu, dong = (w[0], " ".join(w[1:])) if len(w) > 1 else ((sname.get(sd_, ""), w[0]) if sd_ == "sejong" else (w[0], ""))
-            tree[sd_][gu].append([*g, dong])
+            tree[sd_][gu].append([*g[:11], dong])   # 지도 요약([11])은 빼고 가볍게
         os.makedirs(os.path.join(SITE, "geo", "rg"), exist_ok=True)
         idx = []
         for sd_ in [h["href"].split("/")[0] for h in home]:
