@@ -38,7 +38,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   S.forEach(t => { const g = grp(t[4]); cnt[g] = (cnt[g] || 0) + 1; });
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
-  let cur = 'all';   // 처음엔 전체 평형
+  let cur = (() => {   // 처음 평형: 지도에서 넘긴 평형(?a=) → 84㎡ → 84에 가장 가까운 평형(±5) → 전체
+    let q = ''; try { q = new URLSearchParams(location.search).get('a') || ''; } catch (e) {}
+    if (TYPES.includes(q)) return q;
+    if (TYPES.includes('84')) return '84';
+    const n = TYPES.filter(k => Math.abs(k - 84) <= 5).sort((a, b) => Math.abs(a - 84) - Math.abs(b - 84));
+    return n[0] || 'all';
+  })();
   let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
   const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
