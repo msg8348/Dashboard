@@ -468,7 +468,7 @@ def _clean(L):
 def geo_sum(sale, rent, now, pyc=None):
     """지도 마커·목록용 요약 — 대표 평형(최근 3개월 거래 가장 많은 평형) 기준.
     sale: [(계약일, 금액, 평형키)], rent: [(계약일, 보증금, 월세, 평형키)], pyc(평형키) → 평
-    반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 최근 1개월 신고가 1/0, "q": 5년 분기 평균(0.1억), "t": [[평형키, 평], ...]}
+    반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 최근 1개월 신고가 1/0, "q": 전체 기간 평균 추이(최대 24칸, 0.1억), "t": [[평형키, 평], ...]}
     기간: 1 = 최근 1개월 평균, 3 = 최근 3개월 평균, 0 = 최근 1년 안 마지막 거래 1건"""
     d1, d3, d12, d60 = (_mback(now, m) for m in (1, 3, 12, 60))
     cnt = Counter(t[2] for t in sale if t[0] >= d3) or Counter(t[2] for t in sale if t[0] >= d12) or Counter(t[3] for t in rent if t[0] >= d12)
@@ -506,14 +506,22 @@ def geo_sum(sale, rent, now, pyc=None):
             mx = t[1] if mx is None else max(mx, t[1])
     if hi:
         o["h"] = 1
-    q = [[] for _ in range(20)]   # 5년 분기 평균 (목록 작은 그래프)
-    y0 = (now.year * 12 + now.month - 1) // 3 - 19
-    for t in _clean([t for t in S if t[0] >= d60]):
-        i = ((t[0] // 10000) * 12 + (t[0] // 100) % 100 - 1) // 3 - y0
-        if 0 <= i < 20:
-            q[i].append(t[1])
-    if sum(1 for v in q if v) >= 3:
-        o["q"] = [round(sum(v) / len(v) / 1000) if v else 0 for v in q]
+    # 전체 기간 평균 추이 (목록 작은 그래프): 첫 거래부터 지금까지를 최대 24칸으로 (칸 너비 3개월 이상)
+    mo = lambda d: (d // 10000) * 12 + (d // 100) % 100 - 1
+    SC = _clean(list(S))
+    if SC:
+        m1 = now.year * 12 + now.month - 1
+        m0 = min(mo(t[0]) for t in SC)
+        w = max(3, -(-(m1 - m0 + 1) // 24))
+        nb = -(-(m1 - m0 + 1) // w)
+        m0 = m1 - nb * w + 1
+        q = [[] for _ in range(nb)]
+        for t in SC:
+            i = (mo(t[0]) - m0) // w
+            if 0 <= i < nb:
+                q[i].append(t[1])
+        if sum(1 for v in q if v) >= 3:
+            o["q"] = [round(sum(v) / len(v) / 1000) if v else 0 for v in q]
     tc = Counter(t[2] for t in sale if t[0] >= d60) + Counter(t[3] for t in rent if t[0] >= d60)
     o["t"] = [[k, (pyc(k) if pyc else 0) or 0] for k, _ in tc.most_common(6)]
     return o

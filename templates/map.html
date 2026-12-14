@@ -70,24 +70,21 @@
   .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
   .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
   /* 단지 카드: 남색 블록 (앱 시작 화면 색) */
-  .nv{background:var(--navy);color:#fff;border-radius:16px;padding:14px 14px 12px;margin:0 -4px}
+  .nv{background:#f6f8fa;color:var(--ink);border-radius:16px;padding:12px 13px 11px;margin:0 -4px}   /* 단지 카드 (연회색) */
   .nv .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-  .nv h3{font-size:20px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .nv .mt{font-size:12.5px;color:#aeb6cc;margin:2px 0 10px}
+  .nv h3{font-size:18px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv .mt{font-size:12px;color:#6b7684;margin:1px 0 8px}
   .favb{width:46px;height:26px;flex:none;border:0;border-radius:7px;background:#eceff3;color:#6b7684;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0;margin-top:2px;cursor:pointer}
   .favb.on{background:#FEE500;color:#191919}
-  .nv .r2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-  .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0}.nv .ty::-webkit-scrollbar{display:none}
-  .nv .ty button{flex:none;height:28px;padding:0 11px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#cfd5e6;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-  .nv .ty button.on{background:#fefefe;color:var(--navy);border-color:#fefefe}   /* #fff 가 아닌 흰색: 공통 '움직이는 흰 칸'(search.js)이 안 붙어 다른 탭과 같은 크기 */
-  .nv .rg{display:flex;gap:4px;flex:none}.nv .rg button{height:24px;padding:0 8px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#cfd5e6;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}.nv .rg button.on{background:#fefefe;color:var(--navy)}
-  .nv .hr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:6px}
-  .nv .hr span{font-size:13px;color:#aeb6cc;font-weight:700}.nv .hr .v{display:block;color:#fff;font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
-  .nv .mx{text-align:right;font-size:12px;color:#aeb6cc;font-weight:700}.nv .mx .q{display:flex;align-items:center;justify-content:flex-end;gap:6px}.nv .mx b{font-size:18px;color:#fff}.nv .mx i{display:block;font-style:normal;color:#8d96b0;font-size:11px}
-  .nv .cw{position:relative;height:104px}.nv .cw svg{display:block;overflow:visible}
-  .nv .lgd{position:absolute;left:0;top:-4px;display:flex;gap:10px;font-size:11.5px;font-weight:700;color:#aeb6cc}.nv .lgd i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
-  .nv .emp{height:100%;display:grid;place-items:center;font-size:13px;color:#8d96b0}
-  .nv .tx{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:12.5px;line-height:1.6;color:#aeb6cc;font-weight:600}.nv .tx b{color:#fff;font-weight:800}.nv .tx em{font-style:normal;color:#5fdcbf;font-weight:800}
+  .nv .favb{transform:scale(.92);transform-origin:top right}
+  .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.nv .ty::-webkit-scrollbar{display:none}
+  .nv .ty button{flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid #d6dbe2;background:transparent;color:#4a5566;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .nv .ty button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .nv .pr{display:flex;align-items:flex-end;gap:14px}.nv .pr>div{min-width:0}.nv .pr .r{margin-left:auto;flex:none}.nv .pr svg{display:block;overflow:visible}
+  .nv .pr span{display:block;font-size:11.5px;color:#6b7684;font-weight:700;white-space:nowrap}
+  .nv .pr .v{display:block;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15}.nv .pr .v.j{color:#0f8a74}
+  .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
+  .nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
   .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
   .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 38%}.bt .b{background:var(--teal);color:#fff}
   /* 필터 시트 (한 장에 모두) */
@@ -111,7 +108,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r{flex:0 0 30%;background:#f3f5f8;color:#4a5566}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#0f1430}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
   html.dk .ch button,html.dk .fs .ok .r{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
@@ -287,20 +284,17 @@
     clean(L).forEach(t => { const i = mi(t[0]) - s; if (i >= 0 && i < n) (m.get(i) || m.set(i, []).get(i)).push(t[1]); });
     return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([i, v]) => [i, v.reduce((a, b) => a + b, 0) / v.length]);
   }
-  let CT = null, CR = 60;   // 카드에서 고른 평형 · 그래프 기간(개월, 0 = 전체)
-  function chart(S, J, n, W) {
-    const H = 104, pr = 34, pt = 14, pb = 20, a = monthly(S, n), b = monthly(J, n);
-    if (a.length + b.length < 2) return `<div class="emp">거래가 적어 그래프를 그리지 않았어요</div>`;
-    const all = a.concat(b).map(p => p[1]), step = [5000, 10000, 20000, 50000, 100000, 200000].find(s => (Math.max(...all) - Math.min(...all)) / s <= 3) || 500000;
-    const lo = Math.floor(Math.min(...all) / step) * step, hi = Math.max(lo + step, Math.ceil(Math.max(...all) / step) * step);
-    const x = i => (W - pr) * i / (n - 1), y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
-    let g = '';
-    for (let v = lo; v <= hi + 1; v += step) g += `<line x1="0" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${W - pr + 6}" y="${y(v) + 4}" fill="#8d96b0" font-size="11" font-weight="700">${v ? eok1(v) : '0'}</text>`;
-    const s0 = mi(+TODAY) - n + 1;
-    for (let i = 0; i < n; i++) { const ym = s0 + i; if (ym % 12 === 0 && n > 12 && (Math.floor(ym / 12) % Math.max(1, Math.ceil(n / 12 / 6)) === 0)) g += `<text x="${x(i)}" y="${H - 3}" fill="#8d96b0" font-size="11" font-weight="700" text-anchor="middle">${String(Math.floor(ym / 12)).slice(2)}년</text>`; else if (n === 12 && ym % 3 === 0) g += `<text x="${x(i)}" y="${H - 3}" fill="#8d96b0" font-size="11" font-weight="700" text-anchor="middle">${ym % 12 + 1}월</text>`; }
-    const line = (P, c, w, area) => { if (!P.length) return ''; const d = 'M' + P.map(p => x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' L'), e = P[P.length - 1];
-      return (area ? `<path d="${d} L${x(e[0]).toFixed(1)} ${H - pb} L${x(P[0][0]).toFixed(1)} ${H - pb} Z" fill="url(#cg)"/>` : '') + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="${x(e[0])}" cy="${y(e[1])}" r="${area ? 4.5 : 3.5}" fill="${area ? '#e5484d' : c}" stroke="#171c3b" stroke-width="2"/>`; };
-    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${g}${line(b, '#3fd3b0', 2.2)}${line(a, '#fff', 2.6, 1)}</svg>`;
+  let CT = null;   // 카드에서 고른 평형
+  function spark2(S, J, W, H) {   // 카드 오른쪽 작은 그래프: 첫 거래부터 지금까지 월별 매매(남색)·전세(초록)
+    const all0 = S.concat(J); if (!all0.length) return '';
+    const n = Math.max(12, mi(+TODAY) - Math.min(...all0.map(t => mi(t[0]))) + 1), a = monthly(S, n), b = monthly(J, n);
+    if (a.length + b.length < 2) return '';
+    const pb = 13, all = a.concat(b).map(p => p[1]), lo = Math.min(...all) * .92, hi = Math.max(...all) * 1.04;
+    const x = i => 2 + (W - 6) * i / (n - 1), y = v => 3 + (H - 3 - pb) * (1 - (v - lo) / (hi - lo));
+    const ln = (P, c, w, area) => { if (!P.length) return ''; const d = 'M' + P.map(p => x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' L'), e = P[P.length - 1];
+      return (area ? `<path d="${d} L${x(e[0]).toFixed(1)} ${H - pb} L${x(P[0][0]).toFixed(1)} ${H - pb} Z" fill="url(#sg)"/>` : '') + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="${x(e[0])}" cy="${y(e[1])}" r="2.8" fill="${c}"/>`; };
+    const y0 = Math.floor((mi(+TODAY) - n + 1) / 12);
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1d2a4a" stop-opacity=".12"/><stop offset="1" stop-color="#1d2a4a" stop-opacity="0"/></linearGradient></defs>${ln(b, '#12a88a', 1.8)}${ln(a, '#1d2a4a', 2, 1)}<text x="1" y="${H - 1}" fill="#9aa3b2" font-size="10" font-weight="700">${String(y0).slice(2)}년</text><text x="${W - 1}" y="${H - 1}" fill="#9aa3b2" font-size="10" font-weight="700" text-anchor="end">${String(TODAY).slice(2, 4)}년</text></svg>`;
   }
   const favIt = g => [g[0], `${X(g).sd || ''} ${g[4] || ''}`.trim(), g[3]];
   function one(g) {
@@ -312,9 +306,10 @@
       $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
       $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
     };
+    const per = v => v[2] ? `${v[2]}개월 평균` : '최근 거래';
     if (b) {   // 분양권: 같은 타입 최근 거래
       const s = x.s;
-      $('sbd').innerHTML = `<div class="nv">${head}<div class="hr"><div><span>분양권 ${s && s[2] ? s[2] + '개월 평균 · ' + s[1] + '건' : '최근 거래 · ' + dL(g[7][0])}</span><span class="v">${eok1(s ? s[0] : g[7][1])}</span></div>${hiOf(g) ? '<span class="stk">신고가</span>' : ''}</div><p class="tx">${esc(pyL(g))} · ${g[7][2]}층 · 마지막 거래 ${dL(g[7][0])} ${eok1(g[7][1])}</p></div>` + btn;
+      $('sbd').innerHTML = `<div class="nv">${head}<div class="pr"><div><span>분양권 ${s ? per(s) + ' · ' + s[1] + '건' : '최근 거래'}</span><b class="v">${eok1(s ? s[0] : g[7][1])}</b></div></div><p class="tx">${esc(pyL(g))} · ${g[7][2]}층 · 마지막 거래 ${dL(g[7][0])} <b>${eok1(g[7][1])}</b></p></div>` + btn;
       return done();
     }
     const D = DC.get(g[3]) && DC.get(g[3]).v;
@@ -323,28 +318,22 @@
     const pyC = {}; types.forEach(t => { pyC[t[1]] = (pyC[t[1]] || 0) + 1; });
     const tl = t => t[1] ? t[1] + '평' + (pyC[t[1]] > 1 ? `(${t[0]})` : '') : t[0] + '㎡';
     const tabs = `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${t[0]}" class="${t[0] === CT ? 'on' : ''}">${tl(t)}</button>`).join('')}</div>`;
-    const rg = `<div class="rg" id="cRg">${[[12, '1년'], [60, '5년'], [0, '전체']].map(r => `<button type="button" data-n="${r[0]}" class="${CR === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</div>`;
-    let body;
+    // 매매·전세 평균을 나란히 크게, 오른쪽에 전체 기간 작은 그래프, 아래 한 줄에 최고가·갭·전세가율
+    let s, j, S = [], J = [], mx = null;
     if (!D) {   // 데이터 받는 동안: 지도 요약으로
-      const s = CT === x.a ? x.s : null;
-      body = `<div class="hr"><div><span>매매 ${s ? (s[2] ? s[2] + '개월 평균 · ' + s[1] + '건' : '최근 거래') : ''}</span><span class="v">${s ? eok1(s[0]) : '…'}</span></div></div><div class="cw"><div class="emp">불러오는 중…</div></div>`;
+      s = CT === x.a ? x.s : null; j = CT === x.a ? x.j : null;
       dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) glide(() => one(g)); });
     } else {
-      const S = (D.s || []).filter(t => t[4] && Math.floor(t[4]) === CT).map(t => [t[0], t[1], t[2]]);
-      const R = (D.r || []).filter(t => t[4] && Math.floor(t[4]) === CT), J = R.filter(t => !t[2]).map(t => [t[0], t[1]]);
-      const s = avg(S), j = avg(J);
-      let mx = null; S.forEach(t => { if (!mx || t[1] > mx[1]) mx = t; });
-      const prevMax = mx ? Math.max(0, ...S.filter(t => t[0] < mx[0]).map(t => t[1])) : 0, newHi = mx && mx[0] >= D1 && prevMax > 0 && mx[1] > prevMax;
-      const per = v => v[2] ? `${v[2]}개월 평균` : '최근 거래';
-      const W = Math.max(200, ($('sbd').clientWidth || 358) - 52);   // 카드 안쪽 너비
-      body = `<div class="hr"><div><span>${s ? `매매 ${per(s)} · ${s[1]}건` : '매매 최근 1년 거래 없음'}</span><span class="v">${s ? eok1(s[0]) : '-'}</span></div>` +
-        (mx ? `<div class="mx">최고가<div class="q">${newHi ? '<span class="stk">신고가</span>' : ''}<b>${eok1(mx[1])}</b></div><i>${dL(mx[0])}${mx[2] ? ' · ' + mx[2] + '층' : ''}</i></div>` : '') + `</div>` +
-        `<div class="cw"><div class="lgd"><span><i style="background:#fff"></i>매매</span><span><i style="background:#3fd3b0"></i>전세</span></div>${chart(S, J, CR || Math.max(12, mi(+TODAY) - Math.min(...S.concat(J).map(t => mi(t[0])), mi(+TODAY)) + 1), W)}</div>` +
-        `<p class="tx">${j ? `전세 ${per(j)} <b>${eok1(j[0])}</b>(${j[1]}건)` : '전세 최근 1년 거래 없음'}${s && j ? ` · 전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em> · 갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : ''}</p>`;
+      S = (D.s || []).filter(t => t[4] && Math.floor(t[4]) === CT).map(t => [t[0], t[1], t[2]]);
+      J = (D.r || []).filter(t => t[4] && Math.floor(t[4]) === CT && !t[2]).map(t => [t[0], t[1]]);
+      s = avg(S); j = avg(J);
+      S.forEach(t => { if (!mx || t[1] > mx[1]) mx = t; });
     }
-    $('sbd').innerHTML = `<div class="nv">${head}<div class="r2">${tabs}${rg}</div>${body}</div>` + btn;
+    const sp = D ? spark2(S, J, 96, 58) : '';
+    const body = `<div class="pr"><div><span>매매 ${s ? per(s) : '거래 없음'}</span><b class="v">${s ? eok1(s[0]) : '-'}</b></div><div><span>전세 ${j ? per(j) : '거래 없음'}</span><b class="v j">${j ? eok1(j[0]) : '-'}</b></div>${sp ? `<div class="r">${sp}</div>` : ''}</div>` +
+      `<p class="tx">${[mx ? `최고가 <b>${eok1(mx[1])}</b> · ${dL(mx[0])}` : '', s && j ? `갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
+    $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
     $('cTy').onclick = e => { const t = e.target.closest('button'); if (!t) return; CT = +t.dataset.a || t.dataset.a; one(g); };
-    $('cRg').onclick = e => { const t = e.target.closest('button'); if (!t) return; CR = +t.dataset.n; one(g); };
     done();
   }
   // 시트 높이 바꿀 때 부드럽게: 지금 높이 → 바뀐 높이로 미끄러지듯 (auto 높이인 단지 카드도)
