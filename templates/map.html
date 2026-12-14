@@ -57,32 +57,62 @@
   .sh .tt select{height:30px;border-radius:999px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 8px}
   .sh .bd{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 16px calc(14px + env(safe-area-inset-bottom))}
   .sh .sub{font-size:13px;color:var(--muted);line-height:1.5}
-  .nc{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
-  .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .nm{font-size:16.5px;font-weight:800;letter-spacing:-.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lc{font-size:12.5px;color:#6b7686;margin:3px 0 7px}
-  .r3{display:flex;align-items:baseline;gap:6px}
-  .kd{flex:none;align-self:center;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}.kd.s{color:#2754d6;background:#eaf0fd}.kd.b{color:#c2185b;background:#fde4ec}
-  .pr{flex:none;font-size:20px;font-weight:800;letter-spacing:-.5px}
-  .stk{flex:none;align-self:center;font-size:10.5px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 5px}
-  .am{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#6b7686;margin-left:2px}
-  .r3 .d{flex:none;margin-left:auto;padding-left:6px;font-size:12.5px;color:#6b7686}
-  .more{display:block;width:100%;height:44px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
-  .one-c .nm{font-size:19px}.one-c .pr{font-size:23px}
-  .bt{display:flex;gap:8px;margin-top:12px}.bt a,.bt button{flex:1;height:48px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
-  .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 40%}.bt .b{background:var(--teal);color:#fff}
-  /* 필터 시트 */
+  /* 목록: 왼쪽 단지 정보 · 오른쪽 금액 + 5년 추이 (아랫줄 맞춤) */
+  .li{display:flex;align-items:flex-end;padding:13px 0;border-bottom:1px solid #eef0f3;text-decoration:none;color:var(--ink)}
+  .li:last-child{border-bottom:0}
+  .li .l{flex:1;min-width:0;white-space:nowrap}
+  .li .nm{display:flex;align-items:center;gap:6px}.li .nm b{font-size:17px;font-weight:800;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis}
+  .li .mm{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+  .li .lt{font-size:12.5px;color:#6b7686;font-weight:600;margin-top:5px;overflow:hidden;text-overflow:ellipsis}.li .lt b{color:var(--ink);font-weight:800}
+  .li .pr2{flex:none;margin-left:8px;text-align:right}.li .pr2 b{display:block;font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1}.li .pr2 small{display:block;font-size:12px;color:var(--muted);font-weight:700;line-height:1.25}
+  .li .sp{flex:none;width:92px;height:52px;margin-left:14px;margin-bottom:2px}
+  @media (max-width:370px){.li .sp{display:none}}
+  .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
+  .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
+  /* 단지 카드: 남색 블록 (앱 시작 화면 색) */
+  .nv{background:var(--navy);color:#fff;border-radius:16px;padding:14px 14px 12px;margin:0 -4px}
+  .nv .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .nv h3{font-size:20px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv .mt{font-size:12.5px;color:#aeb6cc;margin:2px 0 10px}
+  .favb{width:46px;height:26px;flex:none;border:0;border-radius:7px;background:#eceff3;color:#6b7684;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0;margin-top:2px;cursor:pointer}
+  .favb.on{background:#FEE500;color:#191919}
+  .nv .r2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0}.nv .ty::-webkit-scrollbar{display:none}
+  .nv .ty button{flex:none;height:28px;padding:0 11px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#cfd5e6;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .nv .ty button.on{background:#fff;color:var(--navy);border-color:#fff}
+  .nv .rg{display:flex;gap:4px;flex:none}.nv .rg button{height:24px;padding:0 8px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#cfd5e6;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}.nv .rg button.on{background:#fff;color:var(--navy)}
+  .nv .hr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .nv .hr span{font-size:13px;color:#aeb6cc;font-weight:700}.nv .hr .v{display:block;color:#fff;font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
+  .nv .mx{text-align:right;font-size:12px;color:#aeb6cc;font-weight:700}.nv .mx .q{display:flex;align-items:center;justify-content:flex-end;gap:6px}.nv .mx b{font-size:18px;color:#fff}.nv .mx i{display:block;font-style:normal;color:#8d96b0;font-size:11px}
+  .nv .cw{position:relative;height:104px}.nv .cw svg{display:block;overflow:visible}
+  .nv .lgd{position:absolute;left:0;top:-4px;display:flex;gap:10px;font-size:11.5px;font-weight:700;color:#aeb6cc}.nv .lgd i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
+  .nv .emp{height:100%;display:grid;place-items:center;font-size:13px;color:#8d96b0}
+  .nv .tx{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:12.5px;line-height:1.6;color:#aeb6cc;font-weight:600}.nv .tx b{color:#fff;font-weight:800}.nv .tx em{font-style:normal;color:#5fdcbf;font-weight:800}
+  .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
+  .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 38%}.bt .b{background:var(--teal);color:#fff}
+  /* 필터 시트 (한 장에 모두) */
   .dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
-  .fs{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px calc(16px + env(safe-area-inset-bottom))}
+  .fs{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;max-height:88vh;overflow:auto;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px calc(14px + env(safe-area-inset-bottom))}
   .fs .gr{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
   .fs h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin-bottom:12px}
   .fs h2 button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
-  .fs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .fs .g button{min-height:42px;border:0;border-radius:11px;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}
-  .fs .g button.on{background:var(--teal);color:#fff}
+  .fs .sec{margin-bottom:18px}
+  .fs .sl{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;font-weight:800;margin-bottom:8px}.fs .sl b{color:var(--teal)}.fs .sl small{font-size:11.5px;color:var(--muted);font-weight:600;margin-left:4px}
+  .seg{display:flex;background:#eef1f4;border-radius:12px;padding:3px}.seg button{flex:1;height:38px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:800;color:#6b7686;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .tg{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;font-weight:800;cursor:pointer}
+  .sw{width:48px;height:28px;border-radius:14px;background:#d5dbe3;position:relative;flex:none;transition:background .15s}.sw:after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--teal)}.sw.on:after{left:23px}
+  .rs{position:relative;height:30px;margin:0 2px}
+  .rs .tk{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:2px;background:#e3e8ee}.rs .fl2{position:absolute;top:13px;height:4px;background:var(--teal);border-radius:2px}
+  .rs input{position:absolute;left:-11px;width:calc(100% + 22px);top:0;height:30px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+  .rs input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--teal);box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}
+  .rs input::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--teal);cursor:pointer}
+  .rs input::-webkit-slider-runnable-track{background:none}
+  .ax{position:relative;height:16px;margin:2px 2px 0;font-size:10.5px;color:var(--muted);font-weight:600}.ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+  .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
+  .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r{flex:0 0 30%;background:#f3f5f8;color:#4a5566}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .nc{background:#1d2532;border-color:#283141;color:#e8ecf2}
-  html.dk .fs .g button{background:#232c3b;color:#d5dbe3}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#0f1430}
+  html.dk .ch button,html.dk .fs .ok .r{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
 </head>
@@ -90,93 +120,232 @@
 <div class="wrap"><div class="topbar" id="tb">{{ brand('index.html', True) }}<h1 class="ptl">지도</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div></div>
 <div id="mw">
   <div id="map"></div>
-  <div class="fl" id="fl"><button type="button" data-f="p">가격</button><button type="button" data-f="y">평형</button><button type="button" data-f="a">입주연차</button><button type="button" data-f="h">세대수</button><button type="button" data-f="n">신고가만</button></div>
+  <div class="fl" id="fl"></div>
   <div class="rb"><button type="button" id="bL" aria-label="목록 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" id="bM" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg></button></div>
   <div class="hint" id="hint" hidden></div>
   <div class="fail" id="fail" hidden><b>지도를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요.<br>그동안은 목록으로 볼 수 있어요.</span><a href="nearby.html">목록으로 보기</a></div>
 </div>
 <div class="sh" id="sh"><div class="hd" id="shd"><div class="gr"></div><div class="tt" id="stt"></div></div><div class="bd" id="sbd"></div></div>
 <div class="dim" id="dim" hidden></div>
-<div class="fs" id="fs" role="dialog" hidden><div class="gr"></div><h2><span id="fst"></span><button type="button" id="fsx">닫기</button></h2><div class="g" id="fsg"></div></div>
+<div class="fs" id="fs" role="dialog" aria-label="필터" hidden><div class="gr"></div><h2><span>필터</span><button type="button" id="fsx">닫기</button></h2><div id="fsb"></div></div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 <script>
 (function () {
-  const TODAY = '{{ today }}', KEY = '{{ naver_map_id }}', $ = id => document.getElementById(id);
+  const TODAY = '{{ today }}', KEY = '{{ naver_map_id }}', DATA = '{{ data_base }}', $ = id => document.getElementById(id);
   const d1y = +(String(+TODAY.slice(0, 4) - 1) + TODAY.slice(4)), YEAR = +TODAY.slice(0, 4);
+  const mback = m => { let y = +TODAY.slice(0, 4), mo = +TODAY.slice(4, 6) - m; while (mo < 1) { mo += 12; y--; } return y * 10000 + mo * 100 + Math.min(+TODAY.slice(6, 8), 28); };
+  const D1 = mback(1), D3 = mback(3), D6 = mback(6);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
-  const eok1 = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : v.toLocaleString() + '만';   // 지도: 소수점 한 자리 (14.36억 → 14.4억)
+  const eok1 = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : Math.round(v).toLocaleString() + '만';   // 지도: 소수점 한 자리 (14.36억 → 14.4억)
+  const dep = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : v >= 1000 ? (Math.round(v / 100) / 10) + '천' : v + '만';
   const dL = d => { const s = String(d); return `${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
-  const pyOf = g => g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 카드와 같은 값 (데이터에 없으면 전용 ÷ 0.75)
+  const X = g => g[11] || {};   // 지도 요약: a 대표 평형 · y 평 · s 매매[평균, 건수, 기간] · j 전세 · w 월세[보증금, 월세, 건수, 기간] · h 1개월 신고가 · q 5년 분기 평균(0.1억) · t 평형들 · sd 시도
+  const pyOf = g => X(g).y || g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 페이지와 같은 값
   const pyL = g => { const p = pyOf(g); return p ? p + '평' : g[7][3]; };
+  const hiOf = g => g[11] ? !!g[11].h : !!g[9] && g[7][0] >= D1;   // 최근 1개월 안 신고가 → 빨간 마커·스티커
   const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
   setTop(); addEventListener('resize', setTop); setTimeout(setTop, 300); setTimeout(setTop, 1200);
 
-  // ---- 필터 (기기에 기억)
-  const FO = {
-    p: ['가격', [['전체', 0, 1e9], ['3억 이하', 0, 30000], ['3~6억', 30000, 60000], ['6~9억', 60000, 90000], ['9~12억', 90000, 120000], ['12~15억', 120000, 150000], ['15~20억', 150000, 200000], ['20~30억', 200000, 300000], ['30억 이상', 300000, 1e9]]],
-    y: ['평형', [['전체', 0, 999], ['20평 미만', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대', 40, 49], ['50평 이상', 50, 999]]],
-    a: ['입주연차', [['전체', 0, 999], ['5년 이내', 0, 5], ['10년 이내', 0, 10], ['15년 이내', 0, 15], ['20년 이내', 0, 20], ['20년 초과', 21, 999]]],
-    h: ['세대수', [['전체', 0], ['100세대 이상', 100], ['300세대 이상', 300], ['500세대 이상', 500], ['1,000세대 이상', 1000], ['2,000세대 이상', 2000]]],
-  };
-  let F = { p: 0, y: 0, a: 0, h: 0, n: 0 };
-  try { F = Object.assign(F, JSON.parse(localStorage.getItem('ndp_map_f') || '{}')); } catch (_) {}
-  const fSave = () => { try { localStorage.setItem('ndp_map_f', JSON.stringify(F)); } catch (_) {} };
-  function ok(g) {
-    const t = g[7];
-    if (t[0] < d1y) return false;   // 최근 1년 안에 거래된 단지만
-    const P = FO.p[1][F.p]; if (t[1] < P[1] || t[1] > P[2]) return false;
-    if (F.y) { const Y = FO.y[1][F.y], p = pyOf(g); if (!p || p < Y[1] || p > Y[2]) return false; }
-    if (F.a) { const A = FO.a[1][F.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
-    if (F.h && (g[6] || 0) < FO.h[1][F.h][1]) return false;
-    if (F.n && !g[9]) return false;
+  // ---- 필터 (기기에 기억): 거래유형 · 분양권만 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
+  const TN = ['매매', '전세', '월세'];
+  const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 가격 눈금 (끝 = 30억 이상)
+  const PY0 = 10, PY1 = 60;   // 평형 10평 ~ 60평 이상
+  const AO = [['전체', 0, 999], ['5년 이내', 0, 5], ['10년 이내', 0, 10], ['15년 이내', 0, 15], ['20년 이내', 0, 20], ['20년 초과', 21, 999]];
+  const HO = [['전체', 0], ['300세대+', 300], ['500세대+', 500], ['1,000세대+', 1000], ['2,000세대+', 2000]];
+  const F0 = () => ({ t: 0, b: 0, y: [PY0, PY1], p: [0, PS.length - 1], a: 0, h: 0 });
+  let F = F0();
+  try { const o = JSON.parse(localStorage.getItem('ndp_map_f2') || '{}'); if (o && Array.isArray(o.y) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
+  const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} };
+  const fOn = () => F.t || F.b || F.y[0] > PY0 || F.y[1] < PY1 || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
+  const mode = () => F.b ? 0 : F.t;
+  function priceOf(g) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
+    const x = X(g), t = mode();
+    if (g[8] === 'b') return t ? null : x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
+    if (t === 1) return x.j ? x.j[0] : null;
+    if (t === 2) return x.w ? x.w[0] : null;
+    return x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
+  }
+  const priceL = g => { const v = priceOf(g); if (mode() === 2 && g[11] && g[11].w) return dep(v) + '/' + g[11].w[1]; return eok1(v); };
+  const pL = i => i >= PS.length - 1 ? '30억+' : PS[i] ? eok1(PS[i]) : '0';
+  const yL = v => v >= PY1 ? '60평+' : v + '평';
+  function okF(g, f) {
+    if (f.b && g[8] !== 'b') return false;
+    const v = priceOf(g); if (v == null) return false;
+    if (f.p[0] > 0 && v < PS[f.p[0]]) return false;
+    if (f.p[1] < PS.length - 1 && v > PS[f.p[1]]) return false;
+    if (f.y[0] > PY0 || f.y[1] < PY1) { const p = pyOf(g); if (!p || p < f.y[0] || (f.y[1] < PY1 && p > f.y[1])) return false; }
+    if (f.a) { const A = AO[f.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
+    if (f.h && (g[6] || 0) < HO[f.h][1]) return false;
     return true;
   }
+  const ok = g => okF(g, F);
   const dn = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';
   function flDraw() {
-    $('fl').querySelectorAll('button').forEach(b => {
-      const k = b.dataset.f;
-      if (k === 'n') { b.classList.toggle('on', !!F.n); return; }
-      b.classList.toggle('on', !!F[k]);
-      b.innerHTML = (F[k] ? FO[k][1][F[k]][0] : FO[k][0]) + dn;
-    });
+    const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = F.y[0] > PY0 || F.y[1] < PY1;
+    const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? `${yL(F.y[0])}~${yL(F.y[1])}` : '평형', yOn],
+      ['a', F.a ? AO[F.a][0] : '입주연차', F.a], ['h', F.h ? HO[F.h][0] : '세대수', F.h]];
+    $('fl').innerHTML = ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('') + `<button type="button" data-f="b" class="${F.b ? 'on' : ''}">분양권만</button>`;
   }
-  let fk = '';
+  function slider(id, lo, hi, val, lab, axis) {
+    return `<div class="rs" id="${id}"><div class="tk"></div><div class="fl2"></div><input type="range" min="${lo}" max="${hi}" step="1" value="${val[0]}" aria-label="최소"><input type="range" min="${lo}" max="${hi}" step="1" value="${val[1]}" aria-label="최대"></div><div class="ax">${axis.map(a => `<span style="left:${(a[1] - lo) / (hi - lo) * 100}%">${a[0]}</span>`).join('')}</div>`;
+  }
+  function fsDraw() {
+    $('fsb').innerHTML =
+      `<div class="sec"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
+      `<div class="sec tg" id="fB"><span>분양권만 보기</span><span class="sw${F.b ? ' on' : ''}"></span></div>` +
+      `<div class="sec" id="sY"><div class="sl"><span>평형</span><b id="vY"></b></div>${slider('rY', PY0, PY1, F.y, yL, [['10평', 10], ['20', 20], ['30', 30], ['40', 40], ['50', 50], ['60평+', 60]])}</div>` +
+      `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
+      `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
+      `<div class="sec" id="sH"><div class="sl"><span>세대수</span></div><div class="ch" id="fH">${HO.map((o, i) => `<button type="button" data-i="${i}" class="${F.h === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
+      `<div class="ok"><button type="button" class="r" id="fR">초기화</button><button type="button" class="g" id="fG"></button></div>`;
+    const rs = (id, key, lab, out) => {
+      const w = $(id), [a, b] = w.querySelectorAll('input'), lo = +a.min, hi = +a.max;
+      const paint = () => { const x = (F[key][0] - lo) / (hi - lo) * 100, y = (F[key][1] - lo) / (hi - lo) * 100; const f = w.querySelector('.fl2'); f.style.left = x + '%'; f.style.width = (y - x) + '%'; $(out).textContent = F[key][0] === lo && F[key][1] === hi ? '전체' : `${lab(F[key][0])} ~ ${lab(F[key][1])}`; };
+      const on = () => { let x = +a.value, y = +b.value; if (x > y) [x, y] = [y, x]; F[key] = [x, y]; paint(); apply(); };
+      a.oninput = b.oninput = on; paint();
+    };
+    rs('rY', 'y', yL, 'vY'); rs('rP', 'p', pL, 'vP');
+    $('pN').textContent = [' 1개월 평균 기준', ' 전세 기준', ' 보증금 기준'][mode()];
+    $('fT').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.t = +b.dataset.i; F.b = 0; fsDraw(); apply(); };
+    $('fB').onclick = () => { F.b = F.b ? 0 : 1; fsDraw(); apply(); };
+    $('fA').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.a = +b.dataset.i; fsDraw(); apply(); };
+    $('fH').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.h = +b.dataset.i; fsDraw(); apply(); };
+    $('fR').onclick = () => { F = F0(); fsDraw(); apply(); };
+    $('fG').onclick = fClose;
+    count();
+  }
+  const count = () => { const n = M ? inView().filter(ok).length : 0; const g = $('fG'); if (g) g.textContent = `단지 ${n.toLocaleString()}곳 보기`; };
+  let apT = 0;
+  function apply() { fSave(); flDraw(); count(); clearTimeout(apT); apT = setTimeout(() => { shown = 20; render(); }, 120); }
   function fOpen(k) {
-    fk = k; $('fst').textContent = FO[k][0];
-    $('fsg').innerHTML = FO[k][1].map((o, i) => `<button type="button" data-i="${i}" class="${i === F[k] ? 'on' : ''}">${o[0]}</button>`).join('');
-    $('fs').hidden = $('dim').hidden = false;
+    fsDraw(); $('fs').hidden = $('dim').hidden = false;
+    const t = { p: 'sP', y: 'sY', a: 'sA', h: 'sH' }[k]; $('fs').scrollTop = 0; if (t) setTimeout(() => $(t).scrollIntoView({ block: 'nearest' }), 0);
   }
   const fClose = () => { $('fs').hidden = $('dim').hidden = true; };
-  $('fsg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F[fk] = +b.dataset.i; fSave(); fClose(); flDraw(); shown = 20; render(); };
   $('fsx').onclick = $('dim').onclick = fClose;
-  $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'n') { F.n = F.n ? 0 : 1; fSave(); flDraw(); shown = 20; render(); } else fOpen(b.dataset.f); };
+  $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else fOpen(b.dataset.f); };
   flDraw();
+
+  // ---- 작은 추이 그래프 (목록): 5년 분기 평균
+  function spark(q) {
+    const W = 92, H = 52, v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
+    if (v.length < 3) return '';
+    const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), r = (hi - lo) || 1;
+    const P = v.map(p => [(p[0] / 19) * (W - 4) + 1, 4 + (H - 8) * (1 - (p[1] - lo) / r)]);
+    const d = 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'), e = P[P.length - 1];
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#171c3b" stop-opacity=".16"/><stop offset="1" stop-color="#171c3b" stop-opacity="0"/></linearGradient></defs>` +
+      `<path d="${d} L${e[0].toFixed(1)} ${H} L${P[0][0].toFixed(1)} ${H} Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#171c3b" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="#e5484d" stroke="#fff" stroke-width="1.5"/></svg>`;
+  }
 
   // ---- 아래 시트
   let SM = 'peek', SO = 'hi', shown = 20, pick = null, vis = [];
   function shSet(m) { SM = m; $('sh').className = 'sh' + (m === 'peek' ? '' : ' ' + m); $('sbd').scrollTop = 0; }
-  const card = (g, big) => {
-    const t = g[7], b = g[8] === 'b';
-    const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
-    return `<a class="nc${big ? ' one-c' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${esc(g[0])}</span></div><div class="lc">${esc(meta)}</div>` +
-      `<div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span>${g[9] ? '<span class="stk">신고가</span>' : ''}<span class="am">${esc(pyL(g))} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
-  };
+  const metaOf = (g, full) => [full ? g[4] : (g[4] || '').split(' ').pop(), g[5] ? (full ? `${g[5]}년 입주` : `${g[5]}년`) : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
+  function row(g) {
+    const x = X(g), t = mode(), b = g[8] === 'b', v = priceOf(g);
+    let lt = '';
+    if (b) lt = `최근 거래 <b>${dL(g[7][0])}</b>`;
+    else if (t === 0) lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` + (x.s ? ` · 갭 <b>${eok1(Math.max(0, x.s[0] - x.j[0]))}</b>` : '') : x.w ? `월세 <b>${dep(x.w[0])}/${x.w[1]}</b>` : '';
+    else if (t === 1) lt = x.s ? `매매 <b>${eok1(x.s[0])}</b> · 갭 <b>${eok1(Math.max(0, x.s[0] - v))}</b>` : '';
+    else lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` : x.s ? `매매 <b>${eok1(x.s[0])}</b>` : '';
+    return `<a class="li" href="${g[3]}"><div class="l"><div class="nm"><b>${esc(g[0])}</b>${hiOf(g) && t === 0 ? '<span class="stk">신고가</span>' : ''}</div><div class="mm">${esc(metaOf(g))}</div><div class="lt">${lt || '&nbsp;'}</div></div>` +
+      `<div class="pr2"><b>${priceL(g)}</b><small>${esc(pyL(g))} ${b ? '분양권' : TN[t]}</small></div><div class="sp">${t === 0 ? spark(x.q) : ''}</div></a>`;
+  }
   function sheet() {
-    if (pick) {
-      $('stt').innerHTML = '';
-      $('sbd').innerHTML = card(pick, 1) + `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${pick[3]}">단지 상세 보기 ›</a></div>`;
-      $('bBack').onclick = () => { pick = null; draw(); shSet('full'); sheet(); };
-      return;
-    }
-    const L = vis.slice();
-    if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => a[7][1] - b[7][1]); else L.sort((a, b) => b[7][1] - a[7][1]);
-    $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
+    if (pick) return one(pick);
+    const L = vis.slice(), pv = g => priceOf(g) || 0;
+    if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => pv(a) - pv(b)); else L.sort((a, b) => pv(b) - pv(a));
+    const kind = F.b ? '분양권 ' : F.t ? TN[F.t] + ' ' : '';
+    $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 ${kind}단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
     const so = $('so'); if (so) { so.value = SO; so.onclick = e => e.stopPropagation(); so.onchange = () => { SO = so.value; shown = 20; sheet(); }; }
     $('sbd').innerHTML = Z < ZC ? `<p class="sub">동네 동그라미를 누르거나 지도를 확대하면 단지별 가격이 보여요.</p>`
-      : !L.length ? `<p class="sub">이 화면에 조건에 맞는 단지가 없어요.${F.p || F.y || F.a || F.h || F.n ? ' 필터를 바꿔 보세요.' : ''}</p>`
-      : L.slice(0, shown).map(g => card(g)).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
+      : !L.length ? `<p class="sub">이 화면에 조건에 맞는 단지가 없어요.${fOn() ? ' 필터를 바꿔 보세요.' : ''}</p>`
+      : L.slice(0, shown).map(row).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
     const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; sheet(); };
+  }
+
+  // ---- 단지 카드: 평형 탭 · 매매 1개월 평균(없으면 3개월) · 최고가(최근 1개월 신고가면 스티커) · 5년 추이 · 전세·갭
+  const DC = new Map();
+  function dataOf(g) {   // 단지 거래 데이터 (단지 페이지와 같은 파일)
+    if (g[8] === 'b') return Promise.resolve(null);
+    if (!DC.has(g[3])) DC.set(g[3], (DATA ? fetch(`${DATA}/${g[3].replace(/\.html$/, '.json')}?v=${TODAY}`).then(r => r.ok ? r.json() : null)
+      : fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; })).catch(() => null));
+    return DC.get(g[3]);
+  }
+  const mi = d => Math.floor(d / 10000) * 12 + Math.floor(d / 100) % 100 - 1;
+  function clean(L) {   // 같은 평형 앞뒤 3개월 거래(3건 이상) 중간값보다 30% 넘게 낮은 거래 빼기 (직거래·특수거래 등)
+    const by = new Map(); L.forEach(t => { const k = mi(t[0]); (by.get(k) || by.set(k, []).get(k)).push(t[1]); });
+    return L.filter(t => { const i = mi(t[0]), nb = []; for (let k = i - 3; k <= i + 3; k++) (by.get(k) || []).forEach(v => nb.push(v)); if (nb.length < 4) return true; nb.sort((a, b) => a - b); const h = nb.length >> 1, md = nb.length % 2 ? nb[h] : (nb[h - 1] + nb[h]) / 2; return t[1] >= md * 0.7; });
+  }
+  function avg(L) {   // [평균, 건수, 기간(1·3개월, 0 = 마지막 1건)]
+    const c = clean(L.filter(t => t[0] >= D6));
+    for (const [d, m] of [[D1, 1], [D3, 3]]) { const v = c.filter(t => t[0] >= d).map(t => t[1]); if (v.length) return [Math.round(v.reduce((a, b) => a + b, 0) / v.length), v.length, m]; }
+    const v = L.filter(t => t[0] >= d1y); return v.length ? [v[0][1], 1, 0] : null;
+  }
+  function monthly(L, n) {   // 최근 n개월 월별 평균 (튀는 거래 빼고)
+    const s = mi(+TODAY) - n + 1, m = new Map();
+    clean(L).forEach(t => { const i = mi(t[0]) - s; if (i >= 0 && i < n) (m.get(i) || m.set(i, []).get(i)).push(t[1]); });
+    return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([i, v]) => [i, v.reduce((a, b) => a + b, 0) / v.length]);
+  }
+  let CT = null, CR = 60;   // 카드에서 고른 평형 · 그래프 기간(개월)
+  function chart(S, J, n, W) {
+    const H = 104, pr = 34, pt = 14, pb = 20, a = monthly(S, n), b = monthly(J, n);
+    if (a.length + b.length < 2) return `<div class="emp">최근 ${n / 12}년 거래가 적어 그래프를 그리지 않았어요</div>`;
+    const all = a.concat(b).map(p => p[1]), step = [5000, 10000, 20000, 50000, 100000, 200000].find(s => (Math.max(...all) - Math.min(...all)) / s <= 3) || 500000;
+    const lo = Math.floor(Math.min(...all) / step) * step, hi = Math.max(lo + step, Math.ceil(Math.max(...all) / step) * step);
+    const x = i => (W - pr) * i / (n - 1), y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+    let g = '';
+    for (let v = lo; v <= hi + 1; v += step) g += `<line x1="0" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${W - pr + 6}" y="${y(v) + 4}" fill="#8d96b0" font-size="11" font-weight="700">${v ? eok1(v) : '0'}</text>`;
+    const s0 = mi(+TODAY) - n + 1;
+    for (let i = 0; i < n; i++) { const ym = s0 + i; if (ym % 12 === 0 && n > 12) g += `<text x="${x(i)}" y="${H - 3}" fill="#8d96b0" font-size="11" font-weight="700" text-anchor="middle">${String(Math.floor(ym / 12)).slice(2)}년</text>`; else if (n === 12 && ym % 3 === 0) g += `<text x="${x(i)}" y="${H - 3}" fill="#8d96b0" font-size="11" font-weight="700" text-anchor="middle">${ym % 12 + 1}월</text>`; }
+    const line = (P, c, w, area) => { if (!P.length) return ''; const d = 'M' + P.map(p => x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' L'), e = P[P.length - 1];
+      return (area ? `<path d="${d} L${x(e[0]).toFixed(1)} ${H - pb} L${x(P[0][0]).toFixed(1)} ${H - pb} Z" fill="url(#cg)"/>` : '') + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="${x(e[0])}" cy="${y(e[1])}" r="${area ? 4.5 : 3.5}" fill="${area ? '#e5484d' : c}" stroke="#171c3b" stroke-width="2"/>`; };
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${g}${line(b, '#3fd3b0', 2.2)}${line(a, '#fff', 2.6, 1)}</svg>`;
+  }
+  const favIt = g => [g[0], `${X(g).sd || ''} ${g[4] || ''}`.trim(), g[3]];
+  function one(g) {
+    $('stt').innerHTML = '';
+    const x = X(g), b = g[8] === 'b', fav = window.NDPFav && NDPFav.has(g[3]);
+    const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}">관심</button></div>`;
+    const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
+    const done = () => {
+      $('bBack').onclick = () => { pick = null; draw(); shSet('full'); sheet(); };
+      $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
+    };
+    if (b) {   // 분양권: 같은 타입 최근 거래
+      const s = x.s;
+      $('sbd').innerHTML = `<div class="nv">${head}<div class="hr"><div><span>분양권 ${s && s[2] ? s[2] + '개월 평균 · ' + s[1] + '건' : '최근 거래 · ' + dL(g[7][0])}</span><span class="v">${eok1(s ? s[0] : g[7][1])}</span></div>${hiOf(g) ? '<span class="stk">신고가</span>' : ''}</div><p class="tx">${esc(pyL(g))} · ${g[7][2]}층 · 마지막 거래 ${dL(g[7][0])} ${eok1(g[7][1])}</p></div>` + btn;
+      return done();
+    }
+    const D = DC.get(g[3]) && DC.get(g[3]).v;
+    const types = (x.t && x.t.length ? x.t : [[x.a || g[7][3], pyOf(g)]]).slice().sort((a, b) => (a[1] || a[0]) - (b[1] || b[0]));   // 평형 작은 순
+    if (CT == null || !types.some(t => t[0] === CT)) CT = x.a || types[0][0];
+    const pyC = {}; types.forEach(t => { pyC[t[1]] = (pyC[t[1]] || 0) + 1; });
+    const tl = t => t[1] ? t[1] + '평' + (pyC[t[1]] > 1 ? `(${t[0]})` : '') : t[0] + '㎡';
+    const tabs = `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${t[0]}" class="${t[0] === CT ? 'on' : ''}">${tl(t)}</button>`).join('')}</div>`;
+    const rg = `<div class="rg" id="cRg">${[[12, '1년'], [36, '3년'], [60, '5년']].map(r => `<button type="button" data-n="${r[0]}" class="${CR === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</div>`;
+    let body;
+    if (!D) {   // 데이터 받는 동안: 지도 요약으로
+      const s = CT === x.a ? x.s : null;
+      body = `<div class="hr"><div><span>매매 ${s ? (s[2] ? s[2] + '개월 평균 · ' + s[1] + '건' : '최근 거래') : ''}</span><span class="v">${s ? eok1(s[0]) : '…'}</span></div></div><div class="cw"><div class="emp">불러오는 중…</div></div>`;
+      dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) one(g); });
+    } else {
+      const S = (D.s || []).filter(t => t[4] && Math.floor(t[4]) === CT).map(t => [t[0], t[1], t[2]]);
+      const R = (D.r || []).filter(t => t[4] && Math.floor(t[4]) === CT), J = R.filter(t => !t[2]).map(t => [t[0], t[1]]);
+      const s = avg(S), j = avg(J);
+      let mx = null; S.forEach(t => { if (!mx || t[1] > mx[1]) mx = t; });
+      const prevMax = mx ? Math.max(0, ...S.filter(t => t[0] < mx[0]).map(t => t[1])) : 0, newHi = mx && mx[0] >= D1 && prevMax > 0 && mx[1] > prevMax;
+      const per = v => v[2] ? `${v[2]}개월 평균` : '최근 거래';
+      const W = Math.max(200, ($('sbd').clientWidth || 358) - 52);   // 카드 안쪽 너비
+      body = `<div class="hr"><div><span>${s ? `매매 ${per(s)} · ${s[1]}건` : '매매 최근 1년 거래 없음'}</span><span class="v">${s ? eok1(s[0]) : '-'}</span></div>` +
+        (mx ? `<div class="mx">최고가<div class="q">${newHi ? '<span class="stk">신고가</span>' : ''}<b>${eok1(mx[1])}</b></div><i>${dL(mx[0])}${mx[2] ? ' · ' + mx[2] + '층' : ''}</i></div>` : '') + `</div>` +
+        `<div class="cw"><div class="lgd"><span><i style="background:#fff"></i>매매</span><span><i style="background:#3fd3b0"></i>전세</span></div>${chart(S, J, CR, W)}</div>` +
+        `<p class="tx">${j ? `전세 ${per(j)} <b>${eok1(j[0])}</b>(${j[1]}건)` : '전세 최근 1년 거래 없음'}${s && j ? ` · 전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em> · 갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : ''}</p>`;
+    }
+    $('sbd').innerHTML = `<div class="nv">${head}<div class="r2">${tabs}${rg}</div>${body}</div>` + btn;
+    $('cTy').onclick = e => { const t = e.target.closest('button'); if (!t) return; CT = +t.dataset.a || t.dataset.a; one(g); };
+    $('cRg').onclick = e => { const t = e.target.closest('button'); if (!t) return; CR = +t.dataset.n; one(g); };
+    done();
   }
   $('shd').onclick = () => { if (pick) return; shSet(SM === 'full' ? 'peek' : 'full'); };
   let ty0 = null;
@@ -197,6 +366,7 @@
   sc.onerror = fail; sc.onload = init; document.head.appendChild(sc);
 
   let all = [];
+  function inView() { if (!M) return []; const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(); return all.filter(g => g[1] >= sw.lat() && g[1] <= ne.lat() && g[2] >= sw.lng() && g[2] <= ne.lng()); }
   async function load() {
     const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), ks = [];
     for (let a = Math.floor(sw.lat() * 5); a <= Math.floor(ne.lat() * 5); a++) for (let c = Math.floor(sw.lng() * 5); c <= Math.floor(ne.lng() * 5); c++) ks.push(`${a}_${c}`);
@@ -211,37 +381,41 @@
   function draw() {
     clear();
     Z = M.getZoom();
-    const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), y0 = sw.lat(), y1 = ne.lat(), x0 = sw.lng(), x1 = ne.lng();
-    const inB = g => g[1] >= y0 && g[1] <= y1 && g[2] >= x0 && g[2] <= x1;
-    vis = all.filter(g => inB(g) && ok(g));
+    vis = inView().filter(ok);
     $('hint').hidden = Z >= ZG; if (Z < ZG) $('hint').textContent = '지도를 확대하면 동네별 시세가 보여요';
     if (Z < ZG) return;
     const P = M.getProjection(), px = g => P.fromCoordToOffset(new naver.maps.LatLng(g[1], g[2]));
     if (Z < ZC) {   // 동·구 동그라미: 평균 최근 거래가 · 단지 수
       const grp = new Map();
-      vis.forEach(g => { const w = (g[4] || '').split(' '), sd = g[3].split('/')[0]; const k = Z >= ZD ? sd + ' ' + g[4] : sd + ' ' + w[0]; const lb = Z >= ZD ? (w[w.length - 1] || w[0]) : w[0]; if (!k.trim()) return; const o = grp.get(k) || { lb, n: 0, s: 0, y: 0, x: 0 }; o.n++; o.s += g[7][1]; o.y += g[1]; o.x += g[2]; grp.set(k, o); });
+      vis.forEach(g => { const w = (g[4] || '').split(' '), sd = g[3].split('/')[0]; const k = Z >= ZD ? sd + ' ' + g[4] : sd + ' ' + w[0]; const lb = Z >= ZD ? (w[w.length - 1] || w[0]) : w[0]; if (!k.trim()) return; const o = grp.get(k) || { lb, n: 0, s: 0, y: 0, x: 0 }; o.n++; o.s += priceOf(g); o.y += g[1]; o.x += g[2]; grp.set(k, o); });
       [...grp.values()].sort((a, b) => b.n - a.n).slice(0, 60).forEach(o => {
         const c = new naver.maps.LatLng(o.y / o.n, o.x / o.n);
-        add(c, `<div class="cl"><span>${esc(o.lb)}</span><b>${eok1(Math.round(o.s / o.n))}</b><small>${o.n}곳</small></div>`, 10, () => { M.morph(c, Z >= ZD ? ZC : ZD); });
+        add(c, `<div class="cl"><span>${esc(o.lb)}</span><b>${mode() === 2 ? dep(Math.round(o.s / o.n)) : eok1(Math.round(o.s / o.n))}</b><small>${o.n}곳</small></div>`, 10, () => { M.morph(c, Z >= ZD ? ZC : ZD); });
       });
       return;
     }
     // 단지 말풍선: 가격 높은 순(신고가·고른 단지 먼저), 겹치면 점
-    const L = vis.slice().sort((a, b) => (pick === b) - (pick === a) || b[9] - a[9] || b[7][1] - a[7][1]);
+    const L = vis.slice().sort((a, b) => (pick === b) - (pick === a) || hiOf(b) - hiOf(a) || priceOf(b) - priceOf(a));
     const box = [], fN = '600 10.5px Pretendard', fP = '800 13px Pretendard';
     let n = 0;
     L.forEach(g => {
-      const o = px(g), sel = pick === g, h = g[9] ? 'h' : '';
-      const w = Math.max(Math.min(tw(g[0], fN), 120), tw(`${pyL(g)} ${eok1(g[7][1])}`, fP)) + 18, bb = [o.x - w / 2, o.y - 46, o.x + w / 2, o.y];
+      const o = px(g), sel = pick === g, h = hiOf(g) && mode() === 0 ? 'h' : '', pl = `${pyL(g)} ${priceL(g)}`;
+      const w = Math.max(Math.min(tw(g[0], fN), 120), tw(pl, fP)) + 18, bb = [o.x - w / 2, o.y - 46, o.x + w / 2, o.y];
       if (!sel && (n >= 80 || box.some(q => !(bb[2] < q[0] || bb[0] > q[2] || bb[3] < q[1] || bb[1] > q[3])))) {
         if (OV.length < 400) add(new naver.maps.LatLng(g[1], g[2]), `<div class="md ${h}"></div>`, 1, () => choose(g));
         return;
       }
       box.push(bb); n++;
-      add(new naver.maps.LatLng(g[1], g[2]), `<div class="mk ${sel ? 's' : h}"><div class="bx"><span>${esc(g[0])}</span><b>${esc(pyL(g))} ${eok1(g[7][1])}</b></div><i></i></div>`, sel ? 100 : g[9] ? 20 : 10, () => choose(g));
+      add(new naver.maps.LatLng(g[1], g[2]), `<div class="mk ${sel ? 's' : h}"><div class="bx"><span>${esc(g[0])}</span><b>${esc(pl)}</b></div><i></i></div>`, sel ? 100 : h ? 20 : 10, () => choose(g));
     });
   }
-  function choose(g) { pick = g; draw(); shSet('one'); sheet(); }
+  function choose(g) {
+    if (pick !== g) CT = null;
+    pick = g; draw(); shSet('one'); sheet();
+    requestAnimationFrame(() => {   // 고른 단지가 카드에 가리면 지도를 위로
+      try { const o = M.getProjection().fromCoordToOffset(new naver.maps.LatLng(g[1], g[2])), mw = $('mw').getBoundingClientRect(), top = $('sh').getBoundingClientRect().top - mw.top, y = o.y; if (y > top - 24 && M.panBy) M.panBy(new naver.maps.Point(0, y - Math.max(90, top * 0.55))); } catch (_) {}
+    });
+  }
   async function refresh() {
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
     await load();
@@ -263,6 +437,7 @@
     } catch (e) { if (move) alert('위치를 확인하지 못했어요.\n아이폰 설정 → 옆집얼마 → 위치에서 "앱을 사용하는 동안"을 켜 주세요.'); }
   }
   $('bM').onclick = () => M && locate(true);
+  addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
   function init() {
     if (!window.naver || !naver.maps) return fail();
