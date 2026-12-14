@@ -136,8 +136,8 @@
   const eok1 = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : Math.round(v).toLocaleString() + '만';   // 지도: 소수점 한 자리 (14.36억 → 14.4억)
   const dep = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : v >= 1000 ? (Math.round(v / 100) / 10) + '천' : v + '만';
   const dL = d => { const s = String(d); return `${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
-  const X = g => g[11] || {};   // 지도 요약: a 대표 평형 · y 평 · s 매매[평균, 건수, 기간] · j 전세 · w 월세[보증금, 월세, 건수, 기간] · h 1개월 신고가 · q 5년 분기 평균(0.1억) · t 평형들 · sd 시도
-  const pyOf = g => X(g).y || g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 페이지와 같은 값
+  const X = g => V(g, F);   // 지도 요약: a 대표 평형 · y 평 · s 매매[평균, 건수, 기간] · j 전세 · w 월세[보증금, 월세, 건수, 기간] · h 1개월 신고가 · q 5년 분기 평균(0.1억) · t 평형들 · sd 시도
+  const pyOf = (g, x = X(g)) => x.y || g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 페이지와 같은 값
   const pyL = g => { const p = pyOf(g); return p ? p + '평' : g[7][3]; };
   const hiOf = g => !!X(g).h;   // 마커에 보이는 평형이 최근 1개월 안 신고가일 때만 → 빨간 마커·스티커
   const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
@@ -154,25 +154,33 @@
   try { const o = JSON.parse(localStorage.getItem('ndp_map_f2') || '{}'); if (o && Array.isArray(o.y) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
   const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} };
   const yOn = () => F.y[0] > PY0 || F.y[1] < PY1;
+  // 평형 필터를 쓰면: 대표 평형이 범위 밖이어도 범위 안 평형(거래 많은 순)이 있으면 그 평형으로 보기 (마커·목록·카드·가격 필터 모두)
+  function V(g, f) {
+    const x = g[11] || {};
+    if (!(f.y[0] > PY0 || f.y[1] < PY1) || !x.t || g[8] === 'b') return x;
+    const inR = p => p && p >= f.y[0] && (f.y[1] >= PY1 || p <= f.y[1]), m = f.b ? 0 : f.t;
+    if (inR(x.y)) return x;
+    const t = x.t.find(t => inR(t[1]) && t[2 + m]);
+    return t ? Object.assign({}, x, { a: t[0], y: t[1], s: t[2] || null, j: t[3] || null, w: t[4] || null, h: t[5] || 0, q: null, v: 1 }) : x;
+  }
   const aQ = (g, a) => a != null && g[8] !== 'b' ? `${g[3]}?a=${a}` : g[3];   // 단지 페이지로 평형 넘김 (평형 필터 쓴 때·카드에서 고른 평형)
   const fOn = () => F.t || F.b || F.y[0] > PY0 || F.y[1] < PY1 || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
   const mode = () => F.b ? 0 : F.t;
-  function priceOf(g) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
-    const x = X(g), t = mode();
+  function priceOf(g, x = X(g), t = mode()) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
     if (g[8] === 'b') return t ? null : x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
     if (t === 1) return x.j ? x.j[0] : null;
     if (t === 2) return x.w ? x.w[0] : null;
-    return x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
+    return x.s ? x.s[0] : !x.v && g[7][0] >= d1y ? g[7][1] : null;
   }
-  const priceL = g => { const v = priceOf(g); if (mode() === 2 && g[11] && g[11].w) return dep(v) + '/' + g[11].w[1]; return eok1(v); };
+  const priceL = g => { const v = priceOf(g), x = X(g); if (mode() === 2 && x.w) return dep(v) + '/' + x.w[1]; return eok1(v); };
   const pL = i => i >= PS.length - 1 ? '30억+' : PS[i] ? eok1(PS[i]) : '0';
   const yL = v => v >= PY1 ? '60평+' : v + '평';
   function okF(g, f) {
     if (f.b && g[8] !== 'b') return false;
-    const v = priceOf(g); if (v == null) return false;
+    const x = V(g, f), v = priceOf(g, x, f.b ? 0 : f.t); if (v == null) return false;
     if (f.p[0] > 0 && v < PS[f.p[0]]) return false;
     if (f.p[1] < PS.length - 1 && v > PS[f.p[1]]) return false;
-    if (f.y[0] > PY0 || f.y[1] < PY1) { const p = pyOf(g); if (!p || p < f.y[0] || (f.y[1] < PY1 && p > f.y[1])) return false; }
+    if (f.y[0] > PY0 || f.y[1] < PY1) { const p = pyOf(g, x); if (!p || p < f.y[0] || (f.y[1] < PY1 && p > f.y[1])) return false; }
     if (f.a) { const A = AO[f.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
     if (f.h && (g[6] || 0) < HO[f.h][1]) return false;
     return true;
