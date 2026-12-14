@@ -1,0 +1,279 @@
+{% from "_brand.html" import brand, brand_css %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>지도 | 옆집얼마</title>
+<link rel="canonical" href="https://nextdoorprice.com/map.html">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef; --blue:#2754d6; --teal:#0f8a74; --navy:#171c3b; --red:#e5484d; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;position:relative;z-index:20}
+{{ brand_css() }}
+  .topbar{position:relative;z-index:15;background:#eef1f4;padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
+  .tbtns{display:flex;gap:8px}
+  .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}
+  .menu-btn svg{width:22px;height:22px}
+  /* 지도: 상단바 아래 화면 전체 */
+  #mw{position:fixed;left:0;right:0;bottom:calc(98px + env(safe-area-inset-bottom));top:var(--top,64px);background:#f2efe9;overflow:hidden}
+  #map{position:absolute;inset:0}
+  .fl{position:absolute;left:0;right:0;top:10px;z-index:5;display:flex;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none}.fl::-webkit-scrollbar{display:none}
+  .fl button{flex:none;height:34px;padding:0 12px;border:0;border-radius:17px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.13);font:inherit;font-size:13.5px;font-weight:700;color:#34404f;display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}
+  .fl button.on{background:var(--navy);color:#fff}
+  .fl button svg{width:12px;height:12px}
+  .rb{position:absolute;right:12px;top:56px;z-index:5;display:flex;flex-direction:column;gap:8px}
+  .rb button{width:42px;height:42px;border:0;border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--navy);cursor:pointer}
+  .rb button svg{width:19px;height:19px}
+  .hint{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:5;background:rgba(23,28,59,.86);color:#fff;font-size:13px;font-weight:700;border-radius:16px;padding:7px 14px;white-space:nowrap;pointer-events:none}
+  .fail{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#eef1f4;color:var(--ink-2);font-size:14.5px;line-height:1.6}
+  .fail b{font-size:17px;color:var(--ink)}
+  .fail a{margin-top:8px;border-radius:12px;background:var(--teal);color:#fff;font-size:15px;font-weight:800;padding:12px 22px;text-decoration:none}
+  /* 마커 (A안): 남색 말풍선 2줄 + 꼬리 · 신고가 빨강 · 고른 단지 초록 */
+  .mk{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
+  .mk .bx{background:var(--c,#171c3b);color:#fff;border-radius:9px;padding:4px 8px 5px;text-align:center;line-height:1.15;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+  .mk .bx span{display:block;font-size:10.5px;font-weight:600;opacity:.82;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  .mk .bx b{font-size:13px;font-weight:800;letter-spacing:-.2px}
+  .mk i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:var(--c,#171c3b);margin-top:-1px}
+  .mk.h{--c:#e5484d}.mk.s{--c:#0f8a74;transform:translate(-50%,-100%) scale(1.1)}
+  .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#171c3b;border:2px solid #fff;opacity:.75;cursor:pointer}
+  .md.h{background:#e5484d}
+  .cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:74px;height:74px;padding:0 8px;border-radius:37px;background:rgba(23,28,59,.9);color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;cursor:pointer;white-space:nowrap;font-family:'Pretendard',sans-serif}
+  .cl span{font-size:12px;font-weight:700;opacity:.85}.cl b{font-size:15px;font-weight:800}.cl small{font-size:11px;font-weight:600;opacity:.75}
+  .me{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,128,237,.18)}
+  /* 아래 시트: 접힘(peek) · 펼침(full) · 단지(one) */
+  .sh{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-direction:column;transition:height .22s ease;height:calc(118px + env(safe-area-inset-bottom))}
+  .sh.full{height:calc(100% - var(--top,64px) - 54px)}
+  .sh.one{height:auto}
+  .sh .hd{flex:none;padding:8px 16px 8px;cursor:pointer;touch-action:none}
+  .sh .gr{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
+  .sh .tt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:800}
+  .sh .tt b{color:var(--teal)}
+  .sh .tt select{height:30px;border-radius:999px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 8px}
+  .sh .bd{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 16px calc(14px + env(safe-area-inset-bottom))}
+  .sh .sub{font-size:13px;color:var(--muted);line-height:1.5}
+  .nc{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
+  .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .nm{font-size:16.5px;font-weight:800;letter-spacing:-.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lc{font-size:12.5px;color:#6b7686;margin:3px 0 7px}
+  .r3{display:flex;align-items:baseline;gap:6px}
+  .kd{flex:none;align-self:center;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}.kd.s{color:#2754d6;background:#eaf0fd}.kd.b{color:#c2185b;background:#fde4ec}
+  .pr{flex:none;font-size:20px;font-weight:800;letter-spacing:-.5px}
+  .stk{flex:none;align-self:center;font-size:10.5px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 5px}
+  .am{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#6b7686;margin-left:2px}
+  .r3 .d{flex:none;margin-left:auto;padding-left:6px;font-size:12.5px;color:#6b7686}
+  .more{display:block;width:100%;height:44px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
+  .one-c .nm{font-size:19px}.one-c .pr{font-size:23px}
+  .bt{display:flex;gap:8px;margin-top:12px}.bt a,.bt button{flex:1;height:48px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
+  .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 40%}.bt .b{background:var(--teal);color:#fff}
+  /* 필터 시트 */
+  .dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
+  .fs{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px calc(16px + env(safe-area-inset-bottom))}
+  .fs .gr{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
+  .fs h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin-bottom:12px}
+  .fs h2 button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
+  .fs .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .fs .g button{min-height:42px;border:0;border-radius:11px;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}
+  .fs .g button.on{background:var(--teal);color:#fff}
+  html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .nc{background:#1d2532;border-color:#283141;color:#e8ecf2}
+  html.dk .fs .g button{background:#232c3b;color:#d5dbe3}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
+  html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="topbar" id="tb">{{ brand('index.html', True) }}<h1 class="ptl">지도</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div></div>
+<div id="mw">
+  <div id="map"></div>
+  <div class="fl" id="fl"><button type="button" data-f="p">가격</button><button type="button" data-f="y">평형</button><button type="button" data-f="a">입주연차</button><button type="button" data-f="h">세대수</button><button type="button" data-f="n">신고가만</button></div>
+  <div class="rb"><button type="button" id="bL" aria-label="목록 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" id="bM" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg></button></div>
+  <div class="hint" id="hint" hidden></div>
+  <div class="fail" id="fail" hidden><b>지도를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요.<br>그동안은 목록으로 볼 수 있어요.</span><a href="nearby.html">목록으로 보기</a></div>
+</div>
+<div class="sh" id="sh"><div class="hd" id="shd"><div class="gr"></div><div class="tt" id="stt"></div></div><div class="bd" id="sbd"></div></div>
+<div class="dim" id="dim" hidden></div>
+<div class="fs" id="fs" role="dialog" hidden><div class="gr"></div><h2><span id="fst"></span><button type="button" id="fsx">닫기</button></h2><div class="g" id="fsg"></div></div>
+<script src="search.js?v={{ today }}{{ AV }}"></script>
+<script>
+(function () {
+  const TODAY = '{{ today }}', KEY = '{{ naver_map_id }}', $ = id => document.getElementById(id);
+  const d1y = +(String(+TODAY.slice(0, 4) - 1) + TODAY.slice(4)), YEAR = +TODAY.slice(0, 4);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
+  const eok1 = v => v >= 10000 ? (Math.round(v / 1000) / 10) + '억' : v.toLocaleString() + '만';   // 지도: 소수점 한 자리 (14.36억 → 14.4억)
+  const dL = d => { const s = String(d); return `${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
+  const pyOf = g => g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 카드와 같은 값 (데이터에 없으면 전용 ÷ 0.75)
+  const pyL = g => { const p = pyOf(g); return p ? p + '평' : g[7][3]; };
+  const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
+  setTop(); addEventListener('resize', setTop); setTimeout(setTop, 300); setTimeout(setTop, 1200);
+
+  // ---- 필터 (기기에 기억)
+  const FO = {
+    p: ['가격', [['전체', 0, 1e9], ['3억 이하', 0, 30000], ['3~6억', 30000, 60000], ['6~9억', 60000, 90000], ['9~12억', 90000, 120000], ['12~15억', 120000, 150000], ['15~20억', 150000, 200000], ['20~30억', 200000, 300000], ['30억 이상', 300000, 1e9]]],
+    y: ['평형', [['전체', 0, 999], ['20평 미만', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대', 40, 49], ['50평 이상', 50, 999]]],
+    a: ['입주연차', [['전체', 0, 999], ['5년 이내', 0, 5], ['10년 이내', 0, 10], ['15년 이내', 0, 15], ['20년 이내', 0, 20], ['20년 초과', 21, 999]]],
+    h: ['세대수', [['전체', 0], ['100세대 이상', 100], ['300세대 이상', 300], ['500세대 이상', 500], ['1,000세대 이상', 1000], ['2,000세대 이상', 2000]]],
+  };
+  let F = { p: 0, y: 0, a: 0, h: 0, n: 0 };
+  try { F = Object.assign(F, JSON.parse(localStorage.getItem('ndp_map_f') || '{}')); } catch (_) {}
+  const fSave = () => { try { localStorage.setItem('ndp_map_f', JSON.stringify(F)); } catch (_) {} };
+  function ok(g) {
+    const t = g[7];
+    if (t[0] < d1y) return false;   // 최근 1년 안에 거래된 단지만
+    const P = FO.p[1][F.p]; if (t[1] < P[1] || t[1] > P[2]) return false;
+    if (F.y) { const Y = FO.y[1][F.y], p = pyOf(g); if (!p || p < Y[1] || p > Y[2]) return false; }
+    if (F.a) { const A = FO.a[1][F.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
+    if (F.h && (g[6] || 0) < FO.h[1][F.h][1]) return false;
+    if (F.n && !g[9]) return false;
+    return true;
+  }
+  const dn = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';
+  function flDraw() {
+    $('fl').querySelectorAll('button').forEach(b => {
+      const k = b.dataset.f;
+      if (k === 'n') { b.classList.toggle('on', !!F.n); return; }
+      b.classList.toggle('on', !!F[k]);
+      b.innerHTML = (F[k] ? FO[k][1][F[k]][0] : FO[k][0]) + dn;
+    });
+  }
+  let fk = '';
+  function fOpen(k) {
+    fk = k; $('fst').textContent = FO[k][0];
+    $('fsg').innerHTML = FO[k][1].map((o, i) => `<button type="button" data-i="${i}" class="${i === F[k] ? 'on' : ''}">${o[0]}</button>`).join('');
+    $('fs').hidden = $('dim').hidden = false;
+  }
+  const fClose = () => { $('fs').hidden = $('dim').hidden = true; };
+  $('fsg').onclick = e => { const b = e.target.closest('button'); if (!b) return; F[fk] = +b.dataset.i; fSave(); fClose(); flDraw(); shown = 20; render(); };
+  $('fsx').onclick = $('dim').onclick = fClose;
+  $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'n') { F.n = F.n ? 0 : 1; fSave(); flDraw(); shown = 20; render(); } else fOpen(b.dataset.f); };
+  flDraw();
+
+  // ---- 아래 시트
+  let SM = 'peek', SO = 'hi', shown = 20, pick = null, vis = [];
+  function shSet(m) { SM = m; $('sh').className = 'sh' + (m === 'peek' ? '' : ' ' + m); $('sbd').scrollTop = 0; }
+  const card = (g, big) => {
+    const t = g[7], b = g[8] === 'b';
+    const meta = [g[4], g[5] ? `${String(g[5]).slice(2)}년 입주` : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
+    return `<a class="nc${big ? ' one-c' : ''}" href="${g[3]}"><div class="r1"><span class="nm">${esc(g[0])}</span></div><div class="lc">${esc(meta)}</div>` +
+      `<div class="r3"><span class="kd ${b ? 'b' : 's'}">${b ? '분양권' : '매매'}</span><span class="pr">${won(t[1])}</span>${g[9] ? '<span class="stk">신고가</span>' : ''}<span class="am">${esc(pyL(g))} · ${t[2]}층</span><span class="d">${dL(t[0])}</span></div></a>`;
+  };
+  function sheet() {
+    if (pick) {
+      $('stt').innerHTML = '';
+      $('sbd').innerHTML = card(pick, 1) + `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${pick[3]}">단지 상세 보기 ›</a></div>`;
+      $('bBack').onclick = () => { pick = null; draw(); shSet('full'); sheet(); };
+      return;
+    }
+    const L = vis.slice();
+    if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => a[7][1] - b[7][1]); else L.sort((a, b) => b[7][1] - a[7][1]);
+    $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
+    const so = $('so'); if (so) { so.value = SO; so.onclick = e => e.stopPropagation(); so.onchange = () => { SO = so.value; shown = 20; sheet(); }; }
+    $('sbd').innerHTML = Z < ZC ? `<p class="sub">동네 동그라미를 누르거나 지도를 확대하면 단지별 가격이 보여요.</p>`
+      : !L.length ? `<p class="sub">이 화면에 조건에 맞는 단지가 없어요.${F.p || F.y || F.a || F.h || F.n ? ' 필터를 바꿔 보세요.' : ''}</p>`
+      : L.slice(0, shown).map(g => card(g)).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
+    const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; sheet(); };
+  }
+  $('shd').onclick = () => { if (pick) return; shSet(SM === 'full' ? 'peek' : 'full'); };
+  let ty0 = null;
+  $('shd').addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+  $('shd').addEventListener('touchend', e => { if (ty0 == null) return; const dy = e.changedTouches[0].clientY - ty0; ty0 = null; if (Math.abs(dy) < 30) return; e.preventDefault(); if (pick && dy > 0) { pick = null; draw(); shSet('peek'); sheet(); return; } if (!pick) shSet(dy < 0 ? 'full' : 'peek'); });
+  $('bL').onclick = () => { pick = null; draw(); shSet(SM === 'full' ? 'peek' : 'full'); sheet(); };
+
+  // ---- 지도
+  const ZC = 15, ZD = 13, ZG = 10;   // 15↑ 단지 · 13~14 동 · 10~12 구·군 · 그 아래는 확대 안내
+  let M = null, Z = 16, OV = [], meMk = null;
+  const CELLS = new Map();
+  const cell = k => CELLS.get(k) || (CELLS.set(k, fetch(`geo/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).catch(() => [])), CELLS.get(k));
+  const fail = () => { $('fail').hidden = false; $('sh').hidden = true; };
+  if (!KEY) return fail();
+  window.navermap_authFailure = fail;
+  const sc = document.createElement('script');
+  sc.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(KEY)}`;
+  sc.onerror = fail; sc.onload = init; document.head.appendChild(sc);
+
+  let all = [];
+  async function load() {
+    const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), ks = [];
+    for (let a = Math.floor(sw.lat() * 5); a <= Math.floor(ne.lat() * 5); a++) for (let c = Math.floor(sw.lng() * 5); c <= Math.floor(ne.lng() * 5); c++) ks.push(`${a}_${c}`);
+    if (ks.length > 30) { all = []; return; }
+    all = (await Promise.all(ks.map(cell))).flat();
+  }
+  const html = (h, a) => ({ content: `<div style="position:relative;width:0;height:0">${h}</div>`, anchor: new naver.maps.Point(0, 0) });
+  const cv = document.createElement('canvas').getContext('2d');
+  const tw = (t, f) => { cv.font = f; return cv.measureText(t).width; };
+  function clear() { OV.forEach(o => o.setMap(null)); OV = []; }
+  function add(pos, h, z, fn) { const m = new naver.maps.Marker({ position: pos, map: M, icon: html(h), zIndex: z }); if (fn) naver.maps.Event.addListener(m, 'click', fn); OV.push(m); return m; }
+  function draw() {
+    clear();
+    Z = M.getZoom();
+    const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), y0 = sw.lat(), y1 = ne.lat(), x0 = sw.lng(), x1 = ne.lng();
+    const inB = g => g[1] >= y0 && g[1] <= y1 && g[2] >= x0 && g[2] <= x1;
+    vis = all.filter(g => inB(g) && ok(g));
+    $('hint').hidden = Z >= ZG; if (Z < ZG) $('hint').textContent = '지도를 확대하면 동네별 시세가 보여요';
+    if (Z < ZG) return;
+    const P = M.getProjection(), px = g => P.fromCoordToOffset(new naver.maps.LatLng(g[1], g[2]));
+    if (Z < ZC) {   // 동·구 동그라미: 평균 최근 거래가 · 단지 수
+      const grp = new Map();
+      vis.forEach(g => { const w = (g[4] || '').split(' '), sd = g[3].split('/')[0]; const k = Z >= ZD ? sd + ' ' + g[4] : sd + ' ' + w[0]; const lb = Z >= ZD ? (w[w.length - 1] || w[0]) : w[0]; if (!k.trim()) return; const o = grp.get(k) || { lb, n: 0, s: 0, y: 0, x: 0 }; o.n++; o.s += g[7][1]; o.y += g[1]; o.x += g[2]; grp.set(k, o); });
+      [...grp.values()].sort((a, b) => b.n - a.n).slice(0, 60).forEach(o => {
+        const c = new naver.maps.LatLng(o.y / o.n, o.x / o.n);
+        add(c, `<div class="cl"><span>${esc(o.lb)}</span><b>${eok1(Math.round(o.s / o.n))}</b><small>${o.n}곳</small></div>`, 10, () => { M.morph(c, Z >= ZD ? ZC : ZD); });
+      });
+      return;
+    }
+    // 단지 말풍선: 가격 높은 순(신고가·고른 단지 먼저), 겹치면 점
+    const L = vis.slice().sort((a, b) => (pick === b) - (pick === a) || b[9] - a[9] || b[7][1] - a[7][1]);
+    const box = [], fN = '600 10.5px Pretendard', fP = '800 13px Pretendard';
+    let n = 0;
+    L.forEach(g => {
+      const o = px(g), sel = pick === g, h = g[9] ? 'h' : '';
+      const w = Math.max(Math.min(tw(g[0], fN), 120), tw(`${pyL(g)} ${eok1(g[7][1])}`, fP)) + 18, bb = [o.x - w / 2, o.y - 46, o.x + w / 2, o.y];
+      if (!sel && (n >= 80 || box.some(q => !(bb[2] < q[0] || bb[0] > q[2] || bb[3] < q[1] || bb[1] > q[3])))) {
+        if (OV.length < 400) add(new naver.maps.LatLng(g[1], g[2]), `<div class="md ${h}"></div>`, 1, () => choose(g));
+        return;
+      }
+      box.push(bb); n++;
+      add(new naver.maps.LatLng(g[1], g[2]), `<div class="mk ${sel ? 's' : h}"><div class="bx"><span>${esc(g[0])}</span><b>${esc(pyL(g))} ${eok1(g[7][1])}</b></div><i></i></div>`, sel ? 100 : g[9] ? 20 : 10, () => choose(g));
+    });
+  }
+  function choose(g) { pick = g; draw(); shSet('one'); sheet(); }
+  async function refresh() {
+    try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
+    await load();
+    if (pick && !all.includes(pick)) pick = null;
+    draw(); if (!pick) { shown = 20; sheet(); }
+  }
+  function render() { if (!M) return; pick = null; draw(); shSet(SM === 'one' ? 'peek' : SM); sheet(); }
+
+  function getPos() {
+    const C = window.Capacitor, G = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Geolocation;
+    if (G) return G.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }).then(p => p.coords);
+    return new Promise((ok_, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok_(p.coords), no, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }) : no(new Error('no geolocation')));
+  }
+  async function locate(move) {
+    try {
+      const c = await getPos(), p = new naver.maps.LatLng(c.latitude, c.longitude);
+      if (meMk) meMk.setPosition(p); else meMk = new naver.maps.Marker({ position: p, map: M, icon: html('<div class="me"></div>'), zIndex: 5, clickable: false });
+      if (move) M.morph(p, Math.max(M.getZoom(), 16));
+    } catch (e) { if (move) alert('위치를 확인하지 못했어요.\n아이폰 설정 → 옆집얼마 → 위치에서 "앱을 사용하는 동안"을 켜 주세요.'); }
+  }
+  $('bM').onclick = () => M && locate(true);
+
+  function init() {
+    if (!window.naver || !naver.maps) return fail();
+    let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}
+    M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : 37.5665, v ? v[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
+    let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
+    naver.maps.Event.addListener(M, 'click', () => { if (pick) { pick = null; draw(); shSet('peek'); sheet(); } });
+    sheet();
+    locate(!v);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
+  }
+})();
+</script>
+</body>
+</html>

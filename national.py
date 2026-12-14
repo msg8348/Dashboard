@@ -1346,6 +1346,8 @@ def main():
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
         f.write(env.get_template("nearby.html").render(today=now.strftime("%Y%m%d")))
+    with open(os.path.join(SITE, "map.html"), "w", encoding="utf-8") as f:   # 지도 (앱 메뉴) — 네이버 지도 Client ID 는 GitHub Secrets(NAVER_MAP_ID), 없으면 목록(nearby)으로 안내
+        f.write(env.get_template("map.html").render(today=now.strftime("%Y%m%d"), naver_map_id=os.environ.get("NAVER_MAP_ID", "").strip()))
     with open(os.path.join(SITE, "settings.html"), "w", encoding="utf-8") as f:   # 설정 (화면 모드 · 나중에 알림)
         f.write(env.get_template("settings.html").render(today=now.strftime("%Y%m%d"),   # 알림 지역 고르기용 (시·도 → 구·군)
                 regs=[[h["key"], "전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
