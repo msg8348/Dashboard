@@ -52,7 +52,7 @@
 {%- if l2opts %}{% if level == 1 %}<span class="sep">›</span>{% endif %}<label class="l2sel"><select aria-label="{{ L2W }} 선택" onchange="if (this.value) location.href = this.value">
 <option value="{{ 'index.html' if level == 2 else '' }}"{% if level == 1 %} selected{% endif %}>{{ L2W }} 전체</option>
 {% for n, h in l2opts %}<option value="{{ h }}"{% if level == 2 and n == region %} selected{% endif %}>{{ n }}</option>{% endfor %}
-</select></label>{% endif %}</nav>{% endif %}<span class="tbtns"><a class="menu-btn" href="{{ root|default('') }}fav.html" aria-label="관심단지">{{ ic('star') }}</a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()">{{ ic('menu') }}</button></span></div>
+</select></label>{% endif %}</nav>{% endif %}<span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><a class="menu-btn" href="{{ root|default('') }}fav.html" aria-label="관심단지">{{ ic('star') }}</a><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()">{{ ic('menu') }}</button></span></div>
 {% set PAGES = [('요약','sum',1),('실거래','sale',2)] %}   {#- 최고가·거래활발도는 홈 메뉴로 옮김 #}
 
 <!-- ============ 1. 요약 ============ -->

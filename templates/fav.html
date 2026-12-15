@@ -75,7 +75,7 @@
 </style>
 </head>
 <body><div class="wrap">
-<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">관심단지<small id="fcnt"></small></h1><span class="tbtns"><a class="menu-btn on" href="fav.html" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></a><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div>
+<div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">관심단지<small id="fcnt"></small></h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><a class="menu-btn on" href="fav.html" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></a></span></div>
 <div class="head"><button class="rgbtn" id="rgbtn" type="button" onclick="openRg()"></button><button class="setbtn" type="button" onclick="openSet()">관심단지 설정</button></div>
 <div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">최근 7일 실거래</button></div>
 <div id="vlist"></div>
