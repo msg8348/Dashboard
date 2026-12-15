@@ -1320,6 +1320,24 @@ def main():
     ddays.reverse()
     daily = [[d, hist_d.get(d, {}).get("_")] for d in ddays]
     daily_by = {k: [hist_d.get(d, {}).get(k) for d in ddays] for k in ["_"] + [h["key"] for h in home]}
+    # 홈 막대그래프: 최근 1년(52주) 주별 '계약일' 매매 건수 (월요일 시작 주). 신고 기한이 계약 후 30일이라
+    # 그 주 일요일이 30일 안인 최근 주는 아직 늘어나는 중 → 빗금 ('신고 중'). DB 는 13개월치라 1년이 다 들어 있음
+    wk0 = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    wks = [(wk0 - timedelta(weeks=i)).strftime("%Y%m%d") for i in range(51, -1, -1)]
+    wcut = (now - timedelta(days=36)).strftime("%Y%m%d")   # 주 시작(월)이 이보다 뒤면 그 주 일요일이 30일 안
+    wfade = sum(1 for w in wks if w > wcut)
+    import collections   # (위 'from collections import Counter' 가 함수 안에 있어 Counter 는 여기서 지역 이름)
+    wk_by = {"_": collections.Counter()}
+    for sd in sidos:
+        c = collections.Counter()
+        for t in dbs["sale"][sd["key"]]["trades"]:
+            dt = str(t.get("dt") or "")
+            if dt >= wks[0] and dt <= today_d:
+                d0 = datetime.strptime(dt, "%Y%m%d")
+                c[(d0 - timedelta(days=d0.weekday())).strftime("%Y%m%d")] += 1
+        wk_by[sd["key"]] = c
+        wk_by["_"].update(c)
+    weekly_by = {k: [c.get(w, 0) for w in wks] for k, c in wk_by.items()}
     # 주요거래 이미지의 '거래량 추이': 시도별 최근 60일 공개일 신규 매매 → major/{시도}.json 에 덧붙임
     d60 = (now - timedelta(days=59)).strftime("%Y%m%d")
     for h in home:
@@ -1332,7 +1350,7 @@ def main():
                 json.dump(mj, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "moved.json"), "w", encoding="utf-8") as f:
         json.dump(moved_paths, f, ensure_ascii=False, separators=(",", ":"))
-    hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by,
+    hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by, "wks": wks, "weekly": weekly_by["_"], "weekly_by": weekly_by, "wfade": wfade,
           "tot": {k: sum(h[k] for h in home) for k in ("cnt", "high", "rent")},
           "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
