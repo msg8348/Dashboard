@@ -72,6 +72,29 @@
     if (ch) Fav.set(out);
     return ch;
   };
+  // 관심 버튼 누른 뒤 무슨 일이 생기는지 아래 토스트로 안내 (로그인 안내 시트가 뜬 경우는 조용히)
+  let toastT;
+  Fav.toast = (html, ms) => {
+    let t = document.querySelector('.ndp-toast');
+    if (!t) {
+      const st = document.createElement('style');
+      st.textContent = `.ndp-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;background:#1d2433;color:#fff;border-radius:14px;padding:12px 16px;font-family:inherit;font-size:14px;line-height:1.45;letter-spacing:-.2px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(15,22,40,.25)}
+.ndp-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.ndp-toast{word-break:keep-all}.ndp-toast b{font-weight:800}.ndp-toast small{display:block;color:#b9c1ce;font-size:12.5px;margin-top:2px}
+.ndp-toast .row{display:flex;align-items:center;gap:14px}.ndp-toast .row>div{flex:1;min-width:0}
+.ndp-toast a{flex:none;color:#ffd84d;font-weight:800;font-size:13.5px;text-decoration:none;white-space:nowrap}`;
+      document.head.appendChild(st);
+      t = document.createElement('div'); t.className = 'ndp-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t);
+    }
+    t.innerHTML = html; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 3200);
+  };
+  Fav.say = (was, now) => {
+    if (was === now) return;
+    if (!now) return Fav.toast('<div class="row"><div>관심단지에서 뺐어요<small>이 단지의 실거래 알림도 더 이상 오지 않아요</small></div></div>', 2400);
+    const v = (() => { try { return JSON.parse(localStorage.getItem('ndp_notify')) || {}; } catch (e) { return {}; } })();
+    const off = !v.fav || ('Notification' in window && !(Push.pn && Push.pn()) && Notification.permission !== 'granted');
+    Fav.toast(`<div class="row"><div>⭐ <b>관심단지에 담았어요</b><small>${off ? '알림을 켜면 새 실거래를 알려드려요' : '새 실거래가 뜨면 알림으로 알려드려요'}</small></div>${off ? `<a href="${ROOT}settings.html">알림 켜기 ›</a>` : `<a href="${ROOT}fav.html">관심단지 ›</a>`}</div>`);
+  };
   window.NDPFav = Fav;
   // ---- 카카오·Apple 로그인: 관심단지를 계정에 저장 (알림 서버 /auth/kakao · /auth/apple · /me/fav) — 토큰은 이 기기 localStorage
   const AKEY = 'ndp_auth', AUTH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
@@ -370,7 +393,7 @@
   document.querySelectorAll('[data-fav]').forEach(b => {
     const it = JSON.parse(b.dataset.fav);
     const paint = () => { const on = Fav.has(it[2]); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? '관심단지 해제' : '관심단지 추가'); };
-    b.onclick = () => { Fav.toggle(it); paint(); };
+    b.onclick = () => { const was = Fav.has(it[2]); Fav.toggle(it); paint(); Fav.say(was, Fav.has(it[2])); };
     window.addEventListener('ndpfav', paint);   // 예전 분양권 주소가 새 단지 주소로 바뀌었을 때
     paint();
   });
