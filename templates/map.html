@@ -50,25 +50,28 @@
   .cl span{font-size:12px;font-weight:700;opacity:.85}.cl b{font-size:15px;font-weight:800}.cl small{font-size:11px;font-weight:600;opacity:.75}
   .me{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,128,237,.18)}
   /* 아래 시트: 접힘(peek) · 펼침(full) · 단지(one) */
-  .sh{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-direction:column;transition:height .22s ease;height:calc(152px + env(safe-area-inset-bottom))}   /* 접힘: 첫 단지 한 줄까지 보이게 */
-  .sh.full{height:calc(100% - var(--top,64px) - 54px)}
+  .sh{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-direction:column;transition:height .22s ease;height:calc(130px + env(safe-area-inset-bottom))}   /* 접힘: 첫 단지 한 줄까지 보이게 */
+  .sh.full{height:min(calc(100% - var(--top,64px) - 54px), var(--fh,100vh))}   /* 펼침: 단지 5곳 높이까지 (적으면 그만큼) · 나머지는 스크롤 */
+  .smr{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none;opacity:0;transition:opacity .2s}   /* 펼친 목록 아래에 더 있으면 끝 카드가 살짝 흐려짐 */
+  .sh.full.hasm .smr{opacity:1}
+  html.dk .smr{background:linear-gradient(rgba(24,31,44,0),#181f2c)}
   .sh.one{height:auto}
   .sh .hd{flex:none;padding:8px 16px 8px;cursor:pointer;touch-action:none}
   .sh .gr{width:38px;height:5px;border-radius:3px;background:#d5dbe3;margin:0 auto 10px}
   .sh .tt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:800}
-  .sh .tt b{color:var(--teal)}
+  .sh .tt b{color:#2f5bd3}
   .sh .tt select{height:30px;border-radius:999px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 8px}
   .sh .bd{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 16px calc(14px + env(safe-area-inset-bottom))}
   .sh .sub{font-size:13px;color:var(--muted);line-height:1.5}
   /* 목록: 왼쪽 단지 정보 · 오른쪽 금액 + 5년 추이 (아랫줄 맞춤) */
-  .li{display:flex;align-items:flex-end;padding:13px 0;border-bottom:1px solid #eef0f3;text-decoration:none;color:var(--ink)}
+  .li{display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #eef0f3;text-decoration:none;color:var(--ink)}
   .li:last-child{border-bottom:0}
   .li .l{flex:1;min-width:0;white-space:nowrap}
   .li .nm{display:flex;align-items:center;gap:6px}.li .nm b{font-size:17px;font-weight:800;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis}
   .li .mm{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
-  .li .lt{font-size:12.5px;color:#6b7686;font-weight:600;margin-top:5px;overflow:hidden;text-overflow:ellipsis}.li .lt b{color:var(--ink);font-weight:800}
-  .li .pr2{flex:none;margin-left:8px;text-align:right}.li .pr2 b{display:block;font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1}.li .pr2 small{display:block;font-size:12px;color:var(--muted);font-weight:700;line-height:1.25}
-  .li .sp{flex:none;width:92px;height:52px;margin-left:14px;margin-bottom:2px}
+  .li .lt{font-size:12.5px;color:#6b7686;font-weight:600;margin-top:3px;overflow:hidden;text-overflow:ellipsis}.li .lt b{color:var(--ink);font-weight:800}
+  .li .pr2{flex:none;margin-left:8px;text-align:right}.li .pr2 b{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px;line-height:1.1}.li .pr2 small{display:block;font-size:12px;color:var(--muted);font-weight:700;line-height:1.25}
+  .li .sp{flex:none;width:84px;height:38px;margin-left:12px}
   @media (max-width:370px){.li .sp{display:none}}
   .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
   .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
@@ -125,7 +128,7 @@
   <div class="hint" id="hint" hidden></div>
   <div class="fail" id="fail" hidden><b>지도를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요.<br>그동안은 목록으로 볼 수 있어요.</span><a href="nearby.html">목록으로 보기</a></div>
 </div>
-<div class="sh" id="sh"><div class="hd" id="shd"><div class="gr"></div><div class="tt" id="stt"></div></div><div class="bd" id="sbd"></div></div>
+<div class="sh" id="sh"><div class="hd" id="shd"><div class="gr"></div><div class="tt" id="stt"></div></div><div class="bd" id="sbd"></div><div class="smr" id="smr" aria-hidden="true"></div></div>
 <div class="dim" id="dim" hidden></div>
 <div class="fs" id="fs" role="dialog" aria-label="필터" hidden><div class="gr"></div><h2><span>필터</span><button type="button" id="fsx">닫기</button></h2><div id="fsb"></div></div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
@@ -266,7 +269,7 @@
 
   // ---- 작은 추이 그래프 (목록): 5년 분기 평균
   function spark(q) {
-    const W = 92, H = 52, v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
+    const W = 84, H = 38, v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
     if (v.length < 3) return '';
     const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), r = (hi - lo) || 1;
     const P = v.map(p => [(p[0] / 19) * (W - 4) + 1, 4 + (H - 8) * (1 - (p[1] - lo) / r)]);
@@ -277,17 +280,25 @@
 
   // ---- 아래 시트
   let SM = 'peek', SO = 'hi', shown = 20, pick = null, vis = [], ready = false;   // ready: 첫 단지 데이터를 받았는지
-  function shSet(m) { SM = m; $('sh').className = 'sh' + (m === 'peek' ? '' : ' ' + m); $('sbd').scrollTop = 0; }
+  function shSet(m) { SM = m; $('sh').className = 'sh' + (m === 'peek' ? '' : ' ' + m); $('sbd').scrollTop = 0; setTimeout(moreHint, 320); }
   const metaOf = (g, full) => [full ? g[4] : (g[4] || '').split(' ').pop(), g[5] ? (full ? `${g[5]}년 입주` : `${g[5]}년`) : '', g[6] ? g[6].toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
   function row(g) {
     const x = X(g), t = mode(), b = g[8] === 'b', v = priceOf(g);
     let lt = '';
     if (b) lt = `최근 거래 <b>${dL(g[7][0])}</b>`;
-    else if (t === 0) lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` + (x.s ? ` · 갭 <b>${eok1(Math.max(0, x.s[0] - x.j[0]))}</b>` : '') : x.w ? `월세 <b>${dep(x.w[0])}/${x.w[1]}</b>` : '';
-    else if (t === 1) lt = x.s ? `매매 <b>${eok1(x.s[0])}</b> · 갭 <b>${eok1(Math.max(0, x.s[0] - v))}</b>` : '';
+    else if (t === 0) lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` : x.w ? `월세 <b>${dep(x.w[0])}/${x.w[1]}</b>` : '';
+    else if (t === 1) lt = x.s ? `매매 <b>${eok1(x.s[0])}</b>` : '';
     else lt = x.j ? `전세 <b>${eok1(x.j[0])}</b>` : x.s ? `매매 <b>${eok1(x.s[0])}</b>` : '';
-    return `<a class="li" href="${aQ(g, yOn() ? x.a : null)}"><div class="l"><div class="nm"><b>${esc(g[0])}</b>${hiOf(g) && t === 0 ? '<span class="stk">신고가</span>' : ''}</div><div class="mm">${esc(metaOf(g))}</div><div class="lt">${lt || '&nbsp;'}</div></div>` +
+    return `<a class="li" href="${aQ(g, yOn() ? x.a : null)}"><div class="l"><div class="nm"><b>${esc(g[0])}</b>${hiOf(g) && t === 0 ? '<span class="stk">신고가</span>' : ''}</div><div class="lt">${[g[5] ? esc(String(g[5]).slice(2)) + '년' : '', g[6] ? g[6].toLocaleString() + '세대' : '', lt].filter(Boolean).join(' · ') || '&nbsp;'}</div></div>` +
       `<div class="pr2"><b>${priceL(g)}</b><small>${esc(pyL(g))} ${b ? '분양권' : TN[t]}</small></div><div class="sp">${t === 0 ? spark(x.q) : ''}</div></a>`;
+  }
+  const dongOf = L => {   // 보이는 단지에 가장 많은 동 (파란 글씨)
+    const n = {}; let top = '', c = 0;
+    L.forEach(g => { const d = (g[4] || '').split(' ').pop(); if (!/[동읍면가리]$/.test(d)) return; n[d] = (n[d] || 0) + 1; if (n[d] > c) { c = n[d]; top = d; } });
+    return top ? `<b>${esc(top)}</b> ` : '';
+  };
+  function moreHint() {   // 펼친 목록 아래에 더 있으면 끝을 흐리게
+    const bd = $('sbd'); $('sh').classList.toggle('hasm', bd.scrollHeight - bd.scrollTop - bd.clientHeight > 6);
   }
   function sheet() {
     if (pick) return one(pick);
@@ -295,12 +306,19 @@
     if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => pv(a) - pv(b)); else L.sort((a, b) => pv(b) - pv(a));
     const kind = F.b ? '분양권 ' : F.t ? TN[F.t] + ' ' : '';
     if (!ready) { $('stt').innerHTML = '<span>단지를 불러오는 중…</span>'; $('sbd').innerHTML = ''; return; }   // 받기 전엔 '0곳'이라고 하지 않음
-    $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 ${kind}단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
+    $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 ${dongOf(L)}${kind}단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
     const so = $('so'); if (so) { so.value = SO; so.onclick = e => e.stopPropagation(); so.onchange = () => { SO = so.value; shown = 20; sheet(); }; }
     $('sbd').innerHTML = Z < ZC ? `<p class="sub">동네 동그라미를 누르거나 지도를 확대하면 단지별 가격이 보여요.</p>`
       : !L.length ? `<p class="sub">이 화면에 조건에 맞는 단지가 없어요.${fOn() ? ' 필터를 바꿔 보세요.' : ''}</p>`
       : L.slice(0, shown).map(row).join('') + (shown < L.length ? `<button class="more" type="button" id="more">더보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : '');
     const mb = $('more'); if (mb) mb.onclick = () => { shown += 20; sheet(); };
+    fitH(); requestAnimationFrame(moreHint);
+  }
+  function fitH() {   // 펼친 목록 높이 = 머리 + 단지 5곳 (적으면 그만큼 · 화면보다 길면 CSS 가 최대 높이로 자름)
+    const bd = $('sbd'), a = bd.firstElementChild, z = bd.children[Math.min(bd.children.length, 5) - 1];
+    const sh = $('sh'); if (!a) return sh.style.removeProperty('--fh');
+    const cs = getComputedStyle(bd), inner = z.getBoundingClientRect().bottom - a.getBoundingClientRect().top + parseFloat(getComputedStyle(z).marginBottom || 0);
+    sh.style.setProperty('--fh', Math.max(200, Math.ceil($('shd').offsetHeight + inner + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2 - (bd.children.length > 5 ? 26 : 0))) + 'px');   // 더 있으면 5번째 카드 아래 절반이 흐려지게
   }
 
   // ---- 단지 카드: 평형 탭 · 매매 1개월 평균(없으면 3개월) · 최고가(최근 1개월 신고가면 스티커) · 5년 추이 · 전세·갭
@@ -408,6 +426,7 @@
   }
   // 시트 높이 바꿀 때 부드럽게: 지금 높이 → 바뀐 높이로 미끄러지듯 (auto 높이인 단지 카드도)
   const SH = $('sh'), EASE = 'height .3s cubic-bezier(.2,.8,.2,1)';
+  $('sbd').addEventListener('scroll', moreHint, { passive: true });
   let glT = 0;
   function glide(fn, from) {
     const h0 = from != null ? from : SH.offsetHeight;
