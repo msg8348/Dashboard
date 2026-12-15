@@ -683,7 +683,7 @@
     const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
     let last = '';
     const sync = () => { try {
-      const v = { region: localStorage.getItem('ndp_region_fav') || '', regionDir: localStorage.getItem('ndp_region_fav_dir') || '', fav: JSON.stringify(window.NDPFav ? NDPFav.get().slice(0, 14) : []) }, k = JSON.stringify(v);
+      const v = { region: localStorage.getItem('ndp_region_fav') || '', regionDir: localStorage.getItem('ndp_region_fav_dir') || '', fav: JSON.stringify(window.NDPFav ? NDPFav.get().slice(0, 20) : []) }, k = JSON.stringify(v);
       if (W && k !== last) { last = k; W.set(v).catch(() => { last = ''; }); }
     } catch (_) {} };
     if (W) { sync(); addEventListener('storage', sync); addEventListener('pageshow', sync); addEventListener('ndpfavset', sync); addEventListener('ndprg', sync); document.addEventListener('visibilitychange', sync); }

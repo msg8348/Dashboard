@@ -164,7 +164,7 @@ struct Provider: AppIntentTimelineProvider {
               newCount: 1, empty: nil, emptyURL: "fav.html")
     }
     private func cap(_ f: WidgetFamily) -> Int {
-        switch f { case .systemSmall: return 3; case .systemMedium: return 6; case .systemLarge: return 14; default: return 3 }
+        switch f { case .systemSmall: return 3; case .systemMedium: return 6; case .systemLarge: return 20; default: return 3 }
     }
     func snapshot(for c: ConfigIntent, in context: Context) async -> Entry {
         context.isPreview ? placeholder(in: context) : await load(c, max: cap(context.family))
@@ -184,9 +184,9 @@ struct RowView: View {
     var body: some View {
         HStack(spacing: 4) {
             if r.isNew { Circle().fill(UP).frame(width: 5, height: 5) }
-            Text(r.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(r.name).font(.system(size: 13, weight: .bold)).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 2)
-            Text(eok(r.price)).font(.system(size: 12.5, weight: .heavy)).foregroundColor(BLUE).lineLimit(1).fixedSize()
+            Text(eok(r.price)).font(.system(size: 13, weight: .heavy)).foregroundColor(BLUE).lineLimit(1).fixedSize()
             if let (t, c) = diffText(r.diff) { Text(t).font(.system(size: 10, weight: .bold)).foregroundColor(c).lineLimit(1).fixedSize() }
             Text(r.right).font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary).lineLimit(1).fixedSize()
         }
@@ -199,7 +199,7 @@ struct SmallRow: View {   // 작은 칸: 두 줄 (단지명 / 가격 · 변화 �
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 3) {
                 if r.isNew { Circle().fill(UP).frame(width: 5, height: 5) }
-                Text(r.name).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(r.name).font(.system(size: 12, weight: .bold)).lineLimit(1).truncationMode(.tail)
             }
             HStack(spacing: 4) {
                 Text(eok(r.price)).font(.system(size: 13, weight: .heavy)).foregroundColor(BLUE)
@@ -259,20 +259,26 @@ struct NdpWidgetView: View {
                 Text(msg).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             } else if family == .systemSmall {
-                ForEach(e.rows.prefix(3), id: \.self) { SmallRow(r: $0) }
-                Spacer(minLength: 0)
-            } else {
-                let per = family == .systemMedium ? 3 : 7   // 왼쪽 열 위→아래를 채운 뒤 오른쪽 열
-                let n = Swift.min(e.rows.count, per)
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: family == .systemMedium ? 9 : 8) {
-                        ForEach(Array(e.rows.prefix(n)), id: \.self) { r in Link(destination: link(r.url)) { RowView(r: r) } }
-                    }
-                    VStack(alignment: .leading, spacing: family == .systemMedium ? 9 : 8) {
-                        ForEach(Array(e.rows.dropFirst(n).prefix(per)), id: \.self) { r in Link(destination: link(r.url)) { RowView(r: r) } }
+                VStack(alignment: .leading, spacing: 0) {   // 3칸을 위젯 높이에 고르게
+                    ForEach(0..<3, id: \.self) { i in
+                        Group { if i < e.rows.count { SmallRow(r: e.rows[i]) } else { Color.clear } }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }
                 }
-                Spacer(minLength: 0)
+            } else {
+                let per = family == .systemMedium ? 3 : 10   // 왼쪽 열 위→아래를 채운 뒤 오른쪽 열
+                HStack(alignment: .top, spacing: 12) {   // 줄마다 칸을 나눠 위젯 높이를 꽉 채움
+                    ForEach(0..<2, id: \.self) { col in
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(0..<per, id: \.self) { k in
+                                let i = col * per + k
+                                Group {
+                                    if i < e.rows.count { Link(destination: link(e.rows[i].url)) { RowView(r: e.rows[i]) } } else { Color.clear }
+                                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                }
             }
         }
         .widgetURL(link(family == .systemSmall ? (e.rows.first?.url ?? e.emptyURL) : e.emptyURL))
