@@ -855,6 +855,8 @@ def main():
     ap.add_argument("--skip-if-done", action="store_true", help="오늘 신규 공개분을 이미 수집했으면 건너뜀 (GitHub 보조 예약 실행용 — 주 실행은 Cloudflare)")
     ap.add_argument("--only", default="", help="시도 코드만 (예: 26,41) — 시험용")
     args = ap.parse_args()
+    if not args.no_fetch:   # 아침 수집 실행은 빨리 끝나게: 건축물대장 공급면적(카드 평형) 조회는 화면만 다시 만드는 실행(오후 예약·수동 배포)에서만
+        os.environ.setdefault("BLDG_SUP_MAX", "0")
     now = datetime.now(D.KST)
 
     migrate_busan()
