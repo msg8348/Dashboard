@@ -1,6 +1,6 @@
 // 옆집얼마 위젯 — 홈 화면(작은·중간·큰 칸) + 잠금화면(한 줄·직사각형·원)
 // 보여줄 목록 (위젯 길게 눌러 '위젯 편집'):
-//   관심단지 — 앱 관심단지 목록 위에서부터: 단지명 · 최근 매매가 · 직전 같은 평형 대비 · 거래일 (오늘 새 거래면 빨간 점)
+//   관심단지 — 앱 관심단지 목록 위에서부터: 단지명 · 최근 매매가 · 직전 같은 평형 대비 · 거래일 (오늘 새 거래면 초록 점)
 //   관심지역 — 그 시도의 가장 최근 공개일 매매를 높은 가격부터: 단지명 · 가격 · 직전 같은 평형 대비 · 평형
 // 데이터: 관심단지 목록·관심지역 = 앱이 App Group 에 저장 (static/search.js → WidgetBridge)
 //         단지 거래 = data.nextdoorprice.com/{시도}/apt/{번호}.json · 분양권은 페이지 안 pdata
@@ -15,6 +15,7 @@ private let DATA = "https://data.nextdoorprice.com/"
 private let BLUE = Color(red: 0.184, green: 0.357, blue: 0.827)   // #2f5bd3 매매
 private let UP = Color(red: 0.898, green: 0.282, blue: 0.302)     // #e5484d
 private let DOWN = Color(red: 0.184, green: 0.357, blue: 0.827)
+private let NEWDOT = Color(red: 0.059, green: 0.541, blue: 0.455)   // #0f8a74 오늘 새 거래 점 (초록)
 private let GRAY = Color(red: 0.541, green: 0.580, blue: 0.639)   // #8a94a3
 
 // MARK: - 위젯 편집 (보여줄 목록 · 지역)
@@ -211,13 +212,13 @@ struct Logo: View {   // 옆집얼마 로고 (집 두 채)
     }
 }
 
-struct Cell: View {   // 두 줄: 단지명(·빨간 점) / 가격 · 변화 · 거래일(또는 평형)
+struct Cell: View {   // 두 줄: 단지명(·초록 점) / 가격 · 변화 · 거래일(또는 평형)
     let r: Row
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 3) {
                 Text(r.name).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).truncationMode(.tail)
-                if r.isNew { Circle().fill(UP).frame(width: 6, height: 6) }
+                if r.isNew { Circle().fill(NEWDOT).frame(width: 6, height: 6) }
             }
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(eok(r.price)).font(.system(size: 14.5, weight: .black)).foregroundColor(BLUE)
