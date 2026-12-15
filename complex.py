@@ -94,11 +94,16 @@ def find_kapt(idx, u, j, name, ckey, by=None):
 
 
 def kname(rows, n):
-    """국토부 이름이 숫자로 끝나고 K-apt 이름이 거기에 '차'·'단지'만 붙은 것이면 K-apt 이름 (타워팰리스1 → 타워팰리스1차)."""
+    """국토부 이름이 숫자로 끝나고 K-apt 이름이 거기에 '차'·'단지'만 붙은 것이면 K-apt 이름 (타워팰리스1 → 타워팰리스1차).
+    K-apt 가 여러 차수를 한 줄로 적은 경우도 (대우마리나2 · K-apt 대우마리나1,2차 → 대우마리나2차, 네이버 표기)."""
     if len(rows) != 1 or not re.search(r"\d$", n or ""):
         return n
     kn = re.sub(r"\s*아파트$", "", rows[0]["name"] or "").replace(" ", "")
-    return kn if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn) else n
+    if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn):
+        return kn
+    m = re.fullmatch(r"(.+?)(\d+)", n.replace(" ", ""))
+    km = re.fullmatch(re.escape(m.group(1)) + r"(\d+(?:[,·]\d+)+)(차|단지)", kn)
+    return n.replace(" ", "") + km.group(2) if km and m.group(2) in re.findall(r"\d+", km.group(1)) else n
 
 
 BRAND_PRETTY = (("에스케이", "SK"), ("지에스", "GS"), ("엘지", "LG"), ("엘에이치", "LH"), ("케이씨씨", "KCC"), ("이편한", "e편한"))
@@ -930,6 +935,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         info = info_from(krows, sd["sido"])
         if not info and not a.get("mem"):
             info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
+        if info and len(krows) == 1:   # K-apt 가 '대우마리나1,2차' 처럼 여러 차수를 한 줄로: 세대수는 합계라고 밝힘 (2차만의 세대수는 모름)
+            mm = re.search(r"(\d+(?:\s*[,·]\s*\d+)+)\s*(차|단지)", krows[0].get("name") or "")
+            if mm and len(re.findall(r"\d+", _PAREN.sub("", a["n"]))) <= 1:
+                info = dict(info, hhs="·".join(re.findall(r"\d+", mm.group(1))) + mm.group(2) + " 합계")
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])

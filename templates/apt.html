@@ -20,7 +20,7 @@
 <div id="summary">
 <section class="card acard"><div class="amain">
   <div class="h1row"><h1>{{ name }}</h1></div>
-  <div class="addr"><span class="t">{{ loc2 }}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% endif %}</span></div>
+  <div class="addr"><span class="t">{{ loc2 }}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% if info.hhs %}({{ info.hhs }}){% endif %}{% endif %}</span></div>
   {%- set sch = (poi['as'][0] if poi['as'] else poi.sc) if poi else None %}
   {%- set st = poi.st if poi else None %}
   {% if info.pk or sch or st %}<div class="lns" id="lns">
