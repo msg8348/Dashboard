@@ -79,7 +79,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const RT = R.filter(isCur), J = RT.filter(t => !t[2]);   // 전월세 · 전세만
     hiLine(T, J);
     list(T, RT);
-    if (!full) chart(T, J);
+    if (!full) chart(lowOut(T), J);
   }
   const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? String(Math.floor(t[4] * 100 + 1e-6) / 100) : grp(t[4]));   // 면적은 소수 둘째 자리까지(59.9987 → 59.99), ㎡ 없이 짧게   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
 
@@ -136,6 +136,22 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
     mb.onclick = () => { shown += 20; draw(); };
+  }
+
+  // 그래프 월평균에서 튀는 낮은 매매 빼기 (직거래·특수거래 등): 같은 평형 앞뒤 6개월(적으면 12개월) 다른 거래 3건 이상의 중간값보다 30% 넘게 낮으면 제외 — 목록엔 그대로
+  function lowOut(T) {
+    const by = {};
+    T.forEach(t => { const k = grp(t[4]); (by[k] = by[k] || []).push([mIdx(ymOf(t[0])), t[1], t]); });
+    return T.filter(t => {
+      const L = by[grp(t[4])], m = mIdx(ymOf(t[0]));
+      for (const w of [6, 12]) {
+        const nb = L.filter(x => x[2] !== t && Math.abs(x[0] - m) <= w).map(x => x[1]).sort((a, b) => a - b);
+        if (nb.length < 3) continue;
+        const h = nb.length >> 1, md = nb.length % 2 ? nb[h] : (nb[h - 1] + nb[h]) / 2;
+        return t[1] >= md * 0.7;
+      }
+      return true;
+    });
   }
 
   // ---- 그래프: 매매 월평균(파랑) + 전세 월평균(초록) 동시, 아래 = 선택한 쪽 거래량 막대 (가로축은 실제 시간)
