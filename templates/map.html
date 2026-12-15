@@ -153,12 +153,17 @@
   // ---- 필터 (기기에 기억): 거래유형 · 분양권만 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
   const TN = ['매매', '전세', '월세'];
   const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 가격 눈금 (끝 = 30억 이상)
-  const YC = [['20평대 미만', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대', 40, 49], ['40평대 초과', 50, 999]];   // 평형 구간 (여러 개 고르기)
+  const YC = [['~20평대', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대~', 40, 999]];   // 평형 구간 (여러 개 고르기)
   const yOnF = f => f.yc.length > 0 && f.yc.length < YC.length, inY = (f, p) => !!p && f.yc.some(i => p >= YC[i][1] && p <= YC[i][2]);
   const AO = [['전체', 0, 999], ['~5년', 0, 5], ['~10년', 0, 10], ['~20년', 0, 20], ['20년 초과', 21, 999]];   // 한 줄
   const HO = [['전체', 0], ['500+', 500], ['1000+', 1000], ['2000+', 2000]];
-  const fMig = o => { if (o && o.fv !== 2) { o.a = [0, 1, 2, 3, 3, 4][o.a] || 0; o.h = [0, 0, 1, 2, 3][o.h] || 0; o.fv = 2; } return o; };   // 예전 저장값(입주연차 6칸·세대수 5칸) → 지금 칸
-  const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0, fv: 2 });   // 기본: 30평대
+  const fMig = o => {   // 예전 저장값 → 지금 칸 (2: 입주연차 6칸·세대수 5칸 → 5·4칸, 3: 평형 '40평대'·'40평대 초과' → '40평대~')
+    if (!o) return o;
+    if (!(o.fv >= 2)) { o.a = [0, 1, 2, 3, 3, 4][o.a] || 0; o.h = [0, 0, 1, 2, 3][o.h] || 0; }
+    if (!(o.fv >= 3) && Array.isArray(o.yc)) o.yc = [...new Set(o.yc.map(i => Math.min(i, 3)))];
+    o.fv = 3; return o;
+  };   // 예전 저장값(입주연차 6칸·세대수 5칸) → 지금 칸
+  const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0, fv: 3 });   // 기본: 30평대
   let F = F0();
   try { const o = JSON.parse(localStorage.getItem('ndp_map_f3') || '{}'); if (o && Array.isArray(o.yc) && Array.isArray(o.p)) F = Object.assign(F, fMig(o)); } catch (_) {}
   const fSave = () => { try { localStorage.setItem('ndp_map_f3', JSON.stringify(F)); } catch (_) {} };
@@ -224,7 +229,7 @@
     $('fsb').innerHTML =
       `<div class="sec"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
       `<div class="sec tg" id="fB"><span>분양권만 보기</span><span class="sw${F.b ? ' on' : ''}"></span></div>` +
-      `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
+      `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch one" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch one" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sH"><div class="sl"><span>세대수</span></div><div class="ch one" id="fH">${HO.map((o, i) => `<button type="button" data-i="${i}" class="${F.h === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
