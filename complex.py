@@ -117,12 +117,15 @@ def pretty_name(n):
     return n
 
 
+_DONG_BRAND = re.compile(r"(원|부센트레빌|일(스위트|하이빌)|문굿모닝힐|양파라곤|신|화|성|아(?!이|트))")   # 동원·동부센트레빌·동일스위트·동문·동양·동신·동화·동성·동아
+
+
 def disp_name(n, dong):
     """화면 이름 다듬기: 끝 '(1049)' 같은 지번 괄호, 앞에 붙은 동 이름 (구서동롯데캐슬골드2단지(1049) → 롯데캐슬골드2단지)."""
     m = re.sub(r"\s*\((산?\d+(-\d+)?)\)$", "", n or "") or n
     d = (dong or "").split()[-1] if dong else ""
-    if d and m.startswith(d) and len(m) - len(d) >= 4:
-        m = m[len(d):].lstrip()
+    if d and m.startswith(d) and len(m) - len(d) >= 4 and not (d.endswith("동") and _DONG_BRAND.match(m[len(d):])):
+        m = m[len(d):].lstrip()   # 단, 남천동원로얄듀크 = 남천 + 동원로얄듀크 처럼 '동○' 브랜드면 그대로
     return m
 
 
