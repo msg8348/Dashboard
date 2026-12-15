@@ -471,7 +471,7 @@ def _clean(L):
     return out
 
 
-def geo_sum(sale, rent, now, pyc=None):
+def geo_sum(sale, rent, now, pyc=None, top=6):
     """지도 마커·목록용 요약 — 대표 평형(최근 3개월 거래 가장 많은 평형) 기준.
     sale: [(계약일, 금액, 평형키)], rent: [(계약일, 보증금, 월세, 평형키)], pyc(평형키) → 평
     반환 {"a": 평형키, "y": 평, "s": [매매 평균, 건수, 기간], "j": [전세 …], "w": [보증금, 월세, 건수, 기간], "h": 대표 평형 최근 1개월 신고가 1/0, "q": 전체 기간 평균 추이(최대 24칸, 0.1억), "t": [[평형키, 평, 매매, 전세, 월세, 신고가], ...] (대표 평형은 [평형키, 평])}
@@ -537,7 +537,7 @@ def geo_sum(sale, rent, now, pyc=None):
     tc = Counter(t[2] for t in sale if t[0] >= d60) + Counter(t[3] for t in rent if t[0] >= d60)
     # 평형들: [평형키, 평, 매매, 전세, 월세, 신고가] — 대표 평형 말고는 평형별 시세도 (지도 평형 필터: 범위 안 평형으로 마커 표시)
     o["t"] = []
-    for k, _ in tc.most_common(6):
+    for k, _ in tc.most_common(top):   # 분양권은 84A·84B 처럼 타입이 잘게 나뉘어 더 많이
         e = [k, (pyc(k) if pyc else 0) or 0]
         if k != rep:
             ks = pick(sorted(((t[0], t[1]) for t in sale if t[2] == k), reverse=True))
