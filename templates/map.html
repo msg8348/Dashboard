@@ -88,7 +88,7 @@
   .nv .ty button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .nv .pr{display:flex;align-items:flex-end;gap:14px}.nv .pr>div{min-width:0}.nv .pr .r{margin-left:auto;flex:none}.nv .pr svg{display:block;overflow:visible}
   .nv .pr span{display:block;font-size:11.5px;color:#6b7684;font-weight:700;white-space:nowrap}
-  .nv .pr .v{display:block;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15;color:#2f5bd3}.nv .pr .v.j{color:#0f8a74}
+  .nv .pr .v{display:block;white-space:nowrap;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15;color:#2f5bd3}.nv .pr .v.j{color:#0f8a74}
   .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx b.hi{color:#e5484d}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
   .nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
   .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
@@ -375,7 +375,7 @@
       $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
       $('cFav').onclick = () => { if (!window.NDPFav) return; const was = NDPFav.has(g[3]), on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); NDPFav.say && NDPFav.say(was, NDPFav.has(g[3])); };
     };
-    const per = v => v[2] ? `${v[2]}개월 평균` : v[3] ? `마지막 거래 ${dL(v[3])}` : '최근 거래';
+    const per = v => v[2] ? `${v[2]}개월 평균` : '마지막 거래';   // 날짜는 아랫줄 '마지막 거래 26.09.10'에 있음
     if (b) {   // 분양권: 타입 탭 · 타입별 1개월(없으면 3개월) 평균 · 분양가 · 프리미엄 · 전체 기간 그래프
       const D = DC.get(g[3]) && DC.get(g[3]).v;
       // 같은 평형은 타입(84A·84B…) 구분 없이 묶음 — 탭 '34평'
