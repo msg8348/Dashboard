@@ -78,6 +78,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .sec .chart{margin-top:4px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{font-size:11.5px;color:var(--mut);font-weight:700;text-align:right;padding:0 4px 8px}
 .tbl td{padding:11px 4px;border-top:1px solid var(--line);text-align:right;font-weight:900;font-variant-numeric:tabular-nums}.tbl td:first-child{text-align:left;font-weight:700;color:var(--ink2)}
+.mu{display:flex;align-items:baseline;gap:6px;margin-bottom:10px}.mu b{font-size:26px;font-weight:900;letter-spacing:-.5px}.mu span{font-size:13px;color:var(--mut);font-weight:700}.mu em{margin-left:auto;font-style:normal;font-size:15px;font-weight:900}
 .split{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;background:var(--sub)}.split i{display:block;height:100%}
 .spl{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;font-weight:600;color:var(--ink2)}.spl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.spl b{color:var(--ink);font-weight:900;margin:0 4px}
 /* 머리: 밑줄 탭 + 버튼 · 날짜 · 요약 문장 */
@@ -349,6 +350,15 @@ function ndView(nd) {
     h += sec('가입자', `누적 ${fmt(nu.total)}명`, nu.total ? `<div class="split"><i style="width:${kp}%;background:#f5d000"></i><i style="width:${ap}%;background:var(--ink)"></i></div>
     <div class="spl"><span><i style="background:#f5d000"></i>카카오 <b>${fmt(nu.kakao)}</b>${pct(nu.kakao, nu.total)}</span><span><i style="background:var(--ink)"></i>Apple <b>${fmt(nu.apple)}</b>${pct(nu.apple, nu.total)}</span></div>
     <div class="note">가입 = 처음 로그인한 계정 · 탈퇴한 계정은 빠져요</div>` : '<div class="err">아직 가입자가 없어요</div>');
+  }
+  // 지도 사용량 (네이버 지도 월 한도)
+  if (nd.mapv) {
+    const LIM = 6000000, mv = nd.mapv, dd = +today.slice(8, 10) || 1, dm = new Date(+today.slice(0, 4), +today.slice(5, 7), 0).getDate();
+    const p = mv.month / LIM * 100, est = Math.round(mv.month / dd * dm), col = p >= 80 ? '#e5484d' : p >= 50 ? '#f08c00' : C;
+    h += sec('지도 사용량', `한도 월 ${fmt(LIM / 10000)}만 회`, `<div class="mu"><b>${fmt(mv.month)}</b><span>회 / ${fmt(LIM / 10000)}만</span><em style="color:${col}">${p > 0 && p < 0.01 ? '0.01% 미만' : p.toFixed(p < 1 ? 2 : 1) + '%'}</em></div>
+    <div class="split"><i style="width:${Math.max(p ? 0.6 : 0, Math.min(100, p))}%;background:${col}"></i></div>
+    <div class="spl"><span>오늘 <b>${fmt(mv.today)}</b>회</span><span>이 속도면 월말 <b>${fmt(est)}</b>회</span></div>
+    <div class="note">지도 화면이 열린 횟수 · 사이트 통계 기준이라 네이버 콘솔 숫자와 조금 다를 수 있어요 · 매달 1일 0부터</div>`);
   }
   // 콘텐츠
   let rank;

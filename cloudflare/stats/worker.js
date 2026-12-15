@@ -231,6 +231,9 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
     for (const k in tops) tops[k] = tops[k].map(([p, c]) => nv[p] ? [p, c, ...nv[p]] : [p, c]);
   }
   const top = tops['30d'];
+  // 지도 사용량: 지도 화면(/map) 페이지뷰 = 네이버 지도 불러온 횟수 (이번 달 · 오늘) — 네이버 클라우드 월 한도와 비교용
+  const mapOf = d => ((st[d] || {}).top || []).reduce((a, [p, c]) => a + (normP(p) === '/map' ? c : 0), 0), m0 = kstDay(R.month);
+  const mapv = { today: mapOf(todayS), month: dayList.filter(d => d >= m0).reduce((a, d) => a + mapOf(d), 0) };
   const hm = {};
   for (const r of hours.h) hm[Date.parse(r.dimensions.datetimeHour)] = [r.sum.visits, r.count];
   const h24 = [];   // [한국 시(0~23), 방문, 페이지뷰]
@@ -238,7 +241,7 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
   const span = (a, b) => { const ka = kstDay(a), kb = kstDay(b); return all.filter(x => x[0] >= ka && x[0] < kb).reduce((o, x) => ({ v: o.v + x[1], pv: o.pv + x[2] }), { v: 0, pv: 0 }); };
   const md = new Date(R.month + KST), pm = Date.UTC(md.getUTCFullYear(), md.getUTCMonth() - 1, 1) - KST;
   const prev = { yday: span(R.today - 86400e3, R.today), lweek: span(R.week - 7 * 86400e3, R.week), lmonth: span(pm, R.month) };   // 어제 · 지난주 · 지난달 (전체 기간)
-  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24 };
+  return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24, mapv };
 }
 
 // ---- 매일자람 (Supabase)
