@@ -14,7 +14,7 @@ from datetime import datetime
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
 EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
-SUP_THREADS = 6   # 동시에 받는 단지 수
+SUP_THREADS = 10   # 동시에 받는 단지 수
 SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
@@ -165,12 +165,15 @@ def fill_sup(c, want, key, now, budget=600):
     from collections import Counter, defaultdict
     key = requests.utils.unquote(key)
     today = now.strftime("%Y%m%d")
+    import time
     st = {"calls": 0, "fails": 0, "got": 0}
+    end = time.time() + float(os.environ.get("BLDG_SUP_SEC", "75"))   # 시도마다 시간 한도 — 남은 단지는 다음 실행에서 (배포 시간 줄이기)
+    late = lambda: time.time() > end
 
     def one(item):
         """단지 하나 — 최대 SUP_PAGES+16 번 호출."""
         sig, bname, jibun, areas = item
-        if st["calls"] >= budget or st["fails"] >= 20:
+        if st["calls"] >= budget or st["fails"] >= 20 or late():
             return
         if bname not in c["bjd"]:
             st["calls"] += 1
@@ -193,7 +196,7 @@ def fill_sup(c, want, key, now, budget=600):
         rows = []   # 이번 실행에서 읽은 [전유, 공급] (호마다)
         # 먼저 호수로 거름 ('501' → 모든 동의 501호 = 라인마다 타입이 고르게), 그다음 전체 목록에서 고르게 흩어진 쪽
         hos = [f"{f}{n:02d}" for f in (5, 3) for n in range(1, 9)]   # 5층 1~8호 (5층이 없는 낮은 단지는 3층)
-        while st["calls"] < budget and need():
+        while st["calls"] < budget and need() and not late():
             q = next((h for h in hos if h not in e["pg"] and not (h[:-2] == "3" and e.get("ho5") is not False)), None)
             if q is None:
                 pages = _page_order(e["n"]) if e["n"] else [1]
@@ -261,7 +264,7 @@ def fill_sup(c, want, key, now, budget=600):
     want = list(want)
     with ThreadPoolExecutor(SUP_THREADS) as ex:   # 호출마다 1초쯤 걸려 여러 단지를 함께
         for i in range(0, len(want), SUP_THREADS * 4):
-            if st["calls"] >= budget or st["fails"] >= 20:
+            if st["calls"] >= budget or st["fails"] >= 20 or late():
                 break
             list(ex.map(one, want[i:i + SUP_THREADS * 4]))
     if st["calls"]:
