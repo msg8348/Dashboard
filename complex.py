@@ -447,7 +447,7 @@ def _mback(now, m):
 
 
 def _clean(L):
-    """튀는 낮은 거래 빼기: 같은 평형 앞뒤 3개월 거래(3건 이상) 중간값보다 30% 넘게 낮은 거래 (직거래·특수거래 등) — L: [(계약일, 금액), ...]"""
+    """튀는 낮은 거래 빼기: 같은 평형 앞뒤 6개월(적으면 12개월) 다른 거래 3건 이상의 중간값보다 30% 넘게 낮은 거래 (직거래·특수거래 등) — L: [(계약일, 금액), ...]"""
     mi = lambda d: (d // 10000) * 12 + (d // 100) % 100
     by = defaultdict(list)
     for t in L:
@@ -455,13 +455,19 @@ def _clean(L):
     out = []
     for t in L:
         i = mi(t[0])
-        nb = sorted(v for k in range(i - 3, i + 4) for v in by.get(k, ()))
-        if len(nb) >= 4:   # 자기 자신 빼고 3건 이상
+        for w in (6, 12):   # 앞뒤 6개월 — 거래가 드물면 12개월까지 (단지 페이지 그래프와 같은 기준)
+            nb = sorted(v for k in range(i - w, i + w + 1) for v in by.get(k, ()))
+            nb.remove(t[1])
+            if len(nb) < 3:
+                continue
             h = len(nb) // 2
             md = nb[h] if len(nb) % 2 else (nb[h - 1] + nb[h]) / 2
             if t[1] < md * 0.7:
-                continue
-        out.append(t)
+                break
+            out.append(t)
+            break
+        else:
+            out.append(t)
     return out
 
 
