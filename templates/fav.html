@@ -68,7 +68,9 @@
   .fi .rm{font:inherit;font-size:13px;font-weight:800;border:1px solid #f3c9bf;color:var(--red);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;flex:none}
   .fi .st{color:#f5b301;font-size:18px;flex:none}
   .fi .hd{flex:none;width:34px;height:34px;margin-left:-6px;display:grid;place-items:center;color:#b4bcc8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}.fi .hd svg{width:20px;height:20px}
-  .fi.drag{position:relative;z-index:2;background:#fff;box-shadow:0 6px 18px rgba(20,30,60,.16);border-radius:12px;border-bottom-color:transparent}
+  .fi.drag{position:relative;z-index:2;background:#fff;box-shadow:0 10px 26px rgba(20,30,60,.20);border-radius:14px;border-bottom-color:transparent;will-change:transform}
+  .flist.dragging .fi:not(.drag){transition:transform .16s ease}
+  .flist{overscroll-behavior:contain}
   .fnote{font-size:12.5px;color:var(--muted);margin:0 0 4px;flex:none}
   .addbtn{margin-top:12px;font:inherit;font-size:15px;font-weight:800;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:13px;cursor:pointer;flex:none}
   .fempty{color:var(--muted);text-align:center;font-size:14px;padding:24px 0}
@@ -196,31 +198,51 @@ function drawSet() {
   document.querySelectorAll('#flist .rm').forEach(b => b.onclick = () => { NDPFav.remove(favs()[+b.dataset.i][2]); drawSet(); loadCards(); });
   document.querySelectorAll('#flist .hd').forEach(h => h.onpointerdown = dragStart);
 }
-// 순서 바꾸기: ≡ 를 누른 채 위아래로 끌면 옆 줄과 자리를 바꾸고, 손을 떼면 저장 (계정에도 반영)
+// 순서 바꾸기: ≡ 를 누른 채 위아래로 끌면 옆 줄이 부드럽게 비켜나고, 손을 떼면 저장 (계정에도 반영)
+//  - 끄는 동안엔 DOM 을 옮기지 않고 transform 만 바꿈 (버벅임 없음) · 끝에서 한 번에 순서 저장 · 목록 끝에 닿으면 자동 스크롤
 function dragStart(e) {
   const hd = e.currentTarget, row = hd.closest('.fi'), box = row.parentNode;
+  const rows = [...box.querySelectorAll('.fi')], from = rows.indexOf(row);
+  if (from < 0) return;
   e.preventDefault(); hd.setPointerCapture(e.pointerId);
-  let y0 = e.clientY, moved = false;
-  row.classList.add('drag');
-  const move = ev => {
-    row.style.transform = `translateY(${ev.clientY - y0}px)`;
-    const r = row.getBoundingClientRect(), mid = r.top + r.height / 2;
-    const prev = row.previousElementSibling, next = row.nextElementSibling;
-    if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { const h = prev.offsetHeight; box.insertBefore(row, prev); y0 -= h; moved = true; }
-    else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { const h = next.offsetHeight; box.insertBefore(next, row); y0 += h; moved = true; }
-    row.style.transform = `translateY(${ev.clientY - y0}px)`;
+  const tops = rows.map(r => r.offsetTop), H = row.offsetHeight;
+  const tick = () => { try { const Hp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; Hp && Hp.selectionChanged && Hp.selectionChanged(); } catch (_) {} };
+  let y0 = e.clientY, s0 = box.scrollTop, lastY = e.clientY, to = from, raf = 0;
+  row.classList.add('drag'); box.classList.add('dragging');
+  const place = () => {
+    const dy = lastY - y0 + (box.scrollTop - s0);
+    row.style.transform = `translateY(${dy}px) scale(1.02)`;
+    const c = tops[from] + H / 2 + dy;   // 끄는 줄의 가운데 (목록 기준)
+    let t = 0;   // 끄는 줄 가운데보다 위에 있는 다른 줄 수 = 놓일 자리
+    rows.forEach((r, i) => { if (i !== from && tops[i] + r.offsetHeight / 2 < c) t++; });
+    if (t !== to) { to = t; tick(); }
+    rows.forEach((r, i) => {
+      if (r === row) return;
+      const sh = (from < to && i > from && i <= to) ? -H : (from > to && i < from && i >= to) ? H : 0;
+      r.style.transform = sh ? `translateY(${sh}px)` : '';
+    });
   };
+  const edge = () => {   // 위·아래 끝 근처면 목록을 천천히 스크롤
+    const b = box.getBoundingClientRect(), z = 56;
+    const v = lastY < b.top + z ? -Math.ceil((b.top + z - lastY) / 6) : lastY > b.bottom - z ? Math.ceil((lastY - b.bottom + z) / 6) : 0;
+    if (v) { box.scrollTop += v; place(); }
+    raf = requestAnimationFrame(edge);
+  };
+  const move = ev => { lastY = ev.clientY; place(); };
   const up = () => {
+    cancelAnimationFrame(raf);
     hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
-    row.classList.remove('drag'); row.style.transform = '';
-    if (!moved) return;
+    box.classList.remove('dragging');
+    rows.forEach(r => { r.style.transform = ''; }); row.classList.remove('drag');
+    if (to === from) return;
+    const order = rows.slice(); order.splice(to, 0, order.splice(from, 1)[0]);
     const m = new Map(favs().map(f => [f[2], f]));
-    const order = [...box.querySelectorAll('.fi')].map(x => m.get(x.dataset.p)).filter(Boolean);
-    const ps = new Set(order.map(f => f[2]));
-    NDPFav.set([...order, ...favs().filter(f => !ps.has(f[2]))]);
+    const list = order.map(x => m.get(x.dataset.p)).filter(Boolean), ps = new Set(list.map(f => f[2]));
+    NDPFav.set([...list, ...favs().filter(f => !ps.has(f[2]))]);
     drawSet(); render();
   };
   hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+  raf = requestAnimationFrame(edge);
 }
 function openSet() { drawSet(); document.getElementById('dim').hidden = false; document.getElementById('fsheet').hidden = false; }
 function closeSet() { document.getElementById('dim').hidden = true; document.getElementById('fsheet').hidden = true; document.getElementById('rsheet').hidden = true; }
