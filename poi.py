@@ -115,7 +115,8 @@ def update(cache, targets, today, budget=1500, workers=6):
             return k, e
 
     # 버스 정보가 빠진 단지(TAGO 승인 전에 찾은 곳): 좌표로 버스만 다시
-    nob = [k for k in targets if k in cache and cache[k].get("x") and not cache[k].get("bk")][:budget]
+    nob = [k for k in targets if k in cache and cache[k].get("x") and not cache[k].get("bk")
+           and (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("bkt", "20000101"), "%Y%m%d")).days >= 7][:budget]   # 실패한 곳은 7일 뒤 다시 (매번 300곳 다시 묻느라 시도마다 몇 분씩 걸려서)
 
     def bjob(k):
         return k, bus(cache[k]["x"], cache[k]["y"])
@@ -124,6 +125,7 @@ def update(cache, targets, today, budget=1500, workers=6):
         nb = 0
         for k, b in ex.map(bjob, nob):
             if b is False:
+                cache[k]["bkt"] = t
                 continue
             cache[k]["bk"] = 1
             if b:
