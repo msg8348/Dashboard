@@ -81,6 +81,8 @@ jobs:
         run: |
           # 예약 실행엔 inputs.fetch 가 비어 있음(null) — GitHub 식에서 null == false 가 참이라 예전엔 예약 실행이 수집 없이 화면만 만들었음. 수동 실행에서만 끔
           # 오후 예약(KST 14:00)은 수집 없이 화면만 다시 만들며 건축물대장 공급면적(카드 평형)을 채움 — 아침 수집 실행에선 이 조회를 건너뜀 (national.py)
+          # 오후 예약은 서두를 필요가 없어 공급면적 조회를 길게 (시도당 5분·550회, 하루 호출 한도 1만 회 안쪽) — 남은 단지를 2주 정도에 채움
+          if [ "${{ github.event.schedule }}" = '0 5 * * 2-6' ]; then export BLDG_SUP_MAX=550 BLDG_SUP_SEC=300; fi
           python national.py --minutes 85 ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch == false) || github.event.schedule == '0 5 * * 2-6') && '--no-fetch' || '' }} ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 5 * * 2-6') || inputs.probe) && '--probe' || '' }} ${{ github.event.schedule == '0 20 * * 1-5' && '--skip-if-done' || '' }}
           if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
