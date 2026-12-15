@@ -443,9 +443,12 @@
     const i = name.indexOf(q);
     return i < 0 ? esc(name) : esc(name.slice(0, i)) + '<u>' + esc(q) + '</u>' + esc(name.slice(i + q.length));
   }
+  let shown = null;                        // 지금 목록을 그린 검색어 — 같은 글자면 다시 그리지 않음 (한글 입력 확정·키보드 내려갈 때 input 이 또 와서 목록이 바뀌는 사이 누른 줄이 엇갈리던 것)
   function render() {
     const raw = inp.value.trim(), q = norm(raw);
     clr.hidden = !inp.value;
+    if (q && LIST && q === shown) return;
+    shown = q && LIST ? q : null;
     if (!q) {
       const r = getRecent();
       res.innerHTML = r.length
@@ -472,13 +475,16 @@
     location.href = ROOT + a[2];
   }
   // 처음 손가락이 닿은 항목 기억 — 아이폰은 누르는 순간 키보드가 내려가며 목록이 밀려, click 이 그 아래 다른 단지에 떨어짐
-  let downT = null, downAt = 0;
-  res.addEventListener('pointerdown', e => { downT = e.target.closest('[data-clear],[data-del],[data-r],[data-h]'); downAt = Date.now(); }, { passive: true });
+  // 손가락이 닿은 순간의 단지(줄이 아니라 단지 자체)를 기억 — 그 사이 목록이 다시 그려져도 누른 단지로 감
+  let downT = null, downA = null, downAt = 0;
+  res.addEventListener('pointerdown', e => { downT = e.target.closest('[data-clear],[data-del],[data-r],[data-h]'); downA = downT && downT.dataset.h !== undefined ? hits[+downT.dataset.h] : null; downAt = Date.now(); }, { passive: true });
   res.addEventListener('click', e => {
     const hit = e.target.closest('[data-clear],[data-del],[data-r],[data-h]');
-    const t = downT && res.contains(downT) && Date.now() - downAt < 1500 ? downT : hit;
-    downT = null;
+    const fresh = Date.now() - downAt < 1500, a = fresh ? downA : null;
+    const t = downT && fresh && (res.contains(downT) || a) ? downT : hit;
+    downT = null; downA = null;
     if (!t) return;
+    if (a && t.dataset.h !== undefined) { go(a); return; }
     if (t.dataset.clear !== undefined) { setRecent([]); render(); }
     else if (t.dataset.del !== undefined) { e.stopPropagation(); const r = getRecent(); r.splice(+t.dataset.del, 1); setRecent(r); render(); }
     else if (t.dataset.r !== undefined) go(getRecent()[+t.dataset.r]);
@@ -488,13 +494,15 @@
   window.openSearch = function (pick) {
     pickFn = typeof pick === 'function' ? pick : null;
     inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명 검색 (초성)';
-    dim.hidden = false; sheet.classList.add('open'); inp.value = ''; render(); load();
+    dim.hidden = false; sheet.classList.add('open'); inp.value = ''; shown = null; render(); load();
     setTimeout(() => inp.focus(), 250);
   };
   window.closeSearch = close;
   dim.onclick = close;
   wrap.querySelector('.sback').onclick = close;
-  clr.onclick = () => { inp.value = ''; render(); inp.focus(); };
+  clr.onclick = () => { inp.value = ''; shown = null; render(); inp.focus(); };
+  // 단지로 갔다가 뒤로 오면 예전 검색창이 빈 칸에 예전 목록으로 열려 있던 것 — 닫아 둠
+  addEventListener('pageshow', e => { if (e.persisted && sheet.classList.contains('open')) close(); });
   const submit = () => { if (inp.value.trim() && hits.length) go(hits[0]); };
   wrap.querySelector('.sgo').onclick = submit;
   inp.addEventListener('input', render);
