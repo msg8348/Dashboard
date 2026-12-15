@@ -288,6 +288,7 @@ html.dk input,html.dk select,html.dk textarea{background:#181f2c;color:#e9edf3;b
 html.dk .rkc.lt{color:var(--c)}
 html.dk .rkc.cs:not(.lt){background:#2f5fe8}html.dk .rkc.cj:not(.lt){background:#12806d}html.dk .rkc.cr:not(.lt){background:#c9503a}html.dk .rkc.cg:not(.lt){background:#6a4be0}
 html.dk #sale .kinds button.on{color:#fff !important}
+html.dk .hiw .sels2 .h-k{background-color:#2754d6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}html.dk .hiw .sels2 .h-k.j{background-color:#0f8a74}
 html.dk .chip.cs{background:#2f5fe8 !important}html.dk .chip.cj{background:#12806d !important}
 html.dk svg [stroke="#eef1f5"],html.dk svg [stroke="#eef1f4"],html.dk svg [stroke="#eef0f4"],html.dk svg [stroke="#e3e7ee"],html.dk svg [stroke="#e6eaef"]{stroke:#2a3342}
 html.dk svg [stroke="#c9d0da"]{stroke:#3d485c}
