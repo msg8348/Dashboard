@@ -373,7 +373,7 @@
     const done = () => {
       const lk = document.querySelector('#sh .bt a.b'); if (lk) lk.href = aQ(g, yOn() || (CT != null && CT !== x.a) ? CT : null);
       $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
-      $('cFav').onclick = () => { if (!window.NDPFav) return; const on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); };
+      $('cFav').onclick = () => { if (!window.NDPFav) return; const was = NDPFav.has(g[3]), on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); NDPFav.say && NDPFav.say(was, NDPFav.has(g[3])); };
     };
     const per = v => v[2] ? `${v[2]}개월 평균` : v[3] ? `마지막 거래 ${dL(v[3])}` : '최근 거래';
     if (b) {   // 분양권: 타입 탭 · 타입별 1개월(없으면 3개월) 평균 · 분양가 · 프리미엄 · 전체 기간 그래프
