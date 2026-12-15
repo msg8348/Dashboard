@@ -374,25 +374,30 @@
     const per = v => v[2] ? `${v[2]}개월 평균` : '최근 거래';
     if (b) {   // 분양권: 타입 탭 · 타입별 1개월(없으면 3개월) 평균 · 분양가 · 프리미엄 · 전체 기간 그래프
       const D = DC.get(g[3]) && DC.get(g[3]).v;
-      const types = [...new Set((x.t && x.t.length ? x.t.map(t => String(t[0])) : []).concat(D && D.t ? D.t.map(t => String(t[3])) : []).concat(x.a ? [String(x.a)] : []))]
-        .sort((p, q) => parseFloat(p) - parseFloat(q) || (p > q ? 1 : -1));
-      if (CT == null || !types.includes(String(CT))) CT = x.a ? String(x.a) : types[0];
-      const tabs = types.length > 1 ? `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${esc(t)}" class="${t === CT ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>` : '';
-      let s = null, S = [], last = null, bp = 0;
+      // 같은 평형은 타입(84A·84B…) 구분 없이 묶음 — 탭 '34평'
+      const TY = (D && D.ty) || [], arL = lb => { const y = TY.find(t => String(t[0]) === String(lb)); return y && y[4] ? Math.floor(y[4]) : Math.floor(parseFloat(lb)) || 0; };   // 타입 → 전용 정수 (84A·84B → 84)
+      const pyA = {}; (x.t || []).forEach(t => { if (t[1]) pyA[+t[0]] = t[1]; }); TY.forEach(t => { const k = Math.floor(t[4] || 0); if (k && t[3] && (!pyA[k] || !(x.t || []).some(q => +q[0] === k))) pyA[k] = pyA[k] || t[3]; });
+      const types = [...new Set((x.t && x.t.length ? x.t.map(t => +t[0]) : []).concat(D && D.t ? D.t.map(t => arL(t[3])) : []).concat(TY.map(t => Math.floor(t[4] || 0))).concat(x.a ? [+x.a] : []))].filter(Boolean).sort((p, q) => p - q);
+      if (CT == null || !types.includes(+CT)) CT = x.a ? +x.a : types[0];
+      const tl2 = k => pyA[k] ? pyA[k] + '평' : k + '㎡';
+      const tabs = types.length > 1 ? `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${t}" class="${t === +CT ? 'on' : ''}">${tl2(t)}</button>`).join('')}</div>` : '';
+      let s = null, S = [], last = null, bp = 0, bpr = '';
       if (!D) {
-        if (CT === String(x.a)) s = x.s;
-        last = CT === String(g[7][3]) ? g[7] : null;
+        if (+CT === +x.a) s = x.s;
         dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) glide(() => one(g)); });
       } else {
-        const T = (D.t || []).filter(t => String(t[3]) === CT);
+        const T = (D.t || []).filter(t => arL(t[3]) === +CT);
         S = T.map(t => [t[0], t[1], t[2]]); s = avg(S); last = T[0] || null;
-        const ty = (D.ty || []).find(t => String(t[0]) === CT); bp = ty && ty[2] || (T.find(t => t[4]) || [])[4] || 0;
+        const from = s && s[2] ? (s[2] === 1 ? D1 : D3) : 0, U = T.filter(t => t[4] && t[0] >= from);   // 평균 낸 기간 거래들의 분양가(확장비 포함) 평균 → 프리미엄
+        bp = U.length ? Math.round(U.reduce((a, t) => a + t[4], 0) / U.length) : 0;
+        const ps = TY.filter(t => Math.floor(t[4] || 0) === +CT && t[2]).map(t => t[2]);
+        bpr = ps.length ? (Math.min(...ps) === Math.max(...ps) ? eok1(ps[0]) : `${eok1(Math.min(...ps))}~${eok1(Math.max(...ps))}`) : (bp ? eok1(bp) : '');
       }
       const sp = D ? spark2(S, [], 96, 58) : '';
       const pm = s && bp ? s[0] - bp : null;
       const body = `<div class="pr"><div><span>분양권 ${s ? per(s) + (s[2] ? ' · ' + s[1] + '건' : '') : D ? '거래 없음' : '불러오는 중…'}</span><b class="v">${s ? eok1(s[0]) : '-'}</b></div>` +
         (pm != null ? `<div><span>프리미엄</span><b class="v j">${pm >= 0 ? '+' : '-'}${eok1(Math.abs(pm))}</b></div>` : '') + (sp ? `<div class="r">${sp}</div>` : '') + `</div>` +
-        `<p class="tx">${[bp ? `분양가 <b>${eok1(bp)}</b>` : '', last ? `마지막 거래 ${dL(last[0])} <b>${eok1(last[1])}</b>` + (last[2] ? ` · ${last[2]}층` : '') : ''].filter(Boolean).join(' · ') || '&nbsp;'}</p>`;
+        `<p class="tx">${[bpr ? `분양가 <b>${bpr}</b>` : '', last ? `마지막 거래 ${dL(last[0])} <b>${eok1(last[1])}</b>` + (last[2] ? ` · ${last[2]}층` : '') : ''].filter(Boolean).join(' · ') || '&nbsp;'}</p>`;
       $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
       const rr = $('sbd').querySelector('.nv .pr .r');
       if (rr) { const pr = rr.parentNode; let used = 0, lh = 0; [...pr.children].forEach(c => { if (c !== rr) { const q = c.getBoundingClientRect(); used += q.width + 14; lh = Math.max(lh, q.height); } }); const w = Math.floor(pr.clientWidth - used), gh = Math.max(40, Math.round(lh)); if (w > 96) rr.innerHTML = spark2(S, [], Math.min(180, w), gh); }
