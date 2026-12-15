@@ -250,8 +250,9 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func set(_ call: CAPPluginCall) {
         guard let d = UserDefaults(suiteName: WidgetBridgePlugin.group) else { call.resolve(); return }
-        d.set(call.getString("region") ?? "", forKey: "region")        // 관심지역 시도 코드 (없으면 전국)
-        d.set(call.getString("regionName") ?? "", forKey: "regionName")
+        d.set(call.getString("region") ?? "", forKey: "region")        // 관심지역 시도 코드 (없으면 없음)
+        d.set(call.getString("regionDir") ?? "", forKey: "regionDir")  // 관심지역 시도 폴더 (busan 등)
+        d.set(call.getString("fav") ?? "[]", forKey: "fav")            // 관심단지 [[이름, 위치, 주소]] JSON — 목록 순서 그대로
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
     }

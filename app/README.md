@@ -66,12 +66,18 @@ npx cap sync ios
 2. Product Name: `NdpWidget` · **Include Live Activity / Include Configuration App Intent 둘 다 체크 해제** → Finish → "Activate" 누르기
 3. 왼쪽에 생긴 `NdpWidget` 폴더의 `NdpWidget.swift` 내용을 전부 지우고, 이 저장소 `app/ios/NdpWidget/NdpWidget.swift` 내용으로 바꾸기
    (같이 생긴 `NdpWidgetBundle.swift` 는 삭제 — Move to Trash)
-4. `App` 타깃 → Signing & Capabilities → **App Groups** 에 `group.com.nextdoorprice.app` 체크 되어 있는지 확인
+4. `App` 타깃 → Signing & Capabilities → **+ Capability → App Groups** → `group.com.nextdoorprice.app` 체크
 5. `NdpWidget` 타깃 → Signing & Capabilities → Team 선택 → **+ Capability → App Groups** → `group.com.nextdoorprice.app` 체크
-6. `NdpWidget` 타깃 → General → Minimum Deployments 를 **iOS 16.0** 으로
+6. `NdpWidget` 타깃 → General → Minimum Deployments 를 **iOS 17.0** 으로 (위젯 편집에 App Intent 사용 — 앱 자체는 iOS 16 그대로)
 7. ▶ 실행 → 아이폰 홈 화면 길게 누르기 → 왼쪽 위 + → "옆집얼마" 위젯 추가
 
-위젯은 관심지역(홈에서 별 표시한 지역)이 있으면 그 지역, 없으면 전국의 오늘 신규 매매·신고가를 보여 주고 1시간마다 새로 불러와요.
+위젯 (홈 화면 작은·중간·큰 칸 + 잠금화면 한 줄·직사각형·원), 1시간마다 새로 불러옴
+- 위젯 편집(길게 누르기)에서 **보여줄 목록**: 관심단지 / 관심지역, **지역**: 앱에서 정한 관심지역 또는 시도 직접 선택
+- 관심단지: 앱 관심단지 목록 위에서부터 작은 칸 3 · 중간 칸 6 · 큰 칸 14곳 — 최근 매매가 · 직전 같은 평형 대비 ▲▼ · 거래일, 오늘 새 거래면 빨간 점
+- 관심지역: 그 시도의 최근 공개일 매매를 높은 가격순 (`major/{시도}.json`) — 단지명 · 가격 · 평형
+- 제목 옆 날짜 `관심단지 (26.12.12)` = 보이는 가장 최근 거래일
+- 잠금화면: 한 줄·직사각형 = 관심단지 첫 단지 최근 거래, 원 = 오늘 새 거래가 있는 관심단지 수
+- 관심단지·관심지역은 사이트(static/search.js)가 앱 안에서 `WidgetBridge.set({fav, region, regionDir})` 로 App Group 에 넣음
 
 ### 링크를 앱으로 열기 (승인 후)
 

@@ -47,7 +47,7 @@
   const FKEY = 'ndp_fav';
   const Fav = {
     get() { try { return JSON.parse(localStorage.getItem(FKEY)) || []; } catch (e) { return []; } },
-    set(a, quiet) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} Push.later(); if (!quiet) Cloud.later(); },
+    set(a, quiet) { try { localStorage.setItem(FKEY, JSON.stringify(a)); } catch (e) {} Push.later(); if (!quiet) Cloud.later(); try { window.dispatchEvent(new Event('ndpfavset')); } catch (e) {} },   // ndpfavset: 앱 위젯에 관심단지 넘김
     has(p) { return Fav.get().some(x => x[2] === p); },
     add(it) { if (Fav.has(it[2])) return true; if (Gate.need()) { Gate.ask(it); return false; } Fav.set([it, ...Fav.get()]); return true; },
     remove(p) { Fav.set(Fav.get().filter(x => x[2] !== p)); },
@@ -681,8 +681,12 @@
   // 위젯: 관심지역(시도)을 앱 공용 저장소로 넘김
   try {
     const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
-    const sync = () => { try { const r = localStorage.getItem('ndp_region_fav') || ''; W && W.set({ region: r }).catch(() => {}); } catch (_) {} };
-    if (W) { sync(); addEventListener('storage', sync); addEventListener('pageshow', sync); document.addEventListener('visibilitychange', sync); }
+    let last = '';
+    const sync = () => { try {
+      const v = { region: localStorage.getItem('ndp_region_fav') || '', regionDir: localStorage.getItem('ndp_region_fav_dir') || '', fav: JSON.stringify(window.NDPFav ? NDPFav.get().slice(0, 14) : []) }, k = JSON.stringify(v);
+      if (W && k !== last) { last = k; W.set(v).catch(() => { last = ''; }); }
+    } catch (_) {} };
+    if (W) { sync(); addEventListener('storage', sync); addEventListener('pageshow', sync); addEventListener('ndpfavset', sync); addEventListener('ndprg', sync); document.addEventListener('visibilitychange', sync); }
   } catch (_) {}
   // 화면 모드(밝게·어둡게)에 맞춰 위쪽 상태 표시줄 글자색
   const SB = C.Plugins && C.Plugins.StatusBar;
