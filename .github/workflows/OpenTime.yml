@@ -1,0 +1,38 @@
+name: OPEN-TIME
+
+# 국토부 실거래 새벽 공개 시각 기록 (임시 — 1주 정도 기록 후 삭제)
+# 화~토 KST 00:00~04:30, 30분마다 확인만 함 (수집·저장·배포 없음). 결과는 각 실행의 Summary 에 남음
+on:
+  schedule:
+    - cron: '0,30 15-19 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 'open-time'
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: 저장된 매매 건수 (data 브랜치 일부만)
+        run: |
+          mkdir -p store
+          git fetch --depth 1 origin data
+          git --work-tree=store checkout FETCH_HEAD -- sale/11.json.gz sale/41.json.gz sale/26.json.gz
+          git reset -q
+      - name: 공개 확인
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+          STORE_DIR: store
+        run: python tools/open_time.py
