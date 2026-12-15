@@ -143,10 +143,11 @@ private func load(_ c: ConfigIntent, max: Int) async -> Entry {
             return m
         }
         let rows = top.enumerated().map { (i, x) in
-            Row(name: "\(x[0])", price: (x[5] as? Int) ?? 0, diff: diffs[i], right: "\(x[3])평", isNew: fresh.contains(urls[i]),
+            Row(name: "\(x[0])", price: (x[5] as? Int) ?? 0, diff: diffs[i], right: "\(x[3])평", isNew: false,   // 지역 목록은 전부 그날 공개 거래라 점 없음
+               
                 url: urls[i].isEmpty ? "\(dir)/index.html" : urls[i])
         }
-        return Entry(date: .now, title: name.isEmpty ? dir : name, day: "\(o["d"] ?? "")", rows: rows, newCount: rows.filter { $0.isNew }.count, empty: rows.isEmpty ? "최근 매매가 없어요" : nil, emptyURL: "\(dir)/index.html")
+        return Entry(date: .now, title: name.isEmpty ? dir : name, day: "\(o["d"] ?? "")", rows: rows, newCount: 0, empty: rows.isEmpty ? "최근 매매가 없어요" : nil, emptyURL: "\(dir)/index.html")
     }
     // 관심단지: [[이름, 위치, 주소]] — 목록 위에서부터
     let favs = ((try? JSONSerialization.jsonObject(with: Data((g?.string(forKey: "fav") ?? "[]").utf8))) as? [[String]]) ?? []
