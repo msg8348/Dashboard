@@ -743,6 +743,8 @@ def match_house(houses, sd, t):
     시군구 이름이 바뀐 곳(화성 효행구·인천 영종구·세종 등)은 같은 시도 안에서 이름이 같은(또는 6자 이상 포함) 단지로 한 번 더 찾음."""
     gu = t["d"].split()[-1]
     k = ckey(t["n"])
+    dn = lambda n: (re.search(r"(\d+)\s*단지", n or "") or [None, None])[1]   # 'N단지' 번호 — ckey 는 1·2단지를 같게 보므로 번호가 같은 공고를 먼저
+    tn = dn(t["n"])
     in_sido = lambda h: any(x in h["addr"] for x in (sd["short"][:2], sd["sido"], OLD_SIDO.get(sd["short"], "-"))) or sd["short"] == "광주전남"
     best = None
     for h in houses:
@@ -750,7 +752,7 @@ def match_house(houses, sd, t):
             continue
         hk = ckey(h["name"])
         if hk == k or (k and hk and (k in hk or hk in k)):
-            score = (hk == k, -abs(len(hk) - len(k)), h["id"])
+            score = (dn(h["name"]) == tn, hk == k, -abs(len(hk) - len(k)), h["id"])
             if best is None or score > best[0]:
                 best = (score, h)
     if best is None and k:
@@ -760,7 +762,7 @@ def match_house(houses, sd, t):
                 continue
             hk = ckey(h["name"])
             if hk == k or (min(len(hk), len(k)) >= 6 and (k in hk or hk in k)):
-                score = (hk == k, -abs(len(hk) - len(k)), h["id"])
+                score = (dn(h["name"]) == tn, hk == k, -abs(len(hk) - len(k)), h["id"])
                 if best is None or score > best[0]:
                     best = (score, h)
     return best[1] if best else None

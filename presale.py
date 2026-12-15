@@ -115,6 +115,36 @@ def moving(by, houses, now):
     return {hid: (hmap[hid], rows) for hid, rows in by.items() if (hmap[hid].get("mvn") or "999999") <= ym}
 
 
+_DANJI = re.compile(r"\s*\(?\s*\d+\s*단지\s*\)?")
+
+
+def annex(houses, by, moved):
+    """딸린 작은 단지 {작은 쪽 주택관리번호: 큰 쪽} — 이름이 'N단지'만 다르고 같은 날 공고·같은 동·같은 입주월,
+    작은 쪽이 300세대 이하이면서 큰 쪽의 1/3 이하, 타입 이름이 겹치지 않을 때 (예: 힐스테이트 가야 2단지 81 → 1단지 406)."""
+    grp = defaultdict(list)
+    for h in houses:
+        if not _DANJI.search(h.get("name") or "") or h["id"] in moved:
+            continue
+        dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
+        grp[(" ".join(_DANJI.sub(" ", h["name"]).split()), dong, h.get("pbl"), h.get("mvn"))].append(h)
+    out = {}
+    for (base, dong, _, _), hs in grp.items():
+        if len(hs) < 2 or not dong or not any(h["id"] in by for h in hs):
+            continue
+        tot = lambda h: h.get("total") or sum(t[1] for t in h.get("types", []) if len(t) >= 5)
+        big = max(hs, key=tot)
+        labs = {t[2] for t in big.get("types", []) if len(t) >= 5}
+        for h in hs:
+            if h is big or not tot(h) or tot(h) > 300 or tot(h) * 3 > tot(big):
+                continue
+            mine = {t[2] for t in h.get("types", []) if len(t) >= 5}
+            if mine & labs:
+                continue
+            labs |= mine
+            out[h["id"]] = big["id"]
+    return out
+
+
 def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, houses, match_house, store, site_url,
           by=None, moved=None, ranks=None):
     """시도 하나의 분양권 페이지. moved {주택관리번호: 매매 단지번호}: 입주 후 매매 단지로 옮겨 간 곳 → 주소만 넘김.
@@ -164,14 +194,40 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         if h:
             xby[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), t["a"]])
     kidx = None
+    ax = annex([h for h in houses if code_of(sd, h)], by, moved)   # 딸린 작은 단지(2단지 등) → 큰 단지 페이지에 합침
+    kids, own_ty = defaultdict(list), {}   # own_ty: 합친 거래 → 원래 단지 타입 (타입은 자기 단지 안에서만 고름)
+    for sm, bg in ax.items():
+        kids[bg].append(sm)
+        for r in by.get(sm, []):
+            own_ty[tuple(r)] = [t for t in hmap[sm].get("types", []) if len(t) >= 5]
+        for r in by.get(bg, []):
+            own_ty.setdefault(tuple(r), [t for t in hmap[bg].get("types", []) if len(t) >= 5])
+        by[bg] = list(by.get(bg, [])) + list(by.pop(sm, []))
+        xby[bg] += xby.pop(sm, [])
+        with open(os.path.join(out_dir, f"{sm}.html"), "w", encoding="utf-8") as f:   # 작은 단지 주소 → 합친 페이지
+            f.write(f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={bg}.html">'
+                    f'<link rel="canonical" href="{bg}.html"><script>location.replace("{bg}.html")</script>')
+        done.add(sm)
+    if ax:
+        print(f"🔗 {sd['short']}: 딸린 단지 합침 " + ", ".join(f"{hmap[s]['name']} → {hmap[b]['name']}" for s, b in ax.items()))
     for hid, rows in sorted(by.items(), key=lambda kv: -len(kv[1])):
         if hid in moved:
             continue
         h = hmap[hid]
+        nt = notice.get(h, cache, now.replace(tzinfo=None), budget) or {}
+        if kids.get(hid):   # 합친 단지: 이름에서 'N단지' 빼고, 타입·세대·공고문(분양가·확장비) 합침
+            hs = [h] + [hmap[k] for k in kids[hid]]
+            nts = [nt] + [notice.get(x, cache, now.replace(tzinfo=None), budget) or {} for x in hs[1:]]
+            h = dict(h, name=" ".join(_DANJI.sub(" ", h["name"]).split()), total=sum((x.get("total") or 0) for x in hs) or None,
+                     types=[t for x in hs for t in x.get("types", [])])
+            nt = dict(nt, prices={k: v for x in reversed(nts) for k, v in (x.get("prices") or {}).items()},
+                      bal={k: v for x in reversed(nts) for k, v in (x.get("bal") or {}).items()},
+                      total=sum(x.get("total") or 0 for x in nts) if all(x.get("total") for x in nts) else 0,
+                      pk=sum(x.get("pk") or 0 for x in nts) if all(x.get("pk") for x in nts) else 0,
+                      bd=sum(x.get("bd") or 0 for x in nts), fl=max(x.get("fl") or 0 for x in nts))
         types = [t for t in h.get("types", []) if len(t) >= 5]
         if not types:
             continue
-        nt = notice.get(h, cache, now.replace(tzinfo=None), budget) or {}
         prices = nt.get("prices") or {}   # 읽은 타입만 층별, 나머지는 추정 평균 분양가
         own = [sum(r[2] for r in prices[t[2]]) / len(prices[t[2]]) / t[3] for t in h.get("types", [])
                if len(t) >= 4 and t[3] and prices.get(t[2])]
@@ -180,10 +236,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         bal = balcony(h, nt, types)   # 타입별 발코니 확장비(만원) — 분양권 거래가에 포함돼 프리미엄에서 뺌
         trades = []
         for dt, p, f, a in sorted(rows, key=lambda r: -r[0]):
-            t = label_of(types, a)
+            tys = own_ty.get((dt, p, f, a)) or types
+            t = label_of(tys, a)
             if not t:
                 continue
-            cand = same_area(types, t)
+            cand = same_area(tys, t)
             if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 평균
                 bs = [notice.price_at(prices, c[2], f) if prices else 0 for c in cand]
                 ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
