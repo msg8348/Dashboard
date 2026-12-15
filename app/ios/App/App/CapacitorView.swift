@@ -96,11 +96,26 @@ class MainViewController: CAPBridgeViewController {
         ])
         wv.allowsBackForwardNavigationGestures = true   // 화면 왼쪽 끝에서 밀면 뒤로 · 오른쪽 끝에서 밀면 앞으로 (사파리처럼)
         loadingObs = wv.observe(\.isLoading, options: [.new]) { [weak self] w, _ in
-            if !w.isLoading { DispatchQueue.main.async { self?.endRefresh() } }
+            if !w.isLoading { DispatchQueue.main.async { self?.endRefresh(); self?.syncWidget() } }
         }
+        // 위젯: 앱을 나갈 때도 관심단지·관심지역을 위젯 저장소로 (사이트 JS 와 별개로 앱이 직접 읽음)
+        NotificationCenter.default.addObserver(self, selector: #selector(syncWidget), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(openPending), name: NdpRouter.note, object: nil)
         if NdpRouter.pending != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.openPending() }
+        }
+    }
+
+    /// 웹뷰 localStorage 의 관심단지(ndp_fav)·관심지역을 App Group 에 저장 → 위젯 다시 그림 (바뀐 경우만)
+    @objc func syncWidget() {
+        let js = "JSON.stringify({f:localStorage.getItem('ndp_fav')||'[]',r:localStorage.getItem('ndp_region_fav')||'',d:localStorage.getItem('ndp_region_fav_dir')||''})"
+        webView?.evaluateJavaScript(js) { v, _ in
+            guard let s = v as? String, let o = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: String],
+                  let g = UserDefaults(suiteName: WidgetBridgePlugin.group) else { return }
+            let fav = o["f"] ?? "[]", region = o["r"] ?? "", dir = o["d"] ?? ""
+            if g.string(forKey: "fav") == fav && g.string(forKey: "region") == region && g.string(forKey: "regionDir") == dir { return }
+            g.set(fav, forKey: "fav"); g.set(region, forKey: "region"); g.set(dir, forKey: "regionDir")
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
