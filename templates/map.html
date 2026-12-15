@@ -147,13 +147,14 @@
   // ---- 필터 (기기에 기억): 거래유형 · 분양권만 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
   const TN = ['매매', '전세', '월세'];
   const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 가격 눈금 (끝 = 30억 이상)
-  const PY0 = 10, PY1 = 60;   // 평형 10평 ~ 60평 이상
+  const YC = [['20평대 미만', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대', 40, 49], ['40평대 초과', 50, 999]];   // 평형 구간 (여러 개 고르기)
+  const yOnF = f => f.yc.length > 0 && f.yc.length < YC.length, inY = (f, p) => !!p && f.yc.some(i => p >= YC[i][1] && p <= YC[i][2]);
   const AO = [['전체', 0, 999], ['5년 이내', 0, 5], ['10년 이내', 0, 10], ['15년 이내', 0, 15], ['20년 이내', 0, 20], ['20년 초과', 21, 999]];
   const HO = [['전체', 0], ['300세대+', 300], ['500세대+', 500], ['1,000세대+', 1000], ['2,000세대+', 2000]];
-  const F0 = () => ({ t: 0, b: 0, y: [PY0, PY1], p: [0, PS.length - 1], a: 0, h: 0 });
+  const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0 });   // 기본: 30평대
   let F = F0();
-  try { const o = JSON.parse(localStorage.getItem('ndp_map_f2') || '{}'); if (o && Array.isArray(o.y) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
-  const fSave = () => { try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {} };
+  try { const o = JSON.parse(localStorage.getItem('ndp_map_f3') || '{}'); if (o && Array.isArray(o.yc) && Array.isArray(o.p)) F = Object.assign(F, o); } catch (_) {}
+  const fSave = () => { try { localStorage.setItem('ndp_map_f3', JSON.stringify(F)); } catch (_) {} };
   // '필터저장' 버튼: 로그인 계정에 저장 → 지도를 열 때(다른 기기·앱 다시 설치해도) 그 조건으로 시작 (/me/data?k=mf)
   const MF = {
     t: 0, sent: null,
@@ -162,26 +163,26 @@
     async pull() {
       if (!MF.on()) return;
       const v = await window.NDPAuth.getData('mf').catch(() => null);
-      if (!v || !Array.isArray(v.y) || !Array.isArray(v.p)) return;   // 저장한 조건이 없으면 이 기기 조건 그대로
+      if (!v || !Array.isArray(v.yc) || !Array.isArray(v.p)) return;   // 저장한 조건이 없으면 이 기기 조건 그대로
       MF.sent = JSON.stringify(v);
       if (MF.sent === JSON.stringify(F)) return;
       F = Object.assign(F0(), v);
-      try { localStorage.setItem('ndp_map_f2', JSON.stringify(F)); } catch (_) {}
+      try { localStorage.setItem('ndp_map_f3', JSON.stringify(F)); } catch (_) {}
       flDraw(); if (!$('fs').hidden) fsDraw(); if (M) render();
     },
   };
-  const yOn = () => F.y[0] > PY0 || F.y[1] < PY1;
+  const yOn = () => yOnF(F);
   // 평형 필터를 쓰면: 대표 평형이 범위 밖이어도 범위 안 평형(거래 많은 순)이 있으면 그 평형으로 보기 (마커·목록·카드·가격 필터 모두)
   function V(g, f) {
     const x = g[11] || {};
-    if (!(f.y[0] > PY0 || f.y[1] < PY1) || !x.t || g[8] === 'b') return x;
-    const inR = p => p && p >= f.y[0] && (f.y[1] >= PY1 || p <= f.y[1]), m = f.b ? 0 : f.t;
+    if (!yOnF(f) || !x.t || g[8] === 'b') return x;
+    const inR = p => inY(f, p), m = f.b ? 0 : f.t;
     if (inR(x.y)) return x;
     const t = x.t.find(t => inR(t[1]) && t[2 + m]);
     return t ? Object.assign({}, x, { a: t[0], y: t[1], s: t[2] || null, j: t[3] || null, w: t[4] || null, h: t[5] || 0, q: null, v: 1 }) : x;
   }
   const aQ = (g, a) => a != null && g[8] !== 'b' ? `${g[3]}?a=${a}` : g[3];   // 단지 페이지로 평형 넘김 (평형 필터 쓴 때·카드에서 고른 평형)
-  const fOn = () => F.t || F.b || F.y[0] > PY0 || F.y[1] < PY1 || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
+  const fOn = () => F.t || F.b || yOn() || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
   const mode = () => F.b ? 0 : F.t;
   function priceOf(g, x = X(g), t = mode()) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
     if (g[8] === 'b') return t ? null : x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
@@ -191,13 +192,12 @@
   }
   const priceL = g => { const v = priceOf(g), x = X(g); if (mode() === 2 && x.w) return dep(v) + '/' + x.w[1]; return eok1(v); };
   const pL = i => i >= PS.length - 1 ? '30억+' : PS[i] ? eok1(PS[i]) : '0';
-  const yL = v => v >= PY1 ? '60평+' : v + '평';
   function okF(g, f) {
     if (f.b && g[8] !== 'b') return false;
     const x = V(g, f), v = priceOf(g, x, f.b ? 0 : f.t); if (v == null) return false;
     if (f.p[0] > 0 && v < PS[f.p[0]]) return false;
     if (f.p[1] < PS.length - 1 && v > PS[f.p[1]]) return false;
-    if (f.y[0] > PY0 || f.y[1] < PY1) { const p = pyOf(g, x); if (!p || p < f.y[0] || (f.y[1] < PY1 && p > f.y[1])) return false; }
+    if (yOnF(f) && !inY(f, pyOf(g, x))) return false;
     if (f.a) { const A = AO[f.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
     if (f.h && (g[6] || 0) < HO[f.h][1]) return false;
     return true;
@@ -205,8 +205,8 @@
   const ok = g => okF(g, F);
   const dn = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';
   function flDraw() {
-    const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = F.y[0] > PY0 || F.y[1] < PY1;
-    const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? `${yL(F.y[0])}~${yL(F.y[1])}` : '평형', yOn],
+    const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = yOnF(F), yc = F.yc.slice().sort();
+    const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? YC[yc[0]][0] + (yc.length > 1 ? ` 외 ${yc.length - 1}` : '') : '평형', yOn],
       ['a', F.a ? AO[F.a][0] : '입주연차', F.a], ['h', F.h ? HO[F.h][0] : '세대수', F.h]];
     $('fl').innerHTML = ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('') + `<button type="button" data-f="b" class="${F.b ? 'on' : ''}">분양권만</button>`;
   }
@@ -217,7 +217,7 @@
     $('fsb').innerHTML =
       `<div class="sec"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
       `<div class="sec tg" id="fB"><span>분양권만 보기</span><span class="sw${F.b ? ' on' : ''}"></span></div>` +
-      `<div class="sec" id="sY"><div class="sl"><span>평형</span><b id="vY"></b></div>${slider('rY', PY0, PY1, F.y, yL, [['10평', 10], ['20', 20], ['30', 30], ['40', 40], ['50', 50], ['60평+', 60]])}</div>` +
+      `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sH"><div class="sl"><span>세대수</span></div><div class="ch" id="fH">${HO.map((o, i) => `<button type="button" data-i="${i}" class="${F.h === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
@@ -228,7 +228,12 @@
       const on = () => { let x = +a.value, y = +b.value; if (x > y) [x, y] = [y, x]; F[key] = [x, y]; paint(); apply(); };
       a.oninput = b.oninput = on; paint();
     };
-    rs('rY', 'y', yL, 'vY'); rs('rP', 'p', pL, 'vP');
+    rs('rP', 'p', pL, 'vP');
+    $('fY').onclick = e => {   // 평형: 여러 개 고르기 · 다 끄거나 다 켜면 전체
+      const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i;
+      if (i < 0) F.yc = []; else { const on = yOnF(F) ? F.yc.slice() : []; F.yc = on.includes(i) ? on.filter(v => v !== i) : on.concat(i).sort(); }
+      fsDraw(); apply();
+    };
     $('pN').textContent = [' 1개월 평균 기준', ' 전세 기준', ' 보증금 기준'][mode()];
     $('fT').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.t = +b.dataset.i; F.b = 0; fsDraw(); apply(); };
     $('fB').onclick = () => { F.b = F.b ? 0 : 1; fsDraw(); apply(); };
