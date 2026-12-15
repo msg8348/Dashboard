@@ -976,6 +976,7 @@ def main():
                 return " · ".join(top)
         return ""
     search = []
+    pre_dup = []   # 검색에서 뺀 분양권 (이름, 단지 페이지 이름, 위치, 위치)
     moved_paths = {}
     for sd in sidos:
         key = sd["key"]
@@ -1055,7 +1056,23 @@ def main():
             done, srch, aurls = PS.build(sd, sdir, sdb, HIST, months[-1], now, env, SITE, l2slug, l2_of, houses, match_house, STORE, SITE_URL,
                                          by=pby, moved=moved, ranks=CX.PRE_RANKS)
             D.PRE_PAGES |= done
-            search += srch
+            # 같은 시군구에 같은 이름(별칭 포함)의 단지 페이지가 있는 분양권은 검색 목록에서 빼고 단지 페이지 하나만 (청담 르엘 · 분양권 ↔ 청담르엘)
+            nk = lambda n: CX.snorm(n).replace("아파트", "")
+            byname = defaultdict(list)
+            for x in sm.values():
+                for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}:
+                    byname[nk(n)].append(x)
+            keep = []
+            for x in srch:
+                gu = x[1].replace(" · 분양권", "").strip() + " "
+                hid = x[2].rsplit("/", 1)[-1][:-5]
+                hit = next((a for n in {x[0], *PS.TNAMES.get(hid, ())} for a in byname.get(nk(n), []) if a[1].startswith(gu)), None)
+                if hit:
+                    hit[3] = max(hit[3], x[3])   # 검색 순위는 분양권 거래 수도 반영
+                    pre_dup.append((x[0], hit[0], x[1], hit[1]))
+                else:
+                    keep.append(x)
+            search += keep
             urls += aurls
         base = {"date_label": now.strftime("%y.%m.%d"), "date_full": now.strftime("%Y%m%d"), "notices": [],
                 "l2_word": l2_word, "home_href": "../index.html", "root": "../", "site_url": SITE_URL,
@@ -1455,7 +1472,9 @@ def main():
         f.write(env.get_template("cmp.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "slugnames.json"), "w", encoding="utf-8") as f:   # 지역 페이지 주소 → 이름 (현황 페이지 순위용)
         json.dump(SLUG_NAMES, f, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(SITE, "search.json"), "w", encoding="utf-8") as f:   # 단지 검색 목록 [이름, 위치, 주소, 거래수]
+    if pre_dup:
+        print(f"🔎 검색: 단지 페이지와 이름이 같은 분양권 {len(pre_dup)}곳은 단지 페이지 하나만 (예: {', '.join(d[0] + '→' + d[1] for d in pre_dup[:3])})")
+    with open(os.path.join(SITE, "search.json"), "w", encoding="utf-8") as f:   # 단지 검색 목록 [이름, 위치, 주소, 거래수, (별칭 'a|b' — 있을 때만)]
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt
     today_iso = now.strftime("%Y-%m-%d")

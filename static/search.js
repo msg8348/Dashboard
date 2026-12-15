@@ -423,8 +423,9 @@
   const cho = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
   const isCho = c => CHO.includes(c);
   const hasCho = q => [...q].some(isCho);
-  function choAt(a, q) {   // 단지명(정규화)에서 q가 맞는 첫 위치 (-1: 없음)
-    const n = a[4], c = a[5] || (a[5] = cho(n)), Q = [...q];
+  // LIST 한 줄: [이름, 위치, 주소, 거래수, 이름(정규화), 이름 초성(필요할 때), 별칭+동이름붙인 이름(정규화, '|'로 이음), 별칭 원문, 별칭 초성]
+  function choAt(a, q, al) {   // 단지명(al: 별칭)(정규화)에서 q가 맞는 첫 위치 (-1: 없음)
+    const n = al ? a[6] : a[4], c = al ? (a[8] || (a[8] = cho(n))) : (a[5] || (a[5] = cho(n))), Q = [...q];
     for (let i = 0; i + Q.length <= n.length; i++) {
       let ok = true;
       for (let j = 0; j < Q.length && ok; j++) ok = isCho(Q[j]) ? c[i + j] === Q[j] : n[i + j] === Q[j];
@@ -437,7 +438,18 @@
   const setRecent = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 20))); } catch (e) {} };
   function load() {
     if (LIST) return Promise.resolve(LIST);
-    return fetch(ROOT + 'search.json').then(r => r.json()).then(j => (LIST = j.map(a => a.concat(norm(a[0]))))).catch(() => (LIST = []));
+    // search.json 줄: [이름, 위치, 주소, 거래수, (별칭 'a|b')] — 별칭 = 국토부·K-apt 이름 등 (예: 주공아파트 5단지 ↔ 잠실5단지)
+    // 별칭 칸에 '동 이름 + 단지명'도 더함 (잠실동 '주공5단지' → 잠실주공5단지 · 잠실동주공5단지) — '리'·한 글자 지명, 분양권('서울 강남구 · 분양권')은 빼고
+    const dongAl = a => {
+      const d = a[1].includes('·') ? '' : a[1].split(' ').pop() || '', st = /리$/.test(d) ? '' : d.replace(/(\d*동|\d*가|읍|면)$/, '');
+      return (d ? d + a[0] : '') + (st.length >= 2 && st !== d ? '|' + st + a[0] : '');
+    };
+    return fetch(ROOT + 'search.json').then(r => r.json()).then(j => (LIST = j.map(a => [a[0], a[1], a[2], a[3], norm(a[0]), null, norm((a[4] ? a[4] + '|' : '') + dongAl(a)), a[4] || '', null])))
+      .catch(() => (LIST = []));
+  }
+  function aliasOf(a, q) {   // 별칭으로만 찾은 단지: 어느 별칭이 맞았는지 (목록 아래 작은 글씨로)
+    const xs = a[7] ? a[7].split('|') : [];   // 동 이름으로 맞은 거면 '' (위치 칸에 이미 보임)
+    return xs.find(x => hasCho(q) ? choAt([0, 0, 0, 0, '', '', norm(x)], q, true) >= 0 : norm(x).includes(q)) || '';
   }
   function hl(name, q) {
     const i = name.indexOf(q);
@@ -458,13 +470,22 @@
       return;
     }
     if (!LIST) { res.innerHTML = '<div class="empty2">불러오는 중…</div>'; load().then(render); return; }
-    if (hasCho(q)) {
-      hits = LIST.map(a => [a, choAt(a, q)]).filter(x => x[1] >= 0).sort((x, y) => ((x[1] > 0) - (y[1] > 0)) || y[0][3] - x[0][3]).slice(0, 60).map(x => x[0]);
-    } else {
-      hits = LIST.filter(a => a[4].includes(q)).sort((a, b) => (b[4].startsWith(q) - a[4].startsWith(q)) || b[3] - a[3]).slice(0, 60);
-    }
+    // 순위: 이름 첫머리 → 이름 중간 → 별칭(국토부·K-apt 이름)만 맞음, 같으면 거래 많은 순
+    const rank = hasCho(q)
+      ? a => { const i = choAt(a, q); return i === 0 ? 0 : i > 0 ? 1 : a[6] && choAt(a, q, true) >= 0 ? 2 : -1; }
+      : a => a[4].startsWith(q) ? 0 : a[4].includes(q) ? 1 : a[6] && a[6].includes(q) ? 2 : -1;
+    // 이름이 숫자만 다른 단지(상계주공1(고층)·2단지·…·16단지)는 묶어서 번호 순으로 — 괄호·'단지'·'차'는 무시, 묶음끼리는 거래 많은 순
+    hits = LIST.map(a => [a, rank(a)]).filter(x => x[1] >= 0);
+    const gk = x => x[1] + '|' + x[0][0].replace(/\([^)]*\)|단지|차/g, '').replace(/\d+/g, '#'), best = {};
+    hits.forEach(x => { const g = gk(x); best[g] = Math.max(best[g] || 0, x[0][3]); });
+    const nums = x => (x[0][0].match(/\d+/g) || []).map(Number);
+    const byNum = (x, y) => { const p = nums(x), q = nums(y); for (let i = 0; i < Math.min(p.length, q.length); i++) if (p[i] !== q[i]) return p[i] - q[i]; return p.length - q.length; };
+    hits = hits.sort((x, y) => { const gx = gk(x), gy = gk(y);
+      return (x[1] - y[1]) || (best[gy] - best[gx]) || (gx < gy ? -1 : gx > gy ? 1 : 0) || byNum(x, y) || y[0][3] - x[0][3]; }).slice(0, 60);
+    const via = hits.map(x => x[1] === 2 ? aliasOf(x[0], q) : '');
+    hits = hits.map(x => x[0]);
     res.innerHTML = hits.length
-      ? hits.map((a, i) => `<div class="si" data-h="${i}"><span class="ic">${HOME}</span><span class="t"><b>${hl(a[0], raw)}</b><small>${esc(a[1])}</small></span></div>`).join('')
+      ? hits.map((a, i) => `<div class="si" data-h="${i}"><span class="ic">${HOME}</span><span class="t"><b>${hl(a[0], raw)}</b><small>${esc(a[1])}${via[i] ? ' · ' + hl(via[i], raw) : ''}</small></span></div>`).join('')
       : `<div class="empty2">'${esc(raw)}' 검색 결과가 없습니다<br><small>단지명 일부나 초성으로 다시 검색해 보세요</small></div>`;
   }
   let pickFn = null;                       // 관심단지 추가 모드: 결과를 누르면 이동 대신 추가
