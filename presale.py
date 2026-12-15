@@ -8,7 +8,7 @@ import gzip
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import notice
 import poi
@@ -266,7 +266,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         meta = f"{mv[2:4]}년 {int(mv[4:6])}월 {'입주' if mvd else '입주예정'}" if len(mv) == 6 else ""
         hh_all = total or gen_n
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
-        data = {"ty": [[t[2], t[1], t[3]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
+        # ty: [타입, 세대, 최고 분양가, 평, 전용] — 지도 카드는 같은 전용(84A·84B)을 한 평형으로 묶음
+        data = {"ty": [[t[2], t[1], t[3], int(round(t[6] / 3.3, 1)) if len(t) > 6 and t[6] else round(t[4] / 0.75 / 3.3058), t[4]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
         xs = [[dt, p, f, t[2]] for dt, p, f, a in sorted(xby.get(hid, []), key=lambda r: -r[0]) for t0 in [label_of(types, a)] if t0 for t in [t0 if len(same_area(types, t0)) == 1 else [0, 0, f"{int(a * 100 + 1e-6) / 100:g}"]]]
         if xs:
@@ -276,12 +277,22 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         if pp.get("x"):   # 내 주변 단지(앱)
             import complex as _cx
 
+            def _ar(lb):   # 타입 → 전용 정수 (84A·84B → 84) — 지도에서는 같은 평형으로 묶음
+                ty = next((x for x in types if x[2] == lb or (str(lb).replace(".", "", 1).isdigit() and abs(x[4] - float(lb)) < 0.006)), None)
+                return int(ty[4]) if ty else 0
+
+            _tc = Counter(t[3] for t in trades)
+
+            def _apy(k):   # 전용 정수 → 평 (그 전용에서 거래가 가장 많은 타입, 같으면 세대 많은 타입의 공급면적)
+                ty = max((x for x in types if int(x[4]) == k), key=lambda x: (_tc.get(x[2], 0), x[1]), default=None)
+                return _pyc(ty[2]) if ty else 0
+
             def _pyc(lb):   # 타입 → 평 (공고 공급면적) — 지도 평형 필터가 대표 타입 말고 다른 타입으로도 찾게
                 ty = next((x for x in types if x[2] == lb or (str(lb).replace(".", "", 1).isdigit() and abs(x[4] - float(lb)) < 0.006)), None)
                 return int(round(ty[6] / 3.3, 1)) if ty and len(ty) > 6 and ty[6] else round(ty[4] / 0.75 / 3.3058) if ty else 0
             _cx.GEO.append([h["name"], round(float(pp["y"]), 5), round(float(pp["x"]), 5), f"{sdir}/{PRE_DIR}/{hid}.html", " ".join(x for x in ((gu.split() or [""])[-1], dong) if x),
                             int(mv[:4]) if len(mv) >= 4 else 0, hh_all, [trades[0][0], trades[0][1], trades[0][2], trades[0][3]], "b",
-                            (_gs := _cx.geo_sum([(int(t[0]), t[1], t[3]) for t in trades], [], now, _pyc, 12) or {}).get("h", 0),
+                            (_gs := _cx.geo_sum([(int(t[0]), t[1], _ar(t[3])) for t in trades if _ar(t[3])], [], now, _apy) or {}).get("h", 0),   # 같은 전용(84A·84B → 84)으로 묶어서
                             (lambda ty: int(round(ty[6] / 3.3, 1)) if ty and len(ty) > 6 and ty[6] else round(ty[4] / 0.75 / 3.3058) if ty else 0)(next((x for x in types if x[2] == trades[0][3] or (trades[0][3].replace(".", "", 1).isdigit() and abs(x[4] - float(trades[0][3])) < 0.006)), None)), dict(_gs, sd=sd["short"])])   # 평형: 공고 공급면적 · [11] 지도 요약 (같은 타입 1개월·3개월 평균, 최근 1개월 신고가)
         # 주변 시세(반경 2km): 분양권 단지는 매매 단지 목록에 없어서 이 단지 분양권 거래(최근 1년 59·84 최고가)를 직접 넣음
         nearr, selfk = __import__("complex").near_at(sd["key"], pp.get("x"), pp.get("y")), f"../{PRE_DIR}/{hid}"   # near.js 링크: ../apt/ + ../pre/번호
