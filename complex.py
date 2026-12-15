@@ -102,8 +102,11 @@ def kname(rows, n):
     if re.fullmatch(re.escape(n.replace(" ", "")) + r"(차|단지)", kn):
         return kn
     m = re.fullmatch(r"(.+?)(\d+)", n.replace(" ", ""))
-    km = re.fullmatch(re.escape(m.group(1)) + r"(\d+(?:[,·]\d+)+)(차|단지)", kn)
-    return n.replace(" ", "") + km.group(2) if km and m.group(2) in re.findall(r"\d+", km.group(1)) else n
+    km = re.fullmatch(r"([가-힣]{0,5}?)" + re.escape(m.group(1)) + r"(\d+(?:[,·]\d+)+)(차|단지)", kn)
+    if not km or m.group(2) not in re.findall(r"\d+", km.group(2)):
+        return n
+    # 흔한 이름이면 K-apt 앞의 지명도 (대림1 · 신도림대림1,2차 → 신도림대림1차), 고유 이름은 번호 표기만 (대원칸타빌3 → 대원칸타빌3단지)
+    return (km.group(1) if _gbase(n) in GENERIC_NAMES else "") + n.replace(" ", "") + km.group(3)
 
 
 BRAND_PRETTY = (("에스케이", "SK"), ("지에스", "GS"), ("엘지", "LG"), ("엘에이치", "LH"), ("케이씨씨", "KCC"), ("이편한", "e편한"))
