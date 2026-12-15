@@ -150,7 +150,7 @@
   const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
   setTop(); addEventListener('resize', setTop); setTimeout(setTop, 300); setTimeout(setTop, 1200);
 
-  // ---- 필터 (기기에 기억): 거래유형 · 분양권만 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
+  // ---- 필터 (기기에 기억): 거래유형 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
   const TN = ['매매', '전세', '월세'];
   const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 가격 눈금 (끝 = 30억 이상)
   const YC = [['~20평대', 0, 19], ['20평대', 20, 29], ['30평대', 30, 39], ['40평대~', 40, 999]];   // 평형 구간 (여러 개 고르기)
@@ -161,6 +161,7 @@
     if (!o) return o;
     if (!(o.fv >= 2)) { o.a = [0, 1, 2, 3, 3, 4][o.a] || 0; o.h = [0, 0, 1, 2, 3][o.h] || 0; }
     if (!(o.fv >= 3) && Array.isArray(o.yc)) o.yc = [...new Set(o.yc.map(i => Math.min(i, 3)))];
+    o.b = 0;   // '분양권만 보기' 없앰 (매매에 분양권도 함께 보임)
     o.fv = 3; return o;
   };   // 예전 저장값(입주연차 6칸·세대수 5칸) → 지금 칸
   const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0, fv: 3 });   // 기본: 30평대
@@ -220,7 +221,7 @@
     const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = yOnF(F), yc = F.yc.slice().sort();
     const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? YC[yc[0]][0] + (yc.length > 1 ? ` 외 ${yc.length - 1}` : '') : '평형', yOn],
       ['a', F.a ? AO[F.a][0] : '입주연차', F.a], ['h', F.h ? HO[F.h][0] : '세대수', F.h]];
-    $('fl').innerHTML = ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('') + `<button type="button" data-f="b" class="${F.b ? 'on' : ''}">분양권만</button>`;
+    $('fl').innerHTML = ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('');
   }
   function slider(id, lo, hi, val, lab, axis) {
     return `<div class="rs" id="${id}"><div class="tk"></div><div class="fl2"></div><input type="range" min="${lo}" max="${hi}" step="1" value="${val[0]}" aria-label="최소"><input type="range" min="${lo}" max="${hi}" step="1" value="${val[1]}" aria-label="최대"></div><div class="ax">${axis.map(a => `<span style="left:${(a[1] - lo) / (hi - lo) * 100}%">${a[0]}</span>`).join('')}</div>`;
@@ -228,7 +229,6 @@
   function fsDraw() {
     $('fsb').innerHTML =
       `<div class="sec"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
-      `<div class="sec tg" id="fB"><span>분양권만 보기</span><span class="sw${F.b ? ' on' : ''}"></span></div>` +
       `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch one" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch one" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
@@ -248,7 +248,6 @@
     };
     $('pN').textContent = [' 1개월 평균 기준', ' 전세 기준', ' 보증금 기준'][mode()];
     $('fT').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.t = +b.dataset.i; F.b = 0; fsDraw(); apply(); };
-    $('fB').onclick = () => { F.b = F.b ? 0 : 1; fsDraw(); apply(); };
     $('fA').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.a = +b.dataset.i; fsDraw(); apply(); };
     $('fH').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.h = +b.dataset.i; fsDraw(); apply(); };
     $('fR').onclick = () => { F = F0(); fsDraw(); apply(); };
