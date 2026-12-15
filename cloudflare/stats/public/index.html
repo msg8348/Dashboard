@@ -353,7 +353,10 @@ function ndView(nd) {
   }
   // 지도 사용량 (네이버 지도 월 한도)
   if (nd.mapv) {
-    const LIM = 6000000, mv = nd.mapv, dd = +today.slice(8, 10) || 1, dm = new Date(+today.slice(0, 4), +today.slice(5, 7), 0).getDate();
+    // 통계 코드가 지도에 붙기 전(26.12.15 22:34) 사용량 — 네이버 콘솔 숫자(당월 87 · 당일 58)를 시작값으로 더함
+    const MB = { m: '2026-12', mc: 87, d: '2026-12-15', dc: 58 }, mv0 = nd.mapv;
+    const mv = { month: mv0.month + (today.slice(0, 7) === MB.m ? MB.mc : 0), today: mv0.today + (today.slice(0, 10) === MB.d ? MB.dc : 0) };
+    const LIM = 6000000, dd = +today.slice(8, 10) || 1, dm = new Date(+today.slice(0, 4), +today.slice(5, 7), 0).getDate();
     const p = mv.month / LIM * 100, est = Math.round(mv.month / dd * dm), col = p >= 80 ? '#e5484d' : p >= 50 ? '#f08c00' : C;
     h += sec('지도 사용량', `한도 월 ${fmt(LIM / 10000)}만 회`, `<div class="mu"><b>${fmt(mv.month)}</b><span>회 / ${fmt(LIM / 10000)}만</span><em style="color:${col}">${p > 0 && p < 0.01 ? '0.01% 미만' : p.toFixed(p < 1 ? 2 : 1) + '%'}</em></div>
     <div class="split"><i style="width:${Math.max(p ? 0.6 : 0, Math.min(100, p))}%;background:${col}"></i></div>
