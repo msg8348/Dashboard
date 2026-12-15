@@ -46,15 +46,26 @@ def kapt_index(sido):
     return by_lot, by_dong
 
 
+def _year_ok(r, by, tol):
+    """K-apt 사용승인연도와 국토부 건축년도 차이가 tol 년 이내 (어느 한쪽을 모르면 통과)."""
+    ay = (r.get("approval_date") or "")[:4]
+    return not (str(by or "").isdigit() and ay.isdigit()) or abs(int(ay) - int(by)) <= tol
+
+
 def find_kapt(idx, u, j, name, ckey, by=None):
     by_lot, by_dong = idx
     dong = (u or "").split()[-1] if u else ""
-    rows = by_lot.get((dong, _jn(j)))
-    if rows:
-        return rows
     k = ckey(name)
     mk = _nk(name)
     sim = lambda r: not k or any(mk[i:i + 3] in _nk(r["name"]) for i in range(max(1, len(mk) - 2)))   # 이름이 세 글자 이상 겹침
+    # 지번이 같아도 준공연도가 1년 넘게 다르고 이름이 안 겹치면 다른 단지 (재건축: 시영1 ↔ 헬리오시티, 진주 ↔ 잠실래미안아이파크).
+    # 10년 안쪽이고 이름이 두 글자 이상 겹치면 같은 단지 (한양6 1980 ↔ 압구정한양 1978, 새서울 1983 ↔ 관산새서울 1988)
+    sim2 = lambda r: any(mk[i:i + 2] in _nk(r["name"]) for i in range(max(1, len(mk) - 1)))
+    same_nm = lambda r: ckey(r["name"]) == k or (min(len(_core(name)), len(_core(r["name"]))) >= 3 and (_core(name) in _core(r["name"]) or _core(r["name"]) in _core(name)))
+    # 이름이 같으면 연도와 상관없이 (더샵둔촌포레: 국토부 건축년도가 옛 단지 1984 로 남은 경우)
+    rows = [r for r in by_lot.get((dong, _jn(j)), []) if _year_ok(r, by, 1) or (_year_ok(r, by, 9) and sim2(r)) or same_nm(r)]
+    if rows:
+        return rows
     xrows = [r for r in by_lot.get((dong, "x:" + _jn(j)), []) if sim(r)] if j else []   # 여러 지번 단지의 나머지 지번
     if xrows:
         return xrows
@@ -68,10 +79,13 @@ def find_kapt(idx, u, j, name, ckey, by=None):
     if not k:
         return []
     cand = mrows or by_dong.get(dong, [])
-    same = [r for r in cand if ckey(r["name"]) == k]
-    part = [r for r in cand if (k in ckey(r["name"]) or ckey(r["name"]) in k) and near(r)]
     num = re.search(r"(\d+)\s*단지", name or "")
     nnum = lambda r: (re.search(r"(\d+)\s*단지", r["name"] or "") or [None, None])[1]
+    same = [r for r in cand if ckey(r["name"]) == k]
+    if num:   # ckey 는 'N단지'를 떼므로 번호가 다른 단지는 빼기 (하안주공13단지 ↔ 하안주공1~11단지)
+        same = [r for r in same if nnum(r) in (None, num.group(1))]
+    # 이름이 포함 관계 — K-apt 이름 쪽이 두 글자뿐이면 앞머리가 같을 때만 (LH서울잠실행복주택 ↔ 잠실5단지 의 '잠실' 은 빼고, 절영아파트(215동-217동) ↔ 절영 은 그대로)
+    part = [r for r in cand if (k in ckey(r["name"]) or ((len(ckey(r["name"])) >= 3 or (k.startswith(ckey(r["name"])) and not nnum(r))) and ckey(r["name"]) in k)) and near(r)]
     # 이름 일부만 같으면: 단지 번호가 같은 곳 → 분양 단지 → 짧은 이름 순 (영구임대·다른 단지 오연결 방지)
     part.sort(key=lambda r: (bool(num) and nnum(r) != num.group(1), r.get("sale_type") == "임대", len(r["name"])))
     if num and part and nnum(part[0]) not in (None, num.group(1)):
@@ -127,6 +141,146 @@ def disp_name(n, dong):
     if d and m.startswith(d) and len(m) - len(d) >= 4 and not (d.endswith("동") and _DONG_BRAND.match(m[len(d):])):
         m = m[len(d):].lstrip()   # 단, 남천동원로얄듀크 = 남천 + 동원로얄듀크 처럼 '동○' 브랜드면 그대로
     return m
+
+
+_PAREN = re.compile(r"\([^)]*\)")
+
+
+def _core(s):
+    """이름 비교용 알맹이: 괄호·'아파트' 빼고 _nk."""
+    return _nk(_PAREN.sub("", s or "")).replace("아파트", "")
+
+
+def _nums(s):
+    return sorted(re.findall(r"\d+", _PAREN.sub("", s or "")))
+
+
+def _stem(u):
+    """법정동 이름에서 '동·가·읍·면'을 뗀 지명 (잠실동 → 잠실). '리'·한 글자면 '' (원리 → 원 같은 오류 방지)."""
+    d = ((u or "").split() or [""])[-1]
+    if not d or d.endswith("리"):
+        return ""
+    st = re.sub(r"(\d*동|\d*가|읍|면)$", "", re.sub(r"\d*가$", "", d))   # 당산동2가 → 당산
+    return st if len(st) >= 2 else ""
+
+
+# 흔한 단지 이름: 이름만으론 어느 단지인지 모르는 것 (국토부 단지명에서 번호·차·단지를 뗀 2~4글자가 전국 10개 넘는 시군구에 있는 것 + 진로·라이프 등).
+# 이런 이름만 K-apt 이름·동 이름으로 바꾼다 (주공3 → 하안주공3단지, 미성 → 월계미성). 파크리오·트리지움 같은 고유 이름은 그대로 (K-apt 이름은 검색 별칭)
+GENERIC_NAMES = frozenset((
+    "현대", "주공", "삼성", "우성", "장미", "대림", "삼익", "한신", "동아", "성원", "부영", "대우", "한양", "신동아", "금호", "한성", "한일", "벽산", "극동", "쌍용", "무궁화", "대동", "경남", "삼호",
+    "동원", "휴먼시아", "청구", "수정", "청솔", "중앙", "제일", "시영", "동남", "대원", "무지개", "로얄", "두산", "동신", "금강", "삼우", "롯데", "동산", "동부", "풍림", "목화", "건영", "효성",
+    "은하", "삼환", "동양", "동성", "대진", "개나리", "한솔", "진흥", "산호", "럭키", "대성", "광명", "초원", "궁전", "한국", "태영", "신우", "삼보", "두산위브", "동일", "대명", "금성", "해오름",
+    "태양", "상아", "삼일", "금호타운", "코오롱", "우림필유", "신성", "성지", "동진", "청우", "우정", "영남", "성우", "삼진", "백조", "미주", "미성", "목련", "푸른마을", "진주", "일신", "월드", "우방",
+    "선경", "삼부", "보성", "그린빌", "그린", "한라", "평화", "코아루", "영진", "엘리시아", "신원", "세종", "세원", "동보", "동문", "낙원", "진성", "이화", "양지", "신한", "새한", "문화", "노블레스",
+    "한울", "태산", "청호", "청송", "진달래", "우진", "신일", "소라", "서광", "부강", "보람", "미도", "라인", "덕산", "대영", "대신", "고려", "화성", "현대그린", "한진", "하나", "제일맨션", "정원",
+    "정우", "임광", "유성", "우신", "우림", "우남", "아주", "아남", "송림", "상록", "동서", "동방", "동명", "대한", "건우", "거성", "강변", "한주", "한아름", "크로바", "영화", "영동", "신안", "신라",
+    "세진", "성림", "선우", "서원", "삼창", "명성", "리치빌", "로얄맨션", "대호", "대아", "늘푸른", "경일", "강남", "현진", "한빛", "진우", "전원", "일성", "유원", "우영", "신흥", "신영", "세경",
+    "삼원", "삼영", "미림", "명지", "동백", "대광", "금광", "진로", "라이프", "주택공사", "엘에이치", "lh",
+))
+
+
+def _gbase(n):
+    """흔한 이름 확인용 알맹이: 앞 숫자, 끝 'N·N차·N단지·고층·저층' 떼기 (신동아아파트1 → 신동아, 주공아파트 5단지 → 주공)."""
+    return re.sub(r"(제?\d+(단지|차)?|고층|저층)+$", "", re.sub(r"^\d+", "", _core(n)))
+
+
+def _sfx(s):
+    """번호 표기 통일: 7단지·7차 → 7 (상계주공7 ≈ 상계주공7단지)."""
+    return re.sub(r"(\d+)(단지|차)", r"\1", s)
+
+
+def old_name(rows, n, u):
+    """예전 규칙 이름. 동 이름 붙이기(stem_name)는 흔한 이름일 때만 — 뉴비치·리센츠 같은 고유 이름은 국토부 이름 그대로 (네이버 표기와 같게, 남천뉴비치 ↛)."""
+    k = kname(rows, n)
+    return pretty_name(stem_name(rows, k, u) if _gbase(n) in GENERIC_NAMES else k)
+
+
+def best_name(rows, n, u, by):
+    """화면 이름: (이름, K-apt 이름으로 바꿨는지).
+    K-apt 행 1개 · 사용승인연도 ±1년 · 이름 속 숫자(단지 번호) 같음 · K-apt 이름에 임대/쉼표/(분양) 없음 일 때만, 그리고
+      C) 끝 '아파트'만 다르면 떼기 (서초삼풍아파트 → 서초삼풍)
+      N) 번호 표기만 다르면 K-apt 이름 (상계주공7(고층) → 상계주공7단지)
+      흔한 이름(GENERIC_NAMES)일 때만
+      A) K-apt 이름이 우리 이름을 품으면 K-apt 이름 (주공3 → 하안주공3단지, 신동아아파트1 → 방학신동아1단지)
+      B) K-apt 이름이 동 이름으로 시작하면 동 이름 + 우리 이름 (주공아파트 5단지 → 잠실주공5단지, 미성 → 월계미성)
+    고유 이름(파크리오·트리지움 …)은 그대로 두고 K-apt 이름은 검색 별칭으로만. 그 밖엔 예전 규칙 (타워팰리스1 → 타워팰리스1차)."""
+    old = old_name(rows, n, u)
+    m = re.fullmatch(r"(.+?주공)\s*(\d+)\s*\((고층|저층)\)", (n or "").strip())
+    if m:   # 상계주공7(고층) → 상계주공7단지 (같은 동에 고층·저층이 둘 다 있으면 build 에서 되돌림)
+        return pretty_name(m.group(1).replace(" ", "") + m.group(2) + "단지"), True
+    if len(rows) != 1 or not str(by or "").isdigit():
+        return old, False
+    r = rows[0]
+    kn = (r.get("name") or "").strip()
+    if not (r.get("approval_date") or "")[:4].isdigit() or not _year_ok(r, by, 1) or re.search(r"임대|,|\(분양\)", kn):
+        return old, False
+    d, k = _core(n), _core(kn)
+    if not d or not k or _nums(n) != _nums(kn):
+        return old, False
+    if d == k:   # C
+        return (pretty_name(re.sub(r"\s*아파트$", "", old)), True) if re.search(r"\S\s*아파트$", old) and "(" not in old else (old, False)
+    if _sfx(d) != _sfx(k) and _gbase(n) not in GENERIC_NAMES:
+        return old, False   # 고유 이름: 그대로
+    if d in k or _sfx(d) == _sfx(k):   # A (N: 번호 표기만 다른 경우 포함)
+        # 괄호 속 브랜드가 K-apt 이름에 없으면 다른 단지일 수 있어 그대로 (장미마을(동부) ↛ 야탑장미마을코오롱)
+        for p in re.findall(r"\(([^)]*)\)", n):
+            pk = _nk(re.sub(r"\d+(단지|차)?|아파트|고층|저층|[,.]", "", p))
+            if len(pk) >= 2 and not any(pk[i:i + 2] in _nk(kn) for i in range(len(pk) - 1)):
+                return old, False
+        if _sfx(d) == _sfx(k) and d not in k and not re.search(r"\d+(단지|차)", kn):
+            return old, False   # K-apt 쪽이 번호만 (벽산첼시빌2차 ↛ 벽산첼시빌2)
+        new = re.sub(r"관리사무소|입주자대표회의|관리주체", "", kn.replace(" ", "")).replace("아파트", "") or kn.replace(" ", "")
+    else:        # B
+        st = _stem(u)
+        # 동 이름이 이미 이름 안에 있으면 안 붙임 (여수웅천부영2차 ↛ 웅천여수웅천부영2차)
+        if not st or not kn.replace(" ", "").startswith(st) or st in n or re.search(r"상가|유치원|오피스텔|\d+~\d+|,", n):
+            return old, False
+        new = st + _PAREN.sub("", n).replace(" ", "").replace("아파트", "")
+        m = re.search(r"(\d+)$", new)
+        kk = kn.replace(" ", "")
+        if m and (re.search(r"주공\d+$", new) or f"{m.group(1)}단지" in kk):
+            new += "단지"     # 주공12 → 하안주공12단지, 도량주공3 → 도량주공3단지
+        elif m and f"{m.group(1)}차" in kk:
+            new += "차"
+        if len(new) > 13:
+            return old, False   # 너무 길면 그대로 (금촌쇠재마을5단지뜨란채주공) — 검색 별칭으로만
+    if _core(new) == d:
+        return old, False   # 바꿔도 같은 이름 (래미안 크리시엘 아파트 관리사무소 → 래미안크리시엘)
+    return pretty_name(new), True
+
+
+_S_ALIAS = (("에스케이", "sk"), ("이편한", "e편한"), ("아이파크", "ipark"), ("지에스", "gs"), ("엘에이치", "lh"), ("케이씨씨", "kcc"),
+            ("더샵", "thesharp"), ("자이", "xi"), ("힐스테이트", "hillstate"), ("힐스", "hills"), ("푸르지오", "prugio"), ("래미안", "raemian"),
+            ("롯데캐슬", "lottecastle"), ("뷰", "view"), ("파크", "park"), ("시티", "city"), ("타워", "tower"),
+            ("캐슬", "castle"), ("센트럴", "central"), ("팰리스", "palace"), ("하이츠", "heights"), ("리버", "river"), ("포레스트", "forest"), ("스퀘어", "square"), ("스카이", "sky"))
+
+
+def snorm(s):
+    """static/search.js 의 norm 과 같게 (검색 별칭 중복 확인용)."""
+    t = re.sub(r"[\s()\-·.,_]", "", s or "").lower()
+    for ko, en in _S_ALIAS:
+        t = t.replace(en, ko)
+    return t
+
+
+def search_alias(dn, n, u, krows, merged=False):
+    """검색 별칭: 국토부 이름 · K-apt 이름 중 화면 이름으로 이미 찾아지는 건 뺀다. '|' 로 이음 (없으면 '').
+    '동 이름 + 화면 이름'(잠실동주공… · 잠실주공…)은 static/search.js 가 위치 칸으로 직접 만들어 여기엔 안 넣음 (search.json 크기)."""
+    d = ((u or "").split() or [""])[-1]
+    st = _stem(u)
+    have = [snorm(x) for x in (dn, d + dn, st + dn if st else "") if x]
+    out = []
+    for x in [re.sub(r"\s*\((산?\d+(-\d+)?)\)$", "", n or "")] + [re.sub(r"\s*아파트$", "", r.get("name") or "") for r in (krows if merged or len(krows) <= 2 else [])]:
+        t = snorm(x)
+        if merged:   # 1·2단지 합친 단지: 'OO3단지' 는 'OO' 로 이미 찾아짐
+            t2 = re.sub(r"제?\d+(단지|차)$", "", t)
+            if t2 and any(t2 in h for h in have):
+                continue
+        if not t or any(t in h for h in have):
+            continue
+        have.append(t)
+        out.append(x.strip())
+    return "|".join(out)
 
 
 _NL_FIN = None
@@ -350,6 +504,52 @@ def merge_split(apts, ckey):
         while to in alias:
             to = alias[to]
         alias[k] = to
+    return alias
+
+
+def merge_rebuild_kapt(apts, ckey, idx):
+    """재건축 (지번이 바뀐 경우): 옛 단지 지번에 지금 K-apt 에 15년 넘게 뒤 승인된 새 단지가 있고, 같은 법정동에 그 K-apt 단지에
+    연결되는 새 단지 페이지가 있으면 (지번이 달라도) 옛 단지 거래를 새 단지의 '재건축 전'으로 옮긴다 (시영1·시영2 → 헬리오시티,
+    진주 → 잠실래미안아이파크). 옛 단지 거래가 새 단지 승인 해 뒤에도 있으면 다른 단지라 그대로. {옛 단지번호: 새 단지번호} 반환."""
+    by_lot = idx[0]
+    newof = defaultdict(list)   # K-apt 단지코드 → 그 단지에 연결되는 국토부 단지 (거래 있는 곳)
+    for k, b in apts.items():
+        if (b["s"] or b["r"]) and not b.get("mem"):
+            rows = find_kapt(idx, b["u"], b["j"], b["n"], ckey, b.get("by"))
+            if len(rows) == 1:
+                newof[rows[0]["kapt_code"]].append(k)
+    alias = {}
+    for k, a in list(apts.items()):
+        if a.get("mem") or a.get("o") or not (a["j"] or "").strip() or not str(a["by"]).isdigit() or not (a["s"] or a["r"]):
+            continue
+        dong = (a["u"] or "").split()[-1] if a["u"] else ""
+        for r in by_lot.get((dong, _jn(a["j"])), []):
+            ay = (r.get("approval_date") or "")[:4]
+            if not ay.isdigit() or int(ay) - int(a["by"]) < 15:
+                continue
+            if max([x[0] for x in a["s"] + a["r"]], default=0) // 10000 > int(ay):
+                continue   # 새 단지 승인 뒤에도 거래가 있으면 다른 단지
+            news = [x for x in newof.get(r["kapt_code"], []) if x != k and x not in alias and apts[x]["c"] == a["c"] and apts[x]["u"] == a["u"]]
+            if len(news) != 1:
+                continue
+            b = apts[news[0]]
+            o = b.get("o")
+            if o:
+                if a["n"] not in o["n"].split("·"):
+                    o["n"] += "·" + a["n"]
+                o["by"] = min(o["by"], int(a["by"]))
+            else:
+                o = b["o"] = {"n": a["n"], "by": int(a["by"]), "s": [], "r": []}
+            o["s"] += a["s"]
+            o["r"] += a["r"]
+            alias[k] = news[0]
+            break
+    for k in alias:
+        apts.pop(k)
+    for a in apts.values():
+        if a.get("o"):
+            a["o"]["s"].sort(key=lambda x: -x[0])
+            a["o"]["r"].sort(key=lambda x: -x[0])
     return alias
 
 
@@ -586,7 +786,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         import applyhome
         names = defaultdict(list)
         for k, a in apts.items():
-            if a["s"]:
+            if a["s"] or a["r"]:   # 입주 뒤 전월세만 먼저 신고된 단지도 (청담르엘: 매매 0건)
                 names[(a["c"], ckey(a["n"]))].append(k)
                 if applyhome.name_alias(a["n"]) != a["n"]:   # 공고 이름과 아주 다른 단지 (tools/name_alias.json)
                     names[(a["c"], ckey(applyhome.name_alias(a["n"])))].append(k)
@@ -604,17 +804,18 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                       (nk.startswith(x) or x.startswith(nk) or nk.endswith(x) or x.endswith(nk)) for k in v]
             if not ks:
                 continue
-            k = max(ks, key=lambda x: len(apts[x]["s"]))
+            k = max(ks, key=lambda x: (len(apts[x]["s"]), len(apts[x]["r"])))
             apts[k]["s"] = sorted(apts[k]["s"] + [[dt, p, f, "", a, "", 1] for dt, p, f, a in rows], key=lambda x: -x[0])
             moved[hid] = k
         if moved:
             print(f"🔁 {sd['short']}: 입주한 분양권 {len(moved)}곳 거래를 매매 단지로 옮김")
+    idx = kapt_index(sd["sido"])
     rb = merge_rebuild(apts, ckey)
+    rb.update(merge_rebuild_kapt(apts, ckey, idx))   # 지번이 바뀐 재건축 (K-apt 로 확인)
     if rb:
         alias.update(rb)
         alias.update({k: rb[to] for k, to in alias.items() if to in rb})   # 옛 단지로 합쳐졌던 번호도 새 단지로
         print(f"🏗️ {sd['short']}: 재건축 전 단지 {len(rb)}곳 거래를 새 단지 '재건축 전'으로 붙임")
-    idx = kapt_index(sd["sido"])
     ppath = os.path.join(store, "poi.json")   # 주변 정보 (카카오·TAGO) — 거래 많은 단지부터 조금씩 채움
     pcache = poi.load(ppath)
     order = sorted(apts, key=lambda k: -(len(apts[k]["s"]) + len(apts[k]["r"])))
@@ -663,26 +864,39 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     for x, ax in apts.items():
         if ax["s"] or ax["r"]:
             dshort[(ax["c"], ax["u"], disp_name(ax["n"], ax["u"]))] += 1
+    kfound, renamed, rcount = {}, {}, defaultdict(int)   # K-apt 행 · K-apt 이름으로 바꾼 화면 이름
+    for x, ax in apts.items():
+        if not ax["s"] and not ax["r"]:
+            continue
+        if ax.get("mem"):   # 1·2·3단지를 합친 단지: 각 단지 K-apt 행을 모아 합산 (재건축된 옛 단지 지번에 새 단지가 붙지 않게 준공연도도 넘김)
+            rows, seen = [], set()
+            for j, nm in ax["mem"]:
+                for r in find_kapt(idx, ax["u"], j, nm, ckey, ax.get("by")):
+                    if id(r) not in seen:
+                        seen.add(id(r))
+                        rows.append(r)
+            kfound[x] = rows
+            continue
+        kfound[x] = find_kapt(idx, ax["u"], ax["j"], ax["n"], ckey, ax.get("by"))
+        ax["dn"], ren = best_name(kfound[x], ax["n"], ax["u"], ax.get("by"))   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
+        if ren:
+            renamed[x] = ax["dn"]
+        rcount[(ax["c"], ax["u"], snorm(disp_name(ax["dn"], ax["u"]) if not ren else ax["dn"]))] += 1
+    for x, nm in list(renamed.items()):   # 바꾼 이름이 같은 동 다른 단지와 겹치면 예전 규칙으로
+        ax = apts[x]
+        if rcount[(ax["c"], ax["u"], snorm(nm))] > 1:
+            ax["dn"] = old_name(kfound[x], ax["n"], ax["u"])
+            renamed.pop(x)
     for k, a in apts.items():
         if not a["s"] and not a["r"]:
             continue
         gu = sd["codes"].get(a["c"], "")
-        if a.get("mem"):   # 1·2·3단지를 합친 단지: 각 단지 K-apt 행을 모아 합산
-            rows, seen = [], set()
-            for j, nm in a["mem"]:
-                for r in find_kapt(idx, a["u"], j, nm, ckey):
-                    if id(r) not in seen:
-                        seen.add(id(r))
-                        rows.append(r)
-            info = info_from(rows, sd["sido"])
-        else:
-            krows = find_kapt(idx, a["u"], a["j"], a["n"], ckey, a.get("by"))
-            info = info_from(krows, sd["sido"])
-            a["dn"] = pretty_name(stem_name(krows, kname(krows, a["n"]), a["u"]))   # 화면 이름 (찾기·타입 연결은 a["n"] 그대로)
-            if not info:
-                info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
+        krows = kfound[k]
+        info = info_from(krows, sd["sido"])
+        if not info and not a.get("mem"):
+            info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
         dn = a.get("dn") or a["n"]
-        if dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
+        if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])
         a["dn2"] = dn
         if a.get("mem"):
@@ -790,7 +1004,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         with open(os.path.join(out_dir, f"{k}.html"), "w", encoding="utf-8") as f:
             f.write(tpl.render(ctx))
         done.add(k)
-        search.append([dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])])
+        als = search_alias(dn, a["n"], a["u"], krows, bool(a.get("mem")))   # 검색 별칭 (국토부·K-apt·동 이름+이름)
+        search.append([dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])] + ([als] if als else []))
         urls.append(ctx["page_url"])
     # 주변 시세 (단지분석 탭): 시군구별 최근 1년 59·84타입 단지별 최고가 Top 5 → {시도}/near/{시군구코드}.json (apt/ 는 R2 로 가므로 밖에 둠)
     d1y, near = int(f"{now.year - 1}{now:%m%d}"), {}
