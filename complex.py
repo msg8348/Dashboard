@@ -129,6 +129,22 @@ def disp_name(n, dong):
     return m
 
 
+_NL_FIN = None
+
+
+def nland_fin(gu, dong, *names):
+    """tools/nland_fin.json 에 넣은 단지면 True (매물 버튼 → fin.land 검색 목록)."""
+    global _NL_FIN
+    if _NL_FIN is None:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "nland_fin.json"), encoding="utf-8") as f:
+                _NL_FIN = {re.sub(r"\s", "", x) for x in json.load(f).get("list", [])}
+        except Exception:
+            _NL_FIN = set()
+    g = ((gu or "").split() or [""])[-1]
+    return any(re.sub(r"\s", "", f"{g}{dong or ''}{n or ''}") in _NL_FIN for n in names)
+
+
 def nland_multi(name, others):
     """네이버부동산 모바일 검색(m.land)은 단지가 2개 이상 걸리면 '결과 없음' — 같은 동에 이름이 겹치는(5글자 이상 같은) 단지가 있으면 True."""
     from national import ckey as ck
@@ -675,6 +691,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             own = {id(r) for r in find_kapt(idx, a["u"], a["j"], a["n"], ckey, a.get("by"))}
             nl_fin = len(own) > 1 or nland_multi(a["n"], [r["name"] for r in idx[1].get((a["u"] or "").split()[-1] if a["u"] else "", []) if id(r) not in own]
                                                 + [apts[x]["n"] for x in by_cu.get((a["c"], a["u"]), []) if x != k])
+        nl_fin = nl_fin or nland_fin(gu, a["u"], a["n"], dn)   # 직접 넣은 단지 (tools/nland_fin.json)
         l2k = l2_of.get(a["c"])
         crumbs = [("전국", "../../index.html"), (sd["short"], "../index.html")]
         if l2k and len(sd["l2"]) > 1:
