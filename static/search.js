@@ -339,7 +339,7 @@
     window.closeMenu = () => { dim.hidden = true; dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); };
     dim.onclick = window.closeMenu; box.querySelector('.ndm-x').onclick = window.closeMenu;
     document.addEventListener('keydown', e => { if (e.key === 'Escape') window.closeMenu(); });
-    // 오른쪽 위 버튼 줄: 하위 페이지는 모두 ★ 관심단지 · 🔍 단지 검색 · ☰ 메뉴 (홈은 ☰ 만 — 검색·즐겨찾기는 본문에 있음)
+    // 오른쪽 위 버튼 줄: 하위 페이지는 모두 🔍 단지 검색 · ★ 관심단지 · ☰ 메뉴 (홈은 ☰ 만 — 검색·즐겨찾기는 본문에 있음)
     const bar = document.querySelector('.topbar, .top');
     if (bar) {
       const isHome = !!document.querySelector('.srow');
@@ -360,7 +360,7 @@
         return e;
       };
       const box = holder || (() => { const w = document.createElement('span'); w.className = 'ndm-btns'; bar.appendChild(w); return w; })();
-      (isHome ? ['menu'] : ['fav', 'search', 'menu']).forEach(k => box.appendChild(mk(k)));
+      (isHome ? ['menu'] : ['search', 'fav', 'menu']).forEach(k => box.appendChild(mk(k)));
       if (!holder) box.style.display = 'inline-flex';
     }
   })();
