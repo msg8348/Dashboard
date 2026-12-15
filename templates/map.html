@@ -89,7 +89,7 @@
   .nv .pr{display:flex;align-items:flex-end;gap:14px}.nv .pr>div{min-width:0}.nv .pr .r{margin-left:auto;flex:none}.nv .pr svg{display:block;overflow:visible}
   .nv .pr span{display:block;font-size:11.5px;color:#6b7684;font-weight:700;white-space:nowrap}
   .nv .pr .v{display:block;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15;color:#2f5bd3}.nv .pr .v.j{color:#0f8a74}
-  .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
+  .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx b.hi{color:#e5484d}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
   .nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
   .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
   .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 38%}.bt .b{background:var(--teal);color:#fff}
@@ -114,7 +114,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r,.fs .ok .s{flex:0 0 25%;background:#f3f5f8;color:#4a5566;font-size:15px}.fs .ok .s{color:var(--navy)}.fs .ok .s.ok2{background:#e3f4ef;color:#0f8a74}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .tx b.hi{color:#ff6b6f}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
   html.dk .ch button,html.dk .fs .ok .r,html.dk .fs .ok .s{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
@@ -136,6 +136,7 @@
 (function () {
   const TODAY = '{{ today }}', KEY = '{{ naver_map_id }}', DATA = '{{ data_base }}', $ = id => document.getElementById(id);
   const d1y = +(String(+TODAY.slice(0, 4) - 1) + TODAY.slice(4)), YEAR = +TODAY.slice(0, 4);
+  const d1m = (() => { const t = new Date(+TODAY.slice(0, 4), +TODAY.slice(4, 6) - 2, +TODAY.slice(6, 8)); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); })();   // 최근 1개월 (카드 최고가가 이 안이면 신고가 → 빨간 글자)
   const mback = m => { let y = +TODAY.slice(0, 4), mo = +TODAY.slice(4, 6) - m; while (mo < 1) { mo += 12; y--; } return y * 10000 + mo * 100 + Math.min(+TODAY.slice(6, 8), 28); };
   const D1 = mback(1), D3 = mback(3), D6 = mback(6);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -180,7 +181,7 @@
   // 평형 필터를 쓰면: 대표 평형이 범위 밖이어도 범위 안 평형(거래 많은 순)이 있으면 그 평형으로 보기 (마커·목록·카드·가격 필터 모두)
   function V(g, f) {
     const x = g[11] || {};
-    if (!yOnF(f) || !x.t || g[8] === 'b') return x;
+    if (!yOnF(f) || !x.t) return x;
     const inR = p => inY(f, p), m = f.b ? 0 : f.t;
     if (inR(x.y)) return x;
     const t = x.t.find(t => inR(t[1]) && t[2 + m]);
@@ -417,7 +418,7 @@
     const pyN = (types.find(t => t[0] === CT) || [])[1];   // 평당가 = 매매 평균 ÷ 평 (만원)
     const sp = D ? spark2(S, J, 96, 58) : '';
     const body = `<div class="pr"><div><span>매매 ${s ? per(s) : '거래 없음'}</span><b class="v">${s ? eok1(s[0]) : '-'}</b></div><div><span>전세 ${j ? per(j) : '거래 없음'}</span><b class="v j">${j ? eok1(j[0]) : '-'}</b></div>${sp ? `<div class="r">${sp}</div>` : ''}</div>` +
-      `<p class="tx">${[s && pyN ? `평당 <b>${Math.round(s[0] / pyN).toLocaleString()}만</b>` : '', mx ? `최고가 <b>${eok1(mx[1])}</b>(${dL(mx[0]).slice(0, 5)})` : '', s && j ? `갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
+      `<p class="tx">${[s && pyN ? `평당 <b>${Math.round(s[0] / pyN).toLocaleString()}만</b>` : '', mx ? `최고가 <b${mx[0] >= d1m && S.some(t => t[0] < mx[0]) ? ' class="hi"' : ''}>${eok1(mx[1])}</b>(${dL(mx[0]).slice(0, 5)})` : '', s && j ? `갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
     $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
     const rr = $('sbd').querySelector('.nv .pr .r');   // 그래프: 가격 옆 남는 폭을 다 쓰게 (96~220px)
     if (rr) { const pr = rr.parentNode; let used = 0, lh = 0; [...pr.children].forEach(c => { if (c !== rr) { const q = c.getBoundingClientRect(); used += q.width + 14; lh = Math.max(lh, q.height); } }); const w = Math.floor(pr.clientWidth - used), gh = Math.max(40, Math.round(lh)); if (w > 96) rr.innerHTML = spark2(S, J, Math.min(180, w), gh); }
@@ -541,7 +542,7 @@
     if (pick !== g) CT = null;
     glide(() => { pick = g; draw(); shSet('one'); sheet(); });
     setTimeout(() => {   // 고른 단지가 카드에 가리면 지도를 위로 (카드가 다 올라온 뒤)
-      try { const o = M.getProjection().fromCoordToOffset(new naver.maps.LatLng(g[1], g[2])), mw = $('mw').getBoundingClientRect(), top = $('sh').getBoundingClientRect().top - mw.top, y = o.y; if (y > top - 24 && M.panBy) M.panBy(new naver.maps.Point(0, y - Math.max(90, top * 0.55))); } catch (_) {}
+      try { const P = M.getProjection(), o = P.fromCoordToOffset(new naver.maps.LatLng(g[1], g[2])), c = P.fromCoordToOffset(M.getCenter()), mw = $('mw').getBoundingClientRect(), top = $('sh').getBoundingClientRect().top - mw.top, y = o.y - c.y + mw.height / 2; if (y > top - 24 && M.panBy) M.panBy(new naver.maps.Point(0, y - Math.max(90, top * 0.55))); } catch (_) {}
     }, 320);
   }
   async function refresh() {
