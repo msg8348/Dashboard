@@ -25,6 +25,7 @@ export default {
     if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
       const h = new Headers(res.headers);
       h.set('content-type', (url.pathname.endsWith('.js') ? 'text/plain' : 'text/html') + '; charset=utf-8');
+      if (!url.pathname.endsWith('.js')) h.set('cache-control', 'no-cache');   // 화면을 고쳐 배포하면 바로 새 화면 (휴대폰·홈 화면 앱이 예전 화면을 붙잡지 않게)
       return new Response(res.body, { status: res.status, headers: h });
     }
     return res;
