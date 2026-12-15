@@ -205,8 +205,8 @@ def best_name(rows, n, u, by):
       B) K-apt 이름이 동 이름으로 시작하면 동 이름 + 우리 이름 (주공아파트 5단지 → 잠실주공5단지, 미성 → 월계미성)
     고유 이름(파크리오·트리지움 …)은 그대로 두고 K-apt 이름은 검색 별칭으로만. 그 밖엔 예전 규칙 (타워팰리스1 → 타워팰리스1차)."""
     old = old_name(rows, n, u)
-    m = re.fullmatch(r"(.+?주공)\s*(\d+)\s*\((고층|저층)\)", (n or "").strip())
-    if m:   # 상계주공7(고층) → 상계주공7단지 (같은 동에 고층·저층이 둘 다 있으면 build 에서 되돌림)
+    m = re.fullmatch(r"(.+?주공)\s*(\d+)\s*(\((고층|저층)\))?", (n or "").strip())
+    if m and m.group(1).replace(" ", "") != "주공":   # 상계주공7(고층)·상계주공1(고층·저층 합친 단지) → 상계주공7단지 · 상계주공1단지
         return pretty_name(m.group(1).replace(" ", "") + m.group(2) + "단지"), True
     if len(rows) != 1 or not str(by or "").isdigit():
         return old, False
@@ -499,6 +499,25 @@ def merge_split(apts, ckey):
             a = apts.pop(k)
             b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
             b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
+            alias[k] = to
+    # 국토부가 한 단지를 '상계주공1(고층)'·'상계주공1(저층)'으로 나눠 신고: 같은 법정동이면 한 단지로 (네이버·K-apt 도 한 단지)
+    HL = re.compile(r"(.+?)\s*(\d+)\s*\((고층|저층)\)$")
+    groups = defaultdict(list)
+    for k, a in apts.items():
+        m = HL.match(a["n"].strip())
+        if m:
+            groups[(a["c"], a["u"], m.group(1).replace(" ", "") + m.group(2))].append(k)
+    for (c, u, nm), ks in groups.items():
+        to = max(ks, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
+        b = apts[to]
+        b["n"] = nm   # 상계주공1 → 화면 이름은 best_name 이 상계주공1단지로
+        for k in ks:
+            if k == to:
+                continue
+            a = apts.pop(k)
+            b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
+            b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
+            b["by"] = min(x for x in (b["by"], a["by"]) if x) if (b["by"] or a["by"]) else b["by"]
             alias[k] = to
     for k, to in list(alias.items()):   # 두 단계로 합쳐진 곳은 최종 대표로
         while to in alias:
