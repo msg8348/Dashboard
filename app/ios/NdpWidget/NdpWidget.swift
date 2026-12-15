@@ -44,6 +44,30 @@ struct ConfigIntent: WidgetConfigurationIntent {
     @Parameter(title: "지역 (관심지역일 때)", default: .app) var sido: Sido
 }
 
+// MARK: - 업데이트 시각 · 새로고침
+
+/// 자동 업데이트: 화~토 오전 7:10 · 8:00 · 9:00 (한국 시각). 그 사이엔 위젯의 '새로고침' 버튼 또는 앱을 열 때
+func nextUpdate(after now: Date) -> Date {
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Seoul")!
+    let today = cal.startOfDay(for: now)
+    for d in 0..<8 {
+        guard let day = cal.date(byAdding: .day, value: d, to: today) else { continue }
+        let wd = cal.component(.weekday, from: day)          // 1=일 … 7=토
+        guard (3...7).contains(wd) else { continue }         // 화~토
+        for (h, m) in [(7, 10), (8, 0), (9, 0)] {
+            if let t = cal.date(bySettingHour: h, minute: m, second: 0, of: day), t > now { return t }
+        }
+    }
+    return now.addingTimeInterval(86400)
+}
+
+/// 위젯 오른쪽 위 '새로고침' — 누르면 위젯이 바로 다시 불러옴
+struct RefreshIntent: AppIntent {
+    static let title: LocalizedStringResource = "새로고침"
+    static let isDiscoverable = false
+    func perform() async throws -> some IntentResult { .result() }
+}
+
 // MARK: - 데이터
 
 struct Row: Hashable {
@@ -190,7 +214,7 @@ struct Provider: AppIntentTimelineProvider {
     }
     func timeline(for c: ConfigIntent, in context: Context) async -> Timeline<Entry> {
         let e = await load(c, max: cap(context.family))
-        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(3600)))   // 1시간마다
+        return Timeline(entries: [e], policy: .after(nextUpdate(after: Date())))   // 화~토 7:10 · 8:00 · 9:00, 그 외엔 새로고침 버튼
     }
 }
 
@@ -249,14 +273,19 @@ struct Column: View {   // 칸을 고르게 나누고 칸 사이에 옅은 줄
 
 struct Header: View {
     let e: Entry
-    var right: String? = nil
+    var compact = false   // 작은 칸: 기호만
     var body: some View {
         HStack(spacing: 5) {
             Logo()
             Text(e.title).font(.system(size: 12, weight: .heavy)).foregroundColor(Color(red: 0.42, green: 0.463, blue: 0.518)).lineLimit(1)
             if !e.day.isEmpty { Text("(\(e.day))").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.627, green: 0.659, blue: 0.71)).lineLimit(1) }
             Spacer(minLength: 0)
-            if let right { Text(right).font(.system(size: 11, weight: .semibold)).foregroundColor(Color(red: 0.627, green: 0.659, blue: 0.71)) }
+            Button(intent: RefreshIntent()) {
+                HStack(spacing: 2) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .bold))
+                    if !compact { Text("새로고침").font(.system(size: 11, weight: .semibold)) }
+                }.foregroundColor(Color(red: 0.627, green: 0.659, blue: 0.71))
+            }.buttonStyle(.plain)
         }
     }
 }
@@ -292,7 +321,7 @@ struct NdpWidgetView: View {
 
     @ViewBuilder var home: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Header(e: e, right: family == .systemLarge && e.empty == nil ? (e.emptyURL == "fav.html" ? "내 목록 순" : "높은 가격 순") : nil)
+            Header(e: e, compact: family == .systemSmall)
             if let msg = e.empty {
                 Spacer(minLength: 0)
                 Text(msg).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
