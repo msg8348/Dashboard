@@ -209,7 +209,7 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     total = sum(len(sd["codes"]) for sd in sidos) * len(months)
     have = sum(len(db["fetched"]) for db in dbs.values())
     print(f"✅ {D.SOURCES[src][2]}: 호출 {calls}회(성공 {ok}, 실패 {errs}) · 지역·월 {have}/{total} · {time.time() - started:.0f}초")
-    return sum(1 for t in tasks[i:] if t[0] < 2) + errs   # 이번에 못 받은 최근 개월 수 (다음 확인 실행이 이어 받음)
+    return sum(1 for t in tasks[i:] if t[0] < 2) + errs, ok   # 이번에 못 받은 최근 개월 수 (다음 확인 실행이 이어 받음) · 성공한 호출 수
 
 
 # ---------------------------------------------------------------- 지표단지
@@ -834,7 +834,7 @@ def probe(dbs, sidos, today):
             try:
                 fresh = D.fetch_month("sale", names[code], code, ym)
             except D.FetchError as e:
-                print("⚠️ 확인 실패 — 전체 수집 진행:", e)
+                print("⚠️ 확인 실패 — 전체 수집 진행:", e)   # 일시 오류일 수 있어 수집은 해 봄 (통째로 실패하면 배포 안 하고 끝남)
                 return True
             have = sum(1 for t in dbs["sale"].get(key, {}).get("trades", []) if t.get("c") == code and t["dt"][:6] == ym)
             if len(fresh) != have:
@@ -878,14 +878,19 @@ def main():
         open("SKIP_DEPLOY", "w").close()
         return
     if D.MOLIT_API_KEY and not args.no_fetch:
-        t0, todo = time.time(), 0
+        t0, todo, oks = time.time(), 0, 0
         for src in D.SOURCES:   # 매매 → 분양권 → 전월세 순서, 전체 시간 한도 안에서만 (남은 건 다음 실행에서 이어 받음)
             left = args.minutes - (time.time() - t0) / 60
             if left < 3:
                 print(f"⏸️ 수집 시간 한도({args.minutes:.0f}분) — {D.SOURCES[src][2]}는 다음 실행에서 받음")
                 todo += 1
                 continue
-            todo += update(src, dbs[src], sidos, now, args.max_calls, min(BUDGET.get(src, 30), left)) or 0
+            n_left, n_ok = update(src, dbs[src], sidos, now, args.max_calls, min(BUDGET.get(src, 30), left))
+            todo += n_left; oks += n_ok
+        if not oks:   # 국토부 API 가 통째로 응답 없음(점검·장애) → 같은 화면을 몇 시간 들여 다시 만들지 않고 끝냄, 다음 확인 실행(매시)에서 다시
+            print("⛔ 국토부 API 응답이 전혀 없어 이번 실행은 배포하지 않음 — 다음 확인 실행에서 다시 수집")
+            open("SKIP_DEPLOY", "w").close()
+            return
         try:   # 덜 받았으면 표시 → 08시 확인 실행이 새 공개가 없어 보여도 이어 받음
             with open(TODO_FILE, "w") as f:
                 json.dump({"day": now.strftime("%Y%m%d"), "left": todo}, f)
