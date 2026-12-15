@@ -8,7 +8,7 @@
     <rect x="36" y="27" width="8" height="8" rx="1.5" fill="#d7a77a"/>
   </svg>
   <span class="brand-tx"><b><i>옆집</i><em>얼마</em></b><small>우리동네 아파트 실거래가 알리미</small></span>
-</a>{% if off and back %}<a class="homeb" href="{{ href }}" aria-label="뒤로" onclick="try{var r=document.referrer;if(r&&new URL(r).host===location.host&&history.length>1){history.back();return false}}catch(e){}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></a>{% elif off %}<a class="homeb" href="{{ href }}" aria-label="홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.8v-5.8h3.4v5.8h4.8V9"/></svg></a>{% endif %}
+</a>{% if off and back %}<a class="homeb" href="{{ href }}" aria-label="뒤로" onclick="try{var r=document.referrer;if(r&&new URL(r).host===location.host&&history.length>1){history.back();return false}}catch(e){}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.2 7.8 12l6.7 6.8"/></svg></a>{% elif off %}<a class="homeb" href="{{ href }}" aria-label="홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.8v-5.8h3.4v5.8h4.8V9"/></svg></a>{% endif %}
 {% endmacro %}
 {% macro brand_css() %}
   .topbar::before{content:'';position:absolute;left:50%;bottom:100%;width:100vw;height:160px;transform:translateX(-50%);background:inherit;pointer-events:none}   /* 상단바 위(앱 상태바 영역)로 스크롤된 내용이 비치지 않게 덮음 */
