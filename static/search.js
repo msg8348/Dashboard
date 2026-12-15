@@ -5,6 +5,8 @@
   if (!h || /(^|\.)nextdoorprice\.com$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$|^\[?::1\]?$|\.translate\.goog$|googleusercontent\.com$/.test(h)) return;
   try { location.replace('https://nextdoorprice.com' + location.pathname + location.search + location.hash); } catch (e) {}
 })();
+// 단지 페이지 '뒤로' 버튼용: 이 탭(앱 화면)에서 바로 전에 본 사이트 페이지 기억 — 앱(WKWebView)은 document.referrer 가 비어 와서 referrer 대신 씀
+try { const ss = sessionStorage; ss.setItem('ndp_prev', ss.getItem('ndp_cur') || ''); ss.setItem('ndp_cur', location.href); } catch (e) {}
 (function () {
   const me = document.currentScript, ROOT = me ? me.src.replace(/search\.js(\?.*)?$/, '') : '/';
   const KEY = 'ndp_recent';
