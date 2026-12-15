@@ -4,8 +4,9 @@ on:
   schedule:
     # 보조 알람 (주 알람은 Cloudflare Worker). 화~토 KST 05:00 = 월~금 UTC 20:00
     - cron: '0 20 * * 1-5'
-    # 다시 확인 (화~토 KST 08:00) — 새벽 실행이 늦게 공개된 거래·느린 국토부 응답으로 덜 받았으면 이어 받아 배포, 다 받았으면 바로 끝남
-    - cron: '0 23 * * 1-5'
+    # 다시 확인 (화~토 KST 06·07·08·10시) — 새벽 실행이 국토부 장애·늦은 공개로 못 받았거나 덜 받았으면 수집·배포, 다 받았으면 1~2분 만에 끝남
+    - cron: '0 21,22,23 * * 1-5'
+    - cron: '0 1 * * 2-6'
   workflow_dispatch:
     inputs:
       fetch:
@@ -73,6 +74,7 @@ jobs:
           REB_API_KEY: ${{ secrets.REB_API_KEY }}
           STORE_DIR: store
           HIST_DIR: hist
+          PYTHONUNBUFFERED: '1'   # 로그 시각을 실제 시각으로 (느린 단계 찾기)
           R2_OUT: ${{ secrets.R2_ACCESS_KEY_ID != '' && 'r2out' || '' }}
         run: |
           python national.py --minutes 85 ${{ inputs.fetch == false && '--no-fetch' || '' }} ${{ (github.event_name == 'schedule' || inputs.probe) && '--probe' || '' }} ${{ github.event.schedule == '0 20 * * 1-5' && '--skip-if-done' || '' }}
