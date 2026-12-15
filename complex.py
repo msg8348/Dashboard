@@ -229,6 +229,8 @@ def best_name(rows, n, u, by):
                 return old, False
         if _sfx(d) == _sfx(k) and d not in k and not re.search(r"\d+(단지|차)", kn):
             return old, False   # K-apt 쪽이 번호만 (벽산첼시빌2차 ↛ 벽산첼시빌2)
+        if _sfx(d) == _sfx(k) and re.search(r"\d+(단지|차)", d) and re.sub(r"\d+(단지|차)", "", d) == re.sub(r"\d+(단지|차)", "", k):
+            return old, False   # '단지'↔'차' 표기만 다르면 국토부 이름 그대로 (샘머리2차 ↛ 샘머리2단지) — K-apt 이름은 검색 별칭
         new = re.sub(r"관리사무소|입주자대표회의|관리주체", "", kn.replace(" ", "")).replace("아파트", "") or kn.replace(" ", "")
     else:        # B
         st = _stem(u)
