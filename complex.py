@@ -285,6 +285,20 @@ def search_alias(dn, n, u, krows, merged=False):
     return "|".join(out)
 
 
+def nland_q(dn, krows):
+    """매물 버튼 검색어 이름: K-apt 이름과 앞부분만 같으면 그 앞부분 (삼호가든맨션 · K-apt 삼호가든아파트 → 삼호가든).
+    네이버 검색은 앞부분이 맞으면 찾아서, 짧게 줘야 네이버 이름이 조금 달라도 (삼호가든 ↔ 삼호가든맨션) '결과 없음'으로 서울 지도가 뜨지 않음."""
+    d = (dn or "").split("(")[0].replace(" ", "")
+    if len(krows) != 1:
+        return d
+    kn = re.sub(r"아파트$", "", (krows[0].get("name") or "").replace(" ", ""))
+    i = 0
+    while i < min(len(d), len(kn)) and d[i] == kn[i]:
+        i += 1
+    p = d[:i]
+    return p if 3 <= len(p) < len(d) and len(p) >= 0.6 * len(d) and not re.search(r"\d$", p) else d
+
+
 _NL_FIN = None
 
 
@@ -1003,7 +1017,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                         year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", gs.get("h", 0), gpy, gs])   # [11] 지도 요약 (geo_sum)
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
-        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
+        ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nq_name": nland_q(dn, krows), "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
                "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y")), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
