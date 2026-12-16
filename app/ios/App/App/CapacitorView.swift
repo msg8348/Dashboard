@@ -55,6 +55,7 @@ class MainViewController: CAPBridgeViewController {
     private let refresher = UIRefreshControl()
     private let houses = HouseRefreshView()   // 기본 뱅글뱅글 대신 옆집얼마 집 두 채
     private let topCover = UIView()           // 상태바 영역 덮개: 스크롤한 내용이 시계·배터리 뒤로 비치지 않게
+    private let bottomCover = UIView()        // 아래 홈 표시줄 칸: 기본은 투명 · 지도 페이지처럼 아래 카드가 붙는 화면은 카드 색으로 (JS: AppUI.setBottom)
     private var loadingObs: NSKeyValueObservation?
     private var offsetObs: NSKeyValueObservation?
     private static let bgLight = UIColor(red: 0xee / 255.0, green: 0xf1 / 255.0, blue: 0xf4 / 255.0, alpha: 1)
@@ -64,6 +65,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
         bridge?.registerPluginInstance(AppleLoginPlugin())
+        bridge?.registerPluginInstance(AppUIPlugin())
         guard let wv = webView else { return }
         if let inner = wv.navigationDelegate {   // 사용자가 멈춘 로딩(새로고침 연타·뒤로 스와이프 등)은 '인터넷 연결 안 됨' 화면으로 보내지 않음
             navGuard = NavGuard(inner)
@@ -96,6 +98,16 @@ class MainViewController: CAPBridgeViewController {
             topCover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             topCover.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
         ])
+        bottomCover.isUserInteractionEnabled = false
+        bottomCover.backgroundColor = .clear
+        bottomCover.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bottomCover)
+        NSLayoutConstraint.activate([
+            bottomCover.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            bottomCover.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomCover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bottomCover.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
         wv.allowsBackForwardNavigationGestures = true   // 화면 왼쪽 끝에서 밀면 뒤로 · 오른쪽 끝에서 밀면 앞으로 (사파리처럼)
         loadingObs = wv.observe(\.isLoading, options: [.new]) { [weak self] w, _ in
             if !w.isLoading { DispatchQueue.main.async { self?.endRefresh(); self?.syncWidget() } }
@@ -127,6 +139,16 @@ class MainViewController: CAPBridgeViewController {
         houses.startHop()
         webView?.reload()
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.endRefresh() }   // 혹시 끝 신호를 못 받아도
+    }
+
+    /// 아래 홈 표시줄 칸 색 ('#rrggbb', 빈 값이면 투명 = 원래대로)
+    func setBottom(_ hex: String) {
+        var c = UIColor.clear
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        if h.count == 6, let v = UInt32(h, radix: 16) {
+            c = UIColor(red: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255, blue: CGFloat(v & 0xff) / 255, alpha: 1)
+        }
+        bottomCover.backgroundColor = c
     }
 
     private func endRefresh() {
@@ -271,6 +293,23 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         d.set(call.getString("regionDir") ?? "", forKey: "regionDir")  // 관심지역 시도 폴더 (busan 등)
         d.set(call.getString("fav") ?? "[]", forKey: "fav")            // 관심단지 [[이름, 위치, 주소]] JSON — 목록 순서 그대로
         WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+}
+
+// MARK: - 화면 꾸밈 (JS: Capacitor.registerPlugin('AppUI').setBottom({ color: '#ffffff' }))
+
+@objc(AppUIPlugin)
+public class AppUIPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppUIPlugin"
+    public let jsName = "AppUI"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setBottom", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func setBottom(_ call: CAPPluginCall) {
+        let hex = call.getString("color") ?? ""
+        DispatchQueue.main.async { (self.bridge?.viewController as? MainViewController)?.setBottom(hex) }
         call.resolve()
     }
 }
