@@ -5,8 +5,67 @@
   if (!h || /(^|\.)nextdoorprice\.com$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$|^\[?::1\]?$|\.translate\.goog$|googleusercontent\.com$/.test(h)) return;
   try { location.replace('https://nextdoorprice.com' + location.pathname + location.search + location.hash); } catch (e) {}
 })();
+// ---- PC 화면 (넓은 화면 + 마우스): 왼쪽 = 모바일 화면 그대로(iframe 430px), 오른쪽 = 지도(map.html?pc=1)
+// 왼쪽에서 페이지를 옮기면 주소창도 따라감 · 단지 페이지면 지도가 그 단지로 이동 · 지도의 단지 링크는 왼쪽에서 열림
+(function () {
+  const W = window, D = document, path = location.pathname;
+  let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
+  if (P) {   // 이 페이지가 PC 화면 안쪽
+    if (/[?&]pc=1/.test(location.search)) {   // 오른쪽 지도
+      D.documentElement.classList.add('pcm');
+      const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
+      const st = D.createElement('style'); st.textContent = 'html.pcm .topbar .brand{visibility:hidden}'; D.head.appendChild(st);
+    } else {   // 왼쪽 화면: 지도 링크는 오른쪽 지도로
+      D.documentElement.classList.add('pcl');
+      D.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+        let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
+        if (u.origin === location.origin && /\/map\.html$/.test(u.pathname)) { e.preventDefault(); P.map(u.href); }
+      }, true);
+    }
+    return;
+  }
+  if (W.top !== W || W.Capacitor || navigator.standalone || /[?&]pc=1/.test(location.search)) return;
+  if (/bot|crawl|spider|slurp|yeti|daum|headless|lighthouse/i.test(navigator.userAgent)) return;
+  try { if (matchMedia('(display-mode: standalone)').matches || !matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches) return; } catch (e) { return; }
+  const ROOT = (D.currentScript ? D.currentScript.src.replace(/search\.js(\?.*)?$/, '') : '/');
+  const isMap = /\/map\.html$/.test(path);
+  let mf = null;
+  const MAPQ = isMap ? location.search : '';
+  const mapAt = href => {   // href: map.html?c=..&y=..&x=.. (없으면 지도 그대로)
+    let q = null; try { const u = new URL(href, location.href).searchParams; if (u.get('c') && u.get('y') && u.get('x')) q = [u.get('c'), +u.get('y'), +u.get('x')]; } catch (e) {}
+    if (!mf) {
+      mf = D.createElement('iframe'); mf.className = 'm'; mf.title = '지도';
+      mf.src = ROOT + 'map.html?pc=1' + (q ? '&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2] : MAPQ.replace(/^\?/, '&'));
+      box.appendChild(mf); return;
+    }
+    if (q) { try { if (mf.contentWindow.ndpFocus && mf.contentWindow.ndpFocus(q[0], q[1], q[2])) return; } catch (e) {} const to = ROOT + 'map.html?pc=1&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2]; try { mf.contentWindow.location.replace(to); } catch (e) { mf.src = to; } }   // replace: 뒤로가기 기록에 지도 이동이 쌓이지 않게
+  };
+  W.NDPPC = { map: mapAt, left: href => { lf.src = href; } };
+  const st = D.createElement('style');
+  st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs){display:none!important}'
+    + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4}'
+    + '#pcs .l{width:430px;flex:none;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:1}'
+    + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}'
+    + 'html.dk #pcs,html.dk #pcs .l,html.dk #pcs .m{background:#0f141d}';
+  D.head.appendChild(st);
+  const box = D.createElement('div'); box.id = 'pcs';
+  const lf = D.createElement('iframe'); lf.className = 'l'; lf.name = 'ndpl'; lf.title = '옆집얼마';
+  lf.src = isMap ? ROOT + 'index.html' : location.href;
+  box.appendChild(lf);
+  lf.addEventListener('load', () => {
+    let d, u; try { d = lf.contentDocument; u = lf.contentWindow.location; } catch (e) { return; }
+    if (!d || !u || u.origin !== location.origin) return;
+    try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+    if (d.title) D.title = d.title;
+    const a = d.querySelector('a.nmap[href*="map.html?"]');
+    mapAt(a ? a.href : '');
+  });
+  D.documentElement.classList.add('pcs');
+  D.body.appendChild(box);
+})();
 // 단지 페이지 '뒤로' 버튼용: 이 탭(앱 화면)에서 바로 전에 본 사이트 페이지 기억 — 앱(WKWebView)은 document.referrer 가 비어 와서 referrer 대신 씀
-try { const ss = sessionStorage; ss.setItem('ndp_prev', ss.getItem('ndp_cur') || ''); ss.setItem('ndp_cur', location.href); } catch (e) {}
+if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setItem('ndp_prev', ss.getItem('ndp_cur') || ''); ss.setItem('ndp_cur', location.href); } catch (e) {}   // PC 화면 오른쪽 지도는 빼고
 (function () {
   const me = document.currentScript, ROOT = me ? me.src.replace(/search\.js(\?.*)?$/, '') : '/';
   const KEY = 'ndp_recent';

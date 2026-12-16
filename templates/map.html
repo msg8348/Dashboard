@@ -609,8 +609,17 @@
         pick = null; CT = null;
         M.setCenter(new naver.maps.LatLng(Q.y, Q.x)); M.setZoom(17);
         setTimeout(() => { if (!Q.done) refresh(); }, 600);   // 같은 자리라 지도 이동 신호가 안 와도
-      } catch (_) { location.href = href; }
+      } catch (_) { let P = null; try { P = window.parent !== window && window.parent.NDPPC; } catch (e) {} if (P) P.left(href); else location.href = href; }
     })();
+    return true;
+  };
+  // PC 화면 오른쪽 지도: 왼쪽에서 단지 페이지를 열면 이 지도를 그 단지로 (지도를 다시 불러오지 않고)
+  window.ndpFocus = (c, y, x) => {
+    if (!M) return false;
+    if (pick && String(pick[3]).replace(/\.html$/, '') === c) return true;   // 이미 그 단지
+    Q = { c, y, x }; pick = null; CT = null;
+    M.setCenter(new naver.maps.LatLng(y, x)); M.setZoom(17);
+    setTimeout(() => { if (!Q.done) refresh(); }, 600);
     return true;
   };
   function init() {
