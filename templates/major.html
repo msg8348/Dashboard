@@ -156,7 +156,7 @@ async function render() {
     + `<div class="cd r"><div class="l">신고가</div><div class="v">${hi}<span>건</span></div><div class="h">동일 단지·타입 최고가 경신</div></div></div>`
     + `<div class="two">${section('84타입', by('84타입').slice(0, 15))}${section('59타입', by('59타입').slice(0, 15))}</div>${section('기타', by('기타').slice(0, 15), true)}`
     + `<div class="two"><div class="sec"><h2><span class="chip" style="background:var(--navy)">구·군별 거래량</span><span class="n">오늘 신규 · ▲신고가</span></h2>${guHtml}</div>`
-    + `<div class="sec"><h2><span class="chip" style="background:var(--navy)">${esc(name)} 거래량 추이</span><span class="n">최근 1년 · 주별 계약 매매</span></h2>`
+    + `<div class="sec"><h2><span class="chip" style="background:var(--navy)">${esc(name)} 거래량 추이</span><span class="n">최근 1년 · 주별 · 계약일 기준</span></h2>`
     + `<div class="cap">${full.length > 1 ? `주 평균 <b>${Math.round(tavg).toLocaleString()}건</b> · ` : ''}오늘 신규 <b>${rows.length.toLocaleString()}건</b></div>${chart}<div id="guR" class="gur"></div></div></div>`
     + `<div class="url">nextdoorprice.com</div>`;
   { const br = document.querySelector('.topbar .brand'); if (br) out.querySelector('.lg').appendChild(br.cloneNode(true)); }
