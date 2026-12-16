@@ -196,10 +196,10 @@ table{width:100%;border-collapse:collapse}
 .aside .nmap .i{fill:#2f8a6c}.aside .nmap .i .w{fill:#eef5f1}
 .aside .nb{display:grid;place-items:center;border-radius:3px;background:#fff;color:#03c75a;font-size:10px;font-weight:900;line-height:1;text-align:center;padding:0 0 1px;box-sizing:border-box}
 html.dk .acard .aside{background:none !important;border:0 !important}
-html.dk .acard .aside .nmap{background:#1f3330 !important;color:#8fe0c8 !important;border:0 !important}
-html.dk .acard .aside .nmap .i{fill:#74ddcc !important}html.dk .acard .aside .nmap .i .w{fill:#1f3330 !important}
-html.dk .acard .aside .nland{background:#03c75a !important;color:#fff !important;border:0 !important}
-html.dk .acard .aside .nb{background:#fff !important;color:#03c75a !important}
+html.dk .acard .aside .nmap{background:#2a4a43 !important;color:#b3f0de !important;border:0 !important}
+html.dk .acard .aside .nmap .i{fill:#8fe8d3 !important}html.dk .acard .aside .nmap .i .w{fill:#2a4a43 !important}
+html.dk .acard .aside .nland{background:#0b7a40 !important;color:#fff !important;border:0 !important}   /* 다크: 어두운 네이버 초록 */
+html.dk .acard .aside .nb{background:#fff !important;color:#0b7a40 !important}
 
 /* 관심: 단지명 앞 별 (누르면 노랑) */
 .acard .h1row{align-items:flex-start;gap:2px}
