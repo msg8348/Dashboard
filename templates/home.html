@@ -112,7 +112,7 @@
   .rtitle{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;margin:17px 4px 12px}.rtitle>svg{width:22px;height:22px;color:var(--navy)}
   .rtitle .q{width:24px;height:24px;border-radius:50%;border:1.5px solid #c3cad5;background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:800;display:grid;place-items:center;cursor:pointer;padding:0}
   /* 지역 즐겨찾기 (한 곳): 카드 맨 앞 + 지역명 옆 별, 상단 박스가 그 지역으로 */
-  .card .nm .fv{color:#f5b301;font-size:15px;margin-left:4px;vertical-align:1px}
+  .card .nm .fv{margin-left:4px}.card .nm .fv svg{width:17px;height:17px;vertical-align:-2px;fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round}
   .sheet h2 .bt{display:flex;gap:8px;align-items:center}
   .fvb{width:34px;height:34px;border-radius:50%;background:#eef1f5;border:0;display:grid;place-items:center;cursor:pointer;color:#a3acb9;padding:0}.fvb svg{width:19px;height:19px}
   .fvb.on{background:#fff4c7;color:#f5b301}
@@ -204,7 +204,7 @@
   <div class="tiles">   <!-- 배너 아래 3칸 -->
     <a class="tile g" href="map.html"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><circle cx="12" cy="9.6" r="2.6"/></svg><b>지도</b><small>우리 동네 시세</small></a>
     <a class="tile p" href="sub.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg><b>청약</b><small id="tSub">청약 일정</small></a>
-    <a class="tile y" href="fav.html"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><b>관심단지</b><small id="tFav">단지 모아보기</small></a>
+    <a class="tile y" href="fav.html"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><b>관심단지</b><small id="tFav">단지 모아보기</small></a>
   </div>
   <div class="srow"><button class="sbar" type="button" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 검색 (초성)</button></div>
   <div class="menu">   <!-- 메뉴 10개 (5개씩 2줄) · 마지막 더보기(거래활발도·금리) -->
@@ -226,7 +226,7 @@
   <div class="grid" id="rgrid">
     {% for s in sidos %}
     <button class="card" data-k="{{ s.key }}" onclick="openSheet({{ loop.index0 }})">
-      <div class="nm"><span>{{ '전남광주' if s.short == '광주전남' else s.short }}<span class="fv" hidden>★</span></span><i>›</i></div>
+      <div class="nm"><span>{{ '전남광주' if s.short == '광주전남' else s.short }}<span class="fv" hidden><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span></span><i>›</i></div>
       <div class="row"><div class="cnt">{{ "{:,}".format(s.cnt) }}<span>건</span></div>{% if not s.ready %}<span class="wait">수집 중</span>{% elif s.high %}<span class="hi">신고가 {{ s.high }}</span>{% endif %}</div>
     </button>
     {% endfor %}
@@ -265,7 +265,7 @@
 {% for s in sidos %}
 <template id="sh{{ loop.index0 }}">
   <div class="grab"></div>
-  <h2><span>{{ s.sido }}{% if s.chips %}<small>{{ s.chips|length }}개 {{ s.l2_word }}</small>{% endif %}</span><span class="bt"><button class="fvb" type="button" data-k="{{ s.key }}" aria-label="지역 즐겨찾기" onclick="toggleFav(this.dataset.k)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button class="x" onclick="closeSheet()">✕</button></span></h2>
+  <h2><span>{{ s.sido }}{% if s.chips %}<small>{{ s.chips|length }}개 {{ s.l2_word }}</small>{% endif %}</span><span class="bt"><button class="fvb" type="button" data-k="{{ s.key }}" aria-label="지역 즐겨찾기" onclick="toggleFav(this.dataset.k)"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button class="x" onclick="closeSheet()">✕</button></span></h2>
   <a class="all" href="{{ s.href }}"><b>{{ s.sido }} 전체 보기</b><span>신규 {{ "{:,}".format(s.cnt) }}건 · 신고가 {{ s.high }}건 ›</span></a>
   {% if s.chips %}<div class="lv2">{% for c in s.chips %}<a class="chip" href="{{ c.href }}"><b>{{ c.name }}</b><span>{{ c.cnt }}건{% if c.high %}<em>▲{{ c.high }}</em>{% endif %}</span></a>{% endfor %}</div>{% endif %}
 </template>
@@ -343,7 +343,7 @@ function toggleFav(k) {
   toast(on ? '지역 즐겨찾기를 해제했어요' : `즐겨찾기 지역: ${HD.rg[k][0]}`);
 }
 function fvHelp() {
-  const el = document.getElementById('ah'), star = '<svg viewBox="0 0 24 24" fill="#f5b301" style="color:#f5b301"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+  const el = document.getElementById('ah'), star = '<svg viewBox="0 0 24 24" fill="#f5b301" stroke="#f5b301" stroke-width="1.9" stroke-linejoin="round" style="color:#f5b301"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   el.innerHTML = `<div class="grab"></div><h3>지역 즐겨찾기</h3><p class="d sm">자주 보는 지역 한 곳을 정하면 홈에서 바로 볼 수 있어요</p><ol class="sm">`
     + `<li><span class="n">1</span><span>카카오 로그인 후, 지역 카드를 누르고 열린 창 위쪽의 ${star}<b>별</b>을 누르세요</span></li>`
     + `<li><span class="n">2</span><span>그 지역 카드가 <b>맨 앞</b>으로 오고 이름 옆에 <b style="color:#f5b301">★</b>가 붙어요</span></li>`
