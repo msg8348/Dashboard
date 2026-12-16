@@ -76,9 +76,12 @@
   .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
   .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
   /* 단지 카드: 남색 블록 (앱 시작 화면 색) */
-  .pdt{display:none}
-  .nv{background:#f6f8fa;color:var(--ink);border-radius:16px;padding:12px 13px 11px;margin:0 -4px}   /* 단지 카드 (연회색) */
-  .nv .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .sh.one .hd{display:none}.sh.one .bd{padding-top:14px}   /* 단지 카드: 손잡이 없음 (카드 어디서든 아래로 끌면 닫힘) */
+  .nv{background:transparent;color:var(--ink);padding:2px 2px 0}   /* 단지 카드 (흰 배경) */
+  .nv .h{display:flex;justify-content:flex-start;align-items:flex-start;gap:6px}.nv .h>div{flex:1}
+  .pls,.pdt{display:grid;place-items:center;flex:none;height:30px;padding:0 11px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:800;text-decoration:none;margin-top:-2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pls{border:1.5px solid #d6dbe2;background:#fff;color:#34404f}.pdt{background:var(--teal,#0f7a5f);color:#fff}
+  html.dk .pls{background:transparent;border-color:#3a4557;color:#c9d1dd}html.dk .pdt{color:#0b1f1a}
   .nv h3{font-size:18px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nv .mt{font-size:12px;color:#6b7684;margin:1px 0 8px}
   .favb{width:34px;height:34px;flex:none;border:0;background:none;padding:0;margin:-4px -6px 0 0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}   /* 관심단지 별 (단지 페이지 별과 같은 모양·색) */
@@ -86,7 +89,7 @@
   .favb:active svg{transform:scale(.88)}
   .favb.on svg{fill:#f5b301;stroke:#f5b301}
   html.dk .favb svg{stroke:#5d6778}html.dk .favb.on svg{fill:#f5b301;stroke:#f5b301}
-  .nv .favb{transform:scale(.92);transform-origin:top right}
+  .nv .favb{transform:scale(.92);transform-origin:top left;margin:-3px -2px 0 -6px}
   .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.nv .ty::-webkit-scrollbar{display:none}
   .nv .ty button{flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid #d6dbe2;background:transparent;color:#4a5566;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
   .nv .ty button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -94,7 +97,7 @@
   .nv .pr span{display:block;font-size:11.5px;color:#6b7684;font-weight:700;white-space:nowrap}
   .nv .pr .v{display:block;white-space:nowrap;font-size:25px;font-weight:800;letter-spacing:-.8px;line-height:1.15;color:#2f5bd3}.nv .pr .v.j{color:#0f8a74}
   .nv .tx{margin-top:6px;font-size:12.5px;line-height:1.6;color:#6b7684;font-weight:600}.nv .tx b{color:var(--ink);font-weight:800}.nv .tx b.hi{color:#e5484d}.nv .tx em{font-style:normal;color:#0f8a74;font-weight:800}
-  .nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
+  .nv ~ .bt{display:none}.nv ~ .bt{margin-top:8px}.nv ~ .bt a,.nv ~ .bt button{height:42px;font-size:14.5px;border-radius:12px}
   .bt{display:flex;gap:8px;margin-top:10px}.bt a,.bt button{flex:1;height:46px;border:0;border-radius:13px;font:inherit;font-size:15px;font-weight:800;display:grid;place-items:center;text-decoration:none;cursor:pointer}
   .bt .a{background:#f3f5f8;color:#34404f;flex:0 0 38%}.bt .b{background:var(--teal);color:#fff}
   /* 필터 시트 (한 장에 모두) */
@@ -118,7 +121,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch.one{flex-wrap:nowrap}.ch.one button{flex:1 1 0;min-width:0;padding:0 4px;white-space:nowrap}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r,.fs .ok .s{flex:0 0 25%;background:#f3f5f8;color:#4a5566;font-size:15px}.fs .ok .s{color:var(--navy)}.fs .ok .s.ok2{background:#e3f4ef;color:#0f8a74}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{background:#1d2532;color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .tx b.hi{color:#ff6b6f}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .tx b.hi{color:#ff6b6f}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
   html.dk .ch button,html.dk .fs .ok .r,html.dk .fs .ok .s{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
@@ -372,11 +375,11 @@
   function one(g) {
     $('stt').innerHTML = '';
     const x = X(g), b = g[8] === 'b', fav = window.NDPFav && NDPFav.has(g[3]);
-    const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}" aria-label="관심단지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><a class="pdt" href="${g[3]}">상세 ›</a></div>`;   // 상세: PC 화면에서만 (아래 버튼 줄 대신)
+    const head = `<div class="h"><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}" aria-label="관심단지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button type="button" class="pls" id="bLs">목록</button><a class="pdt" href="${g[3]}">상세</a></div>`;   // 별 · 단지명 · 목록 · 상세 (목록은 PC에서 숨김)
     const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
     const done = () => {
       const hq = aQ(g, yOn() || (CT != null && CT !== x.a) ? CT : null); document.querySelectorAll('#sh .bt a.b, #sh .pdt').forEach(a => a.href = hq);
-      $('bBack').onclick = () => { if (document.documentElement.classList.contains('pcm') && !document.documentElement.classList.contains('pll')) { try { const P = window.parent.NDPPC; if (P && P.list) { P.list(); return; } } catch (e) {} } glide(() => { pick = null; draw(); shSet('full'); sheet(); }); };   // PC 화면: 왼쪽 칸에 지도 목록
+      $('bLs').onclick = $('bBack').onclick = () => { if (document.documentElement.classList.contains('pcm') && !document.documentElement.classList.contains('pll')) { try { const P = window.parent.NDPPC; if (P && P.list) { P.list(); return; } } catch (e) {} } glide(() => { pick = null; draw(); shSet('full'); sheet(); }); };   // PC 화면: 왼쪽 칸에 지도 목록
       $('cFav').onclick = () => { if (!window.NDPFav) return; const was = NDPFav.has(g[3]), on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); NDPFav.say && NDPFav.say(was, NDPFav.has(g[3])); };
     };
     const per = v => v[2] ? `${v[2]}개월 평균` : '마지막 거래';   // 날짜는 아랫줄 '마지막 거래 26.09.10'에 있음
