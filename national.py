@@ -1352,7 +1352,19 @@ def main():
                 json.dump(mj, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "moved.json"), "w", encoding="utf-8") as f:
         json.dump(moved_paths, f, ensure_ascii=False, separators=(",", ":"))
-    hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by, "wks": wks, "weekly": weekly_by["_"], "weekly_by": weekly_by, "wfade": wfade,
+    subw = {}   # 홈 '청약' 칸: 시도별 청약 접수 기간 [시작, 끝] (특별공급~2순위, 안 끝난 것만) — 오늘 기준 접수 중 수는 화면에서 셈
+    for _nm, sdir, _n in sub_sidos:
+        try:
+            with open(os.path.join(SITE, "sub", f"{sdir}.json"), encoding="utf-8") as f:
+                shs = json.load(f).get("h", [])
+        except (OSError, ValueError):
+            continue
+        for x in shs:
+            sc = x.get("sch") or {}
+            ds = [d for d in (sc.get("sp1"), sc.get("r1a") or sc.get("rc1"), sc.get("r2")) if d]
+            if ds and ds[-1] >= today_d:
+                subw.setdefault(sdir, []).append([ds[0], ds[-1]])
+    hc = {"date_label": now.strftime("%y.%m.%d"), "sidos": home, "subw": subw, "site_url": SITE_URL, "daily": daily, "daily_by": daily_by, "wks": wks, "weekly": weekly_by["_"], "weekly_by": weekly_by, "wfade": wfade,
           "tot": {k: sum(h[k] for h in home) for k in ("cnt", "high", "rent")},
           "max_cnt": max([h["cnt"] for h in home] + [1]), "hl5": hl_pick(home, 7, must=("부산", "대구"))}
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
