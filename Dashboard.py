@@ -578,14 +578,14 @@ def trend_year(today, lag):
 
 
 def add_trend(it):
-    """추세: 3개월 거래×4 를 1년 거래와 비교 (+20% 이상 강세, +5~20% 증가, -5~-20% 감소, -20% 이하 약세).
+    """추세: 3개월 거래×4 를 1년 거래와 비교 (+20% 이상 강세, +10~20% 증가, ±10% 이내 보합, -10~-20% 감소, -20% 이하 약세).
     신고 기한(계약 후 30일) 때문에 최근 한 달은 덜 들어와 있어 3개월이 늘 적게 나옴 → 비교는 한 달 앞당긴 기간(t3·t1, 신고가 끝난 지난달까지)으로.
     t3·t1 이 없으면 화면 숫자(c3·c1) 그대로."""
     c3, c1 = it.pop("t3", it["c3"]), it.pop("t1", it["c1"])
     change = (c3 * 4 / c1 - 1) * 100 if c1 else 0
     it["change"] = round(change)
-    it["trend"] = ("strong" if change >= 20 else "up" if change >= 5 else
-                   "weak" if change <= -20 else "down" if change <= -5 else "")
+    it["trend"] = ("strong" if change >= 20 else "up" if change >= 10 else
+                   "weak" if change <= -20 else "down" if change <= -10 else "")
     return it
 
 

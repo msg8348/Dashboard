@@ -246,7 +246,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
     const c3 = S.filter(t => t[0] > l3 && t[0] <= le).length, c1 = S.filter(t => t[0] > l1 && t[0] <= le).length;
     const ch = c1 ? Math.round((c3 * 4 / c1 - 1) * 100) : 0;
-    const tr = !c1 ? ['', '-'] : ch >= 20 ? ['strong', '▲ 강세'] : ch >= 5 ? ['up', '▲ 증가'] : ch <= -20 ? ['weak', '▼ 약세'] : ch <= -5 ? ['down', '▼ 감소'] : ['', '보합'];
+    const tr = !c1 ? ['', '-'] : ch >= 20 ? ['strong', '▲ 강세'] : ch >= 10 ? ['up', '▲ 증가'] : ch <= -20 ? ['weak', '▼ 약세'] : ch <= -10 ? ['down', '▼ 감소'] : ['', '보합'];
     const rate = n => D.hh ? `<div class="sub">회전율 ${(n / D.hh * 100).toFixed(2)}%</div>` : '';
     $('actb').innerHTML = `<div><small>3개월 (~${md(le)})</small><b style="color:#c46a1c">${c3}건</b>${rate(c3)}</div>` +
       `<div><small>1년 (~${md(le)})</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
