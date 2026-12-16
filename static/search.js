@@ -5,21 +5,31 @@
   if (!h || /(^|\.)nextdoorprice\.com$|\.pages\.dev$|^localhost$|^127\.0\.0\.1$|^\[?::1\]?$|\.translate\.goog$|googleusercontent\.com$/.test(h)) return;
   try { location.replace('https://nextdoorprice.com' + location.pathname + location.search + location.hash); } catch (e) {}
 })();
-// ---- PC 화면 (넓은 화면 + 마우스): 왼쪽 = 모바일 화면 그대로(iframe 430px), 오른쪽 = 지도(map.html?pc=1)
-// 왼쪽에서 페이지를 옮기면 주소창도 따라감 · 단지 페이지면 지도가 그 단지로 이동 · 지도의 단지 링크는 왼쪽에서 열림
+// ---- PC 화면 (넓은 화면 + 마우스) — 맨 왼쪽 메뉴 줄 · 그 옆 검색창(고정) + 모바일 화면(iframe 430px) · 나머지 지도(map.html?pc=1)
+// 왼쪽에서 페이지를 옮기면 주소창도 따라감 · 단지 페이지면 지도가 그 단지로 · 지도의 단지 링크는 왼쪽에서 열림
+// '지도' 메뉴: 왼쪽 칸 = 지도에 보이는 단지 목록(지도 안 아래 목록을 왼쪽에 세움) · 칸 접기(‹ ›) · 주요거래는 지도 옆에 크게
 (function () {
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
   if (P) {   // 이 페이지가 PC 화면 안쪽
-    if (/[?&]pw=/.test(location.search)) {   // 오른쪽 넓은 칸 (주요거래 크게): 링크는 왼쪽에서
+    D.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') && !e.target.isContentEditable) { e.preventDefault(); P.search(); } });   // '/' = 검색
+    if (/[?&]pw=/.test(location.search)) {   // 주요거래 크게: 링크는 왼쪽에서
       D.documentElement.classList.add('pw');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
-    } else if (/[?&]pc=1/.test(location.search)) {   // 오른쪽 지도
+    } else if (/[?&]pc=1/.test(location.search)) {   // 지도
       D.documentElement.classList.add('pcm');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
-      const st = D.createElement('style'); st.textContent = 'html.pcm .topbar .brand{visibility:hidden}'; D.head.appendChild(st);
-    } else {   // 왼쪽 화면: 지도 링크는 오른쪽 지도로 · 주요거래는 왼쪽 화면 그대로 두고 오른쪽에 크게
+      const st = D.createElement('style');
+      st.textContent = 'html.pcm .wrap{display:none}html.pcm #mw{top:0!important;bottom:0!important;left:0;transition:none}html.pcm #bL{display:none}'
+        + 'html.pcm:not(.pll) .sh:not(.one){display:none}'   // 지도만 볼 때: 아래 목록 없이 · 단지를 누르면 카드만 왼쪽 아래에
+        + 'html.pcm:not(.pll) .sh.one{left:16px;right:auto;bottom:16px;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}'
+        + 'html.pll .sh{display:flex!important;left:0;right:auto;top:0;bottom:0;width:430px;max-width:none;height:auto!important;margin:0;border-radius:0;padding-top:68px;box-shadow:2px 0 14px rgba(20,30,60,.12);transition:none}'
+        + 'html.pll .sh .gr,html.pll .smr{display:none}html.pll .sh .hd{cursor:default}html.pll #mw{left:430px}'
+        + 'html.pll.pcc .sh{display:none!important}html.pll.pcc #mw{left:0}html.pov .fl{padding-left:446px}';
+      D.head.appendChild(st);
+    } else {   // 왼쪽 화면: 지도 링크 → 지도 · 주요거래 → 지도 옆에 크게
       D.documentElement.classList.add('pcl');
+      if (/^\/(index(_t)?\.html)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
       D.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
         let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
@@ -29,57 +39,118 @@
     }
     return;
   }
-  if (W.top !== W || W.Capacitor || navigator.standalone || /[?&]pc=1/.test(location.search)) return;
+  if (W.top !== W || W.Capacitor || navigator.standalone || /[?&](pc=1|pw=)/.test(location.search)) return;
   if (/bot|crawl|spider|slurp|yeti|daum|headless|lighthouse/i.test(navigator.userAgent)) return;
   try { if (matchMedia('(display-mode: standalone)').matches || !matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches) return; } catch (e) { return; }
   const ROOT = (D.currentScript ? D.currentScript.src.replace(/search\.js(\?.*)?$/, '') : '/');
-  const isMap = /\/map\.html$/.test(path);
-  const isMajor = /\/major\.html$/.test(path), MAJS = isMajor ? (new URLSearchParams(location.search).get('s') || '') : null;
-  let mf = null;
-  const MAPQ = isMap ? location.search : '';
+  const isMap = /\/map\.html$/.test(path), isMajor = /\/major\.html$/.test(path);
+  const MAJS = isMajor ? (new URLSearchParams(location.search).get('s') || '') : null, MAPQ = isMap ? location.search : '';
+  const RAIL = [["홈", "index.html", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2c3563\" stroke-width=\"2.2\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/><path d=\"M10 20v-5h4v5\"/></svg>"], ["지도", "#map", "<svg viewBox=\"0 0 24 24\"><path fill=\"#2f6b57\" d=\"M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z\"/><circle cx=\"12\" cy=\"9.6\" r=\"2.6\" fill=\"#fff\"/></svg>"], ["청약", "sub.html", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5a3f86\" stroke-width=\"2.1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4M16 3v4M8 14h3\"/></svg>"], ["관심단지", "fav.html", "<svg viewBox=\"0 0 24 24\"><path fill=\"#d49700\" d=\"M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z\"/></svg>"], "-", ["주요거래", "major.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"6\" y=\"4.5\" width=\"20\" height=\"23\" rx=\"3.5\" fill=\"#dbe5ff\"/><rect x=\"6\" y=\"4.5\" width=\"20\" height=\"23\" rx=\"3.5\" fill=\"none\" stroke=\"#2754d6\" stroke-width=\"2.4\"/><path d=\"M11 11.5h10M11 16h10M11 20.5h6\" stroke=\"#2754d6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></svg>"], ["최고가", "hi.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"5\" y=\"19\" width=\"5\" height=\"9\" rx=\"1.2\" fill=\"#fbd3c9\"/><rect x=\"13.5\" y=\"15\" width=\"5\" height=\"13\" rx=\"1.2\" fill=\"#f19a85\"/><rect x=\"22\" y=\"11\" width=\"5\" height=\"17\" rx=\"1.2\" fill=\"#e0472c\"/><path d=\"M19.5 8.5l1.5-5 2.5 3 1-3.5 1 3.5 2.5-3 1.5 5z\" fill=\"#f5b316\"/></svg>"], ["인기단지", "pop.html", "<svg viewBox=\"7 4 18 25\"><path d=\"M8 11.5l2-6 4 3.5 2-4.5 2 4.5 4-3.5 2 6z\" fill=\"#f5b316\"/><rect x=\"8\" y=\"13\" width=\"16\" height=\"15\" rx=\"2\" fill=\"#2754d6\"/><path d=\"M12 17.5h2M18 17.5h2M12 22h2M18 22h2\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/></svg>"], ["단지비교", "cmp.html", "<svg viewBox=\"0 0 32 32\"><path d=\"M2 17l5-4.5 5 4.5v9H2z\" fill=\"#2c3563\" stroke=\"#2c3563\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><rect x=\"4.6\" y=\"18.5\" width=\"3\" height=\"3\" rx=\".7\" fill=\"#fff\"/><path d=\"M12 17l5-4.5 5 4.5v9H12z\" fill=\"#5f9a86\" stroke=\"#5f9a86\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><rect x=\"15.4\" y=\"19.5\" width=\"3.4\" height=\"3.4\" rx=\".7\" fill=\"#d7a77a\"/><circle cx=\"21.5\" cy=\"9.5\" r=\"6.3\" fill=\"#fff\" fill-opacity=\".9\" stroke=\"#2c3563\" stroke-width=\"2.4\"/><path d=\"M26.2 14.2L30 18\" stroke=\"#2c3563\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><path d=\"M18.5 9.5h6\" stroke=\"#e0472c\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>"], ["주간변동률", "weekly.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"4\" y=\"5\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#f6c7bc\"/><rect x=\"17\" y=\"5\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#e0472c\"/><rect x=\"4\" y=\"17\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#2754d6\"/><rect x=\"17\" y=\"17\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#c9d6f7\"/></svg>"], ["AI단지추천", "budget.html", "<svg viewBox=\"0 0 32 32\"><path d=\"M4.5 15.5L16 6l11.5 9.5V28h-23z\" fill=\"#2f55d4\"/><path d=\"M2.8 16L16 5.2 29.2 16\" fill=\"none\" stroke=\"#2f55d4\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"15.6\" y=\"22.8\" text-anchor=\"middle\" font-family=\"Pretendard,sans-serif\" font-weight=\"900\" font-size=\"10\" fill=\"#fff\" >AI</text><path d=\"M26.5 1.8l1.2 2.9 2.9 1.2-2.9 1.2-1.2 2.9-1.2-2.9-2.9-1.2 2.9-1.2z\" fill=\"#f5b316\"/></svg>"], ["학군", "school.html", "<svg viewBox=\"2 4 28 24\"><path d=\"M16 7L3 13l13 6 13-6z\" fill=\"#2c3563\"/><path d=\"M8.5 16v5.5c0 1.8 3.4 3.5 7.5 3.5s7.5-1.7 7.5-3.5V16L16 19.5z\" fill=\"#3d4a85\"/><path d=\"M27 13.5v7\" stroke=\"#f5b316\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"27\" cy=\"21.5\" r=\"1.8\" fill=\"#f5b316\"/></svg>"], ["입주", "supply.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"6\" y=\"4\" width=\"20\" height=\"24\" rx=\"2.5\" fill=\"#2754d6\"/><rect x=\"9.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"14.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"19.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"9.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"14.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"19.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"9.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"14.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"19.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"13.5\" y=\"22.5\" width=\"5\" height=\"5.5\" rx=\"1\" fill=\"#fff\"/></svg>"], ["더보기", "#more", "<svg viewBox=\"0 0 32 32\"><circle cx=\"8.5\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/><circle cx=\"16\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/><circle cx=\"23.5\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/></svg>"]];
+  let mf = null, wf = null, mode = isMap ? 'list' : 'page', cl = false;
+  try { cl = localStorage.getItem('ndp_pc_cl') === '1'; } catch (e) {}
+  const box = D.createElement('div'); box.id = 'pcs';
+  box.innerHTML = '<nav class="rl">' + '<a class="lg" data-h="index.html" title="옆집얼마 홈"><svg viewBox="0 0 60 44"><path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2b3a67"/><rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/><path d="M25 26 L40 12 L55 26 V41 H25 Z" fill="#5c9e86"/><rect x="37" y="30" width="6" height="6" rx="1.2" fill="#e9b07a"/></svg></a>'
+    + RAIL.map(r => r === '-' ? '<i class="ln"></i>' : `<a data-h="${r[1]}"><span class="ic">${r[2]}</span>${r[0]}</a>`).join('')
+    + '<span class="sp"></span><a class="me" data-h="settings.html" title="설정·로그인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></nav>'
+    + '<div class="lc"><div class="sb"><button type="button" class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 검색 (초성)<kbd>/</kbd></button></div><iframe class="l" name="ndpl" title="옆집얼마"></iframe></div>'
+    + '<button type="button" class="tg" aria-label="왼쪽 칸 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
+  const lc = box.querySelector('.lc'), lf = box.querySelector('.l'), sb = box.querySelector('.sb'), tg = box.querySelector('.tg');
+  const mw = () => { try { return mf && mf.contentWindow; } catch (e) { return null; } };
+  const lw = () => { try { return lf.contentWindow; } catch (e) { return null; } };
+  const lay = () => {   // 모드·접기 상태 → 화면 배치
+    const list = mode === 'list';
+    box.classList.toggle('cl', cl); box.classList.toggle('list', list);
+    tg.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${cl ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
+    tg.setAttribute('aria-label', cl ? '왼쪽 칸 펼치기' : '왼쪽 칸 접기');
+    try { const h = mf.contentDocument.documentElement; h.classList.toggle('pll', list); h.classList.toggle('pcc', cl); h.classList.toggle('pov', cl); } catch (e) {}
+    setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30);
+    rail();
+  };
+  const rail = () => {   // 지금 보는 메뉴 표시
+    let p = ''; try { p = lf.contentWindow.location.pathname; } catch (e) {}
+    const f = p.split('/').pop() || 'index.html';
+    box.querySelectorAll('.rl a[data-h]').forEach(a => a.classList.toggle('on', !a.classList.contains('lg') && !a.classList.contains('me') && (mode === 'list' ? a.dataset.h === '#map' : a.dataset.h === f)));
+  };
   const mapAt = href => {   // href: map.html?c=..&y=..&x=.. (없으면 지도 그대로)
     let q = null; try { const u = new URL(href, location.href).searchParams; if (u.get('c') && u.get('y') && u.get('x')) q = [u.get('c'), +u.get('y'), +u.get('x')]; } catch (e) {}
     if (!mf) {
       mf = D.createElement('iframe'); mf.className = 'm'; mf.title = '지도';
       mf.src = ROOT + 'map.html?pc=1' + (q ? '&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2] : MAPQ.replace(/^\?/, '&'));
+      mf.addEventListener('load', lay);
       box.appendChild(mf); return;
     }
     if (q) { try { if (mf.contentWindow.ndpFocus && mf.contentWindow.ndpFocus(q[0], q[1], q[2])) return; } catch (e) {} const to = ROOT + 'map.html?pc=1&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2]; try { mf.contentWindow.location.replace(to); } catch (e) { mf.src = to; } }   // replace: 뒤로가기 기록에 지도 이동이 쌓이지 않게
   };
-  // 주요거래: 오른쪽 지도 자리에 크게 (major.html?pw=1) — 닫거나 지도 링크를 누르면 다시 지도
-  let wf = null;
-  const major = sd => {
+  const major = sd => {   // 주요거래: 왼쪽 칸 옆에 표 크기만큼, 남는 자리는 지도
     const u = ROOT + 'major.html?pw=1' + (sd ? '&s=' + encodeURIComponent(sd) : '');
-    if (!wf) { wf = D.createElement('iframe'); wf.className = 'w'; wf.title = '주요거래'; wf.src = u; box.appendChild(wf); }
+    if (!wf) { wf = D.createElement('iframe'); wf.className = 'w'; wf.title = '주요거래'; wf.src = u; box.insertBefore(wf, mf || null); }
     else { try { wf.contentWindow.location.replace(u); } catch (e) { wf.src = u; } }
-    wf.hidden = false; if (!mf) mapAt('');   // 지도는 주요거래 오른쪽에 그대로
-    wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in');   // 오른쪽으로 펼쳐지는 느낌
+    wf.hidden = false; if (!mf) mapAt('');
+    wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in');
   };
-  const showMap = () => { if (wf) wf.hidden = true; if (!mf) mapAt(''); };
-  W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, close: showMap, size: px => { if (wf) wf.style.width = Math.round(px) + 'px'; } };   // size: 주요거래 칸 너비 (표 크기에 맞춤)
+  const closeW = () => { if (wf) wf.hidden = true; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };
+  const page = href => { mode = 'page'; cl = false; save(); lf.src = href; lay(); };
+  const save = () => { try { localStorage.setItem('ndp_pc_cl', cl ? '1' : '0'); } catch (e) {} };
+  const search = () => {   // 검색창: 지도 목록이면 지도 안에서(그 단지로 이동), 아니면 왼쪽 화면에서
+    if (cl && mode !== 'list') { cl = false; save(); lay(); }
+    const w = mode === 'list' ? mw() : lw();
+    try { w && w.openSearch && w.openSearch(); } catch (e) {}
+  };
+  W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, close: closeW, search,
+    size: px => { if (wf) { wf.style.width = Math.round(px) + 'px'; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } } };
+  box.querySelector('.rl').addEventListener('click', e => {
+    const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
+    const h = a.dataset.h;
+    if (h === '#map') { mode = 'list'; cl = false; save(); closeW(); if (!mf) mapAt(''); lay(); return; }
+    if (h === '#more') { if (mode === 'list' || cl) { mode = 'page'; cl = false; save(); lay(); } try { lw().openMenu(); } catch (_) {} return; }
+    if (h === 'major.html') { if (mode === 'list') { mode = 'page'; lay(); } major(''); return; }
+    page(ROOT + h);
+  });
+  sb.querySelector('.in').onclick = search;
+  tg.onclick = () => { cl = !cl; save(); lay(); };
+  D.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); search(); } });
   const st = D.createElement('style');
   st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs){display:none!important}'
-    + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4}'
-    + '#pcs .l{width:430px;flex:none;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:1}'
-    + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}#pcs .m[hidden]{display:none}'
-    + '#pcs .w{order:1;flex:none;width:520px;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.10);position:relative;z-index:1}#pcs .w[hidden]{display:none}#pcs .m{order:2}'
+    + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}#pcs [hidden]{display:none!important}'
+    + '#pcs .rl{width:76px;flex:none;background:#fff;border-right:1px solid #e3e7ee;display:flex;flex-direction:column;padding:10px 0;overflow-y:auto;scrollbar-width:none;z-index:4}'
+    + '#pcs .rl a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;color:#4a5566;letter-spacing:-.3px;text-decoration:none;cursor:pointer}#pcs .rl a:hover{background:#f3f5f8}'
+    + '#pcs .rl .ic{width:26px;height:26px;display:grid;place-items:center}#pcs .rl .ic svg{width:23px;height:23px}'
+    + '#pcs .rl a.on{background:#2c3563;color:#fff}#pcs .rl a.on .ic svg{filter:brightness(0) invert(1)}'
+    + '#pcs .rl .lg{padding:4px 0 10px}#pcs .rl .lg svg{width:36px;height:27px}#pcs .rl .ln{display:block;height:1px;background:#eceff3;margin:4px 12px}#pcs .rl .sp{flex:1;min-height:8px}'
+    + '#pcs .rl .me{width:40px;height:40px;border-radius:50%;background:#eef1f4;margin:4px auto 0;padding:0;justify-content:center;color:#6b7686}#pcs .rl .me svg{width:22px;height:22px}'
+    + '#pcs .lc{width:430px;flex:none;height:100%;display:flex;flex-direction:column;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:2}'
+    + '#pcs .l{flex:1;min-height:0;width:100%;border:0;background:#eef1f4}'
+    + '#pcs .sb{height:68px;flex:none;padding:14px 14px 8px;background:#eef1f4}'
+    + '#pcs .sb .in{width:100%;height:46px;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #2c3563;border-radius:14px;padding:0 14px;font:inherit;font-size:15.5px;color:#8a93a3;font-weight:600;cursor:text;box-shadow:0 2px 8px rgba(20,30,60,.08)}'
+    + '#pcs .sb .in svg{width:21px;height:21px;color:#2c3563;flex:none}#pcs .sb kbd{margin-left:auto;font:inherit;font-size:11.5px;color:#9aa3b2;border:1px solid #dfe3ea;border-radius:6px;padding:1px 6px}'
+    + '#pcs.list .sb,#pcs.cl .sb{position:fixed;left:76px;top:0;width:430px;z-index:5}#pcs.list .lc,#pcs.cl .lc{display:flex!important;width:0;box-shadow:none}#pcs.list .l,#pcs.cl .l{display:none}'
+    + '#pcs.list .sb{background:#fff}#pcs.cl .sb{background:transparent;padding-left:16px}#pcs.cl .sb .in{box-shadow:0 3px 12px rgba(20,30,60,.22)}'
+    + '#pcs .tg{position:fixed;left:506px;top:50%;transform:translateY(-50%);width:24px;height:56px;border:1px solid #dfe4ea;border-left:0;border-radius:0 10px 10px 0;background:#fff;z-index:6;display:grid;place-items:center;cursor:pointer;box-shadow:3px 0 8px rgba(20,30,60,.10);padding:0;color:#4a5566}#pcs .tg svg{width:14px;height:14px}'
+    + '#pcs.cl .tg{left:76px}'
+    + '#pcs .w{flex:none;width:520px;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.10);position:relative;z-index:1}'
+    + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}'
     + '#pcs .w.in{animation:pcin .28s ease-out}@keyframes pcin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}'
-    + 'html.dk #pcs,html.dk #pcs .l,html.dk #pcs .m{background:#0f141d}';
+    + 'html.dk #pcs,html.dk #pcs .lc,html.dk #pcs .l,html.dk #pcs .m,html.dk #pcs .w,html.dk #pcs .sb{background:#0f141d}html.dk #pcs .rl,html.dk #pcs .tg{background:#181f2c;border-color:#283141;color:#c9d1dc}'
+    + 'html.dk #pcs .rl a{color:#c9d1dc}html.dk #pcs .sb .in{background:#181f2c;border-color:#6d82d0}html.dk #pcs.list .sb{background:#181f2c}html.dk #pcs.cl .sb{background:transparent}';
   D.head.appendChild(st);
-  const box = D.createElement('div'); box.id = 'pcs';
-  const lf = D.createElement('iframe'); lf.className = 'l'; lf.name = 'ndpl'; lf.title = '옆집얼마';
   lf.src = isMap || isMajor ? ROOT + 'index.html' : location.href;   // 지도·주요거래 주소로 들어오면 왼쪽은 홈
-  box.appendChild(lf);
   lf.addEventListener('load', () => {
     let d, u; try { d = lf.contentDocument; u = lf.contentWindow.location; } catch (e) { return; }
     if (!d || !u || u.origin !== location.origin) return;
     try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
     if (d.title) D.title = d.title;
+    if (mode === 'list' && lf.dataset.ok) { mode = 'page'; }   // 지도 목록에서 단지를 누르면 왼쪽에 단지 화면
+    lf.dataset.ok = '1';
+    if (cl && mode === 'page' && lf.dataset.cl) { cl = false; save(); }
+    lf.dataset.cl = '1';
     const a = d.querySelector('a.nmap[href*="map.html?"]');
     mapAt(a ? a.href : '');
+    lay();
   });
   D.documentElement.classList.add('pcs');
   D.body.appendChild(box);
+  lay();
+  if (isMap) mapAt('');
   if (isMajor) major(MAJS);
 })();
 // 단지 페이지 '뒤로' 버튼용: 이 탭(앱 화면)에서 바로 전에 본 사이트 페이지 기억 — 앱(WKWebView)은 document.referrer 가 비어 와서 referrer 대신 씀

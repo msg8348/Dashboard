@@ -613,6 +613,7 @@
     })();
     return true;
   };
+  window.ndpResize = () => { if (M) M.setSize(new naver.maps.Size($('map').clientWidth, $('map').clientHeight)); };   // PC 화면: 칸을 접고 펴면 지도 크기 다시
   // PC 화면 오른쪽 지도: 왼쪽에서 단지 페이지를 열면 이 지도를 그 단지로 (지도를 다시 불러오지 않고)
   window.ndpFocus = (c, y, x) => {
     if (!M) return false;
