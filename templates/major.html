@@ -70,9 +70,13 @@
   .btn{background:#fff;color:#111;border:1.5px solid #cfd6de;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
   .btn:disabled{opacity:.5}
   .tip{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
-  html.pw .topbar,html.pw .sels,html.pw .shot,html.pw .acts,html.pw .tip{display:none!important}
-  html.pw body{padding:24px 28px 40px}html.pw .wrap{max-width:1000px}
-  html.pw #out{position:static;left:0;width:auto}
+  /* PC 화면 오른쪽 넓은 칸 (?pw=1): 이미지 대신 표 그대로, 화면 높이에 맞춰 한눈에 (확대·축소) */
+  html.pw,html.pw body{height:100%;overflow:hidden}
+  html.pw .topbar,html.pw .shot,html.pw .acts,html.pw .tip{display:none!important}
+  html.pw body{padding:16px 24px 0}html.pw .wrap{max-width:none}
+  html.pw .sels{margin-bottom:12px}
+  html.pw .pwx{height:40px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  html.pw #out{position:static;left:0;width:900px;transform-origin:top left}
 </style>
 </head>
 <body><div class="wrap">
@@ -85,7 +89,18 @@
 <script>
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
 const PW = /[?&]pw=1\b/.test(location.search);   // PC 화면 오른쪽 넓은 칸: 표를 이미지 대신 그대로 크게
-window.ndpPW = () => ({ major: S.s });
+function pwFit() {   // PC 오른쪽 칸: 표 전체가 화면 높이·너비 안에 들어오게
+  const o = document.getElementById('out'), w = document.querySelector('.wrap').clientWidth;
+  o.style.transform = ''; o.style.marginLeft = '0';
+  const top = o.getBoundingClientRect().top, sc = Math.min(w / o.offsetWidth, (innerHeight - top - 14) / o.offsetHeight);
+  o.style.transform = `scale(${sc})`; o.style.marginLeft = Math.max(0, (w - o.offsetWidth * sc) / 2) + 'px';
+}
+if (PW) addEventListener('resize', () => pwFit());
+if (PW) {   // 닫기 → 다시 지도
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'pwx'; x.innerHTML = '지도 보기 <span aria-hidden="true">✕</span>';
+  x.onclick = () => { try { parent.NDPPC.close(); } catch (e) {} };
+  document.querySelector('.sels').appendChild(x);
+}
 const S = { s: '', g: '' };
 try { Object.assign(S, JSON.parse(sessionStorage.getItem('ndp_major')) || {}); } catch (e) {}
 const sel = document.getElementById('sido');
@@ -111,7 +126,6 @@ function section(k, rows, wide) {
     }).join('') : '<div class="empty">해당 거래가 없어요</div>') + '</div></div>';
 }
 async function render() {
-  try { if (window.parent !== window && parent.NDPPC && !PW) parent.NDPPC.upd(); } catch (e) {}   // PC 화면: 오른쪽에 크게
   try { sessionStorage.setItem('ndp_major', JSON.stringify(S)); } catch (e) {}
   const out = document.getElementById('out'), shot = document.getElementById('shot'), btns = [document.getElementById('shareBtn'), document.getElementById('saveBtn')];
   const my = ++render.n;
@@ -160,7 +174,7 @@ async function render() {
     L.innerHTML = glHtml(gl.slice(0, 2 * best[0])); R.innerHTML = glHtml(gl.slice(2 * best[0]));
     lsec.style.alignSelf = rsec.style.alignSelf = '';
   }   // 화면 맨 위와 같은 옆집얼마 로고(아이콘·이름·문구) 그대로
-  if (PW) return;
+  if (PW) { pwFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(pwFit); return; }
   try {
     await loadH2C();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
