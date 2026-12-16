@@ -120,7 +120,7 @@ export default {
         await ensureTables(env);
         const all = s === 'all';   // 전국: 시도 구분 없이
         const q = (t) => env.HITS.prepare(`SELECT h.path, SUM(h.n) AS n, MAX(h.sido) AS sido, m.name, m.l2, m.dong, m.yr, m.hh, m.pre FROM hits h JOIN meta m ON m.path = h.path
-          WHERE ${all ? '?1 = ?1' : 'h.sido = ?1'} AND h.day BETWEEN ?2 AND ?3 ${g && !all ? 'AND m.l2 = ?4' : ''} GROUP BY h.path ORDER BY n DESC, h.path LIMIT 10`).bind(...[s, from, t, ...(g && !all ? [g] : [])]).all();
+          WHERE ${all ? '?1 = ?1' : 'h.sido = ?1'} AND h.day BETWEEN ?2 AND ?3 ${g && !all ? 'AND m.l2 = ?4' : ''} GROUP BY h.path ORDER BY n DESC, h.path LIMIT 20`).bind(...[s, from, t, ...(g && !all ? [g] : [])]).all();
         const now = (await q(to)).results;
         const today = kstDate(), y = kstDate(-1);
         let prev = null;
