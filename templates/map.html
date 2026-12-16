@@ -552,6 +552,7 @@
   function choose(g) {
     if (pick !== g) CT = null;
     glide(() => { pick = g; draw(); shSet('one'); sheet(); });
+    if (document.documentElement.classList.contains('pcm')) { try { const P = window.parent !== window && window.parent.NDPPC; P && P.picked && P.picked(); } catch (e) {} }   // PC 화면: 지도에서 단지를 누르면 작은 카드만 · 열려 있던 다른 칸은 닫기
     setTimeout(() => {   // 고른 단지가 카드에 가리면 지도를 위로 (카드가 다 올라온 뒤)
       try { const P = M.getProjection(), o = P.fromCoordToOffset(new naver.maps.LatLng(g[1], g[2])), c = P.fromCoordToOffset(M.getCenter()), mw = $('mw').getBoundingClientRect(), top = $('sh').getBoundingClientRect().top - mw.top, y = o.y - c.y + mw.height / 2; if (y > top - 24 && M.panBy) M.panBy(new naver.maps.Point(0, y - Math.max(90, top * 0.55))); } catch (_) {}
     }, 320);

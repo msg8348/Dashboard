@@ -106,6 +106,7 @@
     try { w && w.openSearch && w.openSearch(); } catch (e) {}
   };
   W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, close: closeW, search,
+    picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
     size: px => { if (wf) { wf.style.width = Math.round(px) + 'px'; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } } };
   box.querySelector('.rl').addEventListener('click', e => {
     const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
