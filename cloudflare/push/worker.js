@@ -481,7 +481,7 @@ async function auth(req, env, url, json) {
   const self = url.origin;
   const redirect = self + '/auth/kakao/cb';
   if (url.pathname === '/auth/ok') return json({ kakao: !!env.KAKAO_REST_KEY, apple: appleOn(env) });   // 사이트가 로그인 버튼을 보일지
-  if (url.pathname.startsWith('/auth/apple')) return await appleAuth(req, env, url);
+  if (url.pathname.startsWith('/auth/apple')) return await appleAuth(req, env, url, json);
   if (url.pathname === '/auth/kakao') {   // 로그인 시작 → 카카오 동의 화면
     if (!env.KAKAO_REST_KEY) return new Response('카카오 로그인 준비 중이에요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     const st = rand();
@@ -546,9 +546,10 @@ async function auth(req, env, url, json) {
     if (env.HITS) await env.HITS.prepare('DELETE FROM members WHERE k = ?1').bind(uid).run().catch(() => {});   // 가입자 수에서 빠짐
     const art = await env.SUBS.get('ar:' + uid);   // Apple 로그인 사용자: 애플에 연결 해제(토큰 폐기) 요청 — 앱스토어 계정 삭제 규정
     if (art) {
-      await env.SUBS.delete('ar:' + uid);
+      const cid = (await env.SUBS.get('arc:' + uid)) || env.APPLE_SERVICES_ID;   // 앱 기본 창으로 로그인했으면 앱 번들 ID 로 폐기
+      await env.SUBS.delete('ar:' + uid); await env.SUBS.delete('arc:' + uid);
       if (appleOn(env)) await fetch('https://appleid.apple.com/auth/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ client_id: env.APPLE_SERVICES_ID, client_secret: await appleSecret(env), token: art, token_type_hint: 'refresh_token' }) }).catch(() => {});
+        body: new URLSearchParams({ client_id: cid, client_secret: await appleSecret(env, cid), token: art, token_type_hint: 'refresh_token' }) }).catch(() => {});
     }
     return json({ ok: true });
   }
@@ -560,18 +561,45 @@ async function auth(req, env, url, json) {
 // 애플 개발자 사이트 Services ID 의 Return URL = 이 Worker 의 /auth/apple/cb
 // 이름·이메일은 요청하지 않음(scope 없음). 애플 사용자 번호(sub)는 카카오처럼 해시로만 저장. 연결 해제용 refresh token 만 KV 'ar:'+사용자키 에 보관
 const appleOn = env => !!(env.APPLE_SERVICES_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY);
-async function appleSecret(env) {   // client_secret = ES256 JWT (.p8 키로 서명, 10분)
+async function appleSecret(env, cid = env.APPLE_SERVICES_ID) {   // client_secret = ES256 JWT (.p8 키로 서명, 10분) — 웹은 Services ID, 앱은 번들 ID
   const pem = String(env.APPLE_PRIVATE_KEY).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const now = Math.floor(Date.now() / 1000);
   const part = o => b64u(enc.encode(JSON.stringify(o)));
-  const head = part({ alg: 'ES256', kid: env.APPLE_KEY_ID }) + '.' + part({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 600, aud: 'https://appleid.apple.com', sub: env.APPLE_SERVICES_ID });
+  const head = part({ alg: 'ES256', kid: env.APPLE_KEY_ID }) + '.' + part({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 600, aud: 'https://appleid.apple.com', sub: cid });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head));
   return head + '.' + b64u(new Uint8Array(sig));
 }
-async function appleAuth(req, env, url) {
+const APPLE_APP = 'com.nextdoorprice.app';   // iOS 앱 번들 ID (같은 팀이라 애플 사용자 번호가 웹 로그인과 같음)
+async function appleToken(env, cid, body) {   // code → 애플 토큰 → 사용자 번호(sub). id_token 은 애플 토큰 서버(HTTPS)에서 바로 받은 값 — 발급자·대상만 확인
+  body.set('client_id', cid); body.set('client_secret', await appleSecret(env, cid)); body.set('grant_type', 'authorization_code');
+  const t = await fetch('https://appleid.apple.com/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }).then(r => r.json()).catch(() => ({}));
+  let sub = '';
+  try {
+    const pl = JSON.parse(new TextDecoder().decode(unb64u(String(t.id_token).split('.')[1])));
+    if (pl.iss === 'https://appleid.apple.com' && pl.aud === cid) sub = String(pl.sub || '');
+  } catch (e) {}
+  if (!sub) return '';
+  const uid = 'u:' + await sha('apple:' + sub);   // 사용자 번호 원문은 저장하지 않음
+  if (t.refresh_token) {
+    await env.SUBS.put('ar:' + uid, t.refresh_token);
+    if (cid === env.APPLE_SERVICES_ID) await env.SUBS.delete('arc:' + uid); else await env.SUBS.put('arc:' + uid, cid);
+  }
+  await memberAdd(env, uid, 'apple');
+  const tok = rand();
+  await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
+  return tok;
+}
+async function appleAuth(req, env, url, json) {
   const redirect = url.origin + '/auth/apple/cb';
+  if (url.pathname === '/auth/apple/app' && req.method === 'POST') {   // iOS 앱 기본 창(Face ID)에서 받은 code → 세션 토큰
+    if (!appleOn(env)) return json({ ok: false }, 503);
+    const b = await req.json().catch(() => ({}));
+    const code = typeof b.code === 'string' && /^[\w.-]{10,400}$/.test(b.code) ? b.code : '';
+    const tok = code && await appleToken(env, APPLE_APP, new URLSearchParams({ code }));
+    return tok ? json({ ok: true, tok }) : json({ ok: false }, 400);
+  }
   if (url.pathname === '/auth/apple') {   // 로그인 시작 → 애플 로그인 화면
     if (!appleOn(env)) return new Response('Apple 로그인 준비 중이에요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     const st = rand();
@@ -588,19 +616,8 @@ async function appleAuth(req, env, url) {
     const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m), 303);
     if (!back) return fail('expired');
     if (!code || !appleOn(env)) return fail(g('error') || 'cancel');
-    const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: env.APPLE_SERVICES_ID, client_secret: await appleSecret(env), code, redirect_uri: redirect });
-    const t = await fetch('https://appleid.apple.com/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }).then(r => r.json()).catch(() => ({}));
-    let sub = '';
-    try {   // id_token 은 애플 토큰 서버(HTTPS)에서 바로 받은 값 — 발급자·대상만 확인
-      const pl = JSON.parse(new TextDecoder().decode(unb64u(String(t.id_token).split('.')[1])));
-      if (pl.iss === 'https://appleid.apple.com' && pl.aud === env.APPLE_SERVICES_ID) sub = String(pl.sub || '');
-    } catch (e) {}
-    if (!sub) return fail('token');
-    const uid = 'u:' + await sha('apple:' + sub);   // 사용자 번호 원문은 저장하지 않음
-    if (t.refresh_token) await env.SUBS.put('ar:' + uid, t.refresh_token);
-    await memberAdd(env, uid, 'apple');
-    const tok = rand();
-    await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
+    const tok = await appleToken(env, env.APPLE_SERVICES_ID, new URLSearchParams({ code, redirect_uri: redirect }));
+    if (!tok) return fail('token');
     return Response.redirect(SITE + back + '#ndp_login=' + tok + '&p=apple', 303);
   }
   return new Response('not found', { status: 404 });

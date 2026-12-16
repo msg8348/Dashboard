@@ -283,7 +283,21 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     },
     has(p) { try { return sessionStorage.getItem('ndp_kok_' + p[0]) === '1'; } catch (e) { return false; } },   // 'kakao' | 'apple' 로그인 가능한지 (ready() 뒤)
     prov() { try { return localStorage.getItem(AKEY + '_p') || 'kakao'; } catch (e) { return 'kakao'; } },   // 지금 로그인한 방법
+    app() { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('AppleLogin')); },   // 앱(빌드 4~): Apple 로그인은 아이폰 기본 창
+    async native() {   // Face ID 한 번 → code → 알림 서버가 애플과 확인 → 세션 토큰
+      let code = '';
+      try { code = (await window.Capacitor.registerPlugin('AppleLogin').signIn()).code || ''; }
+      catch (e) { if (!/cancel/.test(String((e && (e.code || e.message)) || ''))) alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'); return; }
+      const j = await fetch(AUTH_API + '/auth/apple/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then(r => r.json()).catch(() => ({}));
+      if (!j.tok) { alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'); return; }
+      Cloud.fin(j.tok, 'apple');
+    },
+    fin(tok, p) {   // 로그인 끝: 토큰 저장 → 계정 목록 받아오기 → 기다리던 관심단지 담기
+      try { sessionStorage.setItem('ndp_kok', '1'); localStorage.setItem(AKEY, tok); localStorage.setItem(AKEY + '_p', p); sessionStorage.setItem('ndp_pull', '1'); } catch (e) {}
+      Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth')));
+    },
     login(p) {   // PC 화면(왼쪽·지도 칸 iframe)에서는 카카오·애플 로그인 화면이 칸 안에 안 열리므로(외부 사이트가 막음) 창 전체를 옮김 → 끝나면 이 페이지로 돌아옴
+      if (p === 'apple' && Cloud.app()) { Cloud.native(); return; }
       const u = AUTH_API + '/auth/' + (p === 'apple' ? 'apple' : 'kakao') + '?r=' + encodeURIComponent(location.pathname);
       try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = u; return; } } catch (e) {}
       location.href = u;
@@ -378,9 +392,8 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
       throw 0;
     }
-    if (m) sessionStorage.setItem('ndp_kok', '1');
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
-    if (m) { localStorage.setItem(AKEY, m[1]); localStorage.setItem(AKEY + '_p', mp ? mp[1] : 'kakao'); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
+    if (m) Cloud.fin(m[1], mp ? mp[1] : 'kakao');
     else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
     else if (!Cloud.on()) {   // 로그인 안 했으면 관심단지·관심지역 없음 (로그인 전 기기에 남은 값 정리)
       if (RgSync.cur().k) try { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {}
