@@ -67,7 +67,7 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu, ref, ndSrc] = await Promise.all([
+  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu, ref, ndSrc, ndDev] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
@@ -86,10 +86,11 @@ async function stats(req, env, ctx, url) {
     // 옆집얼마 앱 · 홈 화면 아이콘으로 연 방문 [[날짜, 'app'|'pwa', 수]] (알림 서버 D1 의 events, ev='src')
     env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'src' GROUP BY day, page").all()
       .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n])).catch(() => []) : Promise.resolve(null),
+    devices(env, env.ND_SITE_TAG, now).catch(() => null),
   ]);
   if (nd && !nd.error) nd.cf = cfu;
   if (nd && !nd.error) nd.ref = ref && !ref.error ? Object.assign(ref, { src: ndSrc || [] }) : ref;
-  if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; }
+  if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; nd.dev = ndDev; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
   LAST = { t: now, out };
@@ -106,6 +107,21 @@ function members(rows, now) {   // 가입자: 오늘·이번 주 신규, 누적,
   for (let t = kstMidnight(Math.min(Date.parse(ND_START + 'T00:00:00+09:00'), ...at)); t <= R.today; t += 86400e3) { const d = kstDay(t); days.push([d, join[d] || 0]); }
   return { today: cnt(R.today), week: cnt(R.week), total: at.length, kakao: rows.filter(x => x[1] === 'kakao').length, apple: rows.filter(x => x[1] === 'apple').length,
     days, h24: jh.map((n, i) => [new Date(h0 + i * 3600e3 + KST).getUTCHours(), n]) };
+}
+
+// ---- 기기: 모바일(휴대폰·태블릿·앱) / PC 방문 — 오늘 · 최근 7일 · 최근 30일 (Cloudflare 웹 분석 deviceType, 요청 한 번)
+async function devices(env, tag, now) {
+  if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return null;
+  const R = ranges(now), f = s => `{siteTag: "${tag}", datetime_geq: "${new Date(s).toISOString()}", datetime_lt: "${new Date(now).toISOString()}"}`;
+  const g = (k, s) => `${k}: rumPageloadEventsAdaptiveGroups(limit: 10, filter: ${f(s)}) { sum { visits } dimensions { deviceType } }`;
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST', headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ query: `query { viewer { accounts(filter: {accountTag: "${env.ACCOUNT_ID}"}) { ${g('t', R.today)} ${g('w', R.today - 6 * 86400e3)} ${g('m', R.today - 29 * 86400e3)} } } }` }),
+  });
+  const j = await r.json();
+  if (j.errors) return null;
+  const a = j.data.viewer.accounts[0], sp = rows => { const o = { m: 0, pc: 0 }; for (const x of rows || []) o[x.dimensions.deviceType === 'desktop' ? 'pc' : 'm'] += x.sum.visits || 0; return o; };
+  return { today: sp(a.t), d7: sp(a.w), d30: sp(a.m) };
 }
 
 // ---- 날짜 (한국 시간)

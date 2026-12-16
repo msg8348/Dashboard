@@ -397,6 +397,14 @@ function ndView(nd) {
     <div class="spl"><span><i style="background:#f5d000"></i>카카오 <b>${fmt(nu.kakao)}</b>${pct(nu.kakao, nu.total)}</span><span><i style="background:var(--ink)"></i>Apple <b>${fmt(nu.apple)}</b>${pct(nu.apple, nu.total)}</span></div>
     <div class="note">가입 = 처음 로그인한 계정 · 탈퇴한 계정은 빠져요</div>` : '<div class="err">아직 가입자가 없어요</div>');
   }
+  // 기기: 모바일 / PC (가입자 카카오·Apple 처럼)
+  if (nd.dev) {
+    const d = nd.dev, m30 = d.d30, t30 = m30.m + m30.pc, mp = m30.m / Math.max(1, t30) * 100, pp = m30.pc / Math.max(1, t30) * 100;
+    const one = (lb, o) => `${lb} 모바일 ${pct(o.m, o.m + o.pc) || '-'} · PC ${pct(o.pc, o.m + o.pc) || '-'}`;
+    h += sec('모바일 · PC', `최근 30일 방문 ${fmt(t30)}`, t30 ? `<div class="split"><i style="width:${mp}%;background:#2f6b57"></i><i style="width:${pp}%;background:#2c3563"></i></div>
+    <div class="spl"><span><i style="background:#2f6b57"></i>모바일 <b>${fmt(m30.m)}</b>${pct(m30.m, t30)}</span><span><i style="background:#2c3563"></i>PC <b>${fmt(m30.pc)}</b>${pct(m30.pc, t30)}</span></div>
+    <div class="note">${one('오늘', d.today)}<br>${one('최근 7일', d.d7)}<br>모바일 = 휴대폰·태블릿·앱 · PC = 컴퓨터 (방문 기준)</div>` : '<div class="err">아직 방문 기록이 없어요</div>');
+  }
   // 지도 사용량 (네이버 지도 월 한도)
   if (nd.mapv) {
     // 통계 코드가 지도에 붙기 전(26.12.15 22:34) 사용량 — 네이버 콘솔 숫자(당월 87 · 당일 58)를 시작값으로 더함
