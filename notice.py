@@ -2,7 +2,7 @@
 
     get(house, cache, budget) → {"prices": {"84A": [[최저층, 최고층, 분양가(만원)], ...]}, "ok": bool,
                                   "total": 총세대, "gen": 일반분양, "mem": 조합원(토지등소유자), "res": 보류지}
-결과는 store/notice.json 에 단지별로 저장해 한 번만 받는다 (못 읽은 단지는 30일 뒤 다시 시도).
+결과는 store/notice.json 에 단지별로 저장해 한 번만 받는다 (못 읽은 단지는 30일 뒤 한 번만 다시 시도).
 """
 import io
 import json
@@ -14,6 +14,7 @@ import requests
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; nextdoorprice-bot)"}
 RETRY_DAYS = 30
+MAX_TRY = 2   # 같은 읽는 방식으로 최대 몇 번 시도 (다시 읽어도 거의 못 읽어서 — 실행 시간 절약)
 VER = 4   # 읽는 방식이 바뀌면 올려서 다시 읽게 함
 
 
@@ -213,12 +214,12 @@ def get(house, cache, today, budget):
     c = cache.get(hid)
     if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and budget[0] > 0 and house.get("url"):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
-    if c and c.get("v") == VER and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
-        return c
+    if c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
+        return c   # 못 읽은 단지는 30일 뒤 한 번만 다시 (두 번 다 못 읽으면 읽는 방식(VER)이 바뀔 때까지 그대로)
     if budget[0] <= 0 or not house.get("url") or not house.get("types") or len(house["types"][0]) < 4:
         return c
     budget[0] -= 1
-    out = {"v": VER, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}}
+    out = {"v": VER, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}, "n": (c.get("n", 1) + 1) if c and c.get("v") == VER else 1}
     s = requests.Session()
     s.headers.update(UA)
     try:
