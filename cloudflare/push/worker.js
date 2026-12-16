@@ -3,6 +3,7 @@
 // - 5분마다(cron) 사이트의 push.json(그날 알림 재료)을 읽어
 //     ① 새 공개일이면: 관심단지에 새 거래가 있는 기기에 '관심단지 실거래' 알림
 //     ② 한국시간 07시 이후 하루 한 번: 주요거래 소식을 켠 기기에 관심지역 요약·대표 거래 알림 (누르면 지역 페이지)
+//     ③ 한국시간 08시 이후 하루 한 번: 관심 청약(관심단지에 담은 청약 단지)의 특별공급·1순위·2순위·발표·계약 당일 알림
 //   기기가 많으면 한 번에 BATCH 개씩 나눠 보내고 다음 실행에서 이어 보냄.
 // - 단지·분양권 페이지 조회 수(/hit) → D1, 인기단지 '실시간 검색' 순위(/rank)
 // - 알림 서명 키(VAPID)는 처음 요청 때 만들어 KV 에 보관 (밖으로 나가는 건 공개키뿐)
@@ -18,6 +19,7 @@ const dwBin = s => { const i = DW_BINS.findIndex(x => s < x); return i < 0 ? DW_
 const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre', 'rate'];   // 이미지 저장 버튼이 있는 화면
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
+const SUB_HOUR = 8;          // 관심 청약 일정 알림 시각 (그날 일정이 있는 단지)
 
 export default {
   async fetch(req, env, ctx) {
@@ -34,6 +36,25 @@ export default {
     try {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
+      if (url.pathname === '/sub' && req.method === 'POST') {   // 알림 켜기·관심단지 변경 저장 (12.13 #693 정리 때 실수로 빠졌던 것 복구)
+        if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
+        const b = await req.json();
+        if (b && typeof b.apns === 'string') return json(await subApns(env, b));   // iOS 앱 (Apple 푸시)
+        const s = b && b.sub;
+        if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ ok: false, error: 'bad subscription' }, 400);
+        const rec = {
+          sub: { endpoint: s.endpoint, keys: { p256dh: String(s.keys.p256dh), auth: String(s.keys.auth) } },
+          fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
+          favOn: !!b.favOn,
+          daily: !!b.daily,
+          region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
+          rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
+          at: Date.now(),
+        };
+        if (!rec.favOn && !rec.daily) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
+        await env.SUBS.put(await subKey(s.endpoint), JSON.stringify(rec));
+        return json({ ok: true });
+      }
       if (url.pathname === '/unsub' && req.method === 'POST') {
         const b = await req.json();
         if (b && typeof b.endpoint === 'string') await env.SUBS.delete(await subKey(b.endpoint));
@@ -140,6 +161,7 @@ async function run(env) {
   if (!st.job) {
     if (data.new && data.date && data.date > (st.favDate || '')) st.job = { type: 'fav', date: data.date, cursor: null, sent: 0 };
     else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '')) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };
+    else if (kstHour() >= SUB_HOUR && today > (st.subDate || '') && data.subs) st.job = { type: 'sub', date: today, cursor: null, sent: 0 };   // 관심 청약: 일정 당일 아침
     else return;
   }
   const job = st.job;
@@ -148,14 +170,14 @@ async function run(env) {
   for (const k of list.keys) {
     const rec = JSON.parse(await env.SUBS.get(k.name) || 'null');
     if (!rec) continue;
-    const msg = job.type === 'fav' ? favMsg(rec, data) : sumMsg(rec, data);
+    const msg = job.type === 'fav' ? favMsg(rec, data) : job.type === 'sub' ? subMsg(rec, data, job.date) : sumMsg(rec, data);
     if (!msg) continue;
     const res = rec.apns ? await sendApns(env, rec, msg, k.name).catch(() => null) : await sendPush(rec.sub, msg, keys).catch(() => null);
     if (res && (res.status === 404 || res.status === 410)) await env.SUBS.delete(k.name);   // 알림을 끄거나 앱을 지운 기기
     else if (res && res.ok) job.sent++;
   }
   if (list.list_complete) {
-    if (job.type === 'fav') st.favDate = job.date; else st.sumDate = job.date;
+    if (job.type === 'fav') st.favDate = job.date; else if (job.type === 'sub') st.subDate = job.date; else st.sumDate = job.date;
     st.last = { type: job.type, date: job.date, sent: job.sent, at: Date.now() };
     st.job = null;
   } else job.cursor = list.cursor;
@@ -176,6 +198,20 @@ function favMsg(rec, data) {   // 관심단지 알림: 매매만 — 여러 단�
   const lines = top.slice(0, 3).map(x => `${x.n} ${x.l.replace(/^(분양권 )?\S+타입 |^(분양권 )?\d+㎡ /, '$1$2')}`);
   if (top.length > 3) lines[2] += ` 외 ${top.length - 3}곳`;
   return { title: `⭐ 관심단지 ${top.length}곳 오늘의 매매 소식`, body: lines.join('\n'), url: 'fav.html', tag: 'fav-' + data.date };
+}
+function subMsg(rec, data, today) {   // 관심 청약: 오늘이 특별공급·1순위·2순위·발표·계약 날이면 (단지가 여럿이면 한 줄씩)
+  if (!rec.favOn || !rec.fav || !data.subs) return null;
+  const md = d => `${+d.slice(4, 6)}.${+d.slice(6)}(${'일월화수목금토'[new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))).getUTCDay()]})`;
+  const hit = rec.fav.map(p => [p, data.subs[p]]).filter(([, s]) => s && s.ev && s.ev.some(e => e[0] === today));
+  if (!hit.length) return null;
+  if (hit.length === 1) {
+    const [p, s] = hit[0], i = s.ev.findIndex(e => e[0] === today), nx = s.ev[i + 1];
+    const lb = s.ev[i][1];
+    return { title: `📅 ${s.n} 오늘 ${lb}${/발표/.test(lb) ? '' : ' 청약'}`.replace('계약 청약', '계약 시작'), body: (/발표/.test(lb) ? '청약홈에서 당첨 여부를 확인하세요' : /계약/.test(lb) ? '계약 일정을 확인하세요' : '오늘 청약홈에서 신청할 수 있어요') + (nx ? `\n다음 일정: ${nx[1]} ${md(nx[0])}` : ''), url: p, tag: 'sub-' + today };
+  }
+  const lines = hit.slice(0, 3).map(([, s]) => `${s.n} · ${s.ev.find(e => e[0] === today)[1]}`);
+  if (hit.length > 3) lines[2] += ` 외 ${hit.length - 3}곳`;
+  return { title: `📅 관심 청약 ${hit.length}곳 오늘 일정`, body: lines.join('\n'), url: 'fav.html', tag: 'sub-' + today };
 }
 function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과 합침): 관심지역 숫자 요약 + 오늘 대표 거래
   if (!rec.daily || !rec.region) return null;
@@ -414,7 +450,7 @@ function cleanFav(a) {
   for (const x of a) {
     if (!Array.isArray(x) || x.length < 3) continue;
     const [n, loc, p] = x.map(v => String(v == null ? '' : v));
-    if (!/^[a-z0-9-]+\/(apt|pre)\/[A-Za-z0-9_-]+\.html$/.test(p) || seen.has(p)) continue;
+    if (!(/^[a-z0-9-]+\/(apt|pre)\/[A-Za-z0-9_-]+\.html$/.test(p) || /^sub\.html\?s=[a-z-]+#\d{6,14}$/.test(p)) || seen.has(p)) continue;   // 단지·분양권 · 관심 청약
     seen.add(p); out.push([n.slice(0, 60), loc.slice(0, 60), p]);
     if (out.length >= FAV_MAX) break;
   }
