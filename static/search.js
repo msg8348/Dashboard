@@ -286,6 +286,15 @@ try { const ss = sessionStorage; ss.setItem('ndp_prev', ss.getItem('ndp_cur') ||
     try { localStorage.setItem(k, JSON.stringify(seen)); } catch (e) {}
     navigator.sendBeacon(PUSH_API + '/hit', new Blob([JSON.stringify(m)], { type: 'text/plain' }));
   })();
+  // ---- 들어온 곳: 옆집얼마 앱 · 홈 화면 아이콘으로 연 방문 (세션마다 1번, 종류만 — 현황판 '검색 유입'에서 '직접'과 나눠 셈)
+  (function src() {
+    if (!navigator.sendBeacon) return;
+    const C = window.Capacitor, app = !!(C && C.isNativePlatform && C.isNativePlatform());
+    const pwa = !app && ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true);
+    if (!app && !pwa) return;
+    try { if (sessionStorage.getItem('ndp_src')) return; sessionStorage.setItem('ndp_src', '1'); } catch (e) { return; }
+    try { navigator.sendBeacon(PUSH_API + '/ev', 'src|' + (app ? 'app' : 'pwa')); } catch (e) {}
+  })();
   // ---- 체류시간: 화면이 보이는 동안만 재서, 숨겨질 때(앱 전환·닫기) 초만 보냄 (화면 종류·초만, 개인 정보 없음)
   (function dwell() {
     if (!navigator.sendBeacon) return;

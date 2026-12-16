@@ -40,10 +40,11 @@ export default {
         if (b && typeof b.apns === 'string' && /^[0-9a-f]{64,200}$/.test(b.apns)) await env.SUBS.delete(await subKey('apns:' + b.apns));
         return json({ ok: true });
       }
-      if (url.pathname === '/ev' && req.method === 'POST') {   // 이미지 저장·공유 1회 ('img|화면') — 날짜·종류·화면·횟수만
+      if (url.pathname === '/ev' && req.method === 'POST') {   // 이미지 저장·공유 1회 ('img|화면') · 앱/홈 아이콘 방문 ('src|app|pwa') — 날짜·종류·화면·횟수만
         if (!env.HITS) return json({ ok: false });
         const [ev, page] = String(await req.text()).slice(0, 40).split('|');
-        if (ev !== 'img' || !EV_PAGES.includes(page)) return json({ ok: false }, 400);
+        // img: 이미지 저장·공유 / src: 옆집얼마 앱('app')·홈 화면 아이콘('pwa')으로 연 방문 (기기 세션마다 1번 — 현황판 '검색 유입')
+        if (!(ev === 'img' && EV_PAGES.includes(page)) && !(ev === 'src' && (page === 'app' || page === 'pwa'))) return json({ ok: false }, 400);
         await ensureTables(env);
         if (!(await allow(env, req, 'ev', 100))) return json({ ok: false }, 429);   // 한 IP 하루 100번까지
         await env.HITS.prepare('INSERT INTO events (day, ev, page, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ev, page) DO UPDATE SET n = n + 1').bind(kstDate(), ev, page).run();
