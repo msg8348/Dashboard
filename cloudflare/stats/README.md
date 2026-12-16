@@ -36,6 +36,7 @@
 | dwbin | D1 `dwbin` | 체류시간 구간별 횟수 (10초 미만 … 10분 이상) |
 | users | D1 `members` | 카카오·Apple 로그인 가입자: 오늘·이번 주 신규, 누적, 카카오/Apple, 날짜별·24시간 신규 |
 | mapv | Web Analytics `/map` 페이지뷰 | 지도 사용량: 이번 달·오늘 지도 화면 열린 횟수 (= 네이버 지도 불러온 횟수 근사). 화면에서 네이버 클라우드 월 한도 600만 회와 비교 · 월말 예상 |
+| cf | GraphQL `workersInvocationsAdaptive` + `pagesFunctionsInvocationsAdaptiveGroups` (UTC 날짜) | Cloudflare 하루 요청: 단지·분양권 페이지(Pages Functions) + 알림·조회수·현황 Worker 합계. 화면에서 무료 한도 하루 10만 회와 비교 · 최근 7일 최고. 한국 오전 9시에 0부터 |
 
 `members` 는 알림 서버(`cloudflare/push`)가 처음 로그인할 때 넣고 계정 삭제 때 지움. 이 기능 전 가입자는 살아 있는 세션으로 한 번 채워서 가입 날짜가 대략적임.
 

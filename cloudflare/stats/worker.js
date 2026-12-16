@@ -67,7 +67,7 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg, ndDw, ndDb, ndMem] = await Promise.all([
+  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
@@ -81,7 +81,9 @@ async function stats(req, env, ctx, url) {
       .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.b, x.n])).catch(() => []) : Promise.resolve(null),
     // 옆집얼마 로그인 가입자 [[처음 로그인 ms, 'kakao'|'apple']] (알림 서버 D1 의 members)
     env.HITS ? env.HITS.prepare('SELECT at, p FROM members').all().then(r => r.results.map(x => [x.at, x.p])).catch(() => null) : Promise.resolve(null),
+    cfUsage(env, now).catch(e => ({ error: String(e.message || e) })),
   ]);
+  if (nd && !nd.error) nd.cf = cfu;
   if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
@@ -243,6 +245,34 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
   const md = new Date(R.month + KST), pm = Date.UTC(md.getUTCFullYear(), md.getUTCMonth() - 1, 1) - KST;
   const prev = { yday: span(R.today - 86400e3, R.today), lweek: span(R.week - 7 * 86400e3, R.week), lmonth: span(pm, R.month) };   // 어제 · 지난주 · 지난달 (전체 기간)
   return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24, mapv };
+}
+
+// ---- Cloudflare 하루 요청 한도 (무료 플랜: Workers + Pages Functions 합쳐 하루 10만 회, UTC 0시 = 한국 오전 9시에 0부터)
+// 단지·분양권 페이지(Pages Functions)와 알림·조회수·현황 Worker 요청을 날짜(UTC)별로 합침. 최근 8일.
+async function cfq(env, body) {
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST', headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ query: `query { viewer { accounts(filter: {accountTag: "${env.ACCOUNT_ID}"}) { ${body} } } }` }),
+  });
+  const j = await r.json();
+  if (j.errors) throw new Error(j.errors[0]?.message || 'error');
+  return j.data.viewer.accounts[0];
+}
+async function cfUsage(env, now) {
+  if (!env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요' };
+  const d1 = new Date(now).toISOString().slice(0, 10), d0 = new Date(now - 7 * 86400e3).toISOString().slice(0, 10);
+  const flt = `{date_geq: "${d0}", date_leq: "${d1}"}`, err = [];
+  const [w, p] = await Promise.all([
+    cfq(env, `w: workersInvocationsAdaptive(limit: 2000, filter: ${flt}) { sum { requests } dimensions { date scriptName } }`).then(a => a.w).catch(e => { err.push('Workers: ' + e.message); return []; }),
+    cfq(env, `p: pagesFunctionsInvocationsAdaptiveGroups(limit: 100, filter: ${flt}) { sum { requests } dimensions { date } }`).then(a => a.p).catch(e => { err.push('Pages: ' + e.message); return []; }),
+  ]);
+  const days = {}, by = {};
+  const add = (d, name, n) => { days[d] = (days[d] || 0) + n; if (d === d1) by[name] = (by[name] || 0) + n; };
+  for (const r of w) add(r.dimensions.date, r.dimensions.scriptName || '?', r.sum.requests);
+  for (const r of p) add(r.dimensions.date, 'pages', r.sum.requests);
+  const list = [];
+  for (let t = Date.parse(d0); t <= Date.parse(d1); t += 86400e3) { const d = new Date(t).toISOString().slice(0, 10); list.push([d, days[d] || 0]); }
+  return { day: d1, today: days[d1] || 0, by: Object.entries(by).sort((a, b) => b[1] - a[1]), days: list, err: err.length ? err.join(' · ') : null };
 }
 
 // ---- 매일자람 (Supabase)

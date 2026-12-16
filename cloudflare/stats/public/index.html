@@ -363,6 +363,23 @@ function ndView(nd) {
     <div class="spl"><span>오늘 <b>${fmt(mv.today)}</b>회</span><span>이 속도면 월말 <b>${fmt(est)}</b>회</span></div>
     <div class="note">지도 화면이 열린 횟수 · 사이트 통계 기준이라 네이버 콘솔 숫자와 조금 다를 수 있어요 · 매달 1일 0부터</div>`);
   }
+  // Cloudflare 하루 요청 한도 (무료 플랜 하루 10만 회 — 단지·분양권 페이지 + 알림·조회수 서버 합계)
+  if (nd.cf) {
+    const cf = nd.cf, LIM = 100000;
+    if (cf.error) h += sec('하루 요청 한도', 'Cloudflare', `<div class="err">불러오지 못했어요 · ${esc(cf.error)}</div>`);
+    else {
+      const p = cf.today / LIM * 100, col = p >= 80 ? '#e5484d' : p >= 50 ? '#f08c00' : C;
+      const past = cf.days.slice(0, -1), mx = past.reduce((a, x) => x[1] > a[1] ? x : a, ['', 0]);
+      const CFN = { pages: '단지·분양권 페이지', 'nextdoorprice-push': '알림·조회수 서버', 'nextdoorprice-stats': '현황판' };
+      const by = cf.by.slice(0, 5).map(([k, n]) => `<span>${esc(CFN[k] || k)} <b>${fmt(n)}</b></span>`).join('');
+      h += sec('하루 요청 한도', `무료 플랜 하루 ${fmt(LIM / 10000)}만 회`, `<div class="mu"><b>${fmt(cf.today)}</b><span>회 / ${fmt(LIM / 10000)}만</span><em style="color:${col}">${p > 0 && p < 0.01 ? '0.01% 미만' : p.toFixed(p < 1 ? 2 : 1) + '%'}</em></div>
+      <div class="split"><i style="width:${Math.max(p ? 0.6 : 0, Math.min(100, p))}%;background:${col}"></i></div>
+      <div class="spl" style="flex-wrap:wrap;gap:4px 12px">${by || '<span>오늘 요청 없음</span>'}</div>
+      <div class="spl"><span>지난 7일 최고 <b>${fmt(mx[1])}</b>회${mx[0] ? ` (${mx[0].slice(5).replace('-', '.')})` : ''}</span></div>
+      ${cf.err ? `<div class="err">${esc(cf.err)}</div>` : ''}
+      <div class="note">매일 오전 9시(한국)에 0부터 · 넘으면 그날 남은 시간 동안 단지 페이지가 안 열려요 · 하루 5만 회가 넘는 날이 생기면 Workers 유료(월 5달러, 월 1,000만 회)로 바꾸기 · 유료 플랜이면 이 한도는 해당 없음</div>`);
+    }
+  }
   // 콘텐츠
   let rank;
   if (ST.ndT === 'img') {
