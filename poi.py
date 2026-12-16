@@ -20,6 +20,7 @@ MOLIT = requests.utils.unquote(os.environ.get("MOLIT_API_KEY", ""))
 API = "https://dapi.kakao.com/v2/local"
 TAGO = "https://apis.data.go.kr/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList"
 KEEP_DAYS = 180
+FIND_V = 2   # 위치 찾기 규칙 버전 (못 찾은 단지는 바뀌면 다시)
 MAX_STATION_M = 2000   # 이보다 멀면 지하철 '-'
 MAX_BUS_M = 800
 MAX_SCHOOL_M = 2000
@@ -72,6 +73,15 @@ def find(addr, name):
     d = _k("search/address.json", query=addr)
     if not d:
         d = _k("search/keyword.json", query=f"{addr.split()[-2] if len(addr.split()) > 2 else ''} {name}".strip())
+    if not d:   # 새 택지(에코델타시티 등)는 지번 주소가 아직 없음 → 단지 이름으로 (같은 시·구의 아파트만)
+        w = addr.split()
+        gu = w[1] if len(w) > 2 else ""
+        core = re.sub(r"\([^)]*\)", "", name).strip()
+        for q in dict.fromkeys(x for x in (core, re.sub(r"^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)", "", core).strip(), f"{w[0] if w else ''} {core}".strip()) if x):
+            docs = [z for z in _k("search/keyword.json", query=q) if (not gu or gu in (z.get("address_name") or "")) and "아파트" in (z.get("category_name") or "") and "상가" not in (z.get("place_name") or "")]
+            if docs:
+                d = docs
+                break
     if not d:
         return None
     return around(d[0]["x"], d[0]["y"])
@@ -170,7 +180,8 @@ def update(cache, targets, today, budget=1500, workers=6):
         return 0
     t = today.strftime("%Y%m%d")
     todo = [(k, a, n) for k, (a, n) in targets.items()
-            if k not in cache or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days > KEEP_DAYS]
+            if k not in cache or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days > KEEP_DAYS
+            or (not cache[k].get("x") and (cache[k].get("fv") != FIND_V or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days >= 14))]   # 못 찾은 곳: 규칙이 바뀌면 바로, 아니면 14일마다 다시
     todo = todo[:budget]
     done = 0
 
@@ -205,7 +216,7 @@ def update(cache, targets, today, budget=1500, workers=6):
             if isinstance(r, RuntimeError):
                 print("⛔", r)
                 break
-            cache[k] = dict(r or {}, d=t)
+            cache[k] = dict(r or {}, d=t) if r else {"d": t, "fv": FIND_V}
             done += 1
     print(f"📍 주변 정보 {done}곳 새로 찾음 (남은 곳 {max(0, len([1 for k in targets if k not in cache]))})")
     return done
