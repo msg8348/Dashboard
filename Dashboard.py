@@ -567,9 +567,22 @@ def match_complex(name_keys, district, names):
     return [n for n in names if any(k in normalize(n) for k in name_keys)]
 
 
+TREND_LAG = 30   # 실거래 신고 기한 (계약 후 30일)
+
+
+def trend_year(today, lag):
+    """추세용 1년: lag 까지 365일 — 보관 창(WINDOW_MONTHS) 첫날보다 앞이면 거기서 자르고 1년치로 늘리는 배율. (시작일 YYYYMMDD, 배율)"""
+    ld = lag.date() if isinstance(lag, datetime) else lag   # 시간대 있는/없는 datetime 모두
+    st = max(ld - timedelta(days=365), datetime.strptime(month_list(today, WINDOW_MONTHS)[-1] + "01", "%Y%m%d").date() - timedelta(days=1))
+    return st.strftime("%Y%m%d"), 365 / max(1, (ld - st).days)
+
+
 def add_trend(it):
-    """추세: 최근 3개월 거래×4 를 1년 거래와 비교 (+20% 이상 강세, +5~20% 증가, -5~-20% 감소, -20% 이하 약세)."""
-    change = (it["c3"] * 4 / it["c1"] - 1) * 100 if it["c1"] else 0
+    """추세: 3개월 거래×4 를 1년 거래와 비교 (+20% 이상 강세, +5~20% 증가, -5~-20% 감소, -20% 이하 약세).
+    신고 기한(계약 후 30일) 때문에 최근 한 달은 덜 들어와 있어 3개월이 늘 적게 나옴 → 비교는 한 달 앞당긴 기간(t3·t1, 신고가 끝난 지난달까지)으로.
+    t3·t1 이 없으면 화면 숫자(c3·c1) 그대로."""
+    c3, c1 = it.pop("t3", it["c3"]), it.pop("t1", it["c1"])
+    change = (c3 * 4 / c1 - 1) * 100 if c1 else 0
     it["change"] = round(change)
     it["trend"] = ("strong" if change >= 20 else "up" if change >= 5 else
                    "weak" if change <= -20 else "down" if change <= -5 else "")
@@ -582,6 +595,9 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
     today_s = today.strftime("%Y%m%d")
     d_1y = (today - timedelta(days=365)).strftime("%Y%m%d")
     d_3m = months_ago(today, 3).strftime("%Y%m%d")
+    lag = today - timedelta(days=TREND_LAG)   # 추세 스티커용: 신고가 끝난 기간 (add_trend)
+    l_e, l_3m = lag.strftime("%Y%m%d"), months_ago(lag, 3).strftime("%Y%m%d")
+    l_1y, l_f = trend_year(today, lag)
     by_district = defaultdict(list)
     for t in sale_trades:
         by_district[t.get(key) or t["d"]].append(t)
@@ -603,7 +619,8 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
             hh = apt.get("households") or 0
             it = {"name": apt["name"], "households": hh, "district": district, "avg84": apt.get("avg84"),
                   "rule": apt.get("rule", ""), "c1": c1, "r1": c1 / hh * 100 if hh else 0,
-                  "c3": c3, "r3": c3 / hh * 100 if hh else 0, "nohh": not hh}
+                  "c3": c3, "r3": c3 / hh * 100 if hh else 0, "nohh": not hh,
+                  "t1": sum(1 for t in matched if l_1y < t["dt"] <= l_e) * l_f, "t3": sum(1 for t in matched if l_3m < t["dt"] <= l_e)}
             add_trend(it)
             gi.append(it)
             items.append(it)
@@ -627,6 +644,7 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
         g3 = sum(1 for t in ts if d_3m < t["dt"] <= today_s)
         ghh = (gu_hh or {}).get(district)
         gus.append({"name": district, "c1": g1, "c3": g3, "hh": ghh,
+                    "t1": sum(1 for t in ts if l_1y < t["dt"] <= l_e) * l_f, "t3": sum(1 for t in ts if l_3m < t["dt"] <= l_e),
                     "r1": g1 / ghh * 100 if ghh else 0, "r3": g3 / ghh * 100 if ghh else 0, "nohh": not ghh})
     # 세대수를 아는 구·군이 대부분(80% 이상)일 때 회전율로 표시, 모르는 곳은 '-' 로 맨 아래
     gu_rate = bool(gus) and sum(1 for g in gus if g["hh"]) >= 0.8 * len(gus)
@@ -641,7 +659,8 @@ def build_indicator(sale_trades, today, gu_hh=None, complexes=None, key="d", gu_
     thh = sum(g["hh"] or 0 for g in gus) if gu_rate else None
     if gu_rate:   # 합계 회전율은 세대수를 아는 구·군끼리
         t1, t3 = sum(g["c1"] for g in gus if g["hh"]), sum(g["c3"] for g in gus if g["hh"])
-    gu_total = {"c1": t1, "c3": t3, "hh": thh,
+    gq = [g for g in gus if g["hh"]] if gu_rate else gus
+    gu_total = {"c1": t1, "c3": t3, "hh": thh, "t1": sum(g["t1"] for g in gq), "t3": sum(g["t3"] for g in gq),
                 "r1": t1 / thh * 100 if thh else None, "r3": t3 / thh * 100 if thh else None}
     add_trend(gu_total)
     for g in gus:
