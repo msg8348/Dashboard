@@ -149,8 +149,11 @@ def fill_groups(c, want, key, now, budget=300):
                     break
                 page += 1
             fails = 0
-        except Exception:
+        except Exception as ex:
             fails += 1
+            rr = locals().get("r")
+            msg = re.sub(r"\s+", " ", re.sub(r"<[^>]+>|serviceKey=\S+", " ", getattr(rr, "text", "") or ""))[:120] if rr is not None else ""
+            print("  표제부 실패", k, type(ex).__name__, getattr(rr, "status_code", ""), msg)   # 인증키가 든 주소는 찍지 않음
             continue
         d = [[str(x.get("dongNm") or "").strip(), int(x.get("hhldCnt") or 0), str(x.get("useAprDay") or "").strip(), int(x.get("grndFlrCnt") or 0)]
              for x in rows if "주건축물" in str(x.get("mainAtchGbCdNm") or "") and int(x.get("hhldCnt") or 0) > 0 and

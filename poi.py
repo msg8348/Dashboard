@@ -102,47 +102,63 @@ def around(x, y):
     return out
 
 
+RELOC = "k2"   # 위치 다시 찾기 규칙 버전 (바꾸면 전부 다시)
+
+
+def _tokens(n):
+    """'아름마을(삼호)' → ['아름마을', '삼호'], '대우마리나2' → ['대우마리나'] (번호·차·단지·아파트 뺀 2글자 이상)"""
+    t = re.sub(r"\d+\s*(차|단지)?|아파트", " ", n)
+    return [w for w in re.split(r"[^0-9A-Za-z가-힣]+", t) if len(w) >= 2]
+
+
 def relocate(cache, targets, today, budget=300):
-    """한 지번에 여러 단지(대우마리나1·2차)가 있으면 주소 좌표가 같음 → 카카오 장소 검색으로 단지 이름 위치를 찾아 다시 (한 번만).
-    targets: {단지번호: (동, 실거래 단지명)}. 주소 좌표에서 1km 안, 이름의 번호(1·2차)가 같은 아파트만."""
+    """한 지번에 여러 단지(대우마리나1·2차)가 있으면 주소 좌표가 같음 → 카카오 장소 검색으로 단지 이름 위치를 찾아 다시 (규칙 버전마다 한 번).
+    targets: {단지번호: (주소, 동, 실거래 단지명)}. 주소 좌표에서 500m 안, 이름 낱말이 모두 들어 있고 번호(1·2차)가 같은 '아파트'만 (상가 제외)."""
     if not KAKAO:
         return 0
     t = today.strftime("%Y%m%d")
-    todo = [k for k in targets if (cache.get(k) or {}).get("x") and not cache[k].get("kw")][:budget]
+    todo = [k for k in targets if (cache.get(k) or {}).get("x") and cache[k].get("kw") != RELOC][:budget]
     used, moved = {}, 0
     for k in todo:
-        u, n = targets[k]
+        addr, u, n = targets[k]
         c = cache[k]
-        num = re.findall(r"\d+", re.sub(r"\([^)]*\)", "", n))
-        base = re.sub(r"[\d\s\-]+|차$|단지$", "", re.sub(r"\([^)]*\)", "", n))[:4]
         try:
-            docs = _k("search/keyword.json", query=f"{u} {n}", x=c["x"], y=c["y"], radius=1000, sort="distance")
+            if "ax" not in c:   # 처음 찾은 주소 좌표 (예전 규칙으로 옮겼으면 주소로 다시)
+                d = _k("search/address.json", query=addr) if c.get("kw") else None
+                c["ax"], c["ay"] = (round(float(d[0]["x"]), 6), round(float(d[0]["y"]), 6)) if d else (c["x"], c["y"])
+            ax, ay = c["ax"], c["ay"]
+            docs = _k("search/keyword.json", query=f"{u} {n}", x=ax, y=ay, radius=500, sort="distance")
         except RuntimeError:
             continue
+        num = re.findall(r"\d+", re.sub(r"\([^)]*\)", "", n))
+        toks = _tokens(n)
         best = None
         for z in docs:
             pn = z.get("place_name") or ""
             core = re.sub(r"\d+동$", "", pn.replace(" ", ""))
-            if "아파트" not in (z.get("category_name") or "") or base not in core.replace(" ", ""):
+            if "아파트" not in (z.get("category_name") or "") or "상가" in pn or not toks or not all(w in core for w in toks):
                 continue
             if re.findall(r"\d+", re.sub(r"\d+동", "", core)) != num:
                 continue
             best = z
             break
-        c["kw"] = t
-        if not best or (best["x"], best["y"]) in used:
+        c["kw"] = RELOC
+        to = (best["x"], best["y"]) if best and (best["x"], best["y"]) not in used else (ax, ay)
+        if best and to == (best["x"], best["y"]):
+            used[to] = k
+        if _dist(c["x"], c["y"], to[0], to[1]) < 1:
             continue
-        used[(best["x"], best["y"])] = k
         try:
-            new = around(best["x"], best["y"])
+            new = around(to[0], to[1])
         except RuntimeError:
+            c.pop("kw", None)
             continue
-        dm = int(_dist(c["x"], c["y"], best["x"], best["y"]))
+        dm = int(_dist(ax, ay, to[0], to[1]))
         for f in ("sc", "st", "bus", "bk", "amv", "asv", "mzv"):   # 학교 배정·학원가·중학교는 새 좌표로 다시
             c.pop(f, None)
         c.update(new)
         moved += 1
-        print(f"📍 {u} {n}: 같은 지번 단지 → '{best['place_name']}' 위치로 ({dm}m 이동)")
+        print(f"📍 {u} {n}: " + (f"'{best['place_name']}' 위치로 (주소에서 {dm}m)" if to != (ax, ay) else "주소 위치로 되돌림"))
     if todo:
         print(f"📍 같은 지번 단지 위치 다시 찾기: {moved}/{len(todo)}곳")
     return moved
