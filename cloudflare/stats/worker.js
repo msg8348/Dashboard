@@ -252,7 +252,7 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
   return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24, mapv };
 }
 
-// ---- 들어온 곳 (검색 유입): 날짜별 방문을 들어온 사이트(refererHost)로 나눔 — 최근 30일, 하루씩
+// ---- 들어온 곳 (검색 유입): 날짜별 방문을 들어온 사이트(refererHost)로 나눔 — 첫날부터, 하루씩
 // [날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등 다른 검색 포함), 전체]. 지난 날은 D1(stats_day, 'ref|' 키)에 보관,
 // 보관 안 된 날은 요청마다 REF_NEW_MAX 개씩만 새로 물음 (외부 호출 50개 제한)
 const REF_NEW_MAX = 4;
@@ -284,7 +284,7 @@ async function refDays(env, tag, now) {
     } catch (e) {}
   }
   const today = kstMidnight(now), todayS = kstDay(now), list = [];
-  for (let i = 29; i >= 0; i--) { const d = kstDay(today - i * 86400e3); if (d >= ND_START) list.push(d); }
+  for (let t = Date.parse(ND_START + 'T00:00:00+09:00'); t <= today; t += 86400e3) list.push(kstDay(t));   // 첫날부터 전부 (누적 그래프)
   const miss = list.filter(d => d !== todayS && !MEM.has('ref|' + tag + '|' + d)).slice(-REF_NEW_MAX);
   const ask = list.filter(d => d === todayS || MEM.has('ref|' + tag + '|' + d) || miss.includes(d));
   const res = await Promise.all(ask.map(d => refDay(env, tag, d, d === todayS)));
