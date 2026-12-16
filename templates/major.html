@@ -92,12 +92,13 @@ const PW = /[?&]pw=1\b/.test(location.search);   // PC 화면 오른쪽 넓은 �
 function pwFit() {   // PC 오른쪽 칸: 표 전체가 화면 높이·너비 안에 들어오게
   const o = document.getElementById('out'), w = document.querySelector('.wrap').clientWidth;
   o.style.transform = ''; o.style.marginLeft = '0';
-  const top = o.getBoundingClientRect().top, sc = Math.min(w / o.offsetWidth, (innerHeight - top - 14) / o.offsetHeight);
-  o.style.transform = `scale(${sc})`; o.style.marginLeft = Math.max(0, (w - o.offsetWidth * sc) / 2) + 'px';
+  const top = o.getBoundingClientRect().top, sc = Math.min(1, (innerHeight - top - 14) / o.offsetHeight);
+  o.style.transform = `scale(${sc})`;
+  try { parent.NDPPC.size(Math.max(440, o.offsetWidth * sc + 48)); } catch (e) {}   // 칸 너비 = 표 너비 (남는 자리는 지도)
 }
 if (PW) addEventListener('resize', () => pwFit());
-if (PW) {   // 닫기 → 다시 지도
-  const x = document.createElement('button'); x.type = 'button'; x.className = 'pwx'; x.innerHTML = '지도 보기 <span aria-hidden="true">✕</span>';
+if (PW) {   // 닫기 → 지도만
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'pwx'; x.innerHTML = '닫기 <span aria-hidden="true">✕</span>'; x.setAttribute('aria-label', '주요거래 닫기');
   x.onclick = () => { try { parent.NDPPC.close(); } catch (e) {} };
   document.querySelector('.sels').appendChild(x);
 }
