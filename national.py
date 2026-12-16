@@ -1356,7 +1356,7 @@ def main():
         wk_by[sd["key"]] = c
         wk_by["_"].update(c)
     weekly_by = {k: [c.get(w, 0) for w in wks] for k, c in wk_by.items()}
-    # 주요거래 이미지의 '거래량 추이': 시도별 최근 60일 공개일 신규 매매 → major/{시도}.json 에 덧붙임
+    # 주요거래 이미지의 '거래량 추이': 시도별 최근 1년 주별 계약 매매(wk, 홈과 같은 기준) + 예전 60일 공개일 신규(t) → major/{시도}.json 에 덧붙임
     d60 = (now - timedelta(days=59)).strftime("%Y%m%d")
     for h in home:
         mp = os.path.join(SITE, "major", f"{h['href'].split('/')[0]}.json")
@@ -1364,6 +1364,7 @@ def main():
             with open(mp, encoding="utf-8") as f:
                 mj = json.load(f)
             mj["t"] = [[d, v[h["key"]]] for d, v in sorted(hist_d.items()) if d >= d60 and d <= today_d and v.get(h["key"])]
+            mj["wk"] = [wks, weekly_by.get(h["key"]) or [0] * len(wks), wfade]   # 홈 막대와 같은 기준: 최근 1년 주별 계약 매매 · 마지막 wfade 주는 신고 중
             with open(mp, "w", encoding="utf-8") as f:
                 json.dump(mj, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "moved.json"), "w", encoding="utf-8") as f:
