@@ -262,7 +262,11 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     },
     has(p) { try { return sessionStorage.getItem('ndp_kok_' + p[0]) === '1'; } catch (e) { return false; } },   // 'kakao' | 'apple' 로그인 가능한지 (ready() 뒤)
     prov() { try { return localStorage.getItem(AKEY + '_p') || 'kakao'; } catch (e) { return 'kakao'; } },   // 지금 로그인한 방법
-    login(p) { location.href = AUTH_API + '/auth/' + (p === 'apple' ? 'apple' : 'kakao') + '?r=' + encodeURIComponent(location.pathname); },
+    login(p) {   // PC 화면(왼쪽·지도 칸 iframe)에서는 카카오·애플 로그인 화면이 칸 안에 안 열리므로(외부 사이트가 막음) 창 전체를 옮김 → 끝나면 이 페이지로 돌아옴
+      const u = AUTH_API + '/auth/' + (p === 'apple' ? 'apple' : 'kakao') + '?r=' + encodeURIComponent(location.pathname);
+      try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = u; return; } } catch (e) {}
+      location.href = u;
+    },
     req(path, opt) { return fetch(AUTH_API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + Cloud.token(), 'Content-Type': 'application/json' }, (opt || {}).headers) })); },
     drop() {   // 로그아웃·세션 만료: 이 기기의 관심단지도 비움 (다시 로그인하면 계정 목록이 돌아옴)
       try { localStorage.removeItem(AKEY); localStorage.removeItem(AKEY + '_p'); } catch (e) {}
@@ -349,6 +353,10 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
   window.NDPGate = Gate;
   try {
     const h = location.hash, m = /[#&]ndp_login=([A-Za-z0-9_-]{20,80})/.exec(h), mp = /[#&]p=(apple|kakao)\b/.exec(h);
+    if (document.documentElement.classList.contains('pcs')) {   // PC 화면 바깥 틀: 로그인 결과는 안쪽 왼쪽 칸(같은 주소로 열림)이 처리 — 여기서는 주소만 정리
+      if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+      throw 0;
+    }
     if (m) sessionStorage.setItem('ndp_kok', '1');
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
     if (m) { localStorage.setItem(AKEY, m[1]); localStorage.setItem(AKEY + '_p', mp ? mp[1] : 'kakao'); sessionStorage.setItem('ndp_pull', '1'); Cloud.pull(true).catch(() => {}).then(() => RgSync.pull()).then(() => Gate.done()).then(() => window.dispatchEvent(new Event('ndpauth'))); }
