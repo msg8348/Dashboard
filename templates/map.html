@@ -80,8 +80,11 @@
   .nv .h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
   .nv h3{font-size:18px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nv .mt{font-size:12px;color:#6b7684;margin:1px 0 8px}
-  .favb{width:46px;height:26px;flex:none;border:0;border-radius:7px;background:#eceff3;color:#6b7684;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0;margin-top:2px;cursor:pointer}
-  .favb.on{background:#FEE500;color:#191919}
+  .favb{width:34px;height:34px;flex:none;border:0;background:none;padding:0;margin:-4px -6px 0 0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}   /* 관심단지 별 (단지 페이지 별과 같은 모양·색) */
+  .favb svg{width:24px;height:24px;fill:none;stroke:#b7bfcc;stroke-width:1.9;stroke-linejoin:round;transition:transform .12s}
+  .favb:active svg{transform:scale(.88)}
+  .favb.on svg{fill:#f5b301;stroke:#f5b301}
+  html.dk .favb svg{stroke:#5d6778}html.dk .favb.on svg{fill:#f5b301;stroke:#f5b301}
   .nv .favb{transform:scale(.92);transform-origin:top right}
   .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.nv .ty::-webkit-scrollbar{display:none}
   .nv .ty button{flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid #d6dbe2;background:transparent;color:#4a5566;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
@@ -368,7 +371,7 @@
   function one(g) {
     $('stt').innerHTML = '';
     const x = X(g), b = g[8] === 'b', fav = window.NDPFav && NDPFav.has(g[3]);
-    const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}">관심</button></div>`;
+    const head = `<div class="h"><div style="min-width:0"><h3>${esc(g[0])}</h3><div class="mt">${esc(metaOf(g, 1))}</div></div><button class="favb${fav ? ' on' : ''}" type="button" id="cFav" aria-pressed="${!!fav}" aria-label="관심단지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button></div>`;
     const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
     const done = () => {
       const lk = document.querySelector('#sh .bt a.b'); if (lk) lk.href = aQ(g, yOn() || (CT != null && CT !== x.a) ? CT : null);
