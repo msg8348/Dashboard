@@ -70,6 +70,9 @@
   .btn{background:#fff;color:#111;border:1.5px solid #cfd6de;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
   .btn:disabled{opacity:.5}
   .tip{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  html.pw .topbar,html.pw .sels,html.pw .shot,html.pw .acts,html.pw .tip{display:none!important}
+  html.pw body{padding:24px 28px 40px}html.pw .wrap{max-width:1000px}
+  html.pw #out{position:static;left:0;width:auto}
 </style>
 </head>
 <body><div class="wrap">
@@ -81,6 +84,8 @@
 </div>
 <script>
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
+const PW = /[?&]pw=1\b/.test(location.search);   // PC 화면 오른쪽 넓은 칸: 표를 이미지 대신 그대로 크게
+window.ndpPW = () => ({ major: S.s });
 const S = { s: '', g: '' };
 try { Object.assign(S, JSON.parse(sessionStorage.getItem('ndp_major')) || {}); } catch (e) {}
 const sel = document.getElementById('sido');
@@ -106,6 +111,7 @@ function section(k, rows, wide) {
     }).join('') : '<div class="empty">해당 거래가 없어요</div>') + '</div></div>';
 }
 async function render() {
+  try { if (window.parent !== window && parent.NDPPC && !PW) parent.NDPPC.upd(); } catch (e) {}   // PC 화면: 오른쪽에 크게
   try { sessionStorage.setItem('ndp_major', JSON.stringify(S)); } catch (e) {}
   const out = document.getElementById('out'), shot = document.getElementById('shot'), btns = [document.getElementById('shareBtn'), document.getElementById('saveBtn')];
   const my = ++render.n;
@@ -154,6 +160,7 @@ async function render() {
     L.innerHTML = glHtml(gl.slice(0, 2 * best[0])); R.innerHTML = glHtml(gl.slice(2 * best[0]));
     lsec.style.alignSelf = rsec.style.alignSelf = '';
   }   // 화면 맨 위와 같은 옆집얼마 로고(아이콘·이름·문구) 그대로
+  if (PW) return;
   try {
     await loadH2C();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;

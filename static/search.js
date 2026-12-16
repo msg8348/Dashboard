@@ -11,7 +11,10 @@
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
   if (P) {   // 이 페이지가 PC 화면 안쪽
-    if (/[?&]pc=1/.test(location.search)) {   // 오른쪽 지도
+    if (/[?&]pw=/.test(location.search)) {   // 오른쪽 넓은 칸 (주요거래 크게 · 실거래 카드 2열): 링크는 왼쪽에서
+      D.documentElement.classList.add('pw');
+      const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
+    } else if (/[?&]pc=1/.test(location.search)) {   // 오른쪽 지도
       D.documentElement.classList.add('pcm');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
       const st = D.createElement('style'); st.textContent = 'html.pcm .topbar .brand{visibility:hidden}'; D.head.appendChild(st);
@@ -41,12 +44,24 @@
     }
     if (q) { try { if (mf.contentWindow.ndpFocus && mf.contentWindow.ndpFocus(q[0], q[1], q[2])) return; } catch (e) {} const to = ROOT + 'map.html?pc=1&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2]; try { mf.contentWindow.location.replace(to); } catch (e) { mf.src = to; } }   // replace: 뒤로가기 기록에 지도 이동이 쌓이지 않게
   };
-  W.NDPPC = { map: mapAt, left: href => { lf.src = href; } };
+  // 왼쪽 화면이 넓게 볼 거리를 주면(ndpPW) 지도 대신 오른쪽 넓은 칸: 주요거래 → 표 크게 · 실거래 카드형 → 카드 2열
+  let wf = null, side = '';
+  const upd = () => {
+    let w = null, lp = null; try { lp = lf.contentWindow.location; w = lf.contentWindow.ndpPW ? lf.contentWindow.ndpPW() : null; } catch (e) {}
+    const u = !w || !lp ? '' : w.major ? ROOT + 'major.html?pw=1&s=' + encodeURIComponent(w.major) : w.card ? lp.pathname + '?pw=card' : '';
+    if (u && u === side) { if (w.card) { try { wf.contentWindow.ndpSync(w.tr); } catch (e) {} } return; }
+    side = u;
+    if (!u) { if (wf) wf.hidden = true; if (mf) mf.hidden = false; return; }
+    if (!wf) { wf = D.createElement('iframe'); wf.className = 'm'; wf.title = '크게 보기'; wf.src = u; box.appendChild(wf); }
+    else { wf.hidden = false; try { wf.contentWindow.location.replace(u); } catch (e) { wf.src = u; } }
+    if (mf) mf.hidden = true;
+  };
+  W.NDPPC = { map: href => { if (side) { side = ''; if (wf) wf.hidden = true; if (mf) mf.hidden = false; } mapAt(href); }, left: href => { lf.src = href; }, upd };
   const st = D.createElement('style');
   st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs){display:none!important}'
     + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4}'
     + '#pcs .l{width:430px;flex:none;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:1}'
-    + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}'
+    + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}#pcs .m[hidden]{display:none}'
     + 'html.dk #pcs,html.dk #pcs .l,html.dk #pcs .m{background:#0f141d}';
   D.head.appendChild(st);
   const box = D.createElement('div'); box.id = 'pcs';
@@ -58,6 +73,8 @@
     if (!d || !u || u.origin !== location.origin) return;
     try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
     if (d.title) D.title = d.title;
+    upd();
+    if (side) return;
     const a = d.querySelector('a.nmap[href*="map.html?"]');
     mapAt(a ? a.href : '');
   });
