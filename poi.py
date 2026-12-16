@@ -68,11 +68,11 @@ def bus(x, y):
     return best if best and best[1] <= MAX_BUS_M else None
 
 
-def find(addr, name):
-    """주소(시 구 동 지번) → {x, y, sc: [학교, 분], st: [역, 분], bus: [정류장, 분]}"""
-    d = _k("search/address.json", query=addr)
+def find(addr, name, nj=False):
+    """주소(시 구 동 지번) → {x, y, sc: [학교, 분], st: [역, 분], bus: [정류장, 분]}. nj: 지번 없음 (주소로 찾으면 동 한가운데가 나오므로 이름으로만)"""
+    d = None if nj else _k("search/address.json", query=addr)
     if not d:
-        d = _k("search/keyword.json", query=f"{addr.split()[-2] if len(addr.split()) > 2 else ''} {name}".strip())
+        d = _k("search/keyword.json", query=f"{addr.split()[-1 if nj else -2] if len(addr.split()) > 2 else ''} {name}".strip())
     if not d:   # 새 택지(에코델타시티 등)는 지번 주소가 아직 없음 → 단지 이름으로 (같은 시·구의 아파트만)
         w = addr.split()
         gu = w[1] if len(w) > 2 else ""
@@ -179,16 +179,16 @@ def update(cache, targets, today, budget=1500, workers=6):
     if not KAKAO:
         return 0
     t = today.strftime("%Y%m%d")
-    todo = [(k, a, n) for k, (a, n) in targets.items()
+    todo = [(k, a, n, nj) for k, (a, n, *r) in targets.items() for nj in [bool(r and r[0])]
             if k not in cache or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days > KEEP_DAYS
             or (not cache[k].get("x") and (cache[k].get("fv") != FIND_V or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days >= 14))]   # 못 찾은 곳: 규칙이 바뀌면 바로, 아니면 14일마다 다시
     todo = todo[:budget]
     done = 0
 
     def job(item):
-        k, a, n = item
+        k, a, n, nj = item
         try:
-            return k, find(a, n)
+            return k, find(a, n, nj)
         except RuntimeError as e:
             return k, e
 
