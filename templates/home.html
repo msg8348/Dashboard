@@ -81,7 +81,8 @@
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
   .tile{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:12px 4px 11px;border-radius:20px;color:#fff;text-decoration:none;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}.tile:active{transform:scale(.97)}
   .tile svg{width:22px;height:22px;flex:none}.tile b{font-size:14.5px;font-weight:800;letter-spacing:-.3px;margin-top:6px}
-  .tile small{max-width:100%;font-size:12px;font-weight:700;opacity:.78;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile small{max-width:100%;font-size:12px;font-weight:700;color:rgba(255,255,255,.78);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile small .w{color:#fff;font-weight:800}
   .tile.g circle{fill:#2f6b57}html.dk .tile.g circle{fill:#26584a}
   .tile.g{background:#2f6b57}.tile.p{background:#5a3f86}.tile.y{background:#d49700}
   html.dk .tile.g{background:#26584a}html.dk .tile.p{background:#4a3570}html.dk .tile.y{background:#b07e00}
@@ -369,8 +370,8 @@ async function favTile() {
   const want = new Set(l.map(f => f[2])), dirs = [...new Set(l.map(f => f[2].split('/')[0]))];
   const all = await Promise.all(dirs.map(d => fetch(`fav/${d}.json?v=20{{ date_label|replace('.', '') }}`).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(cs => cs.filter(c => want.has(`${d}/${c.h}.html`)))));
-  const n = all.flat().length;
-  el.textContent = n ? `새 거래 ${n.toLocaleString()}건` : `${l.length}곳 · 새 거래 없음`;
+  const n = all.flat().filter(c => c.nw && c.k !== 'rent').length;   // 오늘 새로 공개된 매매(분양권 포함)
+  el.innerHTML = `오늘 매매 <span class="w">${n.toLocaleString()}건</span>`;
 }
 document.addEventListener('DOMContentLoaded', favTile);
 addEventListener('pageshow', e => { if (e.persisted) favTile(); });
