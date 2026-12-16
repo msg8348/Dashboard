@@ -2,8 +2,10 @@
   .tf1{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
   .tf1 button{font:inherit;font-size:14px;font-weight:800;border:0;background:#f0f2f5;border-radius:10px;height:36px;padding:0 13px;cursor:pointer}
   .tf1 .all{color:#17202c}.tf1 .sale{color:#2754d6}.tf1 .rent{color:#0f8a74}.tf1 .hi{color:#e0472c}
-  .tf1 .mj{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 11px;border-radius:10px;background:#e8ecfa;color:#2c3563;font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;flex:none}   /* 주요거래 바로가기 (신고가 옆 빈자리) */
-  html.dk .tf1 .mj{background:#252f52 !important;color:#b9c3f5 !important}
+  .tf1 .mj{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:36px;padding:0 10px 0 8px;border-radius:10px;background:#e8eefd;color:#2754d6;font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;flex:none}.tf1 .mj svg{width:16px;height:16px;flex:none}   /* 주요거래 바로가기 (신고가 옆 빈자리) */
+  html.dk .tf1 .mj{background:#1c2a4d !important;color:#8fa9f5 !important}
+  @media(max-width:389px){.tf1{gap:5px}.tf1 button{padding:0 10px}.tf1 .mj{padding:0 8px 0 6px;gap:2px}.tf1 .mj svg{width:14px;height:14px}}   /* 좁은 폰: 주요거래까지 한 줄에 */
+  @media(max-width:365px){.tf1 button,.tf1 .mj{font-size:13px}.tf1 button{padding:0 9px}}
   .tf1 button.on{color:#fff}.tf1 .all.on{background:#17202c}.tf1 .sale.on{background:#2754d6}.tf1 .rent.on{background:#0f8a74}.tf1 .hi.on{background:#e0472c}
   .tf2{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
   .tft{display:flex;gap:2px;flex:none}.tft button{font:inherit;font-size:13.5px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:6px 9px;cursor:pointer;white-space:nowrap}
