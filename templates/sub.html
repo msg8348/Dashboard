@@ -36,7 +36,15 @@
   /* 상세 */
   #det[hidden],#list[hidden]{display:none}
   .bk{display:inline-block;font-size:14px;color:var(--ink-2);margin:2px 2px 8px;cursor:pointer;background:none;border:0;font:inherit}
-  .hero{margin:0 2px 12px}.hero h1{margin:0}.hero .m{font-size:13px;color:var(--ink-2);margin-top:4px}
+  /* 위 단지정보 카드 — 단지 페이지 카드와 같은 크기 (제목 22px · 줄 13.5px · 버튼 33px) */
+  .sc{background:#fff;border:1px solid #dfe5ea;border-radius:22px;overflow:hidden;margin:0 0 12px}
+  .sc .am{padding:12px 14px 12px 18px}.sc .hr{display:flex;align-items:center;gap:7px}.sc .hr .st{font-size:12px;padding:3px 7px;font-style:normal}
+  .sc h1{margin:0;font-size:22px;font-weight:900;line-height:1.25;letter-spacing:-.5px}@media(min-width:601px){.sc h1{font-size:24px}}
+  .sc .ad,.sc .ln{font-size:13.5px;font-weight:500;color:var(--ink-2);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc .ad{margin-top:4px}.sc .ln{margin-top:2px}
+  .sc .ln b{font-weight:800;color:var(--ink)}.sc .ln i{font-style:normal;color:#c3cad5;margin:0 7px}.sc .asg{display:inline-block;font-size:11px;font-weight:800;color:#0f6b5c;background:#e3f3ec;border-radius:5px;padding:2px 5px;margin-right:4px;vertical-align:1px}
+  .sc .as{display:flex}.sc .as a{flex:1 1 0;height:33px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:800;letter-spacing:-.2px;line-height:1;text-decoration:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}.sc .as a:active{filter:brightness(.95)}
+  .sc .mp{background:#eef5f1;color:#2f6b55}.sc .mp svg{width:14px;height:14px;fill:#2f8a6c}.sc .mp .w{fill:#eef5f1}.sc .ah{background:var(--vio);color:#fff}
+  html.dk .sc{background:#181f2c;border-color:#283141}html.dk .sc .ln i{color:#3d495c}html.dk .sc .asg{color:#74ddcc;background:#22352d}html.dk .sc .mp{background:#2a4a43;color:#fff}html.dk .sc .mp svg{fill:#fff}html.dk .sc .mp .w{fill:#2a4a43}html.dk .sc .ah{background:#5b3cc4}
   .sec{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:14px 16px 12px;margin-bottom:10px}.sec h2{font-size:16px;font-weight:800;margin-bottom:8px}.sec h2 small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
   .tl{position:relative;padding-left:18px}.tl::before{content:'';position:absolute;left:8px;top:14px;bottom:14px;width:1px;background:#e3e8ee}
   .tl div{position:relative;display:flex;justify-content:space-between;padding:7px 0;font-size:14px}.tl div::before{content:'';position:absolute;left:-14px;top:12px;width:9px;height:9px;border-radius:50%;background:#d6dbe2}
@@ -133,12 +141,15 @@ async function detail(id) {
   if (!nearTy.includes(NT)) NT = nearTy[0] || '59';
   const nearRows = (h.near[NT] || []).map((r, i) => `<tr><td>${i + 1}. ${r[4] ? `<a href="${r[4]}">${esc(r[0])}</a>` : esc(r[0])}<br><small>${[r[1], r[5] ? r[5].toLocaleString() + '세대' : '', r[6] || ''].filter(Boolean).map(esc).join(' · ')}</small></td><td><b>${eok(r[2])}</b><br><small>${r[3].slice(2, 4)}.${r[3].slice(4, 6)}.${r[3].slice(6)}</small></td></tr>`).join('');
   $('det').innerHTML = `<button class="bk" type="button" onclick="history.back()">‹ 청약단지</button>
-    <div class="hero"><h1>${esc(h.n)}</h1><div class="m">${esc(h.addr)}${h.b ? ' · ' + esc(h.b) : ''}</div>
-      <div class="tags"><i class="st ${cls}">${lb}</i>${tagsOf(h).map(x => `<i>${esc(x)}</i>`).join('')}</div></div>
+    <section class="sc"><div class="am"><div class="hr"><i class="st ${cls}">${lb}</i><h1>${esc(h.n)}</h1></div>
+      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
+      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">가까운 학교</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
+      ${h.xy || h.url ? `<div class="as">${h.xy ? `<a class="mp" href="map.html?c=sub&y=${h.xy[0]}&x=${h.xy[1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}${h.url ? `<a class="ah" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 공고 ›</a>` : ''}</div>` : ''}</section>
     <div class="sec"><h2>청약 일정</h2><div class="tl">${tl}</div></div>
     <div class="sec"><h2>공급 개요</h2><div class="kv"><div>총 공급<b>${(h.tot || 0).toLocaleString()}세대</b></div>
       <div>특별공급<b>${h.ty.some(t => t[3] != null) ? h.ty.reduce((a, t) => a + (t[3] || 0), 0).toLocaleString() + '세대' : '-'}</b></div>
       <div>입주예정<b>${h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월' : '-'}</b></div>
+      <div>시공<b>${h.b ? esc(h.b.replace(/\(주\)|주식회사/g, '').trim()) : '-'}</b></div><div>구분<b>${esc([...(h.reg && h.reg.length ? h.reg : ['비규제']), h.kind].filter(Boolean).join(' · '))}</b></div>
       <div>규모<b>${h.bd ? h.bd + '개동' : '-'}${h.fl ? ' · 최고 ' + h.fl + '층' : ''}</b></div></div></div>
     <div class="sec"><h2>타입별 분양가<small>최고가 · 평당</small></h2><table><tr><th>타입</th><th>공급(특별)</th><th>분양가</th><th>평당</th></tr>
       ${h.ty.map(t => `<tr><td><b style="color:#17202c">${esc(t[0])}</b><br><small>${t[1]}㎡</small></td><td>${t[2]}${t[3] != null ? ` (특${t[3]})` : ''}</td><td><b>${t[4] ? eok(t[4]) : '-'}</b></td><td>${t[4] ? Math.round(t[4] / (t[1] * 1.3 / 3.3058)).toLocaleString() + '만' : '-'}</td></tr>`).join('')}</table></div>
@@ -149,7 +160,6 @@ async function detail(id) {
     ${nearTy.length ? `<div class="sec"><h2>주변 시세<small>${esc(h.g)} · 최근 1년 최고가 순</small></h2>
       <div class="seg2">${nearTy.map(t => `<button type="button" data-t="${t}" class="${t === NT ? 'on' : ''}">${t}타입</button>`).join('')}</div>
       <table><tr><th>단지</th><th>최고가</th></tr>${nearRows}</table>${h.avg[NT] ? `<div class="cmp">이 단지 ${NT} 평균 분양가 <b>${eok(h.avg[NT])}</b></div>` : ''}</div>` : ''}
-    ${h.url ? `<a class="btn" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 모집공고 바로가기 ›</a>` : ''}
     <div class="note">청약홈 분양정보 · 주변 시세는 국토부 실거래 · 평당가는 전용면적 기준 공급면적 추정(×1.3)</div>`;
   $('det').querySelectorAll('.seg2 button').forEach(b => b.onclick = () => { NT = b.dataset.t; detail(id); });
 }
