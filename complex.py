@@ -879,6 +879,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     order = sorted(apts, key=lambda k: -(len(apts[k]["s"]) + len(apts[k]["r"])))
     poi.update(pcache, {k: (f"{sd['short']} {sd['codes'].get(apts[k]['c'], '')} {apts[k]['u']} {apts[k]['j']}".strip(), apts[k]["n"])
                         for k in order if apts[k]["j"]}, now, budget=int(os.environ.get("POI_MAX", "1500")))
+    poi.update(pcache, {k: (f"{sd['short']} {sd['codes'].get(apts[k]['c'], '')} {apts[k]['u']}".strip(), apts[k]["n"], True)   # 지번 없는 단지(전월세만 신고된 새 아파트 · 에코델타시티 푸르지오 린 등): 이름으로 — 거래 많은 곳부터 조금씩
+                        for k in order if not apts[k]["j"] and apts[k]["u"] and (apts[k]["s"] or apts[k]["r"])}, now, budget=int(os.environ.get("POI_NJ_MAX", "150")))
     zones = schoolzone.load(store, sd["key"], now.replace(tzinfo=None))   # 배정 초등학교 (통학구역)
     poi.assign(pcache, order, zones, "z3")
     poi.amen(pcache, order, "a1", budget=int(os.environ.get("AMEN_MAX", "1500")))   # 학원가·상권 (나의 예산)
