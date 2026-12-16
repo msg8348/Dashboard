@@ -414,19 +414,23 @@
       return done();
     }
     const D = DC.get(g[3]) && DC.get(g[3]).v;
-    const types = (x.t && x.t.length ? x.t : [[x.a || g[7][3], pyOf(g)]]).slice().sort((a, b) => (a[1] || a[0]) - (b[1] || b[0]));   // 평형 작은 순
-    if (CT == null || !types.some(t => t[0] === CT)) CT = x.a || types[0][0];
-    const pyC = {}; types.forEach(t => { pyC[t[1]] = (pyC[t[1]] || 0) + 1; });
-    const tl = t => t[1] ? t[1] + '평' + (pyC[t[1]] > 1 ? `(${t[0]})` : '') : t[0] + '㎡';
+    const all = (x.t && x.t.length ? x.t : [[x.a || g[7][3], pyOf(g)]]).slice().sort((a, b) => (a[1] || a[0]) - (b[1] || b[0]) || a[0] - b[0]);   // 평형 작은 순
+    // 같은 평(공급면적)은 한 탭으로 묶음 — 44평(108)·44평(109) → 44평 (거래도 합쳐서)
+    const types = [], GA = {}, rep = {};
+    all.forEach(t => { const k = t[1] ? 'p' + t[1] : 'a' + t[0], f = types.find(q => q._k === k); if (f) { GA[f[0]].push(t[0]); rep[t[0]] = f[0]; } else { const n = [t[0], t[1]]; n._k = k; types.push(n); GA[t[0]] = [t[0]]; rep[t[0]] = t[0]; } });
+    if (CT != null && rep[CT] != null) CT = rep[CT];
+    if (CT == null || !types.some(t => t[0] === CT)) CT = rep[x.a] != null ? rep[x.a] : types[0][0];
+    const inG = a => (GA[CT] || [CT]).includes(Math.floor(a));
+    const tl = t => t[1] ? t[1] + '평' : t[0] + '㎡';
     const tabs = `<div class="ty" id="cTy">${types.map(t => `<button type="button" data-a="${t[0]}" class="${t[0] === CT ? 'on' : ''}">${tl(t)}</button>`).join('')}</div>`;
     // 매매·전세 평균을 나란히 크게, 오른쪽에 전체 기간 작은 그래프, 아래 한 줄에 최고가·갭·전세가율
     let s, j, S = [], J = [], mx = null;
     if (!D) {   // 데이터 받는 동안: 지도 요약으로
-      s = CT === x.a ? x.s : null; j = CT === x.a ? x.j : null;
+      s = CT === rep[x.a] && GA[CT].length === 1 ? x.s : null; j = CT === rep[x.a] && GA[CT].length === 1 ? x.j : null;
       dataOf(g).then(d => { const c = DC.get(g[3]); if (c) c.v = d || {}; if (pick === g) glide(() => one(g)); });
     } else {
-      S = (D.s || []).filter(t => t[4] && Math.floor(t[4]) === CT).map(t => [t[0], t[1], t[2]]);
-      J = (D.r || []).filter(t => t[4] && Math.floor(t[4]) === CT && !t[2]).map(t => [t[0], t[1]]);
+      S = (D.s || []).filter(t => t[4] && inG(t[4])).map(t => [t[0], t[1], t[2]]);
+      J = (D.r || []).filter(t => t[4] && inG(t[4]) && !t[2]).map(t => [t[0], t[1]]);
       s = avg(S); j = avg(J);
       S.forEach(t => { if (!mx || t[1] > mx[1]) mx = t; });
     }
