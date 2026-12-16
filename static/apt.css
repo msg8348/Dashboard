@@ -190,6 +190,7 @@ table{width:100%;border-collapse:collapse}
 .aside{display:flex;gap:0;padding:0}
 .aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:33px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
 .aside .nmap:active,.aside .nland:active{filter:brightness(.95)}
+.aside .nmap,.aside .nland{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 아이폰: 꾹 누를 때 링크 미리보기(떠오르는 모양)·글자 선택 막음 */
 .aside .nmap{background:#eef5f1;color:#2f6b55}
 .aside .nland{background:#03c75a;color:#fff}
 .aside .i{flex:none;display:block;width:14px;height:14px}
