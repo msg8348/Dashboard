@@ -359,6 +359,19 @@ def info_from(rows, sido):
             "ad": ad if ad != "99999999" else "", "road": road, "kind": r0.get("kind") or "아파트"}
 
 
+def pre_info(h, ncache):
+    """청약홈 단지 + 입주자모집공고문 캐시 → info_from 과 같은 모양 (세대수·입주월·시공사·동수·최고층·주차)."""
+    nt = ncache.get(h.get("id")) or {}
+    gen = h.get("total") or sum(t[1] for t in h.get("types", []) if len(t) >= 5)
+    hh = nt.get("total") if (nt.get("total") or 0) >= (gen or 0) else 0
+    hh = hh or gen or 0
+    mv = h.get("mvn") or ""
+    pk = nt.get("pk") or 0
+    return {"hh": hh, "bd": nt.get("bd", 0), "mf": nt.get("fl", 0), "bl": h.get("builder") or "",
+            "pk": round(pk / hh, 1) if hh and pk and 0.3 <= pk / hh <= 4 else 0,
+            "ad": mv if len(mv) == 6 else "", "road": "", "kind": "아파트"} if hh or mv else {}
+
+
 def load_hist(hist_dir, key, src="sale"):
     p = os.path.join(hist_dir, f"{key}.json.gz" if src == "sale" else f"{src}_{key}.json.gz")
     if not os.path.exists(p):
@@ -825,7 +838,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     for t in sdb["sale"].get("cx", []):
         if t.get("s"):
             xrows[alias.get(t["s"], t["s"])].append([int(t["dt"]), t["p"], _fl(t["f"]), t.get("dong", ""), t["a"], t.get("x", "")])
-    moved = {}
+    moved, pinfo = {}, {}   # pinfo {단지번호: 청약홈 단지} — K-apt 등록 전 새 아파트 기본정보용
     if pre:
         import applyhome
         names = defaultdict(list)
@@ -851,6 +864,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             k = max(ks, key=lambda x: (len(apts[x]["s"]), len(apts[x]["r"])))
             apts[k]["s"] = sorted(apts[k]["s"] + [[dt, p, f, "", a, "", 1] for dt, p, f, a in rows], key=lambda x: -x[0])
             moved[hid] = k
+            pinfo[k] = h
         if moved:
             print(f"🔁 {sd['short']}: 입주한 분양권 {len(moved)}곳 거래를 매매 단지로 옮김")
     idx = kapt_index(sd["sido"])
@@ -874,6 +888,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     poi.save(ppath, pcache)
     bpath = os.path.join(store, "bldg.json")   # K-apt 에 없는 작은 단지 → 건축물대장 (거래 많은 단지부터)
     bcache = bldg.load(bpath)
+    import notice
+    ncache = notice.load(os.path.join(store, "notice.json")) if pinfo else {}
     bname = lambda a: " ".join(x for x in (sd["sido"], "" if sd["codes"].get(a["c"], "") == "세종시" else sd["codes"].get(a["c"], ""), a["u"] or "") if x)
     bldg.fill(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
                        if apts[k]["j"] and not apts[k].get("mem") and not find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey, apts[k].get("by"))],
@@ -950,6 +966,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         info = info_from(krows, sd["sido"])
         if not info and not a.get("mem"):
             info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
+        if not info and k in pinfo:   # 갓 입주한 새 아파트 (K-apt·건축물대장 등록 전): 청약홈 공고 정보로
+            info = pre_info(pinfo[k], ncache)
         if info and len(krows) == 1:   # K-apt 가 '대우마리나1,2차' 처럼 여러 차수를 한 줄로: 건축물대장 동별로 이 차수만 (못 나누면 합계라고 밝힘)
             mm = MULTI_KAPT.search(krows[0].get("name") or "")
             nums = re.findall(r"\d+", _PAREN.sub("", a["n"]))
