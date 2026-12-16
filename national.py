@@ -449,8 +449,8 @@ def pop_live_periods(today):
 
 
 def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=500):
-    """거래활발도 '단지별': 시도 안 500세대 이상 아파트 회전율 Top — 매매+분양권 거래 모두 (단지 페이지와 같은 기준).
-    기간: 최근 3개월 = 오늘부터 92일 이내, 최근 1년 = 365일 이내 (그날 포함). 세대수: 단지 페이지와 같은 값(K-apt), 입주 전 분양권 단지는 공급세대수."""
+    """거래활발도 '단지별': 시도 안 500세대 이상 아파트 회전율 Top — 매매 거래만 (분양권 제외, 2026-12-17 결정).
+    기간: 최근 3개월 = 오늘부터 92일 이내, 최근 1년 = 365일 이내 (그날 포함). 세대수: 단지 페이지와 같은 값(K-apt)."""
     today_s = now.strftime("%Y%m%d")
     d1 = (now - timedelta(days=365)).strftime("%Y%m%d")
     d3 = (now - timedelta(days=92)).strftime("%Y%m%d")
@@ -477,27 +477,11 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
         hh, _ = cinfo(t)
         if hh:
             it["hhs"][t["n"]] = hh   # 통합 단지(예: 1·2·3단지)는 이름별 세대수 합
-    pbl = {}
-    for t in sdb["pre"]["trades"]:   # 분양권: 분양권 페이지(또는 입주 후 옮겨 간 매매 단지)로 묶음 — 단지 페이지 거래 활발도와 같은 묶음
-        dt = str(t.get("dt", ""))
-        if not (min(l1, d1) <= dt <= today_s):
-            continue
-        hk = (t.get("c"), t["n"])
-        if hk not in pbl:
-            h = match_house(houses, sd, t)
-            pbl[hk] = re.sub(r"\D", "", (h or {}).get("pbl") or "")[:8]
-        if dt < pbl[hk]:   # 모집공고 이전 거래는 같은 이름의 옛 단지
-            continue
-        l2 = l2_name.get(l2_of.get(t.get("c")), "")
-        hh, _, extra = cinfo(dict(t, src="pre"))
-        h = f"{sdir}/{extra['h']}.html" if extra.get("h") else ""
-        it = add(h or f"{t['n']}|{l2}", t["n"], l2, h, dt)
-        it["hp"] = max(it["hp"], hh or 0)
     out = []
     for it in g.values():
         if not it["c1"]:   # 추세 비교용(한 달 앞당긴 1년)에만 걸린 단지는 빼기
             continue
-        hh = sum(it.pop("hhs").values()) or it["hp"]
+        hh = sum(it.pop("hhs").values())
         pk = it["h"].replace("/apt/", "/").removesuffix(".html") if it["h"] else ""
         hh = CX.PAGE_HH.get(pk) or hh   # 단지 페이지가 있으면 페이지와 같은 세대수(K-apt 지번 기준)
         it.pop("hp")
