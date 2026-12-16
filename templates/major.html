@@ -71,12 +71,12 @@
   .btn:disabled{opacity:.5}
   .tip{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
   /* PC 화면 오른쪽 넓은 칸 (?pw=1): 이미지 대신 표 그대로, 화면 높이에 맞춰 한눈에 (확대·축소) */
-  html.pw,html.pw body{height:100%;overflow:hidden}
+  html.pw body{overflow-x:hidden;padding-bottom:28px!important}
   html.pw .topbar,html.pw .shot,html.pw .acts,html.pw .tip{display:none!important}
   html.pw body{padding:16px 24px 0}html.pw .wrap{max-width:none}
-  html.pw .sels{margin-bottom:12px}
+  html.pw .sels{margin:-16px -24px 12px;padding:16px 24px 10px;position:sticky;top:0;z-index:20;background:#eef1f4}html.dk.pw .sels{background:#0e131c}   /* 스크롤해도 지역 고르기·닫기는 위에 */
   html.pw .pwx{height:40px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-  html.pw #out{position:static;left:0;width:900px;transform-origin:top left}
+  html.pw #out{position:static;left:0;width:900px}
 </style>
 </head>
 <body><div class="wrap">
@@ -89,12 +89,10 @@
 <script>
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
 const PW = /[?&]pw=1\b/.test(location.search);   // PC 화면 오른쪽 넓은 칸: 표를 이미지 대신 그대로 크게
-function pwFit() {   // PC 오른쪽 칸: 표 전체가 화면 높이·너비 안에 들어오게
+function pwFit() {   // PC 화면 주요거래 칸(화면 절반쯤): 표를 칸 너비에 맞춰 크게 · 아래로 스크롤
   const o = document.getElementById('out'), w = document.querySelector('.wrap').clientWidth;
-  o.style.transform = ''; o.style.marginLeft = '0';
-  const top = o.getBoundingClientRect().top, sc = Math.min(1, (innerHeight - top - 14) / o.offsetHeight);
-  o.style.transform = `scale(${sc})`;
-  try { parent.NDPPC.size(Math.max(440, o.offsetWidth * sc + 48)); } catch (e) {}   // 칸 너비 = 표 너비 (남는 자리는 지도)
+  o.style.transform = ''; o.style.marginLeft = '0'; o.style.zoom = '';
+  o.style.zoom = String(Math.min(1.25, w / o.offsetWidth));
 }
 if (PW) addEventListener('resize', () => pwFit());
 if (PW) {   // 닫기 → 지도만

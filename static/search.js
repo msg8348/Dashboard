@@ -29,7 +29,7 @@
       D.head.appendChild(st);
     } else {   // 왼쪽 화면: 지도 링크 → 지도 · 주요거래 → 지도 옆에 크게
       D.documentElement.classList.add('pcl');
-      { const st = D.createElement('style'); st.textContent = 'html.pcl button[aria-label="단지 검색"]{display:none!important}html.pcl .topbar:has(>h1.ptl):not(:has(.aq)){display:none!important}'; D.head.appendChild(st); }   // 검색은 맨 위 고정 검색창 하나로 · 제목 줄(홈·제목·★·☰)도 왼쪽 메뉴와 겹쳐서 뺌 (지역 경로가 있는 줄은 남김)
+      { const st = D.createElement('style'); st.textContent = 'html.pcl button[aria-label="단지 검색"]{display:none!important}html.pcl .topbar:has(>h1.ptl):not(:has(.aq)){display:none!important}html.pcl .tabw,html.pcl .tabs4{top:0!important}'; D.head.appendChild(st); }   // 검색은 맨 위 고정 검색창 하나로 · 제목 줄(홈·제목·★·☰)도 왼쪽 메뉴와 겹쳐서 뺌 (지역 경로가 있는 줄은 남김)
       if (/^\/(index(_t)?\.html)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
       D.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
@@ -86,11 +86,14 @@
     const u = ROOT + 'major.html?pw=1' + (sd ? '&s=' + encodeURIComponent(sd) : '');
     if (!wf) { wf = D.createElement('iframe'); wf.className = 'w'; wf.title = '주요거래'; wf.src = u; box.insertBefore(wf, mf || null); }
     else { try { wf.contentWindow.location.replace(u); } catch (e) { wf.src = u; } }
-    wf.hidden = false; if (!mf) mapAt('');
+    wf.style.width = wW() + 'px'; wf.hidden = false; if (!mf) mapAt('');
     wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in');
   };
+  const unpick = () => { const w = mw(); try { w && w.ndpUnpick && w.ndpUnpick(); } catch (e) {} };   // 지도에 떠 있는 단지 카드 닫기
+  const wW = () => Math.max(560, Math.min(1000, Math.round(W.innerWidth * 0.5)));   // 주요거래 칸: 화면 절반쯤
+  W.addEventListener('resize', () => { if (wf && !wf.hidden) { wf.style.width = wW() + 'px'; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } });
   const closeW = () => { if (wf) wf.hidden = true; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };
-  const page = href => { mode = 'page'; cl = false; save(); lf.src = href; lay(); };
+  const page = href => { mode = 'page'; cl = false; save(); closeW(); unpick(); lf.src = href; lay(); };   // 다른 메뉴 → 주요거래 칸·지도 단지 카드 닫기
   const save = () => { try { localStorage.setItem('ndp_pc_cl', cl ? '1' : '0'); } catch (e) {} };
   const search = () => {   // 검색창: 지도 목록이면 지도 안에서(그 단지로 이동), 아니면 왼쪽 화면에서
     if (cl && mode !== 'list') { cl = false; save(); lay(); }
@@ -102,9 +105,9 @@
   box.querySelector('.rl').addEventListener('click', e => {
     const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
     const h = a.dataset.h;
-    if (h === '#map') { mode = 'list'; cl = false; save(); closeW(); if (!mf) mapAt(''); lay(); return; }
+    if (h === '#map') { mode = 'list'; cl = false; save(); closeW(); unpick(); if (!mf) mapAt(''); lay(); return; }   // 지도: 고른 단지 카드 없이 목록부터
     if (h === '#more') { if (mode === 'list' || cl) { mode = 'page'; cl = false; save(); lay(); } try { lw().openMenu(); } catch (_) {} return; }
-    if (h === 'major.html') { if (mode === 'list') { mode = 'page'; lay(); } major(''); return; }
+    if (h === 'major.html') { if (mode === 'list') { mode = 'page'; lay(); } unpick(); major(''); return; }
     page(ROOT + h);
   });
   sb.querySelector('.in').onclick = search;
@@ -141,11 +144,12 @@
     try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
     if (d.title) D.title = d.title;
     if (mode === 'list' && lf.dataset.ok) { mode = 'page'; }   // 지도 목록에서 단지를 누르면 왼쪽에 단지 화면
+    if (lf.dataset.ok) closeW();   // 왼쪽에서 다른 화면으로 가면 주요거래 칸 닫기
     lf.dataset.ok = '1';
     if (cl && mode === 'page' && lf.dataset.cl) { cl = false; save(); }
     lf.dataset.cl = '1';
     const a = d.querySelector('a.nmap[href*="map.html?"]');
-    mapAt(a ? a.href : '');
+    if (a) mapAt(a.href); else unpick();   // 단지 화면이면 지도를 그 단지로 · 아니면 지도 카드 닫기
     lay();
   });
   D.documentElement.classList.add('pcs');
