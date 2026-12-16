@@ -22,7 +22,7 @@
       const st = D.createElement('style');
       st.textContent = 'html.pcm .wrap{display:none}html.pcm #mw{top:0!important;bottom:0!important;left:0;transition:none}html.pcm #bL{display:none}html.pcm .rb{top:auto;bottom:24px;right:16px}'
         + 'html.pcm:not(.pll) .sh:not(.one){display:none}'   // 지도만 볼 때: 아래 목록 없이 · 단지를 누르면 카드만 왼쪽 아래에
-        + 'html.pcm:not(.pll) .sh.one{left:16px;right:auto;bottom:16px;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}'
+        + 'html.pcm:not(.pll) .sh.one{left:16px;right:auto;top:84px;bottom:auto;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}html.pcm:not(.pll):not(.pov) .sh.one{top:16px}'
         + 'html.pll .sh{display:flex!important;left:0;right:auto;top:0;bottom:0;width:430px;max-width:none;height:auto!important;margin:0;border-radius:0;padding-top:68px;box-shadow:2px 0 14px rgba(20,30,60,.12);transition:none}'
         + 'html.pll .sh .gr,html.pll .smr{display:none}html.pll .sh .hd{cursor:default}html.pll #mw{left:430px}'
         + 'html.pll.pcc .sh{display:none!important}html.pll.pcc #mw{left:0}html.pov .fl{padding-left:446px}'
@@ -106,6 +106,7 @@
     try { w && w.openSearch && w.openSearch(); } catch (e) {}
   };
   W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, close: closeW, search,
+    list: () => { closeW(); mode = 'list'; cl = false; save(); unpick(); lay(); },   // 카드의 '목록 보기': 왼쪽 칸에 지도 목록
     picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
     size: px => { if (wf) { wf.style.width = Math.round(px) + 'px'; setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } } };
   box.querySelector('.rl').addEventListener('click', e => {

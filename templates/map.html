@@ -375,7 +375,7 @@
     const btn = `<div class="bt"><button type="button" class="a" id="bBack">목록 보기</button><a class="b" href="${g[3]}">단지 상세 보기 ›</a></div>`;
     const done = () => {
       const lk = document.querySelector('#sh .bt a.b'); if (lk) lk.href = aQ(g, yOn() || (CT != null && CT !== x.a) ? CT : null);
-      $('bBack').onclick = () => glide(() => { pick = null; draw(); shSet('full'); sheet(); });
+      $('bBack').onclick = () => { if (document.documentElement.classList.contains('pcm') && !document.documentElement.classList.contains('pll')) { try { const P = window.parent.NDPPC; if (P && P.list) { P.list(); return; } } catch (e) {} } glide(() => { pick = null; draw(); shSet('full'); sheet(); }); };   // PC 화면: 왼쪽 칸에 지도 목록
       $('cFav').onclick = () => { if (!window.NDPFav) return; const was = NDPFav.has(g[3]), on = NDPFav.toggle(favIt(g)); $('cFav').classList.toggle('on', !!on && NDPFav.has(g[3])); NDPFav.say && NDPFav.say(was, NDPFav.has(g[3])); };
     };
     const per = v => v[2] ? `${v[2]}개월 평균` : '마지막 거래';   // 날짜는 아랫줄 '마지막 거래 26.09.10'에 있음
