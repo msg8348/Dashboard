@@ -67,7 +67,7 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu] = await Promise.all([
+  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu, ref, ndSrc] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
@@ -82,8 +82,13 @@ async function stats(req, env, ctx, url) {
     // 옆집얼마 로그인 가입자 [[처음 로그인 ms, 'kakao'|'apple']] (알림 서버 D1 의 members)
     env.HITS ? env.HITS.prepare('SELECT at, p FROM members').all().then(r => r.results.map(x => [x.at, x.p])).catch(() => null) : Promise.resolve(null),
     cfUsage(env, now).catch(e => ({ error: String(e.message || e) })),
+    refDays(env, env.ND_SITE_TAG, now).catch(e => ({ error: String(e.message || e) })),
+    // 옆집얼마 앱 · 홈 화면 아이콘으로 연 방문 [[날짜, 'app'|'pwa', 수]] (알림 서버 D1 의 events, ev='src')
+    env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'src' GROUP BY day, page").all()
+      .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n])).catch(() => []) : Promise.resolve(null),
   ]);
   if (nd && !nd.error) nd.cf = cfu;
+  if (nd && !nd.error) nd.ref = ref && !ref.error ? Object.assign(ref, { src: ndSrc || [] }) : ref;
   if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; }
   const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
   if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
@@ -245,6 +250,45 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
   const md = new Date(R.month + KST), pm = Date.UTC(md.getUTCFullYear(), md.getUTCMonth() - 1, 1) - KST;
   const prev = { yday: span(R.today - 86400e3, R.today), lweek: span(R.week - 7 * 86400e3, R.week), lmonth: span(pm, R.month) };   // 어제 · 지난주 · 지난달 (전체 기간)
   return { today: from(R.today), week: from(R.week), month: from(R.month), total: from(start), prev, d14: all.slice(-14), days: all, top, tops, h24, mapv };
+}
+
+// ---- 들어온 곳 (검색 유입): 날짜별 방문을 들어온 사이트(refererHost)로 나눔 — 최근 30일, 하루씩
+// [날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등 다른 검색 포함), 전체]. 지난 날은 D1(stats_day, 'ref|' 키)에 보관,
+// 보관 안 된 날은 요청마다 REF_NEW_MAX 개씩만 새로 물음 (외부 호출 50개 제한)
+const REF_NEW_MAX = 4;
+const refKind = h => { h = String(h || '').toLowerCase();
+  if (/(^|\.)naver\.com$/.test(h)) return 1;
+  if (/(^|\.)google\.[a-z.]+$/.test(h)) return 2;
+  if (/(^|\.)(kakao\.com|kakaocorp\.com|instagram\.com|facebook\.com|t\.co|x\.com|twitter\.com|band\.us|youtube\.com|threads\.net)$/.test(h)) return 3;
+  return 4; };
+async function refDay(env, tag, day, isToday) {
+  const mk = 'ref|' + tag + '|' + day;
+  if (!isToday && MEM.has(mk)) return MEM.get(mk);
+  const s = Date.parse(day + 'T00:00:00+09:00'), e = Math.min(s + 86400e3, Date.now());
+  const a = await gql(env, tag, s, e, 'r: rumPageloadEventsAdaptiveGroups(limit: 200, orderBy: [sum_visits_DESC], filter: FILTER) { sum { visits } dimensions { refererHost } }');
+  const out = [0, 0, 0, 0, 0];
+  for (const r of a.r) { const v = r.sum.visits || 0; if (!v || /(^|\.)nextdoorprice\.com$/.test(r.dimensions.refererHost || '')) continue; out[refKind(r.dimensions.refererHost)] += v; out[0] += v; }
+  if (!isToday) {
+    MEM.set(mk, out);
+    if (env.HITS) await env.HITS.prepare('INSERT OR REPLACE INTO stats_day (k, v) VALUES (?1, ?2)').bind(mk, JSON.stringify(out)).run().catch(() => {});
+  }
+  return out;
+}
+async function refDays(env, tag, now) {
+  if (!tag || !env.CF_STATS_TOKEN || !env.ACCOUNT_ID) return { error: '설정 필요' };
+  if (env.HITS) {
+    try {
+      await env.HITS.prepare('CREATE TABLE IF NOT EXISTS stats_day (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
+      const r = await env.HITS.prepare('SELECT k, v FROM stats_day WHERE k >= ?1 AND k < ?2').bind('ref|' + tag + '|', 'ref|' + tag + '|~').all();
+      for (const x of r.results) if (!MEM.has(x.k)) MEM.set(x.k, JSON.parse(x.v));
+    } catch (e) {}
+  }
+  const today = kstMidnight(now), todayS = kstDay(now), list = [];
+  for (let i = 29; i >= 0; i--) { const d = kstDay(today - i * 86400e3); if (d >= ND_START) list.push(d); }
+  const miss = list.filter(d => d !== todayS && !MEM.has('ref|' + tag + '|' + d)).slice(-REF_NEW_MAX);
+  const ask = list.filter(d => d === todayS || MEM.has('ref|' + tag + '|' + d) || miss.includes(d));
+  const res = await Promise.all(ask.map(d => refDay(env, tag, d, d === todayS)));
+  return { days: ask.map((d, i) => { const o = res[i]; return [d, o[1], o[2], o[3], o[4], o[0]]; }), wait: list.length - ask.length };
 }
 
 // ---- Cloudflare 하루 요청 한도 (무료 플랜: Workers + Pages Functions 합쳐 하루 10만 회, UTC 0시 = 한국 오전 9시에 0부터)

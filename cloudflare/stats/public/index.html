@@ -6,6 +6,12 @@
 :root{--jrg:#174a37;--jrg2:#c6dcd1;--today:#2f6fe4;--ndt:#e3e8f3;--jrt:#fbe8de;--jrd:#c2643a;--tab:#e2e6ec;--bg:#eef1f5;--card:#fff;--ink:#17202c;--ink2:#4a5566;--mut:#8a94a3;--line:#e6eaf0;--sub:#f6f8fa;--nd:#2b3a67;--nd2:#b9c3dc;--jr:#f08a5d;--jr2:#ffd7c4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--jrg:#5fae8e;--jrg2:#2c4a3e;--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}}
 :root[data-theme="dark"]{--jrg:#5fae8e;--jrg2:#2c4a3e;--today:#7aa7ff;--ndt:#232c45;--jrt:#3a2a24;--jrd:#f5a37e;--tab:#232a38;--bg:#11151d;--card:#1c2230;--ink:#eef1f6;--ink2:#c3cad6;--mut:#8b95a8;--line:#2a3142;--sub:#2a3142;--nd:#7d93d6;--nd2:#3a4568;--jr:#f08a5d;--jr2:#5a3a2e;color-scheme:dark}
+/* 검색 유입 카드: 직접(남색) · 그 외(회색) */
+:root{--rfd:#2b3a67;--rfo:#cfd5de}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rfd:#6d82d0;--rfo:#4b556a}}
+:root[data-theme="dark"]{--rfd:#6d82d0;--rfo:#4b556a}
+.rfb{display:flex;align-items:flex-end;gap:4px;height:96px}.rfb>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}
+.rfb i{display:block}.rfb i:first-of-type{border-radius:3px 3px 0 0}.rfb s{text-decoration:none;text-align:center;font-size:10px;font-weight:800;color:var(--ink);margin-bottom:2px;white-space:nowrap}
 *{box-sizing:border-box;margin:0}
 body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:max(6px, calc(env(safe-area-inset-top) - 6px)) 14px 40px}
 #app{max-width:520px;margin:0 auto;overflow-x:clip}
@@ -318,6 +324,35 @@ function dwellDays(rows, today) {   // 체류시간 [[날짜, 화면, 수, 초]]
 }
 function tbl2(cols, rows) { return `<table class="tbl"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`; }
 
+function refView(rf, today) {   // 검색 유입: 들어온 곳별 방문 (기간 선택) + 최근 14일 막대
+  if (!rf) return '';
+  if (rf.error) return sec('검색 유입', '', `<div class="err">불러오지 못했어요 · ${esc(rf.error)}</div>`);
+  const src = {}; for (const [d, k, n] of rf.src || []) { const o = src[d] = src[d] || { app: 0, pwa: 0 }; o[k] = (o[k] || 0) + n; }
+  // 하루: [네이버, 구글, SNS, 앱, 홈 아이콘, 직접·기타, 전체] — 앱·홈 아이콘은 Web Analytics 에서 '직접'으로 잡히므로 거기서 뺌
+  const day = r => { const o = src[r[0]] || {}, app = o.app || 0, pwa = o.pwa || 0, dir = Math.max(0, r[4] - app - pwa); return [r[1], r[2], r[3], app, pwa, dir, r[1] + r[2] + r[3] + app + pwa + dir]; };
+  const ds = (rf.days || []).map(r => [r[0], day(r)]);
+  const P = ST.ndRf = ['t', 'w', 'm', 'a'].includes(ST.ndRf) ? ST.ndRf : 't';
+  const wd = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, from = P === 't' ? today : P === 'w' ? addD(today, -wd) : P === 'm' ? today.slice(0, 8) + '01' : '';
+  const sum = ds.filter(([d]) => d >= from).reduce((a, [, x]) => a.map((v, i) => v + x[i]), [0, 0, 0, 0, 0, 0, 0]);
+  const tot = sum[6], srch = sum[0] + sum[1];
+  const L = [['네이버 검색', '#03c75a', 0], ['구글 검색', '#4285f4', 1], ['카카오톡 · SNS', '#f7c600', 2], ['옆집얼마 앱', '#e5484d', 3], ['홈 화면 아이콘', '#ff8a3d', 4], ['직접 · 기타', 'var(--rfd)', 5]];
+  const mxr = Math.max(1, ...L.map(x => sum[x[2]]));
+  const fn = L.map(([n, c, i]) => `<div class="fr" style="grid-template-columns:104px 1fr 30px 38px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${c};margin-right:6px"></i>${n}</span><div class="tr"><i style="width:${sum[i] / mxr * 100}%;background:${c}"></i></div><b>${fmt(sum[i])}</b><em>${pct(sum[i], tot)}</em></div>`).join('');
+  // 최근 14일: 아래부터 앱 · 직접 · 네이버 · 그 외(구글·SNS·홈 아이콘)
+  const m = {}; for (const [d, x] of ds) m[d] = x;
+  const d14 = Array.from({ length: 14 }, (_, i) => { const d = addD(today, i - 13), x = m[d]; return [d, x ? [x[3], x[5], x[0], x[1] + x[2] + x[4]] : [0, 0, 0, 0], x ? x[6] : 0]; });
+  const cols = ['#e5484d', 'var(--rfd)', '#03c75a', 'var(--rfo)'], bm = Math.max(1, ...d14.map(x => x[2]));
+  const bars = d14.map(([d, p, t], i) => `<div title="${d.slice(5).replace('-', '.')} · ${fmt(t)}회">${i === 13 ? `<s>${fmt(t)}</s>` : ''}${[3, 2, 1, 0].map(k => p[k] ? `<i style="height:${p[k] / bm * 80}px;background:${cols[k]}"></i>` : '').join('')}</div>`).join('');
+  const st = ds.length ? ds[0][0].slice(5).replace('-', '.') : '';
+  return sec('검색 유입', '어디서 들어왔나 · 방문 기준', `${seg('ndRf', [['t', '오늘'], ['w', '이번 주'], ['m', '이번 달'], ['a', '누적']])}
+  <div class="mu"><b>${fmt(srch)}</b><span>회 검색으로 들어옴 / 전체 방문 ${fmt(tot)}회</span><em style="color:#0b9e4e">${pct(srch, tot)}</em></div>
+  <div class="lab">들어온 곳<span>${({ t: '오늘', w: '이번 주', m: '이번 달', a: st ? st + '부터' : '누적' })[P]}</span></div>
+  <div class="fn">${fn}</div>
+  <div class="lab">최근 14일<span>앱 · 직접 · 네이버 · 그 외</span></div>
+  <div class="chart" style="padding-top:22px"><div class="rfb">${bars}</div><div class="ax"><span>${d14[0][0].slice(5).replace('-', '.')}</span><span>${d14[6][0].slice(5).replace('-', '.')}</span><span>오늘</span></div>
+  <div class="lgd">${['앱', '직접', '네이버', '그 외'].map((n, k) => `<span><i style="background:${cols[k]}"></i>${n}</span>`).join('')}<em>막대 위 = 전체 방문</em></div></div>
+  <div class="note">다음·빙 등 다른 검색은 '직접 · 기타'에 포함 · 그래프의 '그 외' = 구글 · 카카오톡·SNS · 홈 화면 아이콘 · 앱·홈 아이콘은 26.12.16부터 셈 · 검색어는 서치어드바이저 · 서치 콘솔에서${rf.wait ? ` · 지난 ${rf.wait}일은 불러오는 중 (새로고침하면 채워져요)` : ''}</div>`);
+}
 function ndView(nd) {
   if (nd.error) return sec('옆집얼마', '', `<div class="err">${esc(nd.error)}</div>`);
   const pr = nd.prev || {}, nu = nd.users, today = (S.at || '').slice(0, 10), C = 'var(--nd)';
@@ -344,6 +379,7 @@ function ndView(nd) {
   const rows = [['방문자', fmt(nd.today.v), fmt(nd.week.v), fmt(nd.month.v), fmt(nd.total.v)], ['페이지뷰', fmt(nd.today.pv), fmt(nd.week.pv), fmt(nd.month.pv), fmt(nd.total.pv)]];
   if (nu) rows.push(['가입', plus(nu.today), plus(nu.week), plus(sumFrom(nu.days, R.month)), fmt(nu.total)]);
   h += sec('기간별', '누적 · 11.14부터', tbl(['오늘', '이번 주', '이번 달', '누적'], rows));
+  h += refView(nd.ref, today);
   // 가입자
   if (nu) {
     const tt = Math.max(1, nu.total), kp = nu.kakao / tt * 100, ap = nu.apple / tt * 100;
