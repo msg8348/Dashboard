@@ -188,11 +188,12 @@ table{width:100%;border-collapse:collapse}
 .card.acard{flex-direction:column}
 .acard .amain{padding-bottom:12px}
 .aside{display:flex;gap:0;padding:0}
-.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:33px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
-.aside .nmap:active,.aside .nland:active{filter:brightness(.95)}
+.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:33px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.aside .nmap{border-bottom-left-radius:21px}.aside .nland{border-bottom-right-radius:21px}   /* 카드 모서리에 맞춤 — 아이폰에서 누를 때 모서리가 각지게 튀어나오지 않게 (누름 효과도 filter 대신 배경색) */
 .aside .nmap,.aside .nland{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 아이폰: 꾹 누를 때 링크 미리보기(떠오르는 모양)·글자 선택 막음 */
 .aside .nmap{background:#eef5f1;color:#2f6b55}
 .aside .nland{background:#03c75a;color:#fff}
+.aside .nmap:active{background:#e0ebe5}.aside .nmap:active .i .w{fill:#e0ebe5}.aside .nland:active{background:#02b04f}
 .aside .i{flex:none;display:block;width:14px;height:14px}
 .aside .nmap .i{fill:#2f8a6c}.aside .nmap .i .w{fill:#eef5f1}
 .aside .nb{display:grid;place-items:center;border-radius:3px;background:#fff;color:#03c75a;font-size:10px;font-weight:900;line-height:1;text-align:center;padding:0 0 1px;box-sizing:border-box}
@@ -200,6 +201,7 @@ html.dk .acard .aside{background:none !important;border:0 !important}
 html.dk .acard .aside .nmap{background:#2a4a43 !important;color:#fff !important;border:0 !important}
 html.dk .acard .aside .nmap .i{fill:#fff !important}html.dk .acard .aside .nmap .i .w{fill:#2a4a43 !important}
 html.dk .acard .aside .nland{background:#0b7a40 !important;color:#fff !important;border:0 !important}   /* 다크: 어두운 네이버 초록 */
+html.dk .acard .aside .nmap:active{background:#24403a !important}html.dk .acard .aside .nland:active{background:#096a37 !important}
 html.dk .acard .aside .nb{background:#fff !important;color:#0b7a40 !important}
 
 /* 관심: 단지명 앞 별 (누르면 노랑) */
