@@ -12,6 +12,27 @@
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
   if (P) {   // 이 페이지가 PC 화면 안쪽
+    {   // PC: 컴퓨터는 이미지 '공유'가 안 됨 → 공유 대신 저장 (이미지는 내려받기, 링크는 복사) · 저장 버튼이 따로 있으면 공유 버튼은 숨김
+      const N = W.navigator, toast = m => { const t = D.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:rgba(23,32,44,.92);color:#fff;font:700 13.5px/1 Pretendard,sans-serif;padding:11px 16px;border-radius:999px;pointer-events:none'; D.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
+      const dl = f => { const u = URL.createObjectURL(f), a = D.createElement('a'); a.href = u; a.download = f.name || 'nextdoorprice.png'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+      try {
+        Object.defineProperty(N, 'canShare', { configurable: true, value: d => !!(d && d.files && d.files.length) });
+        Object.defineProperty(N, 'share', { configurable: true, value: async d => {
+          if (d && d.files && d.files.length) { d.files.forEach(dl); toast('이미지를 저장했어요'); return; }
+          try { await N.clipboard.writeText((d && d.url) || location.href); toast('링크를 복사했어요'); } catch (e) {}
+        } });
+      } catch (e) {}
+      const fix = root => (root.querySelectorAll ? root.querySelectorAll('button') : []).forEach(b => {
+        if (b.dataset.pcs) return; if (!/공유/.test(b.textContent) || /저장/.test(b.textContent)) return;
+        b.dataset.pcs = '1';
+        const sib = b.parentElement && [...b.parentElement.children].find(x => x !== b && x.tagName === 'BUTTON' && /저장/.test(x.textContent));
+        if (sib) { b.style.display = 'none'; return; }   // 공유하기 · 저장하기 → 저장하기만
+        const w = D.createTreeWalker(b, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) n.nodeValue = n.nodeValue.replace(/공유/g, '저장');
+        if (b.getAttribute('aria-label')) b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/공유/g, '저장'));
+      });
+      const go = () => { fix(D); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.tagName === 'BUTTON' ? fix(n.parentElement || D) : fix(n))))).observe(D.body, { childList: true, subtree: true }); };
+      if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', go); else go();
+    }
     D.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') && !e.target.isContentEditable) { e.preventDefault(); P.search(); } });   // '/' = 검색
     if (/[?&]pw=/.test(location.search)) {   // 주요거래 크게: 링크는 왼쪽에서
       D.documentElement.classList.add('pw');
