@@ -181,14 +181,14 @@ table{width:100%;border-collapse:collapse}
 
 /* 단지 카드: 왼쪽 정보 · 오른쪽 회색 칸(즐겨찾기·지도·매물 세로로 같은 간격) */
 .card.acard{display:flex;padding:0;overflow:hidden}
-.amain{flex:1;min-width:0;padding:14px 14px 14px 18px}
+.amain{flex:1;min-width:0;padding:12px 14px 12px 18px}
 .amain>.addr{display:flex;align-items:center;font-weight:500;margin-top:4px}.amain>.addr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .acard .h1row h1{line-height:1.25}
 /* 단지 카드 아래: 지도 · 매물 가로 바 (카드 바닥에 붙여 반씩 · 지도 연초록 · 매물 네이버 초록) */
 .card.acard{flex-direction:column}
-.acard .amain{padding-bottom:14px}
+.acard .amain{padding-bottom:12px}
 .aside{display:flex;gap:0;padding:0}
-.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
+.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:33px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
 .aside .nmap:active,.aside .nland:active{filter:brightness(.95)}
 .aside .nmap{background:#eef5f1;color:#2f6b55}
 .aside .nland{background:#03c75a;color:#fff}
@@ -209,3 +209,7 @@ html.dk .acard .aside .nb{background:#fff !important;color:#0b7a40 !important}
 .favs.on svg{fill:#f5b301;stroke:#f5b301}
 html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !important;stroke:#f5b301 !important}
 @media(max-width:600px){.favs{height:27px}}
+
+/* 주상복합 표시 (주소 옆) */
+.amain .jt{display:inline-block;font-size:11.5px;font-weight:800;color:#5b6472;background:#eef1f5;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;line-height:1.5}
+html.dk .amain .jt{color:#b3bccb !important;background:#252e3e !important}
