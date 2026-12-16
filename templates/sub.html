@@ -178,7 +178,7 @@ function favToggle(h, b) {
   if (was === now || !F.toast) return;
   if (!now) return F.toast('<div class="row"><div>관심에서 뺐어요<small>이 단지의 청약 일정 알림도 더 이상 오지 않아요</small></div></div>', 2400);
   let v = {}; try { v = JSON.parse(localStorage.getItem('ndp_notify')) || {}; } catch (e) {}
-  F.toast(`<div class="row"><div>⭐ <b>관심 청약에 담았어요</b><small>${v.fav ? '특별공급·1순위·발표 등 일정 당일 아침에 알려드려요' : '알림을 켜면 청약 일정 당일에 알려드려요'}</small></div>${v.fav ? '<a href="fav.html">관심단지 ›</a>' : '<a href="settings.html">알림 켜기 ›</a>'}</div>`);
+  F.toast(`<div class="row"><div><svg class="ndp-st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><b>관심 청약에 담았어요</b><small>${v.fav ? '특별공급·1순위·발표 등 일정 당일 아침에 알려드려요' : '알림을 켜면 청약 일정 당일에 알려드려요'}</small></div>${v.fav ? '<a href="fav.html">관심단지 ›</a>' : '<a href="settings.html">알림 켜기 ›</a>'}</div>`);
 }
 function route() {
   const id = location.hash.slice(1);

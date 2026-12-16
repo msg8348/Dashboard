@@ -19,12 +19,12 @@ html.dk .nts .sw i{background:#3a4456 !important}html.dk .nts .sw input:checked+
 html.dk .nts .fvm{background:#FEE500 !important;color:#191919 !important}
 .nts .fvm{display:inline-block;width:46px;height:26px;line-height:26px;border-radius:7px;background:#FEE500;color:#191919;font-size:13px;font-weight:800;text-align:center;vertical-align:middle;margin:1px 2px}
 .nts .rgbtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #d6dce4;background:#fff;border-radius:999px;padding:7px 13px 7px 10px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
-.nts .rgbtn svg{width:15px;height:15px;flex:none}.nts .rgbtn b{color:#2754d6;font-weight:900}.nts .rgbtn.off b{color:var(--muted);font-weight:800}
+.nts .ndp-st{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round;margin-right:.1em}.nts .rgbtn svg{width:15px;height:15px;flex:none}.nts .rgbtn b{color:#2754d6;font-weight:900}.nts .rgbtn.off b{color:var(--muted);font-weight:800}
 html.dk .nts .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
 {% endmacro %}
 {% macro noti_body() %}
   <div class="need" id="needApp" hidden><span>알림은 <b>옆집얼마 앱</b>에서만 받을 수 있어요. 앱을 설치하면 켤 수 있어요.</span><a href="index.html#install">앱 설치하기</a></div>
-  <label class="tg"><span class="t"><b>⭐ 관심단지 실거래</b><small id="favTx"></small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
+  <label class="tg"><span class="t"><b><svg class="ndp-st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>관심단지 실거래</b><small id="favTx"></small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
   <label class="tg"><span class="t"><b>🔥 주요거래 소식</b><small>매일 아침 7시, 관심지역의 신규 거래·신고가와 상위 실거래를 알려드려요.</small></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
   <div class="rg" id="rgBox" hidden><button type="button" class="rgbtn" id="nRg"></button></div>
   <p class="st" id="nSt"></p>
