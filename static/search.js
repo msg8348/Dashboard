@@ -29,7 +29,7 @@
       const st = D.createElement('style');
       st.textContent = 'html.pcm .wrap{display:none}html.pcm #mw{top:0!important;bottom:0!important;left:0;transition:none}html.pcm #bL{display:none}html.pcm .rb{top:auto;bottom:24px;right:16px}'
         + 'html.pcm:not(.pll) .sh:not(.one){display:none}'   // 지도만 볼 때: 아래 목록 없이 · 단지를 누르면 카드만 왼쪽 아래에
-        + 'html.pcm:not(.pll) .sh.one{zoom:.9;left:18px;right:auto;top:93px;bottom:auto;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}html.pcm:not(.pll):not(.pov) .sh.one{top:18px}'
+        + 'html.pcm:not(.pll) .sh.one{zoom:.9;left:18px;right:auto;top:93px;bottom:auto;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}html.pcm:not(.pll):not(.pov) .sh.one{top:18px}html.pcm:not(.pll) .sh.one .hd{display:none}html.pcm:not(.pll) .sh.one .bd{padding-top:14px}'
         + 'html.pll .sh{display:flex!important;left:0;right:auto;top:0;bottom:0;width:430px;max-width:none;height:auto!important;margin:0;border-radius:0;padding-top:68px;box-shadow:2px 0 14px rgba(20,30,60,.12);transition:none}'
         + 'html.pll .sh .gr,html.pll .smr{display:none}html.pll .sh .hd{cursor:default}html.pll #mw{left:430px}'
         + 'html.pll.pcc .sh{display:none!important}html.pll.pcc #mw{left:0}html.pov .fl{padding-left:446px}'
