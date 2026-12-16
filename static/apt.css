@@ -184,12 +184,12 @@ table{width:100%;border-collapse:collapse}
 .amain{flex:1;min-width:0;padding:14px 14px 14px 18px}
 .amain>.addr{display:flex;align-items:center;font-weight:500;margin-top:4px}.amain>.addr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .acard .h1row h1{line-height:1.25}
-/* 단지 카드 아래: 지도 · 매물 버튼 (반씩, 모서리 살짝 둥글게 · 지도 연초록 · 매물 네이버 초록) */
+/* 단지 카드 아래: 지도 · 매물 가로 바 (카드 바닥에 붙여 반씩 · 지도 연초록 · 매물 네이버 초록) */
 .card.acard{flex-direction:column}
-.acard .amain{padding-bottom:12px}
-.aside{display:flex;gap:8px;padding:0 18px 14px}
-.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:36px;margin:0;padding:0;border:0;border-radius:8px;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
-.aside .nmap:active,.aside .nland:active{transform:scale(.97)}
+.acard .amain{padding-bottom:14px}
+.aside{display:flex;gap:0;padding:0}
+.aside .nmap,.aside .nland{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;margin:0;padding:0;border:0;border-radius:0;font:inherit;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.2px;text-decoration:none;box-sizing:border-box;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}
+.aside .nmap:active,.aside .nland:active{filter:brightness(.95)}
 .aside .nmap{background:#eef5f1;color:#2f6b55}
 .aside .nland{background:#03c75a;color:#fff}
 .aside .i{flex:none;display:block;width:14px;height:14px}
