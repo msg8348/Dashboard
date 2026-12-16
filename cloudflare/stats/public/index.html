@@ -10,7 +10,7 @@
 :root{--rfd:#2b3a67;--rfo:#cfd5de}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rfd:#6d82d0;--rfo:#4b556a}}
 :root[data-theme="dark"]{--rfd:#6d82d0;--rfo:#4b556a}
-.rfb{display:flex;align-items:flex-end;gap:4px;height:96px}.rfb>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}
+.rfb{display:flex;align-items:flex-end;gap:4px;height:96px}.rfb>div{flex:1;min-width:0;position:relative;cursor:pointer;min-height:6px;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}
 .rfs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.rfs::-webkit-scrollbar{display:none}.rfx{position:relative;height:16px}.rfx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.rfx span:last-child{transform:translateX(-100%)}.rfb.dn{gap:0}.rfb.dn i,.rfb.dn i:first-of-type{border-radius:0}.rfb.dn>div{gap:0}.rfb i{display:block}.rfb i:first-of-type{border-radius:3px 3px 0 0}.rfb s{text-decoration:none;text-align:center;font-size:10px;font-weight:800;color:var(--ink);margin-bottom:2px;white-space:nowrap}
 *{box-sizing:border-box;margin:0}
 body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:max(6px, calc(env(safe-area-inset-top) - 6px)) 14px 40px}
@@ -45,6 +45,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .bars .tip.l{left:0;transform:none}.bars .tip.r{left:auto;right:0;transform:none}
 .bars>div.sel{filter:brightness(1.25)}.bars>div>i{position:absolute;left:18%;right:18%;bottom:0;border-radius:3px 3px 0 0}
 .ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);font-weight:600;margin-top:4px}
+.rfb .tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:3;font-style:normal;display:flex;flex-direction:column;gap:2px;text-align:left}.rfb .tip b{font-weight:800}.rfb .tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;border-radius:2px}.rfb .tip.l{left:0;transform:none}.rfb .tip.r{left:auto;right:0;transform:none}
 .lgd{display:flex;gap:10px;font-size:11px;color:var(--ink2);font-weight:700;margin-top:4px}.lgd i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .lgd em{margin-left:auto;font-style:normal;color:var(--mut)}
 .seg{display:flex;gap:4px;background:var(--sub);border-radius:11px;padding:3px;margin-bottom:6px}
@@ -335,16 +336,18 @@ function refView(rf, today) {   // 검색 유입: 들어온 곳별 방문 (기�
   const wd = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, from = P === 't' ? today : P === 'w' ? addD(today, -wd) : P === 'm' ? today.slice(0, 8) + '01' : '';
   const sum = ds.filter(([d]) => d >= from).reduce((a, [, x]) => a.map((v, i) => v + x[i]), [0, 0, 0, 0, 0, 0, 0, 0]);
   const tot = sum[6], srch = sum[0] + sum[1];
-  const L = [['네이버 검색', '#03c75a', 0], ['구글 검색', '#4285f4', 1], ['네이버 카페', '#8b5cf6', 7], ['카카오톡 · SNS', '#f7c600', 2], ['옆집얼마 앱', '#e5484d', 3], ['홈 화면 아이콘', '#ff8a3d', 4], ['직접 · 기타', 'var(--rfd)', 5]];
+  const L = [['네이버 검색', '#03c75a', 0], ['구글 검색', '#4285f4', 1], ['네이버 카페', '#0b6e3a', 7], ['카카오톡 · SNS', '#f7c600', 2], ['옆집얼마 앱', '#e5484d', 3], ['홈 화면 아이콘', '#ff8a3d', 4], ['직접 · 기타', 'var(--rfd)', 5]];
   const mxr = Math.max(1, ...L.map(x => sum[x[2]]));
   const fn = L.map(([n, c, i]) => `<div class="fr" style="grid-template-columns:104px 1fr 30px 38px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${c};margin-right:6px"></i>${n}</span><div class="tr"><i style="width:${sum[i] / mxr * 100}%;background:${c}"></i></div><b>${fmt(sum[i])}</b><em>${pct(sum[i], tot)}</em></div>`).join('');
   // 그래프: 기간 따라 — 오늘·이번 주 = 이번 주 7일, 이번 달 = 1일~말일, 누적 = 첫날~오늘. 아래부터 앱 · 직접 · 네이버 · 그 외(구글·SNS·홈 아이콘)
   const m = {}; for (const [d, x] of ds) m[d] = x;
   const g0 = P === 'a' ? (ds.length ? ds[0][0] : today) : P === 'm' ? from : addD(today, -wd);
   const g1 = P === 'm' ? addD(addD(today.slice(0, 8) + '28', 4).slice(0, 8) + '01', -1) : P === 'a' ? today : addD(g0, 6);
-  const gd = []; for (let d = g0; d <= g1; d = addD(d, 1)) { const x = m[d]; gd.push([d, x ? [x[3], x[5], x[0], x[1] + x[2] + x[4] + x[7]] : [0, 0, 0, 0], x ? x[6] : 0]); }
-  const cols = ['#e5484d', 'var(--rfd)', '#03c75a', 'var(--rfo)'], bm = Math.max(1, ...gd.map(x => x[2])), dense = gd.length > 31, ti = gd.findIndex(x => x[0] === today);
-  const bars = gd.map(([d, p, t], i) => `<div title="${d.slice(5).replace('-', '.')} · ${fmt(t)}회">${i === ti && !dense ? `<s>${fmt(t)}</s>` : ''}${[3, 2, 1, 0].map(k => p[k] ? `<i style="height:${p[k] / bm * 80}px;background:${cols[k]}"></i>` : '').join('')}</div>`).join('');
+  const gd = []; for (let d = g0; d <= g1; d = addD(d, 1)) { const x = m[d]; gd.push([d, x ? [x[3], x[5], x[0], x[7], x[1] + x[2] + x[4]] : [0, 0, 0, 0, 0], x ? x[6] : 0]); }
+  const cols = ['#e5484d', 'var(--rfd)', '#03c75a', '#0b6e3a', 'var(--rfo)'], CN = ['앱', '직접', '네이버', '카페', '그 외'], bm = Math.max(1, ...gd.map(x => x[2])), dense = gd.length > 31, ti = gd.findIndex(x => x[0] === today);
+  const tp = TIP.rf == null ? -1 : TIP.rf;   // 누른 막대: 날짜 · 전체 · 들어온 곳별 숫자 (다시 누르면 닫힘)
+  const bars = gd.map(([d, p, t], i) => { const tip = i === tp ? `<em class="tip${i < gd.length * 0.25 ? ' l' : i > gd.length * 0.75 ? ' r' : ''}"><b>${d.slice(5).replace('-', '.')} · ${fmt(t)}회</b>${CN.map((n, k) => p[k] ? `<span><i style="background:${cols[k]}"></i>${n} ${fmt(p[k])}</span>` : '').join('')}</em>` : '';
+    return `<div data-tip="rf" data-i="${i}">${i === ti && !dense && i !== tp ? `<s>${fmt(t)}</s>` : ''}${[4, 3, 2, 1, 0].map(k => p[k] ? `<i style="height:${p[k] / bm * 80}px;background:${cols[k]}"></i>` : '').join('')}${tip}</div>`; }).join('');
   const dl = d => d === today ? '오늘' : d.slice(5).replace('-', '.');
   const ax = P === 'a' ? [gd[0][0], gd[Math.floor((gd.length - 1) / 2)][0], today] : P === 'm' ? [g0, addD(g0, 14), g1] : [g0, addD(g0, 3), g1];
   const gl = ({ t: '이번 주', w: '이번 주', m: '이번 달', a: '누적' })[P];
@@ -355,10 +358,10 @@ function refView(rf, today) {   // 검색 유입: 들어온 곳별 방문 (기�
   <div class="mu"><b>${fmt(srch)}</b><span>회 검색으로 들어옴 / 전체 방문 ${fmt(tot)}회</span><em style="color:#0b9e4e">${pct(srch, tot)}</em></div>
   <div class="lab">들어온 곳<span>${({ t: '오늘', w: '이번 주', m: '이번 달', a: st ? st + '부터' : '누적' })[P]}</span></div>
   <div class="fn">${fn}</div>
-  <div class="lab">${gl}<span>앱 · 직접 · 네이버 · 그 외</span></div>
+  <div class="lab">${gl}<span>앱 · 직접 · 네이버 · 카페 · 그 외</span></div>
   <div class="chart" style="padding-top:22px">${long ? `<div class="rfs"><div style="width:${gd.length / 365 * 100}%"><div class="rfb dn">${bars}</div><div class="ax rfx">${lx}</div></div></div>` : `<div class="rfb${dense ? ' dn' : ''}">${bars}</div><div class="ax">${ax.map(d => `<span>${dl(d)}</span>`).join('')}</div>`}
-  <div class="lgd">${['앱', '직접', '네이버', '그 외'].map((n, k) => `<span><i style="background:${cols[k]}"></i>${n}</span>`).join('')}${dense ? '' : '<em>막대 위 = 오늘 전체 방문</em>'}</div></div>
-  <div class="note">다음·빙 등 다른 검색은 '직접 · 기타'에 포함 · 그래프의 '그 외' = 구글 · 네이버 카페 · 카카오톡·SNS · 홈 화면 아이콘 · 앱·홈 아이콘은 26.12.16부터, 네이버 카페는 26.12.16부터 셈 (전엔 네이버 검색에 섞임 · 카페 글 링크엔 ?from=cafe) · 검색어는 서치어드바이저 · 서치 콘솔에서${rf.wait ? ` · 지난 ${rf.wait}일은 불러오는 중 (새로고침하면 채워져요)` : ''}</div>`);
+  <div class="lgd">${CN.map((n, k) => `<span><i style="background:${cols[k]}"></i>${n}</span>`).join('')}</div></div>
+  <div class="note">다음·빙 등 다른 검색은 '직접 · 기타'에 포함 · 그래프의 '그 외' = 구글 · 카카오톡·SNS · 홈 화면 아이콘 · 막대를 누르면 숫자 · 앱·홈 아이콘·네이버 카페는 26.12.16부터 셈 (카페는 전엔 네이버 검색에 섞임 · 카페 글 링크엔 ?from=cafe) · 검색어는 서치어드바이저 · 서치 콘솔에서${rf.wait ? ` · 지난 ${rf.wait}일은 불러오는 중 (새로고침하면 채워져요)` : ''}</div>`);
 }
 function ndView(nd) {
   if (nd.error) return sec('옆집얼마', '', `<div class="err">${esc(nd.error)}</div>`);
