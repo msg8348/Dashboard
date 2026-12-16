@@ -886,7 +886,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bldg.fill_groups(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
                               if len(mates[(apts[k]["c"], apts[k]["u"], apts[k]["j"])]) > 1 and multi(find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey, apts[k].get("by")))],
                      os.environ.get("MOLIT_API_KEY", ""), now)
-    poi.relocate(pcache, {k: (apts[k]["u"], apts[k]["n"]) for ks in mates.values() if len(ks) > 1 for k in ks}, now)   # 같은 지번이면 주소 좌표가 같아 이름으로 다시
+    poi.relocate(pcache, {k: (f"{sd['short']} {sd['codes'].get(apts[k]['c'], '')} {apts[k]['u']} {apts[k]['j']}".strip(), apts[k]["u"], apts[k]["n"])
+                          for ks in mates.values() if len(ks) > 1 for k in ks}, now)   # 같은 지번이면 주소 좌표가 같아 이름으로 다시
     poi.save(ppath, pcache)
     bldg.save(bpath, bcache)
     ranks = price_ranks(apts, now, {hid: rows for hid, rows in (pre_all or {}).items() if hid not in moved})
