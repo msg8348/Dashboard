@@ -618,7 +618,7 @@ def pop_all_write():
     ys = sorted((y for y in A["years"] if int(y) < today.year - 1), reverse=True)
     out = {"p": A["p"], "y": ys, "pl": A["pl"], "m": {}, "r": {}, "x": {}, "g": []}
     for pk, c in A["cnt"].items():
-        top = sorted(c.items(), key=lambda kv: (-kv[1], -(A["meta"][kv[0]][3] or 0), kv[0]))[:10]
+        top = sorted(c.items(), key=lambda kv: (-kv[1], -(A["meta"][kv[0]][3] or 0), kv[0]))[:20]   # PC 20위 · 폰 10위
         out["r"][pk] = {"": top}
         out["x"][pk] = {"": [A["x"][pk].get(k) for k, _ in top[:3]]}
     out["m"] = {k: A["meta"][k] for per in out["r"].values() for k, _ in per[""]}
@@ -713,9 +713,9 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
                 by[""][k] += 1
                 by[l2][k] += 1
         # 같은 건수면 신축(입주년 늦은 단지) 먼저
-        out["r"][pk] = {g: sorted(c.items(), key=lambda kv: (-kv[1], -(meta[kv[0]][3] or 0), kv[0]))[:10] for g, c in by.items()}
+        out["r"][pk] = {g: sorted(c.items(), key=lambda kv: (-kv[1], -(meta[kv[0]][3] or 0), kv[0]))[:20] for g, c in by.items()}   # PC 20위 · 폰 10위
         out["x"][pk] = {g: [card(k, a, b) for k, _ in lst[:3]] for g, lst in out["r"][pk].items()}
-        # 전국: 전국 10위 안이면 시도에서도 10위 안이라 시도 상위 10만 모음 (주소 없는 단지는 시도를 붙여 안 섞이게)
+        # 전국: 전국 20위 안이면 시도에서도 20위 안이라 시도 상위 20만 모음 (주소 없는 단지는 시도를 붙여 안 섞이게)
         gk = lambda k: k if k.endswith(".html") else f"{k}|{sdir}"
         for k, n in out["r"][pk].get("", []):
             POP_ALL["cnt"][pk][gk(k)] += n

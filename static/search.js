@@ -16,7 +16,7 @@
     if (/[?&]pw=/.test(location.search)) {   // 주요거래 크게: 링크는 왼쪽에서
       D.documentElement.classList.add('pw');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
-      if (!/\/major\.html$/.test(location.pathname)) {   // 주간변동률 등: 제목 줄 빼고 칸 너비에 맞춰 크게 · 닫기 버튼
+      if (!/\/major(\.html)?$/.test(location.pathname)) {   // 주간변동률 등: 제목 줄 빼고 칸 너비에 맞춰 크게 · 닫기 버튼
         const st = D.createElement('style'); st.textContent = 'html.pw .topbar{display:none!important}html.pw body{padding-top:56px!important}.ndp-pwx{position:fixed;top:12px;right:16px;z-index:50;height:38px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.18)}'; D.head.appendChild(st);
         const fit = () => { const w = D.querySelector('.wrap'); if (!w) return; D.body.style.zoom = ''; const mw = parseFloat(getComputedStyle(w).maxWidth) || 600; D.body.style.zoom = String(Math.max(1, Math.min(1.7, (W.innerWidth - 40) / mw))); };
         const go = () => { fit(); const x = D.createElement('button'); x.type = 'button'; x.className = 'ndp-pwx'; x.textContent = '닫기 ✕'; x.onclick = () => P.close(); D.body.appendChild(x); };
@@ -39,7 +39,7 @@
     } else {   // 왼쪽 화면: 지도 링크 → 지도 · 주요거래 → 지도 옆에 크게
       D.documentElement.classList.add('pcl');
       { const st = D.createElement('style'); st.textContent = 'html.pcl button[aria-label="단지 검색"],html.pcl a.sbtn[aria-label="관심단지"],html.pcl [aria-label="메뉴"]{display:none!important}html.pcl .topbar:has(>h1.ptl):not(:has(.aq)){display:none!important}html.pcl .tabw,html.pcl .tabs4{top:0!important}'; D.head.appendChild(st); }   // 검색은 맨 위 고정 검색창 하나로 · 제목 줄(홈·제목·★·☰)도 왼쪽 메뉴와 겹쳐서 뺌 (지역 경로가 있는 줄은 남김)
-      if (/^\/(index(_t)?\.html)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}html.pcl .hero .v{font-size:37px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
+      if (/^\/(index(_t)?(\.html)?)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}html.pcl .hero .v{font-size:37px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
       D.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
         let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
@@ -54,7 +54,7 @@
   if (/bot|crawl|spider|slurp|yeti|daum|headless|lighthouse/i.test(navigator.userAgent)) return;
   try { if (matchMedia('(display-mode: standalone)').matches || !matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches) return; } catch (e) { return; }
   const ROOT = (D.currentScript ? D.currentScript.src.replace(/search\.js(\?.*)?$/, '') : '/');
-  const isMap = /\/map\.html$/.test(path), isMajor = /\/major\.html$/.test(path);
+  const isMap = /\/map(\.html)?$/.test(path), isMajor = /\/major(\.html)?$/.test(path);   // 실제 사이트는 .html 없는 주소로 넘어감 (/major)
   const MAJS = isMajor ? (new URLSearchParams(location.search).get('s') || '') : null, MAPQ = isMap ? location.search : '';
   const RAIL = [["홈", "index.html", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2c3563\" stroke-width=\"2.2\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/><path d=\"M10 20v-5h4v5\"/></svg>"], ["지도", "#map", "<svg viewBox=\"0 0 24 24\"><path fill=\"#2f6b57\" d=\"M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z\"/><circle cx=\"12\" cy=\"9.6\" r=\"2.6\" fill=\"#fff\"/></svg>"], ["청약", "sub.html", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5a3f86\" stroke-width=\"2.1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4M16 3v4M8 14h3\"/></svg>"], ["관심단지", "fav.html", "<svg viewBox=\"0 0 24 24\"><path fill=\"#f5b301\" stroke=\"#f5b301\" stroke-width=\"1.9\" stroke-linejoin=\"round\" d=\"M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z\"/></svg>"], "-", ["주요거래", "major.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"6\" y=\"4.5\" width=\"20\" height=\"23\" rx=\"3.5\" fill=\"#dbe5ff\"/><rect x=\"6\" y=\"4.5\" width=\"20\" height=\"23\" rx=\"3.5\" fill=\"none\" stroke=\"#2754d6\" stroke-width=\"2.4\"/><path d=\"M11 11.5h10M11 16h10M11 20.5h6\" stroke=\"#2754d6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></svg>"], ["최고가", "hi.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"5\" y=\"19\" width=\"5\" height=\"9\" rx=\"1.2\" fill=\"#fbd3c9\"/><rect x=\"13.5\" y=\"15\" width=\"5\" height=\"13\" rx=\"1.2\" fill=\"#f19a85\"/><rect x=\"22\" y=\"11\" width=\"5\" height=\"17\" rx=\"1.2\" fill=\"#e0472c\"/><path d=\"M19.5 8.5l1.5-5 2.5 3 1-3.5 1 3.5 2.5-3 1.5 5z\" fill=\"#f5b316\"/></svg>"], ["인기단지", "pop.html", "<svg viewBox=\"7 4 18 25\"><path d=\"M8 11.5l2-6 4 3.5 2-4.5 2 4.5 4-3.5 2 6z\" fill=\"#f5b316\"/><rect x=\"8\" y=\"13\" width=\"16\" height=\"15\" rx=\"2\" fill=\"#2754d6\"/><path d=\"M12 17.5h2M18 17.5h2M12 22h2M18 22h2\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/></svg>"], ["단지비교", "cmp.html", "<svg viewBox=\"0 0 32 32\"><path d=\"M2 17l5-4.5 5 4.5v9H2z\" fill=\"#2c3563\" stroke=\"#2c3563\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><rect x=\"4.6\" y=\"18.5\" width=\"3\" height=\"3\" rx=\".7\" fill=\"#fff\"/><path d=\"M12 17l5-4.5 5 4.5v9H12z\" fill=\"#5f9a86\" stroke=\"#5f9a86\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><rect x=\"15.4\" y=\"19.5\" width=\"3.4\" height=\"3.4\" rx=\".7\" fill=\"#d7a77a\"/><circle cx=\"21.5\" cy=\"9.5\" r=\"6.3\" fill=\"#fff\" fill-opacity=\".9\" stroke=\"#2c3563\" stroke-width=\"2.4\"/><path d=\"M26.2 14.2L30 18\" stroke=\"#2c3563\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><path d=\"M18.5 9.5h6\" stroke=\"#e0472c\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>"], ["주간변동률", "weekly.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"4\" y=\"5\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#f6c7bc\"/><rect x=\"17\" y=\"5\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#e0472c\"/><rect x=\"4\" y=\"17\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#2754d6\"/><rect x=\"17\" y=\"17\" width=\"11\" height=\"10\" rx=\"2.5\" fill=\"#c9d6f7\"/></svg>"], ["AI단지추천", "budget.html", "<svg viewBox=\"0 0 32 32\"><path d=\"M4.5 15.5L16 6l11.5 9.5V28h-23z\" fill=\"#2f55d4\"/><path d=\"M2.8 16L16 5.2 29.2 16\" fill=\"none\" stroke=\"#2f55d4\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"15.6\" y=\"22.8\" text-anchor=\"middle\" font-family=\"Pretendard,sans-serif\" font-weight=\"900\" font-size=\"10\" fill=\"#fff\" >AI</text><path d=\"M26.5 1.8l1.2 2.9 2.9 1.2-2.9 1.2-1.2 2.9-1.2-2.9-2.9-1.2 2.9-1.2z\" fill=\"#f5b316\"/></svg>"], ["학군", "school.html", "<svg viewBox=\"2 4 28 24\"><path d=\"M16 7L3 13l13 6 13-6z\" fill=\"#2c3563\"/><path d=\"M8.5 16v5.5c0 1.8 3.4 3.5 7.5 3.5s7.5-1.7 7.5-3.5V16L16 19.5z\" fill=\"#3d4a85\"/><path d=\"M27 13.5v7\" stroke=\"#f5b316\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"27\" cy=\"21.5\" r=\"1.8\" fill=\"#f5b316\"/></svg>"], ["입주", "supply.html", "<svg viewBox=\"0 0 32 32\"><rect x=\"6\" y=\"4\" width=\"20\" height=\"24\" rx=\"2.5\" fill=\"#2754d6\"/><rect x=\"9.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"14.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"19.5\" y=\"8\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"9.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"14.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"19.5\" y=\"13\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"9.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#f5b316\"/><rect x=\"14.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"19.5\" y=\"18\" width=\"3\" height=\"3\" rx=\".6\" fill=\"#fff\"/><rect x=\"13.5\" y=\"22.5\" width=\"5\" height=\"5.5\" rx=\"1\" fill=\"#fff\"/></svg>"], ["더보기", "#more", "<svg viewBox=\"0 0 32 32\"><circle cx=\"8.5\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/><circle cx=\"16\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/><circle cx=\"23.5\" cy=\"16\" r=\"2.6\" fill=\"#4a5566\"/></svg>"]];
   let mf = null, wf = null, mode = isMap ? 'list' : 'page', cl = false;
@@ -80,7 +80,7 @@
   };
   const rail = () => {   // 지금 보는 메뉴 표시
     let p = ''; try { p = lf.contentWindow.location.pathname; } catch (e) {}
-    const f = p.split('/').pop() || 'index.html';
+    let f = p.split('/').pop() || 'index'; if (!/\.html$/.test(f)) f += '.html';   // 실제 사이트 주소엔 .html 이 없음
     box.querySelectorAll('.rl a[data-h]').forEach(a => a.classList.toggle('on', !a.classList.contains('lg') && !a.classList.contains('me') && (mj ? a.dataset.h === mjh : mode === 'list' ? a.dataset.h === '#map' : a.dataset.h === f)));
   };
   const mapAt = href => {   // href: map.html?c=..&y=..&x=.. (없으면 지도 그대로)
@@ -131,7 +131,7 @@
   tg.onclick = () => { if (mj) { closeW(); return; } cl = !cl; save(); lay(); };
   D.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); search(); } });
   const st = D.createElement('style');
-  st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs){display:none!important}'
+  st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs):not(.ndp-ld){display:none!important}'
     + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}#pcs [hidden]{display:none!important}'
     + '#pcs .rl{width:76px;flex:none;background:#fff;border-right:1px solid #e3e7ee;display:flex;flex-direction:column;padding:10px 0;overflow-y:auto;scrollbar-width:none;z-index:4}'
     + '#pcs .rl a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;color:#4a5566;letter-spacing:-.3px;text-decoration:none;cursor:pointer}#pcs .rl a:hover{background:#f3f5f8}'
@@ -961,10 +961,14 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       el.innerHTML = '<i><svg viewBox="0 0 60 44"><g class="h1"><path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2c3563" stroke="#2c3563" stroke-width="4" stroke-linejoin="round"/><rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/></g><g class="h2"><path d="M25 26 L40 12 L55 26 V41 H25 Z" fill="#5f9a86" stroke="#5f9a86" stroke-width="4" stroke-linejoin="round"/><rect x="36" y="27" width="8" height="8" rx="1.5" fill="#d7a77a"/></g></svg></i>';
     }
     D.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-    T = setTimeout(hide, 10000);   // 다운로드 등으로 페이지가 안 바뀌어도 남지 않게
+    T = setTimeout(hide0, 10000);   // 다운로드 등으로 페이지가 안 바뀌어도 남지 않게
   };
-  const hide = () => { clearTimeout(T); T = 0; if (el) { el.classList.remove('on'); el.remove(); } };
-  const arm = () => { if (T) return; T = setTimeout(show, 350); };
+  const hide0 = () => { clearTimeout(T); T = 0; if (el) { el.classList.remove('on'); el.remove(); } };
+  const arm0 = () => { if (T) return; T = setTimeout(show, 350); };
+  let PL = null; try { if (window.parent !== window && window.parent.NDPLD) PL = window.parent.NDPLD; } catch (e) {}   // PC 화면 안쪽(지도·왼쪽 칸): 로고는 화면 전체 가운데에 (바깥 화면이 띄움)
+  window.NDPLD = { arm: arm0, hide: hide0 };
+  const arm = () => { if (PL) { try { PL.arm(); return; } catch (e) {} } arm0(); };
+  const hide = () => { if (PL) { try { PL.hide(); return; } catch (e) {} } hide0(); };
   D.addEventListener('click', e => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;

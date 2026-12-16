@@ -141,6 +141,7 @@ function fitSel(x) {   // 선택 상자 폭 = 지금 고른 글자 폭 (가장 �
   FITC.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   x.style.width = Math.ceil(FITC.measureText(o.textContent).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1) + 'px';
 }
+const TOPN = () => document.documentElement.classList.contains('pcl') ? 20 : 10;   // PC 화면 20위 · 폰 10위
 async function render() {
   try { sessionStorage.setItem('ndp_pop', JSON.stringify(S)); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
@@ -168,7 +169,7 @@ async function render() {
   const list = document.getElementById('list'), note = document.getElementById('note');
   const range = isY ? `${per[2].slice(0, 4)}년` : per[2] === per[3] ? dlab(per[2]) : `${dlab(per[2])}~${dlab(per[3])}`;
   if (S.t === 'buy') {
-    const rs = (d.r[per[0]] || {})[S.g] || [], xs = ((d.x || {})[per[0]] || {})[S.g] || [];
+    const rs = ((d.r[per[0]] || {})[S.g] || []).slice(0, TOPN()), xs = ((d.x || {})[per[0]] || {})[S.g] || [];
     const place = S.g || sel.options[sel.selectedIndex].text;
     list.innerHTML = rs.length ? board(rs.map(([k, n], i) => { const m = d.m[k] || [k, '', '', 0, 0, 0];
       return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` + (m[4] && per[0] !== 'lm' ? `<small class="rt">${(n / m[4] * 100).toFixed(1)}%</small>` : '') }; }),   // 세대수 대비 거래 비율 (연도 기준만: 올해·작년·연도 선택)
@@ -181,7 +182,7 @@ async function render() {
     let items = [];
     try {
       const q = new URLSearchParams({ s: S.s, from: per[2], to: per[3] });
-      items = (await (await fetch(`${PUSH_API}/rank?${q}`)).json()).items || [];
+      items = ((await (await fetch(`${PUSH_API}/rank?${q}`)).json()).items || []).slice(0, TOPN());
     } catch (e) {}
     const chg = r => r.chg === 'new' ? '<span class="chg nw">NEW</span>' : r.chg == null ? '' : r.chg > 0 ? `<span class="chg up">▲${r.chg}</span>` : r.chg < 0 ? `<span class="chg dn">▼${-r.chg}</span>` : '<span class="chg eq">-</span>';
     list.innerHTML = items.length ? board(items.map(r => {
