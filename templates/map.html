@@ -560,7 +560,7 @@
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
     await load(); ready = true;
     if (pick && !all.includes(pick)) pick = null;
-    if (Q && !Q.done) { Q.done = 1; const g = all.find(g => g[3].replace(/\.html$/, '') === Q.c); if (g) { choose(g); return; } }
+    if (Q && !Q.done) { Q.done = 1; const g = all.find(g => g[3].replace(/\.html$/, '') === Q.c); if (g) { if (document.documentElement.classList.contains('pcm')) { pick = g; draw(); return; } choose(g); return; } }   // PC 화면: 왼쪽에서 단지를 열면 지도는 그 단지 표시만 (작은 카드는 지도에서 누를 때만)
     draw(); if (!pick) { shown = 20; sheet(); }
   }
   function render() { if (!M) return; pick = null; draw(); shSet(SM === 'one' ? 'peek' : SM); sheet(); }
