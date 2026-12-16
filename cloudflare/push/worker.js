@@ -207,7 +207,10 @@ function subMsg(rec, data, today) {   // 관심 청약: 오늘이 특별공급·
   if (hit.length === 1) {
     const [p, s] = hit[0], i = s.ev.findIndex(e => e[0] === today), nx = s.ev[i + 1];
     const lb = s.ev[i][1];
-    return { title: `📅 ${s.n} 오늘 ${lb}${/발표/.test(lb) ? '' : ' 청약'}`.replace('계약 청약', '계약 시작'), body: (/발표/.test(lb) ? '청약홈에서 당첨 여부를 확인하세요' : /계약/.test(lb) ? '계약 일정을 확인하세요' : '오늘 청약홈에서 신청할 수 있어요') + (nx ? `\n다음 일정: ${nx[1]} ${md(nx[0])}` : ''), url: p, tag: 'sub-' + today };
+    const nxl = nx ? `\n다음 일정: ${nx[1]} ${md(nx[0])}` : '';
+    if (/발표/.test(lb)) return { title: '📅 관심 청약 당첨자 발표 알림', body: `${s.n} · 오늘 발표\n청약홈에서 당첨 여부를 확인하세요`, url: p, tag: 'sub-' + today };
+    if (/계약/.test(lb)) return { title: `📅 ${s.n} 오늘 계약 시작`, body: '계약 일정을 확인하세요' + nxl, url: p, tag: 'sub-' + today };
+    return { title: `📅 관심 청약 오늘 ${lb}`, body: `${s.n} · D-day` + nxl, url: p, tag: 'sub-' + today };   // 특별공급·1순위·2순위
   }
   const lines = hit.slice(0, 3).map(([, s]) => `${s.n} · ${s.ev.find(e => e[0] === today)[1]}`);
   if (hit.length > 3) lines[2] += ` 외 ${hit.length - 3}곳`;
