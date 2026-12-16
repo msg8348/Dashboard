@@ -76,7 +76,7 @@
   .hero .l{flex:none}.hero .v{font-size:42px;font-weight:900;letter-spacing:-1.5px;line-height:1}.hero .v span{font-size:16px;font-weight:800;margin-left:2px}
   .hero .s{font-size:12.5px;color:#fff;font-weight:700;margin-top:7px;white-space:nowrap}.hero .s b{color:#ff6b5e}
   .hero .c{flex:1;min-width:0;margin-top:-6px}.hero .ch{display:block;width:100%;height:52px}   /* 그래프만 위로 6px 키움 (배너 높이 그대로) */
-  .hero .ax{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:rgba(255,255,255,.55);font-weight:700;margin-top:3px;white-space:nowrap}.hero .ax .hz{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:-.2px}.hero .ax .hz i{width:9px;height:9px;border:1.3px solid #8f9bf0;border-radius:2px;background:repeating-linear-gradient(135deg,#8f9bf0 0 1.3px,transparent 1.3px 3.2px);box-sizing:border-box}
+  .hero .ax{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:rgba(255,255,255,.55);font-weight:700;margin-top:3px;white-space:nowrap}.hero .ax .hz{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:-.2px}.hero .ax .hz i{width:9px;height:9px;border-radius:2px;background:#f5c451;opacity:.85}
   /* 배너 아래 3칸: 지도 · 청약 · 관심단지 */
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
   .tile{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:12px 4px 11px;border-radius:20px;color:#fff;text-decoration:none;transition:transform .08s ease;-webkit-tap-highlight-color:transparent}.tile:active{transform:scale(.97)}
@@ -197,9 +197,9 @@
     <div class="bd"><div class="l"><div class="v"><b id="hCnt">{{ "{:,}".format(tot.cnt) }}</b><span>건</span></div>
       <div class="s">신고가 <b><span id="hHigh">{{ "{:,}".format(tot.high) }}</span>건</b> · 전월세 <span id="hRent">{{ "{:,}".format(tot.rent) }}</span>건</div></div>
     <div class="c"><svg class="ch" id="hCh" viewBox="0 0 {{ n * 10 }} 62" preserveAspectRatio="none" aria-label="최근 1년 주별 계약 매매 건수">
-      <defs><pattern id="hHz" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#8fa2ff" fill-opacity=".6"/></pattern></defs>
+      
       {%- if full|length > 1 %}<line x1="0" x2="{{ n * 10 }}" y1="{{ '%.1f'|format(62 - avg / mx * 58) }}" y2="{{ '%.1f'|format(62 - avg / mx * 58) }}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>{% endif %}
-      {%- for v in weekly %}{% set w = wks[loop.index0] %}{% set h = [v / mx * 58, 2]|max if v else 2 %}<rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ '%.1f'|format(62 - h) }}" width="7" height="{{ '%.1f'|format(h) }}" rx="1"{% if loop.index0 >= n - wfade %} fill="url(#hHz)" stroke="#8fa2ff" stroke-opacity=".7" stroke-width=".8" vector-effect="non-scaling-stroke"{% else %} fill="#8fa2ff" fill-opacity=".8"{% endif %} aria-label="{{ w[2:4] }}.{{ w[4:6]|int }}.{{ w[6:]|int }} 주 {{ "{:,}".format(v) }}건{{ ' (신고 중)' if loop.index0 >= n - wfade }}"></rect>{% endfor %}</svg>
+      {%- for v in weekly %}{% set w = wks[loop.index0] %}{% set h = [v / mx * 58, 2]|max if v else 2 %}<rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ '%.1f'|format(62 - h) }}" width="7" height="{{ '%.1f'|format(h) }}" rx="1"{% if loop.index0 >= n - wfade %} fill="#f5c451" fill-opacity=".75"{% else %} fill="#8fa2ff" fill-opacity=".8"{% endif %} aria-label="{{ w[2:4] }}.{{ w[4:6]|int }}.{{ w[6:]|int }} 주 {{ "{:,}".format(v) }}건{{ ' (신고 중)' if loop.index0 >= n - wfade }}"></rect>{% endfor %}</svg>
       <div class="ax"><span>{{ wks[0][2:4] }}.{{ wks[0][4:6]|int }}</span><span class="hz"><i></i>신고 중</span><span>{{ wks[-1][2:4] }}.{{ wks[-1][4:6]|int }}</span></div></div></div></div></div>
   <div class="tiles">   <!-- 배너 아래 3칸 -->
     <a class="tile g" href="map.html"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><circle cx="12" cy="9.6" r="2.6"/></svg><b>지도</b><small>우리 동네 시세</small></a>
@@ -293,14 +293,14 @@ const getFav = () => { try { const k = localStorage.getItem(FV_KEY); return k &&
 // 다른 메뉴(청약·인기·거래활발도·최고가·단지 추천)가 첫 화면 지역으로 쓰는 값 (시도 폴더 이름)
 const syncFavDir = () => { try { const k = getFav(); k ? localStorage.setItem('ndp_region_fav_dir', HD.rg[k][4]) : localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {} };
 syncFavDir();
-function hBars(vals) {   // 최근 1년 주별 계약 매매 — 마지막 HD.wf 주는 신고 중(빗금)
+function hBars(vals) {   // 최근 1년 주별 계약 매매 — 마지막 HD.wf 주는 신고 중(골드)
   const n = vals.length, mx = (Math.max(1, ...vals)) * 1.05, full = vals.slice(0, n - HD.wf);
   const avg = full.reduce((a, b) => a + b, 0) / (full.length || 1), hh = v => Math.max(v / mx * 58, 2);
-  let h = '<defs><pattern id="hHz" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#8fa2ff" fill-opacity=".6"/></pattern></defs>';
+  let h = '';
   if (full.length > 1) h += `<line x1="0" x2="${n * 10}" y1="${(62 - avg / mx * 58).toFixed(1)}" y2="${(62 - avg / mx * 58).toFixed(1)}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
   vals.forEach((v, i) => {
     const w = HD.w[i], pend = i >= n - HD.wf, lab = `${w.slice(2, 4)}.${+w.slice(4, 6)}.${+w.slice(6)} 주 ${v.toLocaleString()}건${pend ? ' (신고 중)' : ''}`;
-    h += `<rect x="${i * 10 + 1.5}" y="${(62 - hh(v)).toFixed(1)}" width="7" height="${hh(v).toFixed(1)}" rx="1" ${pend ? 'fill="url(#hHz)" stroke="#8fa2ff" stroke-opacity=".7" stroke-width=".8" vector-effect="non-scaling-stroke"' : 'fill="#8fa2ff" fill-opacity=".8"'} aria-label="${lab}"></rect>`;
+    h += `<rect x="${i * 10 + 1.5}" y="${(62 - hh(v)).toFixed(1)}" width="7" height="${hh(v).toFixed(1)}" rx="1" ${pend ? 'fill="#f5c451" fill-opacity=".75"' : 'fill="#8fa2ff" fill-opacity=".8"'} aria-label="${lab}"></rect>`;
   });
   return h;
 }
