@@ -895,3 +895,33 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     B.open({ url: u.href });
   }, true);
 })();
+// 페이지 넘어갈 때 늦어지면(0.35초 넘게) 가운데에 옆집얼마 로고가 콩콩 (두 집이 번갈아 뜀) — 새 페이지가 뜨면 저절로 사라짐
+(() => {
+  const D = document; let T = 0, el = null;
+  const css = '.ndp-ld{position:fixed;inset:0;z-index:2147483500;display:grid;place-items:center;pointer-events:none;background:rgba(238,241,244,.35);opacity:0;transition:opacity .18s}.ndp-ld.on{opacity:1}'
+    + '.ndp-ld i{width:92px;height:92px;border-radius:26px;background:#fff;display:grid;place-items:center;box-shadow:0 8px 28px rgba(20,30,60,.16)}.ndp-ld svg{width:56px;height:42px;overflow:visible}'
+    + '.ndp-ld .h1,.ndp-ld .h2{transform-box:fill-box;transform-origin:50% 100%;animation:ndphop 1.1s infinite cubic-bezier(.3,0,.4,1)}.ndp-ld .h2{animation-delay:.55s}'
+    + '@keyframes ndphop{0%,100%{transform:translateY(0) scale(1.06,.94)}15%{transform:translateY(0) scale(1)}45%{transform:translateY(-12px) scale(.97,1.04)}75%{transform:translateY(0) scale(1)}}'
+    + 'html.dk .ndp-ld{background:rgba(15,20,29,.35)}html.dk .ndp-ld i{background:#181f2c;box-shadow:0 8px 28px rgba(0,0,0,.4)}';
+  const show = () => {
+    if (!el) {
+      const s = D.createElement('style'); s.textContent = css; D.head.appendChild(s);
+      el = D.createElement('div'); el.className = 'ndp-ld'; el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<i><svg viewBox="0 0 60 44"><g class="h1"><path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2c3563" stroke="#2c3563" stroke-width="4" stroke-linejoin="round"/><rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/></g><g class="h2"><path d="M25 26 L40 12 L55 26 V41 H25 Z" fill="#5f9a86" stroke="#5f9a86" stroke-width="4" stroke-linejoin="round"/><rect x="36" y="27" width="8" height="8" rx="1.5" fill="#d7a77a"/></g></svg></i>';
+    }
+    D.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    T = setTimeout(hide, 10000);   // 다운로드 등으로 페이지가 안 바뀌어도 남지 않게
+  };
+  const hide = () => { clearTimeout(T); T = 0; if (el) { el.classList.remove('on'); el.remove(); } };
+  const arm = () => { if (T) return; T = setTimeout(show, 350); };
+  D.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+    let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;   // 다른 사이트 · 같은 페이지 안 이동(#)은 제외
+    setTimeout(() => { if (!e.defaultPrevented) arm(); }, 0);   // 다른 처리기가 막은 클릭(지도 패널 등)은 제외
+  });
+  window.addEventListener('beforeunload', arm);
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', hide);   // '뒤로'로 돌아왔을 때 남아 있지 않게
+})();
