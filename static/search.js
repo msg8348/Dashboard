@@ -39,7 +39,7 @@
     } else {   // 왼쪽 화면: 지도 링크 → 지도 · 주요거래 → 지도 옆에 크게
       D.documentElement.classList.add('pcl');
       { const st = D.createElement('style'); st.textContent = 'html.pcl button[aria-label="단지 검색"],html.pcl a.sbtn[aria-label="관심단지"],html.pcl [aria-label="메뉴"]{display:none!important}html.pcl .topbar:has(>h1.ptl):not(:has(.aq)){display:none!important}html.pcl .tabw,html.pcl .tabs4{top:0!important}'; D.head.appendChild(st); }   // 검색은 맨 위 고정 검색창 하나로 · 제목 줄(홈·제목·★·☰)도 왼쪽 메뉴와 겹쳐서 뺌 (지역 경로가 있는 줄은 남김)
-      if (/^\/(index(_t)?\.html)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
+      if (/^\/(index(_t)?\.html)?$/.test(path)) { const st = D.createElement('style'); st.textContent = 'html.pcl .top,html.pcl .tiles,html.pcl .menu,html.pcl .srow{display:none!important}html.pcl body{padding-top:6px}html.pcl .hero .v{font-size:37px}'; D.head.appendChild(st); }   // 홈: 메뉴 줄·검색창과 겹치는 칸은 빼고
       D.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
         let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
