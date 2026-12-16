@@ -1,10 +1,9 @@
 name: OPEN-TIME
 
 # 국토부 실거래 새벽 공개 시각 기록 (임시 — 1주 정도 기록 후 삭제)
-# 화~토 KST 00:00~04:30, 30분마다 확인만 함 (수집·저장·배포 없음). 결과는 각 실행의 Summary 에 남음
+# 밤 11:58 KST 쯤 한 번 실행(외부 예약)하면 00:00~04:30 사이 30분마다 10번 확인만 함 (수집·저장·배포 없음). 결과는 실행 Summary 에 쌓임
+# (GitHub 예약 실행은 건너뛰는 일이 있어 쓰지 않음)
 on:
-  schedule:
-    - cron: '0,30 15-19 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -17,7 +16,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,4 +34,8 @@ jobs:
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           STORE_DIR: store
-        run: python tools/open_time.py
+        run: |
+          for i in $(seq 1 10); do
+            python tools/open_time.py || true
+            [ "$i" -lt 10 ] && sleep 1800
+          done
