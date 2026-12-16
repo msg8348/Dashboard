@@ -37,6 +37,7 @@
   .vseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   .fl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfe5ea;border-radius:18px;padding:11px 16px 11px 13px;margin-bottom:8px;text-decoration:none;color:inherit}
   .fl .st{color:#f5b301;flex:none;display:grid;place-items:center;width:24px;height:24px}.fl .st svg{width:23px;height:23px}   /* 별: 단지 페이지 관심 별과 같은 모양 */
+  .fl .st{cursor:pointer;width:32px;height:32px;margin:-4px;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}.fl .st:active svg{transform:scale(.85)}.fl .st svg{transition:transform .12s}   /* 별을 누르면 해제 · 다시 누르면 되돌림 */
   .fl .t{flex:1;min-width:0}
   .fl b{display:block;font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fl b .pt{font-size:11px;font-weight:800;color:#c2185b;background:#fde4ec;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
@@ -68,6 +69,7 @@
   .fi .rm{font:inherit;font-size:13px;font-weight:800;border:1px solid #f3c9bf;color:var(--red);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;flex:none}
   .fi .st{color:#f5b301;flex:none;display:grid;place-items:center;width:22px;height:22px}.fi .st svg{width:21px;height:21px}
   .fl .st svg,.fi .st svg{fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round}
+  .fl .st.off svg{fill:none;stroke:#b7bfcc}html.dk .fl .st.off svg{stroke:#5d6778}
   .fi .hd{flex:none;width:34px;height:34px;margin-left:-6px;display:grid;place-items:center;color:#b4bcc8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}.fi .hd svg{width:20px;height:20px}
   .fi.drag{position:relative;z-index:2;background:#fff;box-shadow:0 10px 26px rgba(20,30,60,.20);border-radius:14px;border-bottom-color:transparent;will-change:transform}
   .flist.dragging .fi:not(.drag){transition:transform .16s ease}
@@ -163,9 +165,20 @@ function renderList() {   // 관심단지 목록: 단지마다 최근 7일 신�
     const cs = CARDS.filter(c => c.path === f[2]), rent = cs.filter(c => c.k === 'rent'), pre = f[2].includes('/pre/');
     const it = (c, n, t) => `<span class="${c}${n ? '' : ' z'}">${t} ${n}건</span>`;
     const n = `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;
-    return `<a class="fl" href="${esc(f[2])}"><span class="st"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span><span class="go">›</span></a>`;
+    return `<a class="fl" href="${esc(f[2])}"><span class="st" role="button" aria-label="관심단지 해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span><span class="go">›</span></a>`;
   }).join('');
 }
+// 목록의 별: 누르면 관심단지 해제(빈 별) · 다시 누르면 원래 자리로 되돌림. 목록은 그대로 두고 화면을 다시 열면 빠짐
+const UNDO = {};
+document.getElementById('vlist').addEventListener('click', e => {
+  const st = e.target.closest('.fl .st');
+  if (!st) return;
+  e.preventDefault(); e.stopPropagation();
+  const p = st.closest('.fl').getAttribute('href'), l = favs(), i = l.findIndex(f => f[2] === p);
+  if (i >= 0) { UNDO[p] = [l[i], i]; NDPFav.remove(p); st.classList.add('off'); st.setAttribute('aria-label', '관심단지 다시 추가'); NDPFav.say && NDPFav.say(true, false); }
+  else if (UNDO[p]) { const [it, j] = UNDO[p], m = favs(); m.splice(Math.min(j, m.length), 0, it); NDPFav.set(m); st.classList.remove('off'); st.setAttribute('aria-label', '관심단지 해제'); NDPFav.say && NDPFav.say(false, true); }
+  const n = favs().length; document.getElementById('fcnt').textContent = n ? `${n}곳` : '';
+});
 function render() {
   renderList();
   const n = favs().length;
