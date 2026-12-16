@@ -20,7 +20,7 @@
 <div id="summary">
 <section class="card acard"><div class="amain">
   <div class="h1row"><button class="favs" type="button" data-fav='{{ fav|tojson }}' aria-label="관심단지 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>{{ name }}</h1></div>
-  <div class="addr"><span class="t">{{ loc2 }}{% if info.kind and '주상복합' in info.kind %}<span class="jt">주상복합</span>{% endif %}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% if info.hhs %}({{ info.hhs }}){% endif %}{% endif %}</span></div>
+  <div class="addr"><span class="t">{{ loc2 }}{% if info.kind and '주상복합' in info.kind %} · 주상복합{% endif %}{% if meta %} · {{ meta }}{% endif %}{% if info.hh %} · {{ "{:,}".format(info.hh) }}세대{% if info.hhs %}({{ info.hhs }}){% endif %}{% endif %}</span></div>
   {%- set sch = (poi['as'][0] if poi['as'] else poi.sc) if poi else None %}
   {%- set st = poi.st if poi else None %}
   {% if info.pk or sch or st %}<div class="lns" id="lns">
