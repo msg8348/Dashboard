@@ -32,6 +32,14 @@
 <style>
 {% include "_report_css.html" %}
 </style>
+<style>   /* PC 화면 오른쪽 넓은 칸 (?pw=card): 실거래 카드만 2열로 */
+  html.pw body{visibility:hidden}
+  html.pw #tout{visibility:visible;position:fixed;inset:0;z-index:50;overflow-y:auto;background:#eef1f4;padding:78px 28px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+  html.pw #tout .tcard{margin:0}html.pw #tout .empty{grid-column:1/-1}
+  html.pw #pwh{visibility:visible;position:fixed;left:0;right:0;top:0;z-index:51;height:64px;display:flex;align-items:baseline;gap:10px;padding:22px 30px 0;background:#eef1f4}
+  html.pw #pwh b{font-size:21px;font-weight:900}html.pw #pwh span{font-size:14px;color:#6b7686;font-weight:700}
+  html.dk.pw #tout,html.dk.pw #pwh{background:#0f141d}
+</style>
 </head>
 <body>
 {% macro dsel() %}{% if dates and dates|length > 1 %}<label class="dsel"><select aria-label="날짜 선택" onchange="location.href = this.value">{% for lbl, href, on in dates %}<option value="{{ href }}"{% if on %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></label>{% else %}<small>{{ date_label }}</small>{% endif %}{% endmacro %}
@@ -483,6 +491,7 @@ function openHi() {   // 최고가 탭: 처음 열 때 불러옴 (지역은 이 
   const sc = document.createElement('script'); sc.src = '{{ root|default('') }}hi.js?v=' + DATE + '{{ AV }}'; sc.onload = go; document.head.appendChild(sc);
 }
 function updActions() {
+  try { if (window.parent !== window && parent.NDPPC && !/[?&]pw=/.test(location.search)) parent.NDPPC.upd(); } catch (e) {}   // PC 화면: 카드형이면 오른쪽에 크게
   let card = false;
   try { card = currentPage === 2 && TR.v === 'card'; } catch (e) {}
   const n = document.querySelectorAll('#tout .tcard').length;
@@ -570,7 +579,23 @@ try {   // 뒤로가기·새로고침이면 보던 형태 그대로, 새로 들�
   if ((nav === 'back_forward' || nav === 'reload') && sv === 'card') TR.v = 'card';
   if (/[?&]v=card\b/.test(location.search)) TR.v = 'card';   // 홈 상단 박스에서 들어올 때: 카드형으로
 } catch (e) {}
+// PC 화면 (search.js NDPPC): 왼쪽에서 실거래 카드형을 보면 오른쪽 넓은 칸(?pw=card)에 같은 카드를 2열로
+window.ndpPW = () => currentPage === 2 && TR.v === 'card' ? { card: 1, tr: Object.assign({}, TR) } : null;
+const PW = /[?&]pw=card\b/.test(location.search);
+const pwHead = () => { const h = document.getElementById('pwh'); if (h) h.innerHTML = `<b>${document.querySelector('#page2 .head h1').firstChild.textContent.trim()}</b><span>${document.getElementById('tcnt').textContent}</span>`; };
+window.ndpSync = tr => { Object.assign(TR, tr, { v: 'card' }); tRender(); pwHead(); };
+if (PW) {
+  document.documentElement.classList.add('pw');
+  try { const t = parent.frames.ndpl.ndpPW && parent.frames.ndpl.ndpPW(); if (t) Object.assign(TR, t.tr); } catch (e) {}
+  TR.v = 'card';
+  const h = document.createElement('div'); h.id = 'pwh'; document.body.appendChild(h);
+  document.addEventListener('click', e => {   // 카드 → 왼쪽에서 단지 페이지
+    const el = e.target.closest('[data-h]'); if (!el || e.target.closest('button')) return;
+    e.stopPropagation(); try { parent.NDPPC.left(new URL(APTB + el.dataset.h + '.html', location.href).href); } catch (_) {}
+  }, true);
+}
 setView(TR.v);
+if (PW) { showPage(2); pwHead(); }
 </script>
 <script src="{{ root|default('') }}search.js?v={{ date_full }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
