@@ -152,6 +152,7 @@ def disp_name(n, dong):
 
 
 _PAREN = re.compile(r"\([^)]*\)")
+MULTI_KAPT = re.compile(r"(\d+(?:\s*[,·]\s*\d+)+)\s*(차|단지)")   # K-apt 이름 '대우마리나1,2차' (여러 차수 한 줄)
 
 
 def _core(s):
@@ -877,6 +878,16 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bldg.fill(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
                        if apts[k]["j"] and not apts[k].get("mem") and not find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey, apts[k].get("by"))],
               os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_MAX", "150")))
+    mates = defaultdict(list)   # 같은 지번에 있는 다른 단지 (대우마리나1·2차가 한 지번) — 차수별 세대수·위치 나누기
+    for k in order:
+        if apts[k]["j"] and not apts[k].get("mem"):
+            mates[(apts[k]["c"], apts[k]["u"], apts[k]["j"])].append(k)
+    multi = lambda rows: len(rows) == 1 and MULTI_KAPT.search(rows[0].get("name") or "")
+    bldg.fill_groups(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"]) for k in order
+                              if len(mates[(apts[k]["c"], apts[k]["u"], apts[k]["j"])]) > 1 and multi(find_kapt(idx, apts[k]["u"], apts[k]["j"], apts[k]["n"], ckey, apts[k].get("by")))],
+                     os.environ.get("MOLIT_API_KEY", ""), now)
+    poi.relocate(pcache, {k: (apts[k]["u"], apts[k]["n"]) for ks in mates.values() if len(ks) > 1 for k in ks}, now)   # 같은 지번이면 주소 좌표가 같아 이름으로 다시
+    poi.save(ppath, pcache)
     bldg.save(bpath, bcache)
     ranks = price_ranks(apts, now, {hid: rows for hid, rows in (pre_all or {}).items() if hid not in moved})
     PRE_RANKS.clear()
@@ -938,10 +949,17 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         info = info_from(krows, sd["sido"])
         if not info and not a.get("mem"):
             info = bldg.get(bcache, a["c"], bname(a), a["j"])   # K-apt 에 없는 작은 단지: 건축물대장
-        if info and len(krows) == 1:   # K-apt 가 '대우마리나1,2차' 처럼 여러 차수를 한 줄로: 세대수는 합계라고 밝힘 (2차만의 세대수는 모름)
-            mm = re.search(r"(\d+(?:\s*[,·]\s*\d+)+)\s*(차|단지)", krows[0].get("name") or "")
-            if mm and len(re.findall(r"\d+", _PAREN.sub("", a["n"]))) <= 1:
-                info = dict(info, hhs="·".join(re.findall(r"\d+", mm.group(1))) + mm.group(2) + " 합계")
+        if info and len(krows) == 1:   # K-apt 가 '대우마리나1,2차' 처럼 여러 차수를 한 줄로: 건축물대장 동별로 이 차수만 (못 나누면 합계라고 밝힘)
+            mm = MULTI_KAPT.search(krows[0].get("name") or "")
+            nums = re.findall(r"\d+", _PAREN.sub("", a["n"]))
+            if mm and len(nums) <= 1:
+                oth = [((re.findall(r"\d+", _PAREN.sub("", apts[x]["n"])) or [""])[-1], apts[x].get("by") or "")
+                       for x in mates.get((a["c"], a["u"], a["j"]), []) if x != k]
+                g = bldg.split(bcache, a["c"], bname(a), a["j"], nums[0] if nums else "", a.get("by") or "", oth) if oth else {}
+                if g:
+                    info = dict(info, hh=g["hh"], bd=g["bd"], mf=g["mf"] or info.get("mf"), ad=g["ad"] or info.get("ad"))
+                else:
+                    info = dict(info, hhs="·".join(re.findall(r"\d+", mm.group(1))) + mm.group(2) + " 합계")
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])

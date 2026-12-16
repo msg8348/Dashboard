@@ -7,6 +7,7 @@
 """
 import json
 import math
+import re
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +74,11 @@ def find(addr, name):
         d = _k("search/keyword.json", query=f"{addr.split()[-2] if len(addr.split()) > 2 else ''} {name}".strip())
     if not d:
         return None
-    x, y = d[0]["x"], d[0]["y"]
+    return around(d[0]["x"], d[0]["y"])
+
+
+def around(x, y):
+    """좌표 → {x, y, sc, st, bus} (가까운 초등학교·역 출구·버스정류장)"""
     out = {"x": round(float(x), 6), "y": round(float(y), 6)}
     sc = [z for z in _k("search/category.json", category_group_code="SC4", x=x, y=y, radius=MAX_SCHOOL_M, sort="distance")
           if z["category_name"].endswith("초등학교")]
@@ -95,6 +100,52 @@ def find(addr, name):
     if b:
         out["bus"] = [b[0], walk_min(b[1])]
     return out
+
+
+def relocate(cache, targets, today, budget=300):
+    """한 지번에 여러 단지(대우마리나1·2차)가 있으면 주소 좌표가 같음 → 카카오 장소 검색으로 단지 이름 위치를 찾아 다시 (한 번만).
+    targets: {단지번호: (동, 실거래 단지명)}. 주소 좌표에서 1km 안, 이름의 번호(1·2차)가 같은 아파트만."""
+    if not KAKAO:
+        return 0
+    t = today.strftime("%Y%m%d")
+    todo = [k for k in targets if (cache.get(k) or {}).get("x") and not cache[k].get("kw")][:budget]
+    used, moved = {}, 0
+    for k in todo:
+        u, n = targets[k]
+        c = cache[k]
+        num = re.findall(r"\d+", re.sub(r"\([^)]*\)", "", n))
+        base = re.sub(r"[\d\s\-]+|차$|단지$", "", re.sub(r"\([^)]*\)", "", n))[:4]
+        try:
+            docs = _k("search/keyword.json", query=f"{u} {n}", x=c["x"], y=c["y"], radius=1000, sort="distance")
+        except RuntimeError:
+            continue
+        best = None
+        for z in docs:
+            pn = z.get("place_name") or ""
+            core = re.sub(r"\d+동$", "", pn.replace(" ", ""))
+            if "아파트" not in (z.get("category_name") or "") or base not in core.replace(" ", ""):
+                continue
+            if re.findall(r"\d+", re.sub(r"\d+동", "", core)) != num:
+                continue
+            best = z
+            break
+        c["kw"] = t
+        if not best or (best["x"], best["y"]) in used:
+            continue
+        used[(best["x"], best["y"])] = k
+        try:
+            new = around(best["x"], best["y"])
+        except RuntimeError:
+            continue
+        dm = int(_dist(c["x"], c["y"], best["x"], best["y"]))
+        for f in ("sc", "st", "bus", "bk", "amv", "asv", "mzv"):   # 학교 배정·학원가·중학교는 새 좌표로 다시
+            c.pop(f, None)
+        c.update(new)
+        moved += 1
+        print(f"📍 {u} {n}: 같은 지번 단지 → '{best['place_name']}' 위치로 ({dm}m 이동)")
+    if todo:
+        print(f"📍 같은 지번 단지 위치 다시 찾기: {moved}/{len(todo)}곳")
+    return moved
 
 
 def update(cache, targets, today, budget=1500, workers=6):
