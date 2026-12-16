@@ -30,7 +30,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const mdiff = (a, b) => { const n = mIdx(b) - mIdx(a), y = Math.floor(n / 12), m = n % 12; return (y ? y + '년' : '') + (m ? m + '개월' : '') || '0개월'; };
   const ago = days => { const t = new Date(+TODAY.slice(0, 4), +TODAY.slice(4, 6) - 1, +TODAY.slice(6, 8) - days); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
   const d365 = ago(365), d92 = ago(92);
-  const grp = a => String(Math.floor(a));
+  const af = a => String(Math.floor(a));   // 전용면적 정수
+  // 같은 평이면 한 평형으로 묶음 — 108㎡·109㎡가 둘 다 44평이면 '108·109㎡' 하나 (지도 단지 카드의 44평 탭과 같은 묶음)
+  const REP = {}, MEM = {};
+  { const fp = Object.assign({}, D.pg || {}), byP = {};   // pg: 전용 정수 → 평 (지도 단지 카드와 같은 계산)
+    Object.keys(fp).sort((a, b) => a - b).forEach(f => { const p = fp[f]; if (!byP[p]) byP[p] = f; REP[f] = byP[p]; (MEM[byP[p]] = MEM[byP[p]] || []).push(f); }); }
+  const grp = a => REP[af(a)] || af(a);
+  const tyN = k => (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';
   const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
 
   // ---- 평형(전용면적 정수) 목록: 기본은 84
@@ -40,24 +46,26 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
   let cur = (() => {   // 처음 평형: 지도에서 넘긴 평형(?a=) → 84㎡ → 84에 가장 가까운 평형(±5) → 전체
     let q = ''; try { q = new URLSearchParams(location.search).get('a') || ''; } catch (e) {}
+    if (REP[q]) q = REP[q];
     if (TYPES.includes(q)) return q;
-    if (TYPES.includes('84')) return '84';
+    const e = REP['84'] || '84'; if (TYPES.includes(e)) return e;
     const n = TYPES.filter(k => Math.abs(k - 84) <= 5).sort((a, b) => Math.abs(a - 84) - Math.abs(b - 84));
     return n[0] || 'all';
   })();
   let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
-  const curL = () => cur === 'all' ? '전체 평형' : cur + '㎡';
+  const curL = () => cur === 'all' ? '전체 평형' : tyN(cur);
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
   const HI = new Set(), AREAS = {};
   { const best = {}; S.slice().reverse().forEach(t => { const g = grp(t[4]); if (t[1] > (best[g] || 0)) { if (best[g]) HI.add(t); best[g] = t[1]; } }); }
   const HIJ = new Set();   // 전세 신고가 = 같은 평형 전세에서 그때까지(2011년~)의 최고 보증금을 넘은 거래
   { const best = {}; R.slice().reverse().forEach(t => { if (t[2]) return; const g = grp(t[4]); if (t[1] > (best[g] || 0)) { if (best[g]) HIJ.add(t); best[g] = t[1]; } }); }
   S.concat(R).forEach(t => (AREAS[grp(t[4])] = AREAS[grp(t[4])] || new Set()).add(t[4]));
+  const AF = {}; S.concat(R).forEach(t => (AF[af(t[4])] = AF[af(t[4])] || new Set()).add(t[4]));   // 같은 전용 정수 안에 면적이 여럿이면 소수까지
 
   function drawTypes() {
     const box = $('types'), sl = box.scrollLeft;
-    box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : k + '㎡'}</button>`).join('') : '';
+    box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : tyN(k)}</button>`).join('') : '';
     box.scrollLeft = sl;
     box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
@@ -81,7 +89,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     list(T, RT);
     if (!full) chart(lowOut(T), J);
   }
-  const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AREAS[grp(t[4])].size > 1) ? String(Math.floor(t[4] * 100 + 1e-6) / 100) : grp(t[4]));   // 면적은 소수 둘째 자리까지(59.9987 → 59.99), ㎡ 없이 짧게   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
+  const tyL = t => (D.tl && D.tl[String(t[4])]) || ((D.by >= 2020 && AF[af(t[4])].size > 1) ? String(Math.floor(t[4] * 100 + 1e-6) / 100) : af(t[4]));   // 면적은 소수 둘째 자리까지(59.9987 → 59.99), ㎡ 없이 짧게   // 청약홈 타입(84A) → 없으면 2020년 이후 여러 면적은 면적 그대로
 
   function hiLine(T, J) {   // 한 줄: 매매 최고 ○억 yy.mm · 전세 최고 ○억 yy.mm (넘치면 글자를 줄여 한 줄 유지)
     const mx = a => a.reduce((x, y) => !x || y[1] > x[1] ? y : x, null);
@@ -119,8 +127,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       const ol = k[0] === 'o', bar = ol && !ob++ ? `<tr class="obar"><td colspan="5">재건축 전 · <b>${D.o.n}</b> <span>(${D.o.by}년 준공)</span></td></tr>` : '';
       if (bar) prev = ym;
       const d = bar + `<tr class="${nm || bar ? 'm1' : ''}${ol ? ' old' : ''}"><td class="dt"><b>${nm || bar ? ymL(ym) : ''}</b><span>${String(t[0]).slice(6)}</span></td>`;
-      if (k === 'os') return d + `<td class="p"><span class="kd s">매매</span><span class="pv">${won(t[1])}</span></td><td class="ty">${grp(t[4])}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt"></td></tr>`;
-      if (k === 'or') { const w = t[2] > 0; return d + `<td class="p ${w ? 'w' : 'j'}"><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span>${w ? won(t[1]) + '/' + t[2].toLocaleString() : '<span class="pv">' + won(t[1]) + '</span>'}</td><td class="ty">${grp(t[4])}</td><td class="df">${t[3]}층</td><td class="nt"></td></tr>`; }
+      if (k === 'os') return d + `<td class="p"><span class="kd s">매매</span><span class="pv">${won(t[1])}</span></td><td class="ty">${af(t[4])}</td><td class="df">${dong(t[3])}${t[2]}층</td><td class="nt"></td></tr>`;
+      if (k === 'or') { const w = t[2] > 0; return d + `<td class="p ${w ? 'w' : 'j'}"><span class="kd ${w ? 'w' : 'j'}">${w ? '월세' : '전세'}</span>${w ? won(t[1]) + '/' + t[2].toLocaleString() : '<span class="pv">' + won(t[1]) + '</span>'}</td><td class="ty">${af(t[4])}</td><td class="df">${t[3]}층</td><td class="nt"></td></tr>`; }
       if (k === 'x') return d + `<td class="p xr"><span class="kd x">매매</span><span class="pv">${won(t[1])}</span></td>` +
         `<td class="ty xr">${tyL(t)}</td><td class="df xr">${dong(t[3])}${t[2]}층</td><td class="nt"><span class="nb xb">해제</span></td></tr>`;
       if (k === 's') return d + `<td class="p"><span class="kd ${t[6] ? 'b' : 's'}">${t[6] ? '분양권' : '매매'}</span><span class="pv">${won(t[1])}</span>${HI.has(t) ? '<span class="stk">신고가</span>' : ''}</td>` +
