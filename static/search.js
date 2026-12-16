@@ -17,8 +17,11 @@
       D.documentElement.classList.add('pw');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
       if (!/\/major(\.html)?$/.test(location.pathname)) {   // 주간변동률 등: 제목 줄 빼고 칸 너비에 맞춰 크게 · 닫기 버튼
-        const st = D.createElement('style'); st.textContent = 'html.pw .topbar{display:none!important}html.pw body{padding-top:56px!important}.ndp-pwx{position:fixed;top:16px;right:24px;z-index:50;height:34px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.18)}'; D.head.appendChild(st);
-        const go = () => { const x = D.createElement('button'); x.type = 'button'; x.className = 'ndp-pwx'; x.textContent = '닫기 ✕'; x.onclick = () => P.close(); D.body.appendChild(x); };
+        const st = D.createElement('style'); st.textContent = 'html.pw .topbar{display:none!important}html.pw body{padding-top:56px!important}.ndp-pwx{position:fixed;top:16px;right:24px;z-index:50;height:34px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.18)}'
+          + '.ndp-pwr{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ndp-pwr>.tabs{flex:1;margin-bottom:0!important}.ndp-pwr .ndp-pwx{position:static;flex:none;box-shadow:none}html.pw.pwr body{padding-top:16px!important}'; D.head.appendChild(st);
+        const go = () => { const x = D.createElement('button'); x.type = 'button'; x.className = 'ndp-pwx'; x.textContent = '닫기 ✕'; x.onclick = () => P.close();
+          const tb = /\/weekly(\.html)?$/.test(location.pathname) && D.getElementById('tabs');   // 주간변동률: 닫기는 탭 줄 오른쪽 (오른·내린 곳 옆)
+          if (tb) { const r = D.createElement('div'); r.className = 'ndp-pwr'; tb.parentNode.insertBefore(r, tb); r.append(tb, x); D.documentElement.classList.add('pwr'); } else D.body.appendChild(x); };
         if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', go); else go();
       }
     } else if (/[?&]pc=1/.test(location.search)) {   // 지도
