@@ -25,7 +25,9 @@
         + 'html.pcm:not(.pll) .sh.one{left:16px;right:auto;bottom:16px;width:390px;max-width:none;margin:0;border-radius:18px;box-shadow:0 6px 24px rgba(20,30,60,.22)}'
         + 'html.pll .sh{display:flex!important;left:0;right:auto;top:0;bottom:0;width:430px;max-width:none;height:auto!important;margin:0;border-radius:0;padding-top:68px;box-shadow:2px 0 14px rgba(20,30,60,.12);transition:none}'
         + 'html.pll .sh .gr,html.pll .smr{display:none}html.pll .sh .hd{cursor:default}html.pll #mw{left:430px}'
-        + 'html.pll.pcc .sh{display:none!important}html.pll.pcc #mw{left:0}html.pov .fl{padding-left:446px}';
+        + 'html.pll.pcc .sh{display:none!important}html.pll.pcc #mw{left:0}html.pov .fl{padding-left:446px}'
+        + 'html.pll:not(.pcc) .sh.one{bottom:auto;border-radius:0 0 18px 0;box-shadow:2px 4px 18px rgba(20,30,60,.18)}html.pll:not(.pcc):has(.sh.one) #mw{left:0}html.pll:not(.pcc):has(.sh.one) .fl{padding-left:446px}';   // 목록 칸에서 단지를 고르면: 카드 높이만 칸으로 · 아래는 지도
+      { let one = null; const ob = () => { const sh = D.getElementById('sh'); if (!sh) return; new MutationObserver(() => { const o = sh.classList.contains('one'); if (o === one) return; const was = one; one = o; if (was !== null && D.documentElement.classList.contains('pll') && !D.documentElement.classList.contains('pcc')) { try { window.ndpWide && window.ndpWide(o); } catch (e) {} } }).observe(sh, { attributes: true, attributeFilter: ['class'] }); one = sh.classList.contains('one'); }; if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ob); else ob(); }
       D.head.appendChild(st);
     } else {   // 왼쪽 화면: 지도 링크 → 지도 · 주요거래 → 지도 옆에 크게
       D.documentElement.classList.add('pcl');
