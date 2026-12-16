@@ -121,7 +121,7 @@
   box.querySelector('.rl').addEventListener('click', e => {
     const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
     const h = a.dataset.h;
-    if (h === '#map') { closeW(); mode = 'list'; cl = false; save(); unpick(); if (!mf) mapAt(''); lay(); return; }   // 지도: 고른 단지 카드 없이 목록부터
+    if (h === '#map') { closeW(); mode = 'list'; cl = true; save(); unpick(); if (!mf) mapAt(''); lay(); return; }   // 지도: 다른 칸·단지 카드 모두 닫고 지도만 (목록은 › 로 펼침)
     if (h === '#more') { closeW(); if (mode === 'list' || cl) { mode = 'page'; cl = false; save(); lay(); } try { lw().openMenu(); } catch (_) {} return; }
     if (h === 'major.html') { unpick(); major(''); return; }
     if (h === 'weekly.html') { unpick(); wide(ROOT + h); return; }
