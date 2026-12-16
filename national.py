@@ -1163,7 +1163,7 @@ def main():
                                                             1 if c["k"] == "pre" else 0, 1 if c.get("up") else 0, c.get("h", "")]
                                                            for c in sale_ctx["cards"] if c["k"] in ("sale", "pre")]},
                       f, ensure_ascii=False, separators=(",", ":"))
-        favc = [c for c in sale_ctx["cards"] if c.get("h")]   # 관심단지 화면용 (최근 7일, 단지 페이지 있는 거래)
+        favc = [dict(c, nw=1) for c in sale_ctx["cards"] if c.get("h")]   # 관심단지 화면용 (최근 7일, 단지 페이지 있는 거래) · nw=오늘 공개분
         if not fallback:   # 날짜별 기준값도 보관 (최근 3일) — 신규 공개가 없는 날 전날 기준으로 다시 보여줄 때 사용
             for src, h in (("sale", highs_s), ("rent", highs_r)):
                 by = sdb[src].setdefault("highs3_by", {})
