@@ -464,14 +464,23 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     try { localStorage.setItem(k, JSON.stringify(seen)); } catch (e) {}
     navigator.sendBeacon(PUSH_API + '/hit', new Blob([JSON.stringify(m)], { type: 'text/plain' }));
   })();
-  // ---- 들어온 곳: 옆집얼마 앱 · 홈 화면 아이콘으로 연 방문 (세션마다 1번, 종류만 — 현황판 '검색 유입'에서 '직접'과 나눠 셈)
+  // ---- 들어온 곳: 옆집얼마 앱 · 홈 화면 아이콘 · 네이버 카페 글 링크(?from=cafe)로 연 방문 (세션마다 1번, 종류만 — 현황판 '검색 유입'에서 '직접'과 나눠 셈)
   (function src() {
+    let cafe = false;
+    try {   // 카페 글 링크 표시: 주소에서 지움 (복사·공유된 주소로 다시 세지 않게) · 들어온 곳 정보가 없을 때만 셈 (있으면 현황판이 그 주소로 셈)
+      const u = new URL(location.href);
+      if (u.searchParams.get('from') === 'cafe') {
+        u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        let rh = ''; try { rh = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+        cafe = !rh;
+      }
+    } catch (e) {}
     if (!navigator.sendBeacon) return;
     const C = window.Capacitor, app = !!(C && C.isNativePlatform && C.isNativePlatform());
     const pwa = !app && ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true);
-    if (!app && !pwa) return;
+    if (!app && !pwa && !cafe) return;
     try { if (sessionStorage.getItem('ndp_src')) return; sessionStorage.setItem('ndp_src', '1'); } catch (e) { return; }
-    try { navigator.sendBeacon(PUSH_API + '/ev', 'src|' + (app ? 'app' : 'pwa')); } catch (e) {}
+    try { navigator.sendBeacon(PUSH_API + '/ev', 'src|' + (app ? 'app' : pwa ? 'pwa' : 'cafe')); } catch (e) {}
   })();
   // ---- 체류시간: 화면이 보이는 동안만 재서, 숨겨질 때(앱 전환·닫기) 초만 보냄 (화면 종류·초만, 개인 정보 없음)
   (function dwell() {

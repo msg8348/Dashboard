@@ -36,7 +36,7 @@
 | dwbin | D1 `dwbin` | 체류시간 구간별 횟수 (10초 미만 … 10분 이상) |
 | users | D1 `members` | 카카오·Apple 로그인 가입자: 오늘·이번 주 신규, 누적, 카카오/Apple, 날짜별·24시간 신규 |
 | mapv | Web Analytics `/map` 페이지뷰 | 지도 사용량: 이번 달·오늘 지도 화면 열린 횟수 (= 네이버 지도 불러온 횟수 근사). 화면에서 네이버 클라우드 월 한도 600만 회와 비교 · 월말 예상 |
-| ref | Web Analytics `sum.visits` 를 `refererHost` 로 나눔 (최근 30일, 하루씩 · D1 `stats_day` 의 `ref|` 키에 보관) + D1 `events` (ev='src') | 검색 유입: `days` = `[날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등), 전체]`, `src` = 옆집얼마 앱('app')·홈 화면 아이콘('pwa')으로 연 방문 `[날짜, 종류, 수]` — 사이트가 세션마다 1번 `/ev` 로 'src|app·pwa' 보냄(26.12.16부터). 화면에서 '그 외'에서 앱·홈 아이콘을 빼 '직접 · 기타'로 표시. 기간 = 오늘·이번 주·이번 달·누적(보관된 날부터) |
+| ref | Web Analytics `sum.visits` 를 `refererHost` 로 나눔 (최근 30일, 하루씩 · D1 `stats_day` 의 `ref|` 키에 보관) + D1 `events` (ev='src') | 검색 유입: `days` = `[날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등), 전체, 네이버 카페(cafe.naver.com)]`, `src` = 옆집얼마 앱('app')·홈 화면 아이콘('pwa')·네이버 카페 글 링크('cafe' = `?from=cafe` 이고 들어온 곳 정보 없음)으로 연 방문 `[날짜, 종류, 수]` — 사이트가 세션마다 1번 `/ev` 로 'src|app·pwa·cafe' 보냄(26.12.16부터). 화면에서 '그 외'에서 앱·홈 아이콘·카페 링크를 빼 '직접 · 기타'로 표시, 네이버 카페 = cafe.naver.com 방문 + 'cafe'. 기간 = 오늘·이번 주·이번 달·누적(보관된 날부터) |
 | cf | GraphQL `workersInvocationsAdaptive` + `pagesFunctionsInvocationsAdaptiveGroups` (UTC 날짜) | Cloudflare 하루 요청: 단지·분양권 페이지(Pages Functions) + 알림·조회수·현황 Worker 합계. 화면에서 무료 한도 하루 10만 회와 비교 · 최근 7일 최고. 한국 오전 9시에 0부터 |
 
 `members` 는 알림 서버(`cloudflare/push`)가 처음 로그인할 때 넣고 계정 삭제 때 지움. 이 기능 전 가입자는 살아 있는 세션으로 한 번 채워서 가입 날짜가 대략적임.

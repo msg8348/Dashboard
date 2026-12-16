@@ -4,6 +4,8 @@
 
 > 운영 규칙: 화면 수정 후 수동 배포(Dashboard.yml)는 `fetch: false` 로 — 국토부 실거래 수집은 평일 자동 실행(화~토 05시·Cloudflare 확인)만. (2026-11-22 사용자 요청: 주말에 작은 공개일이 생기지 않게)
 
+> 운영 규칙: 네이버 카페에 올리는 글(자동화 포함)의 옆집얼마 링크에는 **모두** 끝에 `?from=cafe` 를 붙인다 — 주소에 이미 `?`가 있으면 `&from=cafe`, `#`이 있으면 그 앞에. 예: `https://nextdoorprice.com/?from=cafe`, `https://nextdoorprice.com/busan/apt/26290-36.html?from=cafe`. 현황판 '검색 유입'의 '네이버 카페' 줄로 셈 (static/search.js src() · cloudflare/stats). (2026-12-16 사용자 요청)
+
 ## 0. 앱 1.0 제출 — 2026-12-15
 - 완료: Mac 에서 #744·#754·#715~#717 반영 빌드 → 폰 설치·확인(상태바·새로고침 아이콘·오프라인·시작 화면) → Archive 1.0(1) → App Store Connect 업로드(22:20)
   - Mac 에 Node 없음 → `cap sync` 대신 app/www 파일과 capacitor.config.json 을 ios/App/App 에 직접 복사

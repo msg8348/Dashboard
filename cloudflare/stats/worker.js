@@ -253,10 +253,11 @@ async function site(env, tag, startDay, now, topN = 30, names = false) {
 }
 
 // ---- 들어온 곳 (검색 유입): 날짜별 방문을 들어온 사이트(refererHost)로 나눔 — 첫날부터, 하루씩
-// [날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등 다른 검색 포함), 전체]. 지난 날은 D1(stats_day, 'ref|' 키)에 보관,
+// [날짜, 네이버, 구글, 카카오톡·SNS, 그 외(직접·다음 등 다른 검색 포함), 전체, 네이버 카페]. 지난 날은 D1(stats_day, 'ref|' 키)에 보관,
 // 보관 안 된 날은 요청마다 REF_NEW_MAX 개씩만 새로 물음 (외부 호출 50개 제한)
 const REF_NEW_MAX = 4;
 const refKind = h => { h = String(h || '').toLowerCase();
+  if (/(^|\.)cafe\.naver\.com$/.test(h)) return 5;   // 네이버 카페 (26.12.16부터 따로 — 전엔 네이버 검색에 섞임)
   if (/(^|\.)naver\.com$/.test(h)) return 1;
   if (/(^|\.)google\.[a-z.]+$/.test(h)) return 2;
   if (/(^|\.)(kakao\.com|kakaocorp\.com|instagram\.com|facebook\.com|t\.co|x\.com|twitter\.com|band\.us|youtube\.com|threads\.net)$/.test(h)) return 3;
@@ -266,7 +267,7 @@ async function refDay(env, tag, day, isToday) {
   if (!isToday && MEM.has(mk)) return MEM.get(mk);
   const s = Date.parse(day + 'T00:00:00+09:00'), e = Math.min(s + 86400e3, Date.now());
   const a = await gql(env, tag, s, e, 'r: rumPageloadEventsAdaptiveGroups(limit: 200, orderBy: [sum_visits_DESC], filter: FILTER) { sum { visits } dimensions { refererHost } }');
-  const out = [0, 0, 0, 0, 0];
+  const out = [0, 0, 0, 0, 0, 0];
   for (const r of a.r) { const v = r.sum.visits || 0; if (!v || /(^|\.)nextdoorprice\.com$/.test(r.dimensions.refererHost || '')) continue; out[refKind(r.dimensions.refererHost)] += v; out[0] += v; }
   if (!isToday) {
     MEM.set(mk, out);
@@ -288,7 +289,7 @@ async function refDays(env, tag, now) {
   const miss = list.filter(d => d !== todayS && !MEM.has('ref|' + tag + '|' + d)).slice(-REF_NEW_MAX);
   const ask = list.filter(d => d === todayS || MEM.has('ref|' + tag + '|' + d) || miss.includes(d));
   const res = await Promise.all(ask.map(d => refDay(env, tag, d, d === todayS)));
-  return { days: ask.map((d, i) => { const o = res[i]; return [d, o[1], o[2], o[3], o[4], o[0]]; }), wait: list.length - ask.length };
+  return { days: ask.map((d, i) => { const o = res[i]; return [d, o[1], o[2], o[3], o[4], o[0], o[5] || 0]; }), wait: list.length - ask.length };
 }
 
 // ---- Cloudflare 하루 요청 한도 (무료 플랜: Workers + Pages Functions 합쳐 하루 10만 회, UTC 0시 = 한국 오전 9시에 0부터)
