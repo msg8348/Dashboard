@@ -252,7 +252,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       const st = document.createElement('style');
       st.textContent = `.ndp-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;background:#1d2433;color:#fff;border-radius:14px;padding:12px 16px;font-family:inherit;font-size:14px;line-height:1.45;letter-spacing:-.2px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(15,22,40,.25)}
 .ndp-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.ndp-toast{word-break:keep-all}.ndp-toast b{font-weight:800}.ndp-toast small{display:block;color:#b9c1ce;font-size:12.5px;margin-top:2px}
+.ndp-st{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round;margin-right:.1em}.ndp-toast{word-break:keep-all}.ndp-toast b{font-weight:800}.ndp-toast small{display:block;color:#b9c1ce;font-size:12.5px;margin-top:2px}
 .ndp-toast .row{display:flex;align-items:center;gap:14px}.ndp-toast .row>div{flex:1;min-width:0}
 .ndp-toast a{flex:none;color:#ffd84d;font-weight:800;font-size:13.5px;text-decoration:none;white-space:nowrap}`;
       document.head.appendChild(st);
@@ -265,7 +265,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     if (!now) return Fav.toast('<div class="row"><div>관심단지에서 뺐어요<small>이 단지의 실거래 알림도 더 이상 오지 않아요</small></div></div>', 2400);
     const v = (() => { try { return JSON.parse(localStorage.getItem('ndp_notify')) || {}; } catch (e) { return {}; } })();
     const off = !v.fav || ('Notification' in window && !(Push.pn && Push.pn()) && Notification.permission !== 'granted');
-    Fav.toast(`<div class="row"><div>⭐ <b>관심단지에 담았어요</b><small>${off ? '알림을 켜면 새 실거래를 알려드려요' : '새 실거래가 뜨면 알림으로 알려드려요'}</small></div>${off ? `<a href="${ROOT}settings.html">알림 켜기 ›</a>` : `<a href="${ROOT}fav.html">관심단지 ›</a>`}</div>`);
+    Fav.toast(`<div class="row"><div><svg class="ndp-st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><b>관심단지에 담았어요</b><small>${off ? '알림을 켜면 새 실거래를 알려드려요' : '새 실거래가 뜨면 알림으로 알려드려요'}</small></div>${off ? `<a href="${ROOT}settings.html">알림 켜기 ›</a>` : `<a href="${ROOT}fav.html">관심단지 ›</a>`}</div>`);
   };
   window.NDPFav = Fav;
   // ---- 카카오·Apple 로그인: 관심단지를 계정에 저장 (알림 서버 /auth/kakao · /auth/apple · /me/fav) — 토큰은 이 기기 localStorage
@@ -338,7 +338,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     },
     ask(it) {
       try { sessionStorage.setItem('ndp_pend', JSON.stringify(it)); } catch (e) {}
-      Gate.show('⭐ 관심단지 저장', '로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
+      Gate.show('<svg class="ndp-st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>관심단지 저장', '로그인하면 관심단지를 저장하고<br>어느 기기에서나 볼 수 있어요', () => { try { sessionStorage.removeItem('ndp_pend'); } catch (e) {} });
     },
     rg() {   // 관심지역 고르기 전: 로그인 안 했으면 안내 시트 띄우고 true
       if (Cloud.on()) return false;
@@ -350,7 +350,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       if (!g) {
         const st = document.createElement('style');
         st.textContent = `.ndg-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:80}.ndg{position:fixed;left:0;right:0;bottom:0;z-index:81;background:#fff;border-radius:20px 20px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:520px;margin:0 auto;text-align:center}
-.ndg b{display:block;font-size:18px;font-weight:800;color:#17202c}.ndg p{font-size:14px;color:#5b6676;margin:8px 0 16px;line-height:1.5}
+.ndp-st{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round;margin-right:.1em}.ndg b{display:block;font-size:18px;font-weight:800;color:#17202c}.ndg p{font-size:14px;color:#5b6676;margin:8px 0 16px;line-height:1.5}
 .ndg .kb,.ndg .ab{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:14px;background:#FEE500;color:rgba(0,0,0,.85);cursor:pointer}.ndg .kb svg,.ndg .ab svg{width:18px;height:18px}.ndg .ab{margin-top:8px;background:#000;color:#fff}.ndg .ab[hidden],.ndg .kb[hidden]{display:none}
 .ndg .no{margin-top:8px;width:100%;font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:#8a94a3;padding:10px;cursor:pointer}`;
         document.head.appendChild(st);
@@ -363,7 +363,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
         g.querySelector('.ab').onclick = () => Cloud.login('apple');
       }
       g.querySelector('.kb').hidden = !Cloud.has('kakao'); g.querySelector('.ab').hidden = !Cloud.has('apple');
-      g.querySelector('.ndg b').textContent = title; g.querySelector('.ndg p').innerHTML = text; g._close = onClose;
+      g.querySelector('.ndg b').innerHTML = title; g.querySelector('.ndg p').innerHTML = text; g._close = onClose;   // 제목도 코드 안 문구만 (별 아이콘)
       g.hidden = false;
     },
     async done() {   // 로그인하고 돌아옴 → 누르려던 단지 저장
