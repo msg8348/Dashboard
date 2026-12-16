@@ -133,7 +133,7 @@ let KEY = new URLSearchParams(location.search).get('k') || '';
 try { if (KEY) localStorage.setItem('k', KEY); else KEY = localStorage.getItem('k') || ''; } catch (e) {}
 if (location.search.includes('k=')) history.replaceState(null, '', location.pathname);   // 주소창에 키를 남기지 않음
 
-const NAMES = { '': '홈', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', rate: '금리', budget: '나의 예산', fav: '관심단지' };
+const NAMES = { '': '홈', map: '지도', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', rate: '금리', budget: 'AI단지추천', fav: '관심단지', cmp: '단지비교', school: '학군', supply: '입주·미분양', nearby: '내 주변 실거래', settings: '설정', privacy: '개인정보처리방침', terms: '이용안내·저작권', contact: '문의하기' };
 const SIDO = { seoul: '서울', busan: '부산', gyeonggi: '경기', incheon: '인천', daegu: '대구', daejeon: '대전', ulsan: '울산', sejong: '세종', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주', 'gwangju-jeonnam': '전남광주' };
 const pname = p0 => {   // 주소 → 이름 (Pages 는 .html 없는 주소로도 잡힘)
   const p = p0.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/^\/+|\/+$/g, '');
