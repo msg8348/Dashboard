@@ -100,6 +100,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "bd": nt.get("bd", 0), "fl": nt.get("fl", 0),
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
+            "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
         })
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
