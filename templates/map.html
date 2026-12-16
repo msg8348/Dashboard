@@ -80,15 +80,15 @@
   .nv{background:transparent;color:var(--ink);padding:2px 2px 0}   /* 단지 카드 (흰 배경) */
   .nv .h{display:flex;justify-content:flex-start;align-items:flex-start;gap:6px}.nv .h>div{flex:1}
   .pls,.pdt{display:grid;place-items:center;flex:none;height:30px;padding:0 11px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:800;text-decoration:none;margin-top:-2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .pls{border:1.5px solid #d6dbe2;background:#fff;color:#34404f}.pdt{background:var(--teal,#0f7a5f);color:#fff}
-  html.dk .pls{background:transparent;border-color:#3a4557;color:#c9d1dd}html.dk .pdt{color:#0b1f1a}
+  .pls{border:1.5px solid #d6dbe2;background:#fff;color:#34404f}.pdt{background:var(--teal);color:#fff}
+  html.dk .sh .pls{background:transparent;border-color:#3a4557;color:#c9d1dd}html.dk .sh .nv .pr [stroke="#2f5bd3"]{stroke:#7fa2ff}html.dk .sh .nv .pr [fill="#2f5bd3"]{fill:#7fa2ff}html.dk .sh .nv .pr [stop-color="#2f5bd3"]{stop-color:#7fa2ff}html.dk .sh .nv .pr [stroke="#0f8a74"]{stroke:#5fdcbf}html.dk .sh .nv .pr [fill="#0f8a74"]{fill:#5fdcbf}
   .nv h3{font-size:18px;font-weight:800;letter-spacing:-.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nv .mt{font-size:12px;color:#6b7684;margin:1px 0 8px}
   .favb{width:34px;height:34px;flex:none;border:0;background:none;padding:0;margin:-4px -6px 0 0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}   /* 관심단지 별 (단지 페이지 별과 같은 모양·색) */
   .favb svg{width:24px;height:24px;fill:none;stroke:#b7bfcc;stroke-width:1.9;stroke-linejoin:round;transition:transform .12s}
   .favb:active svg{transform:scale(.88)}
   .favb.on svg{fill:#f5b301;stroke:#f5b301}
-  html.dk .favb svg{stroke:#5d6778}html.dk .favb.on svg{fill:#f5b301;stroke:#f5b301}
+  html.dk .sh .favb svg{stroke:#8d98aa}html.dk .sh .favb.on svg{fill:#f5b301;stroke:#f5b301}
   .nv .favb{transform:scale(.92);transform-origin:top left;margin:-3px -2px 0 -6px}
   .nv .ty{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.nv .ty::-webkit-scrollbar{display:none}
   .nv .ty button{flex:none;height:26px;padding:0 10px;border-radius:13px;border:1px solid #d6dbe2;background:transparent;color:#4a5566;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
@@ -121,7 +121,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:6px}.ch.one{flex-wrap:nowrap}.ch.one button{flex:1 1 0;min-width:0;padding:0 4px;white-space:nowrap}.ch button{height:36px;padding:0 13px;border-radius:18px;border:0;background:#f3f5f8;font:inherit;font-size:14px;font-weight:700;color:#34404f;cursor:pointer}.ch button.on{background:var(--teal);color:#fff}
   .fs .ok{display:flex;gap:8px;margin-top:4px}.fs .ok button{height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}.fs .ok .r,.fs .ok .s{flex:0 0 25%;background:#f3f5f8;color:#4a5566;font-size:15px}.fs .ok .s{color:var(--navy)}.fs .ok .s.ok2{background:#e3f4ef;color:#0f8a74}.fs .ok .g{flex:1;background:var(--teal);color:#fff}
   html.dk body,html.dk .topbar{background:#0f141d}html.dk .topbar{box-shadow:0 0 0 100vmax #0f141d}
-  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .nv{color:#e8ecf2}html.dk .nv .mt,html.dk .nv .pr span,html.dk .nv .tx{color:#97a1b1}html.dk .nv .tx b{color:#e8ecf2}html.dk .nv .tx b.hi{color:#ff6b6f}html.dk .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .nv .pr .v{color:#7fa2ff}html.dk .nv .pr .v.j,html.dk .nv .tx em{color:#5fdcbf}html.dk .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
+  html.dk .sh,html.dk .fs{background:#181f2c;color:#e8ecf2}html.dk .li{color:#e8ecf2;border-color:#283141}html.dk .li .lt b{color:#e8ecf2}html.dk .sh .nv{color:#e8ecf2}html.dk .sh .nv .mt,html.dk .sh .nv .pr span,html.dk .sh .nv .tx{color:#97a1b1}html.dk .sh .nv .tx b{color:#e8ecf2}html.dk .sh .nv .tx b.hi{color:#ff6b6f}html.dk .sh .nv .ty button{border-color:#3a4558;color:#c3cad5}html.dk .sh .nv .ty button.on{background:#e8ecf2;color:#171c3b;border-color:#e8ecf2}html.dk .sh .nv .pr .v{color:#7fa2ff}html.dk .sh .nv .pr .v.j,html.dk .sh .nv .tx em{color:#5fdcbf}html.dk .sh .nv .pr [stroke="#1d2a4a"]{stroke:#e8ecf2}html.dk .sh .nv .pr circle[fill="#1d2a4a"]{fill:#e8ecf2}
   html.dk .ch button,html.dk .fs .ok .r,html.dk .fs .ok .s{background:#232c3b;color:#d5dbe3}html.dk .seg{background:#232c3b}html.dk .seg button.on{background:#181f2c;color:#e8ecf2}html.dk .rs .tk{background:#2b3546}html.dk .more,html.dk .sh .tt select{background:#1d2532;border-color:#283141;color:#d5dbe3}
   html.dk .bt .a{background:#232c3b;color:#d5dbe3}html.dk .fail{background:#0f141d}
 </style>
