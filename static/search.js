@@ -40,7 +40,7 @@
   const mapAt = href => {   // href: map.html?c=..&y=..&x=.. (없으면 지도 그대로)
     let q = null; try { const u = new URL(href, location.href).searchParams; if (u.get('c') && u.get('y') && u.get('x')) q = [u.get('c'), +u.get('y'), +u.get('x')]; } catch (e) {}
     if (!mf) {
-      mf = D.createElement('iframe'); mf.className = 'm'; mf.title = '지도'; mf.hidden = !!(wf && !wf.hidden);
+      mf = D.createElement('iframe'); mf.className = 'm'; mf.title = '지도';
       mf.src = ROOT + 'map.html?pc=1' + (q ? '&c=' + encodeURIComponent(q[0]) + '&y=' + q[1] + '&x=' + q[2] : MAPQ.replace(/^\?/, '&'));
       box.appendChild(mf); return;
     }
@@ -50,18 +50,19 @@
   let wf = null;
   const major = sd => {
     const u = ROOT + 'major.html?pw=1' + (sd ? '&s=' + encodeURIComponent(sd) : '');
-    if (!wf) { wf = D.createElement('iframe'); wf.className = 'm w'; wf.title = '주요거래'; wf.src = u; box.appendChild(wf); }
+    if (!wf) { wf = D.createElement('iframe'); wf.className = 'w'; wf.title = '주요거래'; wf.src = u; box.appendChild(wf); }
     else { try { wf.contentWindow.location.replace(u); } catch (e) { wf.src = u; } }
-    wf.hidden = false; if (mf) mf.hidden = true;
+    wf.hidden = false; if (!mf) mapAt('');   // 지도는 주요거래 오른쪽에 그대로
     wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in');   // 오른쪽으로 펼쳐지는 느낌
   };
-  const showMap = () => { if (wf) wf.hidden = true; if (mf) mf.hidden = false; else mapAt(''); };
-  W.NDPPC = { map: href => { showMap(); mapAt(href); }, left: href => { lf.src = href; }, major, close: showMap };
+  const showMap = () => { if (wf) wf.hidden = true; if (!mf) mapAt(''); };
+  W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, close: showMap, size: px => { if (wf) wf.style.width = Math.round(px) + 'px'; } };   // size: 주요거래 칸 너비 (표 크기에 맞춤)
   const st = D.createElement('style');
   st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs){display:none!important}'
     + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4}'
     + '#pcs .l{width:430px;flex:none;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:1}'
     + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}#pcs .m[hidden]{display:none}'
+    + '#pcs .w{order:1;flex:none;width:520px;height:100%;border:0;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.10);position:relative;z-index:1}#pcs .w[hidden]{display:none}#pcs .m{order:2}'
     + '#pcs .w.in{animation:pcin .28s ease-out}@keyframes pcin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}'
     + 'html.dk #pcs,html.dk #pcs .l,html.dk #pcs .m{background:#0f141d}';
   D.head.appendChild(st);
