@@ -558,7 +558,7 @@ def hl_pick(home, n, per=1, must=()):
 
 
 def rss_write(home, tot, now, keep):
-    """검색엔진(네이버 서치어드바이저)용 RSS: 날마다 전국 요약 1개 + 시도별 요약.
+    """검색엔진(네이버 서치어드바이저)용 RSS: 날마다 전국 요약 1개 + 시도별 요약 + 신고가 단지 한 곳씩(시도마다 최대 5곳).
     지난 글은 store/rss.json 에 14일치 쌓아 두고 site/rss.xml 로 낸다."""
     from xml.sax.saxutils import escape
     from email.utils import format_datetime
@@ -578,6 +578,8 @@ def rss_write(home, tot, now, keep):
     t0 = f"{md} 전국 아파트 신고가 {tot['high']:,}건" + (f" — {hl[0]['n']} {won(hl[0]['p'])}" if hl else "")
     s0 = (", ".join(one(x) for x in hl) + f" 등 전국 {tot['high']:,}건의 거래가 같은 단지·평형 최고가를 경신했습니다." if hl else "")
     s0 += f" 새로 공개된 매매 실거래는 {tot['cnt']:,}건(분양권 포함), 전월세는 {tot['rent']:,}건입니다."
+    # 요약 글(홈·지역) 외에 신고가 단지를 한 곳씩 따로 글로 → 매일 새 단지 주소가 실림 (네이버가 단지 페이지를 찾아오게)
+    cx = lambda x: x.get("href") and "/index.html" not in x["href"]
     new = [{"id": f"{day}-all", "d": day, "pub": pub, "link": f"{SITE_URL}/", "t": t0, "s": s0.strip()}]
     for h in ready:
         if not h["cnt"]:
@@ -588,6 +590,13 @@ def rss_write(home, tot, now, keep):
              + (" 등이 신고가를 기록했습니다. " if hs else ""))
         s += f"{h['sido']}에서 새로 공개된 매매 실거래는 {h['cnt']:,}건, 전월세는 {h['rent']:,}건입니다."
         new.append({"id": f"{day}-{h['key']}", "d": day, "pub": pub, "link": f"{SITE_URL}/{h['href']}", "t": t, "s": s})
+        for x in hs:   # 신고가 단지 한 곳씩 (시도마다 최대 5곳)
+            if not cx(x):
+                continue
+            new.append({"id": f"{day}-{x['href']}", "d": day, "pub": pub, "link": f"{SITE_URL}/{x['href']}",
+                        "t": f"{x['n']} {x['ty']} {wonm(x['p'])} 신고가 ({nm(h)} {x['gu']})",
+                        "s": f"{md} 새로 공개된 실거래에서 {nm(h)} {x['gu']} {x['n']} {x['ty']} 매매가 {wonm(x['p'])}에 거래돼 같은 평형 최고가를 경신했습니다."
+                             + (f" 이전 최고가는 {wonm(x['b'])}입니다." if x.get("b") else "")})
     if not tot["cnt"] and not tot["rent"]:   # 공개 없는 날(주말 등)은 새 글 없이 지난 글만
         new = []
     ids = {x["id"] for x in new}
@@ -1514,11 +1523,37 @@ def main():
              if os.path.exists(os.path.join(SITE, f"{m}.html"))]
     allu = list(dict.fromkeys([f"{SITE_URL}/"] + menus + urls))
     parts = [allu[i:i + 20000] for i in range(0, len(allu), 20000)]   # 사이트맵 한 파일 2만 개씩 (네이버·구글 한도 5만 개 아래로)
+    # 단지·분양권 페이지의 '최종 수정일'은 페이지 내용이 실제로 바뀐 날 (매일 오늘 날짜를 붙이면 검색엔진이 무시함).
+    # store/page_mod.json: {주소: [내용 해시, 바뀐 날]} — 홈·메뉴·지역 페이지는 매일 바뀌므로 오늘
+    import hashlib
+    mpath = os.path.join(STORE, "page_mod.json")
+    try:
+        with open(mpath, encoding="utf-8") as f:
+            pmod = json.load(f)
+    except (OSError, ValueError):
+        pmod = {}
+    lastmod = {}
+    for u in allu:
+        rel = u[len(SITE_URL) + 1:]
+        if "/apt/" not in rel and "/pre/" not in rel:
+            continue
+        try:
+            with open(os.path.join(SITE, rel), "rb") as f:
+                hsh = hashlib.md5(f.read()).hexdigest()[:12]
+        except OSError:
+            continue
+        o = pmod.get(rel)
+        if not o or o[0] != hsh:
+            o = pmod[rel] = [hsh, today_iso]
+        lastmod[u] = o[1]
+    if not args.only:
+        with open(mpath, "w", encoding="utf-8") as f:
+            json.dump(pmod, f, separators=(",", ":"))
     for n, part in enumerate(parts, 1):
         with open(os.path.join(SITE, f"sitemap-{n}.xml"), "w", encoding="utf-8") as f:
             f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
             for u in part:
-                f.write(f"<url><loc>{u}</loc><lastmod>{today_iso}</lastmod></url>\n")
+                f.write(f"<url><loc>{u}</loc><lastmod>{lastmod.get(u, today_iso)}</lastmod></url>\n")
             f.write("</urlset>\n")
     with open(os.path.join(SITE, "sitemap.xml"), "w", encoding="utf-8") as f:   # 사이트맵 인덱스 (제출 주소는 그대로 sitemap.xml)
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
