@@ -454,16 +454,21 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
     today_s = now.strftime("%Y%m%d")
     d1 = (now - timedelta(days=365)).strftime("%Y%m%d")
     d3 = (now - timedelta(days=92)).strftime("%Y%m%d")
+    lag = now - timedelta(days=D.TREND_LAG)   # 추세 스티커: 신고가 끝난 기간 (한 달 앞당김)
+    le, l3 = lag.strftime("%Y%m%d"), (lag - timedelta(days=92)).strftime("%Y%m%d")
+    l1, lf = D.trend_year(now, lag)
     g = {}
 
     def add(key, name, l2, h, dt):
-        it = g.setdefault(key, {"name": name, "district": l2, "c1": 0, "c3": 0, "hhs": {}, "hp": 0, "h": h})
-        it["c1"] += 1
+        it = g.setdefault(key, {"name": name, "district": l2, "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {}, "hp": 0, "h": h})
+        it["c1"] += dt >= d1
         it["c3"] += dt >= d3
+        it["t1"] += lf if l1 < dt <= le else 0
+        it["t3"] += l3 <= dt <= le
         return it
     for t in sdb["sale"]["trades"]:
         dt = str(t.get("dt", ""))
-        if not (d1 <= dt <= today_s):
+        if not (min(l1, d1) <= dt <= today_s):
             continue
         s = t.get("s")
         k = D.APT_ALIAS[s][0] if s in D.APT_ALIAS else s if s and s in D.APT_PAGES else None
@@ -475,7 +480,7 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
     pbl = {}
     for t in sdb["pre"]["trades"]:   # 분양권: 분양권 페이지(또는 입주 후 옮겨 간 매매 단지)로 묶음 — 단지 페이지 거래 활발도와 같은 묶음
         dt = str(t.get("dt", ""))
-        if not (d1 <= dt <= today_s):
+        if not (min(l1, d1) <= dt <= today_s):
             continue
         hk = (t.get("c"), t["n"])
         if hk not in pbl:
@@ -490,6 +495,8 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
         it["hp"] = max(it["hp"], hh or 0)
     out = []
     for it in g.values():
+        if not it["c1"]:   # 추세 비교용(한 달 앞당긴 1년)에만 걸린 단지는 빼기
+            continue
         hh = sum(it.pop("hhs").values()) or it["hp"]
         pk = it["h"].replace("/apt/", "/").removesuffix(".html") if it["h"] else ""
         hh = CX.PAGE_HH.get(pk) or hh   # 단지 페이지가 있으면 페이지와 같은 세대수(K-apt 지번 기준)
