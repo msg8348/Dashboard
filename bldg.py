@@ -27,6 +27,7 @@ def load(path):
     c.setdefault("bjd", {})
     c.setdefault("lot", {})
     c.setdefault("sup", {})
+    c.setdefault("grp", {})
     return c
 
 
@@ -112,6 +113,75 @@ def fill(c, want, key, now, budget=1500):
     if calls:
         print(f"🏢 건축물대장: {calls}회 호출 · 새로 찾은 단지 {got}곳 (저장 {sum(1 for v in c['lot'].values() if v.get('hh'))}곳)")
     return calls
+
+
+def fill_groups(c, want, key, now, budget=300):
+    """K-apt 가 '대우마리나1,2차' 처럼 여러 차수를 한 줄로 둔 단지: 지번의 표제부를 동별로 저장 (차수별 세대수·사용승인일 나누기용).
+    want: [(시군구코드5, '부산광역시 해운대구 우동', '1388-4'), ...]. c["grp"][lot] = {"t": 날짜, "d": [[동이름, 세대수, 사용승인일, 지상층], ...]}"""
+    if not key or budget <= 0:
+        return 0
+    import requests
+    key = requests.utils.unquote(key)
+    today = now.strftime("%Y%m%d")
+    calls, fails, got = 0, 0, 0
+    for sig, bname, jibun in dict.fromkeys(want):
+        if calls >= budget or fails >= 10:
+            break
+        if bname not in c["bjd"]:
+            calls += 1
+        bjd = _bjd(c, sig, bname, key, requests)
+        k = lot_key(sig, bjd, jibun) if bjd else None
+        if not k:
+            continue
+        old = c["grp"].get(k)
+        if old is not None and (old.get("d") or _days(old.get("t", ""), today) < 90):
+            continue
+        _, b, plat, bun, ji = k.split("|")
+        rows, page = [], 1
+        try:
+            while page <= 5:
+                calls += 1
+                r = requests.get(TITLE, params={"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji,
+                                                "numOfRows": 100, "pageNo": page, "_type": "json"}, timeout=(5, 30))
+                it = _items(r)
+                rows += it
+                if len(it) < 100:
+                    break
+                page += 1
+            fails = 0
+        except Exception:
+            fails += 1
+            continue
+        d = [[str(x.get("dongNm") or "").strip(), int(x.get("hhldCnt") or 0), str(x.get("useAprDay") or "").strip(), int(x.get("grndFlrCnt") or 0)]
+             for x in rows if "주건축물" in str(x.get("mainAtchGbCdNm") or "") and int(x.get("hhldCnt") or 0) > 0 and
+             any(w in str(x.get("mainPurpsCdNm") or "") + str(x.get("etcPurps") or "") for w in ("공동주택", "아파트"))]
+        c["grp"][k] = {"t": today, "d": d}
+        got += 1 if d else 0
+    if calls:
+        print(f"🏢 건축물대장 차수 나누기: {calls}회 호출 · {got}곳")
+    return calls
+
+
+def split(c, sig, bjd_name, jibun, num, by, others):
+    """한 지번에 여러 차수가 있는 단지 → 이 차수만의 {hh, bd, mf, ad} (못 나누면 {}).
+    num: 단지 이름의 차수 번호 ('2'), by: 실거래 건축년도, others: 같은 지번 다른 차수들의 [(번호, 건축년도)]."""
+    k = lot_key(sig, c["bjd"].get(bjd_name, ""), jibun) if c["bjd"].get(bjd_name) else None
+    d = ((c["grp"].get(k) or {}).get("d") or []) if k else []
+    if not d or not num:
+        return {}
+    mine = []
+    years = [y for _, y in others]
+    if by and by not in years and len({r[2][:4] for r in d}) > 1:   # 1차 1991 · 2차 1992 처럼 사용승인 연도가 다르면 연도로
+        mine = [r for r in d if r[2][:4] == by]
+    if not mine:   # 동 번호 첫 자리 = 차수 (101~114동 1차, 201~207동 2차)
+        nums = {n for n, _ in others} | {num}
+        lead = lambda r: (re.match(r"\D*(\d)\d{2}\D*$", r[0]) or [None, None])[1]
+        if all(lead(r) for r in d) and {lead(r) for r in d} <= nums:
+            mine = [r for r in d if lead(r) == num]
+    if not mine or len(mine) == len(d):
+        return {}
+    ads = [r[2] for r in mine if r[2].isdigit()]
+    return {"hh": sum(r[1] for r in mine), "bd": len(mine), "mf": max(r[3] for r in mine), "ad": min(ads) if ads else ""}
 
 
 def _bjd(c, sig, bname, key, requests):
