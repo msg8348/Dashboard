@@ -4,6 +4,7 @@ import Capacitor
 import StoreKit
 import WidgetKit
 import WebKit
+import AuthenticationServices
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -62,6 +63,7 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
+        bridge?.registerPluginInstance(AppleLoginPlugin())
         guard let wv = webView else { return }
         if let inner = wv.navigationDelegate {   // 사용자가 멈춘 로딩(새로고침 연타·뒤로 스와이프 등)은 '인터넷 연결 안 됨' 화면으로 보내지 않음
             navGuard = NavGuard(inner)
@@ -270,6 +272,49 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         d.set(call.getString("fav") ?? "[]", forKey: "fav")            // 관심단지 [[이름, 위치, 주소]] JSON — 목록 순서 그대로
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
+    }
+}
+
+// MARK: - Apple로 로그인 (아이폰 기본 창 · Face ID) — JS: Capacitor.registerPlugin('AppleLogin').signIn() → { code }
+// 이름·이메일은 요청하지 않음. code 는 알림 서버(/auth/apple/app)가 애플과 바꿔 로그인 처리
+
+@objc(AppleLoginPlugin)
+public class AppleLoginPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    public let identifier = "AppleLoginPlugin"
+    public let jsName = "AppleLogin"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise)
+    ]
+    private var pending: CAPPluginCall?
+
+    @objc func signIn(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.pending?.reject("cancel", "cancel")
+            self.pending = call
+            let req = ASAuthorizationAppleIDProvider().createRequest()
+            req.requestedScopes = []
+            let c = ASAuthorizationController(authorizationRequests: [req])
+            c.delegate = self
+            c.presentationContextProvider = self
+            c.performRequests()
+        }
+    }
+
+    public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        bridge?.webView?.window ?? ASPresentationAnchor()
+    }
+
+    public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let d = cred.authorizationCode, let code = String(data: d, encoding: .utf8) else {
+            pending?.reject("error", "error"); pending = nil; return
+        }
+        pending?.resolve(["code": code]); pending = nil
+    }
+
+    public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let cancel = (error as? ASAuthorizationError)?.code == .canceled
+        pending?.reject(cancel ? "cancel" : "error", cancel ? "cancel" : "error"); pending = nil
     }
 }
 
