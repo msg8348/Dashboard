@@ -242,13 +242,14 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   }
 
   // ---- 거래 활발도 (매매 전체 타입)
-  (function act() {
-    const c3 = S.filter(t => t[0] >= d92).length, c1 = S.filter(t => t[0] >= d365).length;
+  (function act() {   // 실거래 신고는 계약 후 30일까지 → 최근 한 달은 덜 들어와 있어 30일 앞당긴 3개월·1년으로 (거래활발도 순위 스티커와 같은 기준)
+    const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
+    const c3 = S.filter(t => t[0] > l3 && t[0] <= le).length, c1 = S.filter(t => t[0] > l1 && t[0] <= le).length;
     const ch = c1 ? Math.round((c3 * 4 / c1 - 1) * 100) : 0;
     const tr = !c1 ? ['', '-'] : ch >= 20 ? ['strong', '▲ 강세'] : ch >= 5 ? ['up', '▲ 증가'] : ch <= -20 ? ['weak', '▼ 약세'] : ch <= -5 ? ['down', '▼ 감소'] : ['', '보합'];
     const rate = n => D.hh ? `<div class="sub">회전율 ${(n / D.hh * 100).toFixed(2)}%</div>` : '';
-    $('actb').innerHTML = `<div><small>최근 3개월</small><b style="color:#c46a1c">${c3}건</b>${rate(c3)}</div>` +
-      `<div><small>최근 1년</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
+    $('actb').innerHTML = `<div><small>3개월 (~${md(le)})</small><b style="color:#c46a1c">${c3}건</b>${rate(c3)}</div>` +
+      `<div><small>1년 (~${md(le)})</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
       `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
   })();
 
