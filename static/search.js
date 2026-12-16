@@ -115,7 +115,7 @@
     + '#pcs .rl{width:76px;flex:none;background:#fff;border-right:1px solid #e3e7ee;display:flex;flex-direction:column;padding:10px 0;overflow-y:auto;scrollbar-width:none;z-index:4}'
     + '#pcs .rl a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;color:#4a5566;letter-spacing:-.3px;text-decoration:none;cursor:pointer}#pcs .rl a:hover{background:#f3f5f8}'
     + '#pcs .rl .ic{width:26px;height:26px;display:grid;place-items:center}#pcs .rl .ic svg{width:23px;height:23px}'
-    + '#pcs .rl a.on{background:#2c3563;color:#fff}#pcs .rl a.on .ic svg{filter:brightness(0) invert(1)}'
+    + '#pcs .rl a{position:relative}#pcs .rl a.on{background:#e8ecf8;color:#2c3563;font-weight:800}#pcs .rl a.on::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:#2c3563}'
     + '#pcs .rl .lg{padding:4px 0 10px}#pcs .rl .lg svg{width:36px;height:27px}#pcs .rl .ln{display:block;height:1px;background:#eceff3;margin:4px 12px}#pcs .rl .sp{flex:1;min-height:8px}'
     + '#pcs .rl .me{width:40px;height:40px;border-radius:50%;background:#eef1f4;margin:4px auto 0;padding:0;justify-content:center;color:#6b7686}#pcs .rl .me svg{width:22px;height:22px}'
     + '#pcs .lc{width:430px;flex:none;height:100%;display:flex;flex-direction:column;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:2}'
@@ -131,7 +131,7 @@
     + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}'
     + '#pcs .w.in{animation:pcin .28s ease-out}@keyframes pcin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}'
     + 'html.dk #pcs,html.dk #pcs .lc,html.dk #pcs .l,html.dk #pcs .m,html.dk #pcs .w,html.dk #pcs .sb{background:#0f141d}html.dk #pcs .rl,html.dk #pcs .tg{background:#181f2c;border-color:#283141;color:#c9d1dc}'
-    + 'html.dk #pcs .rl a{color:#c9d1dc}html.dk #pcs .sb .in{background:#181f2c;border-color:#6d82d0}html.dk #pcs.list .sb{background:#181f2c}html.dk #pcs.cl .sb{background:transparent}';
+    + 'html.dk #pcs .rl a{color:#c9d1dc}html.dk #pcs .rl a.on{background:#26304a;color:#fff}html.dk #pcs .rl a.on::before{background:#8ea2ec}html.dk #pcs .sb .in{background:#181f2c;border-color:#6d82d0}html.dk #pcs.list .sb{background:#181f2c}html.dk #pcs.cl .sb{background:transparent}';
   D.head.appendChild(st);
   lf.src = isMap || isMajor ? ROOT + 'index.html' : location.href;   // 지도·주요거래 주소로 들어오면 왼쪽은 홈
   lf.addEventListener('load', () => {
