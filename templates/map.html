@@ -652,6 +652,14 @@
     locate(!v);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
   }
 })();
+(function () {   // 앱: 아래 홈 표시줄 칸을 아래 카드 색으로 — 카드가 화면 맨 아래까지 이어져 보이게 (다른 페이지로 가면 원래대로)
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.isPluginAvailable || !C.isPluginAvailable('AppUI')) return;
+  const U = C.registerPlugin('AppUI'), set = () => U.setBottom({ color: document.documentElement.classList.contains('dk') ? '#181f2c' : '#ffffff' }).catch(() => {});
+  set(); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('pagehide', () => U.setBottom({ color: '' }).catch(() => {}));
+  addEventListener('pageshow', set);
+})();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
