@@ -210,6 +210,3 @@ html.dk .acard .aside .nb{background:#fff !important;color:#0b7a40 !important}
 html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !important;stroke:#f5b301 !important}
 @media(max-width:600px){.favs{height:27px}}
 
-/* 주상복합 표시 (주소 옆) */
-.amain .jt{display:inline-block;font-size:11.5px;font-weight:800;color:#5b6472;background:#eef1f5;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;line-height:1.5}
-html.dk .amain .jt{color:#b3bccb !important;background:#252e3e !important}
