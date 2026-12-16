@@ -631,7 +631,7 @@
   // PC 화면 오른쪽 지도: 왼쪽에서 단지 페이지를 열면 이 지도를 그 단지로 (지도를 다시 불러오지 않고)
   window.ndpFocus = (c, y, x) => {
     if (!M) return false;
-    if (pick && String(pick[3]).replace(/\.html$/, '') === c) return true;   // 이미 그 단지
+    if (pick && String(pick[3]).replace(/\.html$/, '') === c) { if (SM === 'one') shSet('peek'); return true; }   // 이미 그 단지 (작은 카드의 '단지 상세 보기'): 지도 표시는 두고 작은 카드만 닫기 — 왼쪽에 큰 단지 정보
     Q = { c, y, x }; pick = null; CT = null;
     M.setCenter(new naver.maps.LatLng(y, x)); M.setZoom(17);
     setTimeout(() => { if (!Q.done) refresh(); }, 600);
