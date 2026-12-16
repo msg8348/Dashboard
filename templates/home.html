@@ -367,7 +367,7 @@ subPaint();
 async function favTile() {
   const el = document.getElementById('tFav'), l = window.NDPFav ? NDPFav.get() : [];
   if (!l.length) { el.textContent = '단지 모아보기'; return; }
-  const want = new Set(l.map(f => f[2])), dirs = [...new Set(l.map(f => f[2].split('/')[0]))];
+  const want = new Set(l.map(f => f[2])), dirs = [...new Set(l.filter(f => !f[2].startsWith('sub.html')).map(f => f[2].split('/')[0]))];
   const all = await Promise.all(dirs.map(d => fetch(`fav/${d}.json?v=20{{ date_label|replace('.', '') }}`).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(cs => cs.filter(c => want.has(`${d}/${c.h}.html`)))));
   const n = all.flat().filter(c => c.nw && c.k !== 'rent').length;   // 오늘 새로 공개된 매매(분양권 포함)

@@ -12,6 +12,30 @@ from datetime import timedelta
 
 import poi
 
+# 관심 청약 알림 재료 (push.json 'subs'): 관심단지 주소 'sub.html?s={시도}#{주택관리번호}' → 단지명 · 일정 [[날짜, 이름], ...]
+EV = {}
+EV_KEYS = [("sp1", "특별공급"), ("r1a", "1순위 해당지역"), ("r1b", "1순위 기타지역"), ("r2", "2순위"), ("win", "당첨자 발표"), ("ct1", "계약")]
+
+
+def events(sch, today):
+    """오늘 이후 일정 — 같은 날은 한 줄로 (1순위 해당·기타 같은 날이면 '1순위')"""
+    by = {}
+    s = dict(sch or {})
+    if not s.get("r1a") and s.get("rc1"):
+        s["r1a"] = s["rc1"]
+    for k, lb in EV_KEYS:
+        d = s.get(k)
+        if d and d >= today:
+            by.setdefault(d, []).append(lb)
+    out = []
+    for d in sorted(by):
+        l = by[d]
+        if "1순위 해당지역" in l and "1순위 기타지역" in l:
+            l = [x for x in l if x != "1순위 기타지역"]
+            l[l.index("1순위 해당지역")] = "1순위"
+        out.append([d, " · ".join(l)])
+    return out
+
 PREFIX = [("서울", "11"), ("부산", "26"), ("대구", "27"), ("인천", "28"), ("광주", "12"), ("전라남", "12"), ("전남", "12"),
           ("대전", "30"), ("울산", "31"), ("세종", "36"), ("경기", "41"), ("강원", "51"), ("충청북", "43"), ("충북", "43"),
           ("충청남", "44"), ("충남", "44"), ("전라북", "52"), ("전북", "52"), ("경상북", "47"), ("경북", "47"),
@@ -103,6 +127,10 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
         })
+    for o in out:
+        ev = events(o["sch"], today)
+        if ev:
+            EV[f"sub.html?s={sdir}#{o['id']}"] = {"n": o["n"], "ev": ev}
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", f"{sdir}.json"), "w", encoding="utf-8") as f:
         json.dump({"today": today, "h": out}, f, ensure_ascii=False, separators=(",", ":"))

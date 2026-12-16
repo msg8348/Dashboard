@@ -40,7 +40,7 @@
   .fl .st{cursor:pointer;width:32px;height:32px;margin:-4px;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}.fl .st:active svg{transform:scale(.85)}.fl .st svg{transition:transform .12s}   /* 별을 누르면 해제 · 다시 누르면 되돌림 */
   .fl .t{flex:1;min-width:0}
   .fl b{display:block;font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fl b .pt{font-size:11px;font-weight:800;color:#c2185b;background:#fde4ec;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+  .fl b .pt{font-size:11px;font-weight:800;color:#c2185b;background:#fde4ec;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}.fl b .pt.sb{color:#5b3cc4;background:#ece6fd}.fl .n .v{color:#5b3cc4}html.dk .fl b .pt.sb{color:#b9a7ff;background:#2a2346}html.dk .fl .n .v{color:#b9a7ff}
   .fl small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
   .fl .n{display:block;font-size:12.5px;letter-spacing:-.4px;font-weight:700;margin-top:4px;color:#b4bcc8;line-height:1.45}
   .fl .n span{white-space:nowrap}.fl .n .d{color:var(--ink-2)}.fl .n .s{color:#2754d6}.fl .n .h{color:#e0472c}.fl .n .r{color:#0f8a74}.fl .n .z{color:#b4bcc8;font-weight:600}.fl .n i{font-style:normal;margin:0 3px;color:#cfd5dd}
@@ -141,10 +141,23 @@ async function shareFiles(files, fromSheet) {
 function closeSheet() { document.getElementById('save-sheet').hidden = true; }
 const F = { k: 'all', hi: false };
 let CARDS = [];
+const SUBH = {};   // 관심 청약 주소 → 청약 단지 정보
+const KTODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+function subLine(h) {   // 관심 청약 한 줄: 오늘 일정 / 다음 일정 / 끝
+  if (!h) return '<span class="d">청약</span> <span class="z">일정 정보 없음</span>';
+  const s = h.sch || {}, md = d => `${+d.slice(4, 6)}.${+d.slice(6)}(${'일월화수목금토'[new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))).getUTCDay()]})`;
+  const ev = [['특별공급', s.sp1], ['1순위', s.r1a || s.rc1], ['2순위', s.r2], ['당첨자 발표', s.win], ['계약', s.ct1]].filter(x => x[1] && x[1] >= KTODAY).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+  if (!ev.length) return '<span class="d">청약</span> <span class="z">청약 일정이 끝났어요</span>';
+  const e = ev[0], dd = Math.round((Date.UTC(+e[1].slice(0, 4), +e[1].slice(4, 6) - 1, +e[1].slice(6)) - Date.UTC(+KTODAY.slice(0, 4), +KTODAY.slice(4, 6) - 1, +KTODAY.slice(6))) / 864e5);
+  return `<span class="d">청약</span> <span class="v">${dd ? 'D-' + dd : '오늘'}</span><i>·</i><span class="d">${dd ? '다음' : '오늘'} ${e[0]} ${md(e[1])}</span>`;
+}
 const favs = () => NDPFav.get();
 async function loadCards() {
   if (!loadCards.mig) { loadCards.mig = true; await NDPFav.migrate('').catch(() => {}); }
-  const list = favs(), dirs = [...new Set(list.map(f => f[2].split('/')[0]))];
+  const list = favs(), isSub = p => p.startsWith('sub.html'), dirs = [...new Set(list.filter(f => !isSub(f[2])).map(f => f[2].split('/')[0]))];
+  const sdirs = [...new Set(list.filter(f => isSub(f[2])).map(f => (/[?&]s=([a-z-]+)/.exec(f[2]) || [])[1]).filter(Boolean))];   // 관심 청약: 시도별 청약 JSON
+  await Promise.all(sdirs.map(d => fetch(`sub/${d}.json?v=${DATE}`).then(r => r.ok ? r.json() : { h: [] }).catch(() => ({ h: [] }))
+    .then(j => (j.h || []).forEach(h => { SUBH[`sub.html?s=${d}#${h.id}`] = h; }))));
   const want = new Set(list.map(f => f[2]));
   const all = await Promise.all(dirs.map(d => fetch(`fav/${d}.json?v=${DATE}`).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(cs => cs.map(c => Object.assign(c, { path: `${d}/${c.h}.html` })))));
@@ -162,6 +175,7 @@ function renderList() {   // 관심단지 목록: 단지마다 최근 7일 신�
   const l = favs(), box = document.getElementById('vlist');
   if (!l.length) { box.innerHTML = '<div class="empty">아직 관심단지가 없어요<br>단지 페이지의 관심 버튼을 누르거나 아래에서 추가하세요<br><button class="setbtn" type="button" onclick="addFav()">+ 단지 추가</button></div>'; return; }
   box.innerHTML = l.map(f => {
+    if (f[2].startsWith('sub.html')) return `<a class="fl" href="${esc(f[2])}"><span class="st" role="button" aria-label="관심단지 해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}<span class="pt sb">청약</span></b><span class="n">${subLine(SUBH[f[2]])}</span></span><span class="go">›</span></a>`;
     const cs = CARDS.filter(c => c.path === f[2]), rent = cs.filter(c => c.k === 'rent'), pre = f[2].includes('/pre/');
     const it = (c, n, t) => `<span class="${c}${n ? '' : ' z'}">${t} ${n}건</span>`;
     const n = `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;

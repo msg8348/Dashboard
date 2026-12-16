@@ -175,7 +175,7 @@ private func load(_ c: ConfigIntent, max: Int) async -> Entry {
         return Entry(date: .now, title: name.isEmpty ? dir : name, day: "\(o["d"] ?? "")", rows: rows, newCount: 0, empty: rows.isEmpty ? "최근 매매가 없어요" : nil, emptyURL: "\(dir)/index.html")
     }
     // 관심단지: [[이름, 위치, 주소]] — 목록 위에서부터
-    let favs = ((try? JSONSerialization.jsonObject(with: Data((g?.string(forKey: "fav") ?? "[]").utf8))) as? [[String]]) ?? []
+    let favs = ( ((try? JSONSerialization.jsonObject(with: Data((g?.string(forKey: "fav") ?? "[]").utf8))) as? [[String]]) ?? []).filter { !($0.count > 2 && $0[2].hasPrefix("sub.html")) }   // 관심 청약은 위젯에서 뺌 (실거래 단지만)
     if favs.isEmpty { return Entry(date: .now, title: "관심단지", day: "", rows: [], newCount: 0, empty: "앱에서 단지의 '관심'을 누르면\n여기에 최근 거래가 보여요", emptyURL: "fav.html") }
     let pick = Array(favs.prefix(max))
     let got = await withTaskGroup(of: (Int, (Int, Int, Int?)?).self) { tg in
