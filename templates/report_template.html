@@ -64,7 +64,7 @@
   <script>{ const h = document.currentScript.previousElementSibling.firstElementChild; h.style.whiteSpace = 'nowrap'; for (let f = parseFloat(getComputedStyle(h).fontSize); h.scrollWidth > h.clientWidth && f > 15; ) h.style.fontSize = (f -= 1) + 'px'; }</script>   {#- 제목+날짜 한 줄: 넘치면 제목 글자만 줄임 #}
   <div class="vtabs" id="vtabs"><button type="button" data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>리스트형</button><button type="button" data-v="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="4.5" width="14" height="6" rx="1.6"/><rect x="5" y="13.5" width="14" height="6" rx="1.6"/></svg>카드형</button></div>
   {{ notices_box() }}
-  <div class="tf1 nx" id="tf1"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="tfhi">신고가</button><span class="tvw" id="tvw"><button type="button" data-v="list" aria-label="리스트형"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r=".9" fill="currentColor"/><circle cx="4.5" cy="12" r=".9" fill="currentColor"/><circle cx="4.5" cy="17" r=".9" fill="currentColor"/></svg></button><button type="button" data-v="card" aria-label="카드형"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></button></span></div>
+  <div class="tf1 nx" id="tf1"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="tfhi">신고가</button></div>
   <div class="tf2"><div class="tft" id="tft"><button class="on" data-t="all">전체</button><button data-t="84타입">84</button><button data-t="59타입">59</button><button data-t="기타">기타</button></div><button class="pbtn" id="pbtn" type="button" onclick="pToggle()">금액 전체 ▾</button>
     <div class="tfv" id="tfv"><button class="on" data-v="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="4.5" width="14" height="6" rx="1.6"/><rect x="5" y="13.5" width="14" height="6" rx="1.6"/></svg>카드형</button><button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>리스트형</button></div></div>
   <div class="pbox" id="pbox" hidden><div class="lab"><span>매매가 · 전월세 보증금</span><b id="plab">전체</b></div>
@@ -524,11 +524,11 @@ document.querySelectorAll('#indv [data-iv]').forEach(b => b.onclick = () => {
 });
 function setView(v) {   // 위쪽 [리스트형 | 카드형] 탭
   TR.v = v;
-  document.querySelectorAll('#vtabs button, #tvw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('#vtabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   try { sessionStorage.setItem('view:' + location.pathname, v); } catch (e) {}
   tRender();
 }
-document.getElementById('vtabs').onclick = document.getElementById('tvw').onclick = e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v !== TR.v) setView(b.dataset.v); };
+document.getElementById('vtabs').onclick = e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v !== TR.v) setView(b.dataset.v); };
 tSet('#tf1 [data-k]', 'k', 'k', () => { TR.hi = false; document.getElementById('tfhi').classList.remove('on'); }); tSet('#tft [data-t]', 't', 't'); tSet('#tfv [data-v]', 'v', 'v');
 // ── 금액 범위 (억 단위 슬라이드 · 0 ~ 30억 이상) ──
 const pLab = () => (TR.lo === 0 && TR.up >= 30) ? '전체' : TR.up >= 30 ? `${TR.lo}억 이상` : TR.lo === 0 ? `${TR.up}억 이하` : `${TR.lo}억~${TR.up}억`;
@@ -555,7 +555,7 @@ function goTrade(k) {   // 건수 상자(매매/전월세) → 카드형으로, 
   document.querySelectorAll('#tf1 [data-k]').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   document.getElementById('tfhi').classList.remove('on');
   setView('card');
-  const t = document.getElementById('tf1');
+  const t = document.getElementById('vtabs');
   window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + window.scrollY - 70), behavior: 'smooth' });
 }
 document.getElementById('tout').addEventListener('click', e => {   // 카드·리스트 → 단지 페이지
