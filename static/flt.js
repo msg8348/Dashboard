@@ -1,7 +1,8 @@
 // 필터 공용 모양 (최고가·인기단지·학군·입주·미분양·실거래)
 // 1줄: 밑줄 탭(.fxu) + 오른쪽 지역 버튼(.fxr, 흰 바탕 + 남색 테두리 + 위치 핀) · 2줄: 알약 버튼(.fxp)
-// 지역 버튼을 누르면 아래에서 시트가 올라오고, 그 안에 원래 쓰던 선택 상자(시도·구·연도…)를 그대로 옮겨 담음
-// NDPFx.sheet(버튼, 제목, [[이름, select], ...], 글자 함수) → { upd() }  (선택이 바뀌면 upd() 로 버튼 글자 갱신)
+// 지역 버튼을 누르면 버튼 바로 아래에 작은 팝업이 뜨고, 원래 쓰던 선택 상자(시도·구·연도…)를 회색 버튼 모양으로 옮겨 담음
+//   지역 [시도 ⌄][구·군 ⌄] / 기간 [연도 ⌄][월 ⌄] — 두 줄 (가로줄 없음). 버튼을 누르면 휴대폰 기본 선택창
+// NDPFx.sheet(버튼, 제목, [[이름, select], ...], 글자 함수) → { upd(), close() }  (선택이 바뀌면 upd() 로 버튼 글자 갱신)
 (function () {
   const css = `
 .fxu{display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid #dde2ea;margin:0 0 10px;padding:0 2px}
@@ -14,15 +15,15 @@
 .fxp>button.on,.fxp>select.on{background:#2c3563;color:#fff}
 .fxp>select{-webkit-appearance:none;appearance:none;padding:0 26px 0 14px;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d6676' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px}
 .fxp>select.on{background-color:#2c3563;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
-.fxd{position:fixed;inset:0;background:rgba(15,20,28,.45);z-index:70}
-.fxs{position:fixed;left:0;right:0;bottom:0;z-index:71;background:#fff;border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;box-shadow:0 -6px 24px rgba(20,30,60,.16)}
-.fxd[hidden],.fxs[hidden],.fxs .fxw[hidden],.fxp[hidden],.fxu>[hidden]{display:none}
-.fxs .grab{width:40px;height:4px;border-radius:4px;background:#d6dbe2;margin:0 auto 12px}
-.fxs h2{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:900;color:#17202c;margin:0 2px 12px}
-.fxs h2 button{font:inherit;font-size:15px;font-weight:800;color:#fff;background:#2c3563;border:0;border-radius:10px;padding:7px 14px;cursor:pointer}
-.fxs .fxw{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-.fxs .fxw b{flex:none;width:52px;font-size:14px;font-weight:800;color:#4a5566}
-.fxs .fxw select{flex:1;min-width:0;width:auto!important;font:inherit;font-size:16px;font-weight:800;color:#17202c;height:46px;border:1px solid #d6dbe2;border-radius:12px;padding:0 34px 0 14px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center/10px 6px;text-align:left;text-align-last:left}
+.fxo{position:absolute;z-index:71;background:#fff;border:1px solid #dfe5ea;border-radius:16px;box-shadow:0 10px 28px rgba(20,30,60,.18);padding:8px 10px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box}
+.fxo[hidden],.fxo .fxw[hidden]{display:none}
+.fxo .tail{position:absolute;top:-6px;width:11px;height:11px;background:#fff;border-left:1px solid #dfe5ea;border-top:1px solid #dfe5ea;transform:rotate(45deg)}
+.fxo .fxw{display:flex;align-items:center;gap:6px;padding:5px 0}
+.fxo .fxw b{flex:none;width:30px;font-size:13px;font-weight:800;color:#8a94a3}
+.fxo .fxw select{flex:none;width:auto!important;min-width:74px;max-width:150px;font:inherit;font-size:14px;font-weight:800;color:#17202c;height:32px;border:0;border-radius:9px;padding:0 26px 0 11px;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/9px 6px;text-align:left;text-align-last:left}
+.fxo .fxw select[hidden]{display:none}
+html.dk .fxo,html.dk .fxo .tail{background:#1c2230 !important;border-color:#2c3547 !important}html.dk .fxo{box-shadow:0 10px 28px rgba(0,0,0,.45) !important}
+html.dk .fxo .fxw b{color:#8591a3 !important}html.dk .fxo .fxw select{background-color:#283246 !important;color:#e9edf3 !important}
 html.dk .fxu{border-bottom-color:#2c3547 !important}html.dk .fxu>button.on:not(.fxr){color:#f2f5fa !important;border-bottom-color:#8fa9f5 !important}
 html.dk .fxr{background:transparent !important;color:#c7d3ff !important;border-color:#8fa9f5 !important}
 html.dk .fxp>button.on,html.dk .fxp>select.on{background-color:#4a5aa8 !important;color:#fff !important}`;
@@ -31,27 +32,44 @@ html.dk .fxp>button.on,html.dk .fxp>select.on{background-color:#4a5aa8 !importan
   const DN = '<svg class="dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   window.NDPFx = {
     sheet(btn, title, items, label) {
-      btn.classList.add('fxr'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'dialog');
-      const dim = document.createElement('div'), sh = document.createElement('div');
-      dim.className = 'fxd'; sh.className = 'fxs'; dim.hidden = sh.hidden = true;
-      sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', title);
-      sh.innerHTML = `<div class="grab"></div><h2></h2>`;
-      sh.querySelector('h2').textContent = title;
-      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '완료'; sh.querySelector('h2').appendChild(ok);
-      const rows = items.filter(x => x[1]).map(([n, s]) => {
-        const w = document.createElement('label'); w.className = 'fxw';
-        const b = document.createElement('b'); b.textContent = n; w.appendChild(b); w.appendChild(s); s.style.width = '';
-        sh.appendChild(w); return [w, s];
+      btn.classList.add('fxr'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+      const pp = document.createElement('div'); pp.className = 'fxo'; pp.hidden = true;
+      pp.setAttribute('role', 'dialog'); pp.setAttribute('aria-label', title);
+      const tail = document.createElement('i'); tail.className = 'tail'; pp.appendChild(tail);
+      // 시도·구·군 → '지역' 줄, 연도·월 → '기간' 줄 (그 밖의 이름은 그 이름으로 한 줄)
+      const G = { '시도': '지역', '구·군': '지역', '연도': '기간', '월': '기간' }, rows = [];
+      items.filter(x => x[1]).forEach(([n, s]) => {
+        const g = G[n] || n; let r = rows.find(x => x.g === g);
+        if (!r) {
+          const w = document.createElement('div'); w.className = 'fxw';
+          const b = document.createElement('b'); b.textContent = g; w.appendChild(b); pp.appendChild(w);
+          r = { g, w, ss: [] }; rows.push(r);
+        }
+        s.setAttribute('aria-label', n); s.style.width = ''; r.w.appendChild(s); r.ss.push(s);
       });
-      document.body.appendChild(dim); document.body.appendChild(sh);
-      const upd = () => {
-        rows.forEach(([w, s]) => { w.hidden = !!s.hidden; });
-        btn.innerHTML = PIN + '<span></span>' + DN; btn.querySelector('span').textContent = label();
+      document.body.appendChild(pp);
+      const place = () => {
+        const r = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+        pp.style.left = '0px'; pp.style.top = (r.bottom + window.scrollY + 9) + 'px';
+        const w = pp.offsetWidth, x = Math.max(8, Math.min(r.right - w, vw - 8 - w));
+        pp.style.left = (x + window.scrollX) + 'px';
+        tail.style.left = Math.max(10, Math.min(w - 22, r.left + r.width / 2 - x - 6)) + 'px';
       };
-      const close = () => { dim.hidden = sh.hidden = true; };
-      btn.addEventListener('click', e => { e.stopPropagation(); upd(); dim.hidden = sh.hidden = false; });
-      dim.onclick = ok.onclick = close;
-      rows.forEach(([, s]) => s.addEventListener('change', () => setTimeout(upd, 0)));
+      const upd = () => {
+        rows.forEach(r => { r.w.hidden = r.ss.every(s => s.hidden); });
+        btn.innerHTML = PIN + '<span></span>' + DN; btn.querySelector('span').textContent = label();
+        if (!pp.hidden) place();
+      };
+      const close = () => { pp.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!pp.hidden) return close();
+        upd(); pp.hidden = false; btn.setAttribute('aria-expanded', 'true'); place();
+      });
+      document.addEventListener('pointerdown', e => { if (!pp.hidden && !pp.contains(e.target) && !btn.contains(e.target)) close(); }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      window.addEventListener('resize', close);
+      rows.forEach(r => r.ss.forEach(s => s.addEventListener('change', () => setTimeout(upd, 0))));
       upd();
       return { upd, close };
     },

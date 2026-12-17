@@ -19,16 +19,10 @@
   .topbar{position:sticky;top:0;z-index:15;background:#eef1f4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
   .head{margin:8px 2px 12px}.head h1{font-size:23px;font-weight:900;letter-spacing:-.4px}
-  .tabs{display:flex;background:#e2e6ec;border-radius:14px;padding:4px;margin-bottom:10px}
-  .tabs button{flex:1;font:inherit;font-size:15px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:10px;height:32px;padding:0;cursor:pointer}
-  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,30,60,.12)}
-  .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-  .seg{display:flex;gap:6px}.seg button{font:inherit;font-size:14px;font-weight:800;height:36px;padding:0 16px;border-radius:999px;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);cursor:pointer}
-  .seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
-  #kind button{border-radius:10px;border-color:transparent;background:#fff;font-size:13.5px;height:auto;padding:7px 14px}   /* 단지비교 매매·전세 버튼과 같은 크기 */   /* 매매(파랑)·전세(초록) — 단지비교와 같은 색 */
-  #kind [data-k="s"].on{background:#2754d6;border-color:#2754d6;color:#fff}#kind [data-k="j"].on{background:#0f8a74;border-color:#0f8a74;color:#fff}
-  .ctl select{font:inherit;font-size:14px;font-weight:700;height:40px;border:1px solid #d6dbe2;border-radius:10px;padding:0 28px 0 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234a5566' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px;color:var(--ink);-webkit-appearance:none;appearance:none}
-  .ctl select[hidden]{display:none}
+  /* 필터: 1줄 보기 밑줄 탭 · 2줄 매매·전세 알약 + 오른쪽 지역 버튼(지역별일 때만, 누르면 작은 팝업) — flt.js */
+  .wrow{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:34px}.wrow .fxp{margin:0}.wrow .fxr{margin:0 0 0 auto}.wrow>[hidden]{display:none}
+  #kind>button[data-k="s"].on{background:#2754d6}#kind>button[data-k="j"].on{background:#0f8a74}   /* 매매 파랑 · 전세 초록 */
+  html.dk #kind>button[data-k="s"].on{background-color:#2f5fd8 !important}html.dk #kind>button[data-k="j"].on{background-color:#11806c !important}
   /* 이미지 카드 (샘플과 같은 모양) */
   .card{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:18px 18px 12px}
   .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #e9edf2;margin-bottom:12px}
@@ -68,11 +62,12 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">주간변동률</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="tabs" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">오른·내린 곳</button></div>
-<div class="ctl"><div class="seg" id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></div><select id="sido" aria-label="시군구를 볼 시도"></select></div>
+<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">오른·내린 곳</button></div>
+<div class="wrow"><div class="fxp" id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></div><button id="rb" aria-label="시군구를 볼 시도" hidden></button></div><div hidden><select id="sido" aria-label="시군구를 볼 시도"></select></div>
 <div class="card" id="card"><div class="empty">불러오는 중…</div></div>
 <div class="acts"><button class="btn" id="shareBtn" type="button">공유하기</button><button class="btn" id="saveBtn" type="button">저장하기</button></div>
 </div>
+<script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
 const W = { t: 'all', k: 's', s: '' };
 try { Object.assign(W, JSON.parse(sessionStorage.getItem('ndp_weekly')) || {}); } catch (e) {}
@@ -108,7 +103,7 @@ async function render() {
   document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === W.k));
   D = D || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const d = D[W.k], card = document.getElementById('card'), sel = document.getElementById('sido');
-  sel.hidden = W.t !== 'map';
+  const rb = document.getElementById('rb'); rb.hidden = W.t !== 'map'; if (rb.hidden && FX) FX.close();
   document.getElementById('card').classList.toggle('wide', W.t === 'all');
   if (!d || !d.sido) {
     card.innerHTML = `<div class="empty">${KN[W.k]} 주간변동률 준비 중이에요<br><small>한국부동산원 주간 아파트 동향 · 매주 목요일 갱신</small></div>`;
@@ -118,6 +113,7 @@ async function render() {
   const subs = Object.keys(d.sub || {});
   if (!subs.includes(W.s)) W.s = subs.includes(FVN) ? FVN : subs.includes('서울') ? '서울' : subs[0] || '';
   sel.innerHTML = subs.map(s => `<option${s === W.s ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  if (FX) FX.upd();
   const brand = document.querySelector('.topbar .brand').outerHTML;
   const head = (t, s) => `<div class="ch"><div><div class="tt">${t}</div><div class="st">${s}</div></div>${brand}</div>`;
   const foot = '<div class="foot">nextdoorprice.com · 한국부동산원 주간 아파트 동향</div>';
@@ -180,6 +176,7 @@ function fitMap() {
   m.style.transform = `scale(${sc})`; m.parentElement.style.height = (m.offsetHeight * sc) + 'px';
 }
 window.addEventListener('resize', fitMap);
+var FX = NDPFx.sheet(document.getElementById('rb'), '지역', [['지역', document.getElementById('sido')]], () => document.getElementById('sido').value || '시도');
 document.getElementById('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { W.t = b.dataset.t; render(); } };
 document.getElementById('kind').onclick = e => { const b = e.target.closest('button'); if (b) { W.k = b.dataset.k; render(); } };
 document.getElementById('sido').onchange = e => { W.s = e.target.value; render(); };
