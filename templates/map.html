@@ -29,6 +29,14 @@
   .fl button{flex:none;height:34px;padding:0 12px;border:0;border-radius:17px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.13);font:inherit;font-size:13.5px;font-weight:700;color:#34404f;display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}
   .fl button.on{background:var(--navy);color:#fff}
   .fl button svg{width:12px;height:12px}
+  /* PC: 맨 왼쪽 '필터'(전체 조정) + 필터마다 바로 아래 작은 창 · 검색창과 가로 가운데 맞춤 */
+  .fl .fa{display:none}html.pcm .fl .fa{display:flex;gap:5px}.fl .fa svg{width:16px;height:16px}.fl .fa i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:#fff;color:var(--navy);font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;margin-left:1px}
+  .fl button.op{outline:2px solid var(--navy);outline-offset:2px}.fl{padding-top:4px;padding-bottom:4px}html.pcm .fl{top:16px}
+  html.pcm .fs.pp{position:fixed;right:auto;bottom:auto;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);margin:0;border-radius:16px;padding:16px 16px 14px;box-shadow:0 8px 30px rgba(20,30,60,.2);border:1px solid #e3e7ee}
+  html.pcm .fs.pp .gr{display:none}html.pcm .fs.pp:not([data-k="all"]) h2,html.pcm .fs.pp:not([data-k="all"]) .ok{display:none}
+  html.pcm .fs.pp .sec{margin-bottom:14px}html.pcm .fs.pp:not([data-k="all"]) .sec{margin:0}
+  html.pcm .fs.pp[data-k="s"] .sec:not(#sT),html.pcm .fs.pp[data-k="p"] .sec:not(#sP),html.pcm .fs.pp[data-k="y"] .sec:not(#sY),html.pcm .fs.pp[data-k="a"] .sec:not(#sA),html.pcm .fs.pp[data-k="h"] .sec:not(#sH){display:none}
+  html.pcm .fs.pp[data-k="all"]{width:420px}html.pcm .dim.pp{background:transparent}html.dk.pcm .fs.pp{border-color:#283141}
   .rb{position:absolute;right:12px;top:56px;z-index:5;display:flex;flex-direction:column;gap:8px}
   .rb button{width:42px;height:42px;border:0;border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--navy);cursor:pointer}
   .rb button svg{width:19px;height:19px}
@@ -235,14 +243,16 @@
     const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = yOnF(F), yc = F.yc.slice().sort();
     const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? YC[yc[0]][0] + (yc.length > 1 ? ` 외 ${yc.length - 1}` : '') : '평형', yOn],
       ['a', F.a ? AO[F.a][0] : '입주연차', F.a], ['h', F.h ? HO[F.h][0] : '세대수', F.h]];
-    $('fl').innerHTML = ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('');
+    const nOn = [F.b || F.t, pOn, yOn, F.a, F.h].filter(Boolean).length;
+    $('fl').innerHTML = `<button type="button" data-f="all" class="fa${nOn ? ' on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>필터${nOn ? `<i>${nOn}</i>` : ''}</button>` + ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('');
+    if (typeof fPop !== 'undefined' && fPop) { const b = $('fl').querySelector(`[data-f="${fPop}"]`); if (b) b.classList.add('op'); }
   }
   function slider(id, lo, hi, val, lab, axis) {
     return `<div class="rs" id="${id}"><div class="tk"></div><div class="fl2"></div><input type="range" min="${lo}" max="${hi}" step="1" value="${val[0]}" aria-label="최소"><input type="range" min="${lo}" max="${hi}" step="1" value="${val[1]}" aria-label="최대"></div><div class="ax">${axis.map(a => `<span style="left:${(a[1] - lo) / (hi - lo) * 100}%">${a[0]}</span>`).join('')}</div>`;
   }
   function fsDraw() {
     $('fsb').innerHTML =
-      `<div class="sec"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
+      `<div class="sec" id="sT"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch one" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch one" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
@@ -278,13 +288,24 @@
   const count = () => { const n = M ? inView().filter(ok).length : 0; const g = $('fG'); if (g) g.textContent = `단지 ${n.toLocaleString()}곳 보기`; };
   let apT = 0;
   function apply() { fSave(); flDraw(); count(); clearTimeout(apT); apT = setTimeout(() => { shown = 20; render(); }, 120); }
-  function fOpen(k) {
-    fsDraw(); $('fs').hidden = $('dim').hidden = false;
-    const t = { p: 'sP', y: 'sY', a: 'sA', h: 'sH' }[k]; $('fs').scrollTop = 0; if (t) setTimeout(() => $(t).scrollIntoView({ block: 'nearest' }), 0);
+  let fPop = null;   // PC: 지금 작은 창을 연 필터 버튼 종류
+  function fOpen(k, el) {
+    const fs = $('fs'), pc = document.documentElement.classList.contains('pcm') && !!el;
+    fsDraw(); fs.classList.toggle('pp', pc); $('dim').classList.toggle('pp', pc); fs.dataset.k = pc ? k : ''; fPop = pc ? k : null;
+    fs.hidden = $('dim').hidden = false;
+    if (pc) {   // PC: 그 필터 버튼 바로 아래 (전체 '필터'는 모든 항목)
+      const r = el.getBoundingClientRect(); fs.style.top = (r.bottom + 8) + 'px'; fs.style.left = Math.max(8, Math.min(r.left, innerWidth - fs.offsetWidth - 12)) + 'px';
+      document.querySelectorAll('#fl button').forEach(b => b.classList.toggle('op', b.dataset.f === k));
+      return;
+    }
+    fs.style.top = fs.style.left = '';
+    const t = { p: 'sP', y: 'sY', a: 'sA', h: 'sH' }[k]; fs.scrollTop = 0; if (t) setTimeout(() => $(t).scrollIntoView({ block: 'nearest' }), 0);
   }
-  const fClose = () => { $('fs').hidden = $('dim').hidden = true; };
+  const fClose = () => { $('fs').hidden = $('dim').hidden = true; fPop = null; document.querySelectorAll('#fl button.op').forEach(b => b.classList.remove('op')); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && fPop) fClose(); });
+  addEventListener('resize', () => { if (fPop) fClose(); });
   $('fsx').onclick = $('dim').onclick = fClose;
-  $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else fOpen(b.dataset.f); };
+  $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else if (fPop && fPop === b.dataset.f) fClose(); else fOpen(b.dataset.f, b); };
   flDraw();
 
   // ---- 작은 추이 그래프 (목록): 첫 거래부터 지금까지 최대 24칸 평균 — 칸 수에 맞춰 가로를 나눔 (마지막 점 = 빨간 점이 오른쪽 끝)
