@@ -237,8 +237,8 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .ssheet .sclr{width:24px;height:24px;border-radius:50%;border:0;background:#8f949c;color:#fff;font-size:17px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
 .ssheet .sclr[hidden]{display:none}
 .ssheet .sres{overflow:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
-.ssheet .sh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#4a5566;margin:4px 2px 6px}
-.ssheet .sh button{border:0;background:none;font:inherit;font-size:12.5px;color:#8a94a3;font-weight:700;cursor:pointer}
+.ssheet .srh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#4a5566;margin:4px 2px 6px}
+.ssheet .srh button{border:0;background:none;font:inherit;font-size:12.5px;color:#8a94a3;font-weight:700;cursor:pointer}
 .ssheet .si{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer;text-decoration:none;color:inherit}
 .ssheet .si .ic{width:30px;height:30px;border-radius:50%;background:#f1f3f6;display:grid;place-items:center;flex:none;color:#4a5566}.ssheet .si .ic svg{width:15px;height:15px}
 .ssheet .si b{display:block;font-size:15.5px;font-weight:800}.ssheet .si b u{text-decoration:none;color:#2754d6}
@@ -709,7 +709,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     if (!q) {
       const r = getRecent();
       res.innerHTML = r.length
-        ? '<div class="sh">최근 검색<button type="button" data-clear>전체 삭제</button></div>' +
+        ? '<div class="srh">최근 검색<button type="button" data-clear>전체 삭제</button></div>' +
           '<div class="srg">' + r.map((a, i) => `<div class="si" data-r="${i}"><span class="t"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></span><button class="del" type="button" data-del="${i}" aria-label="삭제">×</button></div>`).join('') + '</div>'
         : '<div class="empty2">단지명을 입력하세요<br><small>전국 아파트 단지 · 초성으로도 찾을 수 있어요 (예: ㄹㅁㅇ)</small></div>';
       return;
