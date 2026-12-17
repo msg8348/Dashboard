@@ -715,10 +715,12 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       return;
     }
     if (!LIST) { res.innerHTML = '<div class="empty2">불러오는 중…</div>'; load().then(render); return; }
-    // 순위: 이름 첫머리 → 이름 중간 → 별칭(국토부·K-apt 이름)만 맞음, 같으면 거래 많은 순
+    // 순위: 이름 첫머리 → 이름 중간 → 별칭(국토부·K-apt 이름)만 맞음 → 앞뒤 바꿔 맞음(르엘청담 → 청담르엘), 같으면 거래 많은 순
+    const tk = raw.split(/\s+/).map(norm).filter(Boolean), swp = hasCho(q) ? [] : tk.length > 1 ? [tk]   // 띄어 쓴 낱말은 순서 상관없이 다 들어 있으면
+      : q.length >= 4 ? Array.from({ length: q.length - 3 }, (_, i) => [q.slice(i + 2), q.slice(0, i + 2)]) : [];   // 붙여 쓴 4자 이상: 두 토막(각 2자 이상)으로 나눠 앞뒤 바꾼 것
     const rank = hasCho(q)
       ? a => { const i = choAt(a, q); return i === 0 ? 0 : i > 0 ? 1 : a[6] && choAt(a, q, true) >= 0 ? 2 : -1; }
-      : a => a[4].startsWith(q) ? 0 : a[4].includes(q) ? 1 : a[6] && a[6].includes(q) ? 2 : -1;
+      : a => a[4].startsWith(q) ? 0 : a[4].includes(q) ? 1 : a[6] && a[6].includes(q) ? 2 : swp.length && swp.some(ps => ps.every(p => a[4].includes(p)) || (a[6] && ps.every(p => a[6].includes(p)))) ? 3 : -1;
     // 이름이 숫자만 다른 단지(상계주공1(고층)·2단지·…·16단지)는 묶어서 번호 순으로 — 괄호·'단지'·'차'는 무시, 묶음끼리는 거래 많은 순
     hits = LIST.map(a => [a, rank(a)]).filter(x => x[1] >= 0);
     const gk = x => x[1] + '|' + x[0][0].replace(/\([^)]*\)|단지|차/g, '').replace(/\d+/g, '#'), best = {};
