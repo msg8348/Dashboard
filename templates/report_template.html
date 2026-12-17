@@ -280,6 +280,8 @@ function busy(id, on, text) {
 let pendingFiles = [];
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function shareFiles(files, fromSheet) {
+  if (fromSheet || shareFiles.card) { window.NDP_NOPV = 1; queueMicrotask(() => { window.NDP_NOPV = 0; }); }   // 실거래 카드형·이 페이지 미리보기 창에서 누름: 공용 미리보기 창 없이 바로
+  shareFiles.card = 0;
   if (!fromSheet) { ndEv(window.EVK || 'report'); window.EVK = ''; }
   pendingFiles = files;
   if (!(navigator.canShare && navigator.canShare({ files }))) {
@@ -506,7 +508,7 @@ async function shareCards() {
       const s = await renderOne(2, { ko: '2_실거래카드', en: '2_trade_cards', width: 900, trim: CARD_GRID_MAX, grid: true });
       files = [Object.assign(new File([s.blob], s.ko, { type: 'image/png' }), { en: s.en })];
     }
-    shareFiles(files);
+    shareFiles.card = 1; shareFiles(files);
   } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { b.disabled = false; txt.textContent = label; }
 }

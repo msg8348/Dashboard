@@ -1003,7 +1003,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   document.documentElement.classList.add('ndp-app');
   // 저장하기: 앱(웹뷰)은 <a download> 내려받기를 못 함 → 아이폰 공유창으로 넘김 ('이미지 저장'·'파일에 저장')
   (function () {
-    const N = navigator, BL = new Map(), oc = URL.createObjectURL.bind(URL), orv = URL.revokeObjectURL.bind(URL);
+    const N = navigator, sh0 = N.share && N.share.bind(N), BL = new Map(), oc = URL.createObjectURL.bind(URL), orv = URL.revokeObjectURL.bind(URL);
     URL.createObjectURL = o => { const u = oc(o); if (o instanceof Blob) BL.set(u, o); return u; };
     URL.revokeObjectURL = u => { setTimeout(() => BL.delete(u), 10000); orv(u); };
     const fromData = (h) => { const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(h); if (!m) return null; const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); const b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i); return new Blob([b], { type: m[1] || 'application/octet-stream' }); };
@@ -1015,7 +1015,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       if (!b) return false;
       const f = b instanceof File && b.name ? b : new File([b], a.download || b.name || 'nextdoorprice.png', { type: b.type || 'image/png' });
       if (!Q) { Q = []; queueMicrotask(() => { const fs = Q; Q = null;
-        if (N.share && (!N.canShare || N.canShare({ files: fs }))) N.share({ files: fs }).catch(e => { if (!e || e.name !== 'AbortError') say('저장하지 못했어요. 다시 눌러 주세요.'); });
+        if (sh0 && (!N.canShare || N.canShare({ files: fs }))) sh0({ files: fs }).catch(e => { if (!e || e.name !== 'AbortError') say('저장하지 못했어요. 다시 눌러 주세요.'); });
         else say('이 화면에서는 저장할 수 없어요.'); }); }
       Q.push(f); return true;
     };
@@ -1093,4 +1093,95 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   window.addEventListener('beforeunload', arm);
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', e => { if (PL || e.persisted) hide(); });   // '뒤로'로 돌아왔을 때 남아 있지 않게 (PC 화면은 바깥 로고 끔) — 새로 연 페이지에선 끄지 않음: 지도처럼 처음부터 로고를 켜 둔 걸 지워 버리던 것
+})();
+
+// 저장·공유 전에 미리보기 창: 저장될 이미지를 먼저 보여 주고 [닫기 | 저장 · 공유] (실거래 카드형은 바로 — NDP_NOPV)
+// 모든 페이지 공용: 이미지 파일을 공유(navigator.share)하거나 내려받기(<a download>) 하려는 순간을 가로채서 창을 띄움
+(function () {
+  const W = window, D = document, N = navigator;
+  let pass = false;   // 창에서 '저장 · 공유'를 눌러 원래 동작을 할 때는 다시 가로채지 않음
+  const skip = () => pass || W.NDP_NOPV;
+  const dk = () => D.documentElement.classList.contains('dk');
+  let st = null;
+  const css = () => { if (st) return; st = D.createElement('style'); st.textContent = `
+.ndpv-d{position:fixed;inset:0;z-index:2147483000;background:rgba(15,20,40,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .18s}
+.ndpv{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;max-height:calc(100% - 70px - env(safe-area-inset-top));z-index:2147483001;background:#fff;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif;transform:translateY(24px);opacity:0;transition:transform .22s ease,opacity .18s}
+.ndpv.on,.ndpv-d.on{opacity:1;transform:none}
+.ndpv .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:16px 18px 10px}
+.ndpv .hd b{font-size:17px;font-weight:800;color:#171c3b;flex:none}.ndpv .hd span{font-size:12.5px;color:#8a93a6;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ndpv .im{flex:0 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 14px;border-radius:14px;background:#eef1f4;padding:10px;border:1px solid #e3e7ee;display:flex;flex-direction:column;gap:10px}
+.ndpv .im img{width:100%;display:block;border-radius:8px;box-shadow:0 2px 10px rgba(20,30,60,.12);-webkit-touch-callout:default;filter:none!important;opacity:1!important}
+.ndpv .tip{text-align:center;font-size:12.5px;color:#7a8396;padding:10px 12px 0}
+.ndpv .bt{display:flex;gap:8px;padding:12px 14px 14px}
+.ndpv .bt button{height:48px;border-radius:24px;border:0;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer}
+.ndpv .bt .x{flex:0 0 96px;background:#f0f2f6;color:#34404f}.ndpv .bt .s{flex:1;background:#171c3b;color:#fff}
+.ndpv.dk{background:#1d2433}.ndpv.dk .hd b{color:#eef1f6}.ndpv.dk .im{background:#151b27;border-color:#2a3345}.ndpv.dk .bt .x{background:#2a3345;color:#d6dbe6}.ndpv.dk .bt .s{background:#eef1f6;color:#171c3b}`; D.head.appendChild(st); };
+  const label = fs => fs.length > 1 ? `이미지 ${fs.length}장` : String(fs[0].name || '').replace(/\.png$/i, '').replace(/_/g, ' ').trim();
+  let tipOK = null;   // 길게 눌러 사진에 저장: 웹(터치)은 됨 · 앱은 사진 저장 권한 문구가 있는 빌드 4부터
+  const tip = () => {
+    if (tipOK !== null) return Promise.resolve(tipOK);
+    const C = W.Capacitor;
+    if (C && C.isNativePlatform && C.isNativePlatform()) {
+      const A = C.Plugins && C.Plugins.App;
+      return (A && A.getInfo ? A.getInfo().then(i => +i.build >= 4, () => false) : Promise.resolve(false)).then(v => (tipOK = v));
+    }
+    return Promise.resolve(tipOK = !!(W.matchMedia && W.matchMedia('(pointer:coarse)').matches));
+  };
+  let open = false;
+  const show = (files, go) => new Promise(res => {
+    if (open) return res(false);
+    open = true; css();
+    const urls = files.map(f => URL.createObjectURL(f));
+    const d = D.createElement('div'); d.className = 'ndpv-d';
+    const s = D.createElement('div'); s.className = 'ndpv' + (dk() ? ' dk' : ''); s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', '이미지 미리보기');
+    s.innerHTML = `<div class="hd"><b>이미지 미리보기</b><span></span></div><div class="im"></div><div class="tip" hidden>이미지를 길게 누르면 사진에 바로 저장돼요</div><div class="bt"><button type="button" class="x">닫기</button><button type="button" class="s">저장 · 공유</button></div>`;
+    s.querySelector('.hd span').textContent = label(files);
+    urls.forEach((u, i) => { const im = new Image(); im.src = u; im.alt = files[i].name || '저장할 이미지'; s.querySelector('.im').appendChild(im); });
+    tip().then(v => { s.querySelector('.tip').hidden = !v; });
+    D.body.appendChild(d); D.body.appendChild(s);
+    requestAnimationFrame(() => { d.classList.add('on'); s.classList.add('on'); });
+    const ov = D.documentElement.style.overflow; D.documentElement.style.overflow = 'hidden';
+    const end = ok => {
+      if (!open) return; open = false;
+      D.documentElement.style.overflow = ov; d.remove(); s.remove(); D.removeEventListener('keydown', kd, true);
+      setTimeout(() => urls.forEach(u => URL.revokeObjectURL(u)), 60000);
+      res(ok);
+    };
+    const kd = e => { if (e.key === 'Escape') { e.preventDefault(); end(false); } };
+    D.addEventListener('keydown', kd, true);
+    d.onclick = () => end(false);
+    s.querySelector('.x').onclick = () => end(false);
+    s.querySelector('.s').onclick = () => { pass = true; try { go(); } finally { pass = false; } end(true); };   // 이 누름(터치)으로 바로 공유·저장
+  });
+  // 1) 이미지 공유
+  const sh = N.share;
+  if (sh) {
+    const wrap = function (d) {
+      if (skip() || !d || !d.files || !d.files.length) return sh.call(N, d);
+      let r = null;
+      return show([...d.files], () => { r = sh.call(N, d); }).then(ok => {
+        if (!ok) throw new DOMException('미리보기에서 닫음', 'AbortError');
+        return r;
+      });
+    };
+    try { Object.defineProperty(N, 'share', { configurable: true, writable: true, value: wrap }); } catch (e) { try { N.share = wrap; } catch (_) {} }
+  }
+  // 2) 이미지 내려받기 (저장하기) — 같은 순간 여러 장이면 한 창에
+  const blobs = new Map(), oc = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = o => { const u = oc(o); if (o instanceof Blob) blobs.set(u, o); return u; };
+  const fromData = h => { const m = /^data:(image\/[^;,]+)(;base64)?,(.*)$/s.exec(h); if (!m) return null; try { const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return new Blob([u], { type: m[1] }); } catch (_) { return null; } };
+  const fileOf = a => { const b = blobs.get(a.href) || (a.href.startsWith('data:') ? fromData(a.href) : null); if (!b || !/^image\//.test(b.type || 'image/png')) return null; return b instanceof File && b.name ? b : new File([b], a.download || 'nextdoorprice.png', { type: b.type || 'image/png' }); };
+  const ck = HTMLAnchorElement.prototype.click;
+  let Q = null;
+  const take = a => {
+    if (skip() || !a.hasAttribute('download')) return false;
+    const f = fileOf(a); if (!f) return false;
+    if (!Q) { Q = []; queueMicrotask(() => { const q = Q; Q = null; show(q.map(x => x.f), () => q.forEach(x => { x.a.href = URL.createObjectURL(x.f); ck.call(x.a); })); }); }
+    Q.push({ a, f }); return true;
+  };
+  HTMLAnchorElement.prototype.click = function () { if (!take(this)) ck.call(this); };
+  W.addEventListener('click', e => {   // 화면에 있는 내려받기 링크를 직접 누를 때
+    const a = e.target && e.target.closest && e.target.closest('a[download]');
+    if (a && !skip() && e.isTrusted && take(a)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 })();
