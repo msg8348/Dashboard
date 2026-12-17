@@ -43,6 +43,7 @@
   .c .m{font-size:12.5px;color:var(--muted);margin:3px 0 8px}
   .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}.tags i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink-2);background:#f2f4f7;border-radius:6px;padding:2px 7px}
   .tags i.bt{display:inline-flex;align-items:center;gap:4px;background:#2c3563;color:#fff;font-size:12px;padding:2px 8px 2px 7px}.tags i.bt svg{width:12px;height:12px;flex:none}html.dk .tags i.bt{background:#3d4a85!important;color:#fff!important}
+  .tabw{position:sticky;top:var(--tbh,62px);z-index:14;background:#eef1f4;margin:0 -14px;padding:0 14px 10px}.tabw .pf{margin-bottom:0}   /* 스크롤해도 지역·기간 버튼 고정 (상단바 바로 아래) */
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 0;background:#fff;border-radius:18px;border:1px solid #e3e8ee}
   .note{font-size:11px;color:var(--muted);line-height:1.5;padding:6px 2px}
@@ -75,8 +76,10 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">청약단지</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div id="list">
+  <div class="tabw">
   <div class="rg" id="rg">{% for s in sidos %}<button type="button" data-v="{{ s[1] }}">{{ s[0] }}<small>{{ s[2] }}</small></button>{% endfor %}</div>
   <div class="pf" id="pf"><button type="button" data-p="">전체</button><button type="button" data-p="w">이번 주 청약</button><button type="button" data-p="m">이번 달 청약</button></div>
+  </div>
   <div id="cards"></div>
   <div class="note">청약홈 모집공고 기준 (26년~) · 이번 주·이번 달 = 특별공급~발표 일정이 그 기간에 걸리는 단지 · 평균 분양가 = 같은 평형 타입들의 최고 분양가 평균</div>
 </div>
@@ -221,6 +224,7 @@ function route() {
 }
 $('pf').onclick = e => { const b = e.target.closest('button'); if (b) { S.p = b.dataset.p; render(); } };
 $('rg').onclick = e => { const b = e.target.closest('button'); if (b) { S.s = b.dataset.v; render(); } };
+{ const tb = document.querySelector('.topbar'), fit = () => document.documentElement.style.setProperty('--tbh', tb.offsetHeight + 'px'); fit(); addEventListener('resize', fit); }
 window.addEventListener('hashchange', route);
 window.addEventListener('ndpfavset', () => document.querySelectorAll('#cards .fv').forEach(b => b.classList.toggle('on', favHas(`sub.html?s=${S.s}#${b.dataset.id}`))));   // 로그인 뒤 담기·다른 곳에서 바뀐 관심 반영
 route();
