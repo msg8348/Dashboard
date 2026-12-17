@@ -1,5 +1,5 @@
 // 필터 공용 모양 (최고가·인기단지·학군·입주·미분양·실거래)
-// 1줄: 밑줄 탭(.fxu) + 오른쪽 지역 버튼(.fxr, 흰 바탕 + 남색 테두리 + 위치 핀) · 2줄: 알약 버튼(.fxp)
+// 1줄: 밑줄 탭(.fxu) + 오른쪽 지역 버튼(.fxr, 테두리·핀 없이 회색 글자 + ⌄ — 눈에 덜 띄게) · 2줄: 알약 버튼(.fxp)
 // 지역 버튼을 누르면 버튼 바로 아래에 작은 팝업이 뜨고, 원래 쓰던 선택 상자(시도·구·연도…)를 회색 버튼 모양으로 옮겨 담음
 //   지역 [시도 ⌄][구·군 ⌄] / 기간 [연도 ⌄][월 ⌄] — 두 줄 (가로줄 없음). 버튼을 누르면 휴대폰 기본 선택창
 // NDPFx.sheet(버튼, 제목, [[이름, select], ...], 글자 함수) → { upd(), close() }  (선택이 바뀌면 upd() 로 버튼 글자 갱신)
@@ -8,7 +8,7 @@
 .fxu{display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid #dde2ea;margin:0 0 10px;padding:0 2px}
 .fxu>button:not(.fxr){font:inherit;font-size:16px;font-weight:700;color:#8a94a3;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0 0 -1px;padding:4px 0 9px;cursor:pointer;white-space:nowrap;flex:none}
 .fxu>button.on:not(.fxr){color:#17202c;font-weight:800;border-bottom-color:#2c3563}
-.fxr{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;margin:0 0 6px auto;font:inherit;font-size:14px;font-weight:800;color:#2c3563;background:#fff;border:1.8px solid #2c3563;border-radius:999px;padding:5px 10px 5px 9px;cursor:pointer;white-space:nowrap}
+.fxr{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;margin:0 0 6px auto;font:inherit;font-size:14px;font-weight:700;color:#5d6676;background:none;border:0;border-radius:8px;padding:5px 2px;cursor:pointer;white-space:nowrap}.fxr>svg:first-child{display:none}
 .fxr span{overflow:hidden;text-overflow:ellipsis;min-width:0}.fxr svg{width:15px;height:15px;flex:none}.fxr svg.dn{width:12px;height:12px}
 .fxp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.fxp::-webkit-scrollbar{display:none}
 .fxp>button,.fxp>select{flex:none;font:inherit;font-size:14px;font-weight:700;color:#5d6676;background:#f1f3f6;border:0;border-radius:999px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}
@@ -25,7 +25,7 @@
 html.dk .fxo,html.dk .fxo .tail{background:#1c2230 !important;border-color:#2c3547 !important}html.dk .fxo{box-shadow:0 10px 28px rgba(0,0,0,.45) !important}
 html.dk .fxo .fxw b{color:#8591a3 !important}html.dk .fxo .fxw select{background-color:#283246 !important;color:#e9edf3 !important}
 html.dk .fxu{border-bottom-color:#2c3547 !important}html.dk .fxu>button.on:not(.fxr){color:#f2f5fa !important;border-bottom-color:#8fa9f5 !important}
-html.dk .fxr{background:transparent !important;color:#c7d3ff !important;border-color:#8fa9f5 !important}
+html.dk .fxr{background:transparent !important;color:#a2acbb !important;border:0 !important}
 html.dk .fxp>button.on,html.dk .fxp>select.on{background-color:#4a5aa8 !important;color:#fff !important}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
