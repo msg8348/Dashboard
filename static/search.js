@@ -1004,10 +1004,12 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   // 햅틱: 누를 수 있는 것(버튼·링크·탭·칩·카드·지도 마커 등)을 누르면 모두 살짝 '톡' — 글자·빈 곳은 안 함
   const H = C.Plugins && C.Plugins.Haptics;
   const TAP = 'button, a[href], [role="button"], [role="tab"], [role="link"], [role="switch"], [role="option"], summary, label, select, input[type="checkbox"], input[type="radio"], input[type="range"], .favb, .fbtn, [data-fav], [onclick]';
+  const hapOn = () => { try { return localStorage.getItem('ndp_haptic') !== '0'; } catch (_) { return true; } };   // 설정 > 진동에서 끌 수 있음
   const tappable = t => { if (!t || !t.closest) return null; const b = t.closest(TAP); if (b) return b;
     for (let el = t, i = 0; el && el !== document.body && i < 6; el = el.parentElement, i++) { try { if (getComputedStyle(el).cursor === 'pointer') return el; } catch (_) { return null; } } return null; };   // 손가락 모양 커서 = 누를 수 있는 곳 (지도 마커·목록 줄 등)
-  if (H) document.addEventListener('click', e => { const b = tappable(e.target); if (b && !b.disabled) H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);
-  if (H) document.addEventListener('change', e => { if (e.target && e.target.tagName === 'SELECT') H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);   // 선택창에서 고를 때
+  let hT = 0;   // 라벨을 누르면 안쪽 체크박스 클릭이 한 번 더 생김 → 한 번만
+  if (H) document.addEventListener('click', e => { const b = tappable(e.target); if (b && !b.disabled && hapOn() && e.timeStamp - hT > 80 && (hT = e.timeStamp)) H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);
+  if (H) document.addEventListener('change', e => { if (e.target && e.target.tagName === 'SELECT' && hapOn()) H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);   // 선택창에서 고를 때
   // 위젯: 관심지역(시도)을 앱 공용 저장소로 넘김
   try {
     const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
