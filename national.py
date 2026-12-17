@@ -1232,7 +1232,8 @@ def main():
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
-                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED))
+                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED),
+                            skip_names={subscr.nkey(n) for x in search if x[1].split()[:1] == [sd["short"]] for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}})
         if nsub[1]:
             sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub[0]])
         if key in APT_SIDOS:   # 최고가: 연도별 단지·타입·월 최고 거래 (과거 데이터 있는 해부터)

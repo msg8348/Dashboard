@@ -45,6 +45,10 @@ PREFIX = [("서울", "11"), ("부산", "26"), ("대구", "27"), ("인천", "28")
           ("경상남", "48"), ("경남", "48"), ("제주", "50")]
 
 
+def nkey(n):   # 이름 비교용: 괄호 안(조합원 취소분·본청약·블록)·띄어쓰기·'아파트' 빼기
+    return re.sub(r"\([^)]*\)|\s|아파트|본청약|[·\-]", "", n or "")
+
+
 def sido_of(addr):
     t = (addr or "").split()[0] if addr else ""
     return next((k for p, k in PREFIX if t.startswith(p)), "")
@@ -55,24 +59,25 @@ def _ty(a):
     return "59" if ai == 59 else "74" if 70 <= ai <= 77 else "84" if ai == 84 else ""
 
 
-def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=()):
+def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=()):
     """반환 (목록에 보이는 단지 수, 전체 단지 수).
-    목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(또는 입주 1년 안)이고
+    목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(입주 예정월이 다음 달 이후)이고
     분양권·단지 페이지가 없는 단지 — 청약 목록엔 안 보이고 지도 '분양' 마커·검색·입주물량 목록에서 청약 상세로 열림.
-    skip: 분양권 페이지가 있거나 매매 단지로 옮겨 간 주택관리번호"""
+    skip: 분양권 페이지가 있거나 매매 단지로 옮겨 간 주택관리번호 · skip_names: 이 시도 단지·분양권 페이지 이름(nkey) — 같은 이름이면 숨김 단지로 안 넣음 (조합원 취소분 등 겹치는 공고)"""
     today = now.strftime("%Y%m%d")
     d60 = (now - timedelta(days=365)).strftime("%Y-%m-%d")   # 최근 1년 모집공고 (지난 공고는 목록에서 자동으로 빠짐)
     d1y = (now - timedelta(days=365)).strftime("%Y%m%d")
-    mv0 = (now - timedelta(days=365)).strftime("%Y%m")   # 숨김 단지: 입주 예정월이 1년 전 이후
+    mv0 = now.strftime("%Y%m")   # 숨김 단지: 입주 예정월이 다음 달 이후 (입주가 시작되면 매매 단지 페이지가 생기므로 빼서 지도 마커가 겹치지 않게)
     has_sch = lambda h: any((h.get("sch") or {}).get(k) for k in ("sp1", "r1a", "rc1", "r2", "rc2", "win"))   # 청약 일정(특별공급~발표)이 없는 단지는 뺌
-    mine, old = [], set()
-    for h in houses:
+    mine, old, seen = [], set(), set()
+    ak = lambda h: re.sub(r"\s|일원|번지", "", h.get("addr") or "")
+    for h in sorted(houses, key=lambda h: h.get("pbl") or "", reverse=True):   # 최근 공고부터 — 같은 주소의 지난 공고(추가·잔여세대 모집)는 한 번만
         if sido_of(h.get("addr")) != sd["key"] or not has_sch(h):
             continue
         if (h.get("pbl") or "") >= d60:
-            mine.append(h)
-        elif h.get("id") not in skip and len(h.get("mvn") or "") == 6 and h["mvn"] >= mv0 and h.get("total"):
-            mine.append(h); old.add(h["id"])
+            mine.append(h); seen.add(ak(h))
+        elif ak(h) not in seen and h.get("id") not in skip and nkey(h.get("name")) not in skip_names and len(h.get("mvn") or "") == 6 and h["mvn"] > mv0 and h.get("total"):
+            mine.append(h); old.add(h["id"]); seen.add(ak(h))
     if not mine:
         return 0, 0
     codes = sd["codes"]
