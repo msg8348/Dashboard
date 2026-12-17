@@ -39,6 +39,7 @@
     if (/[?&]pw=/.test(location.search)) {   // 주요거래 크게: 링크는 왼쪽에서
       D.documentElement.classList.add('pw');
       const b = D.createElement('base'); b.target = 'ndpl'; D.head.appendChild(b);
+      D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]:not([download])'); if (a && !a.target && P.fromW && a.origin === location.origin && !/^#/.test(a.getAttribute('href'))) P.fromW(); }, true);   // 여기서 연 단지 화면의 '뒤로' → 이 칸 다시 열기
       if (!/\/major(\.html)?$/.test(location.pathname)) {   // 주간변동률 등: 제목 줄 빼고 칸 너비에 맞춰 크게 · 닫기 버튼
         const st = D.createElement('style'); st.textContent = 'html.pw .topbar{display:none!important}html.pw body{padding-top:56px!important}.ndp-pwx{position:fixed;top:16px;right:24px;z-index:50;height:34px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.18)}'
           + '.ndp-pwr{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ndp-pwr>.tabs{flex:1;margin-bottom:0!important}.ndp-pwr .ndp-pwx{position:static;flex:none;box-shadow:none}html.pw.pwr body{padding-top:16px!important}'; D.head.appendChild(st);
@@ -132,6 +133,8 @@
   const wW = () => Math.max(560, Math.min(1180, Math.round((W.innerWidth - 76) * 0.5)));   // 주요거래 칸: 메뉴 빼고 화면 절반쯤
   W.addEventListener('resize', () => { if (wf && !wf.hidden) { wf.style.width = wW() + 'px'; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } });
   const closeW = () => { if (wf) wf.hidden = true; wc = false; if (mj) { mj = false; cl = mjc; box.classList.remove('mj'); lay(); } setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };
+  let ret = null;   // 주요거래·주간변동률 칸에서 단지를 열었을 때: {prev: 그 전 왼쪽 화면, cur: 연 단지 화면} — 단지 화면에서 뒤로 가면 그 칸 다시 열기
+  const reopenW = () => { if (!wf) return; if (!mj) { mjc = cl; mj = true; } if (mode === 'list') mode = 'page'; cl = true; box.classList.add('mj'); wf.style.width = wW() + 'px'; wf.hidden = false; wc = false; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };   // 닫아 둔 칸을 그대로 (스크롤·지역 선택 유지)
   const page = href => { closeW(); mode = 'page'; cl = false; save(); unpick(); lf.src = href; lay(); };   // 다른 메뉴 → 주요거래 칸·지도 단지 카드 닫기
   const save = () => { try { localStorage.setItem('ndp_pc_cl', cl ? '1' : '0'); } catch (e) {} };
   const search = () => {   // 검색창: 지도 목록이면 지도 안에서(그 단지로 이동), 아니면 왼쪽 화면에서
@@ -141,6 +144,7 @@
     try { w && w.openSearch && w.openSearch(); } catch (e) {}
   };
   W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, wide, close: closeW, search,
+    fromW: () => { let h = ''; try { h = lf.contentWindow.location.href; } catch (_) {} ret = { prev: h, cur: null }; },
     list: () => { closeW(); mode = 'list'; cl = false; save(); unpick(); lay(); },   // 카드의 '목록 보기': 왼쪽 칸에 지도 목록
     picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
     size: px => { if (wf) { wf.style.width = Math.round(px) + 'px'; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } } };
@@ -187,6 +191,8 @@
     try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
     if (d.title) D.title = d.title;
     if (mode === 'list' && lf.dataset.ok) { mode = 'page'; }   // 지도 목록에서 단지를 누르면 왼쪽에 단지 화면
+    let back = false;
+    if (ret) { if (ret.cur === null) ret.cur = u.href; else if (u.href === ret.prev) { back = true; ret = null; } else if (u.href !== ret.cur) ret = null; }
     if (lf.dataset.ok) closeW();   // 왼쪽에서 다른 화면으로 가면 주요거래 칸 닫기
     lf.dataset.ok = '1';
     if (cl && mode === 'page' && lf.dataset.cl) { cl = false; save(); }
@@ -194,6 +200,7 @@
     const a = d.querySelector('a.nmap[href*="map.html?"]');
     if (a) mapAt(a.href); else unpick();   // 단지 화면이면 지도를 그 단지로 · 아니면 지도 카드 닫기
     lay();
+    if (back) reopenW();   // 주요거래에서 연 단지 화면 → 뒤로: 주요거래 칸 다시
   });
   D.documentElement.classList.add('pcs');
   D.body.appendChild(box);
