@@ -27,7 +27,7 @@
   #kind button[data-k="s"]{color:#2754d6}#kind button[data-k="j"]{color:#0f8a74}#kind button.on{opacity:1;font-weight:800;border-bottom-color:currentColor}
   html.dk #kind button[data-k="s"]{color:#8fa9f5 !important}html.dk #kind button[data-k="j"]{color:#5fd0a6 !important}html.dk #kind button.on{border-bottom-color:currentColor !important}
   @media(max-width:380px){ #tabs{gap:13px}#kind{gap:11px}#tabs>button,#kind button{font-size:15px !important}}
-  .ch .fxr{margin:0;flex:none}.rbh{display:none}
+  .ch .fxrw{margin:0;flex:none}.rbh{display:none}
   /* 이미지 카드 (샘플과 같은 모양) */
   .card{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:18px 18px 12px}
   .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #e9edf2;margin-bottom:12px}
@@ -108,7 +108,7 @@ async function render() {
   document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === W.k));
   D = D || await fetch('weekly.json?v={{ today }}').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const d = D[W.k], card = document.getElementById('card'), sel = document.getElementById('sido');
-  const rb = document.getElementById('rb'); document.getElementById('rbh').appendChild(rb); if (FX) FX.close();   // 카드를 다시 그리기 전에 지역 버튼을 빼 둠
+  const rb = document.getElementById('rb').closest('.fxrw') || document.getElementById('rb'); document.getElementById('rbh').appendChild(rb); if (FX) FX.close();   // 카드를 다시 그리기 전에 지역 버튼을 빼 둠
   document.getElementById('card').classList.toggle('wide', W.t === 'all');
   if (!d || !d.sido) {
     card.innerHTML = `<div class="empty">${KN[W.k]} 주간변동률 준비 중이에요<br><small>한국부동산원 주간 아파트 동향 · 매주 목요일 갱신</small></div>`;
@@ -195,7 +195,7 @@ async function makeImage() {
   await loadH2C();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const canvas = await html2canvas(document.getElementById('card'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: W.t === 'all' ? 960 : 600, scrollX: 0, scrollY: -window.scrollY,
-    onclone: doc => { const c = doc.getElementById('card'); c.querySelectorAll('[style]').forEach(x => { const st = x.getAttribute('style'), t = st.replace(/#[0-9a-f]{6}/g, h => DKC[h] || h); if (t !== st) x.setAttribute('style', t); }); c.querySelectorAll('#rb').forEach(x => x.remove()); c.querySelectorAll('.ch .brand').forEach(x => { x.style.display = 'inline-flex'; }); Object.assign(c.style, { width: W.t === 'all' ? '896px' : '540px', border: '0', borderRadius: '0' });
+    onclone: doc => { const c = doc.getElementById('card'); c.querySelectorAll('[style]').forEach(x => { const st = x.getAttribute('style'), t = st.replace(/#[0-9a-f]{6}/g, h => DKC[h] || h); if (t !== st) x.setAttribute('style', t); }); c.querySelectorAll('.fxrw, #rb').forEach(x => x.remove()); c.querySelectorAll('.ch .brand').forEach(x => { x.style.display = 'inline-flex'; }); Object.assign(c.style, { width: W.t === 'all' ? '896px' : '540px', border: '0', borderRadius: '0' });
       const m = c.querySelector('#mapc'); if (m) { m.style.transform = 'none'; m.parentElement.style.height = 'auto'; }
       c.querySelectorAll('.maps').forEach(x => { x.style.gridTemplateColumns = '1fr 1.25fr'; }); c.querySelectorAll('.two').forEach(x => { x.style.gridTemplateColumns = 'minmax(0,1fr) minmax(0,1fr)'; }); } });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
