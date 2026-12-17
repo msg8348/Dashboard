@@ -86,7 +86,7 @@
   .li .mm{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
   .li .lt{font-size:12.5px;color:#6b7686;font-weight:600;margin-top:3px;overflow:hidden;text-overflow:ellipsis}.li .lt b{color:var(--ink);font-weight:800}
   .li .pr2{flex:none;margin-left:8px;text-align:right}.li .pr2 b{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px;line-height:1.1}.li .pr2 small{display:block;font-size:12px;color:var(--muted);font-weight:700;line-height:1.25}
-  .li .sp{flex:none;width:84px;height:38px;margin-left:12px}
+  .li .sp{flex:none;width:84px;min-height:38px;margin-left:12px}.li .sp svg{display:block}.li .sp .sx{display:flex;justify-content:space-between;font-size:9.5px;font-weight:600;color:#a3abb8;line-height:1;margin-top:2px;padding:0 1px}html.dk .li .sp .sx{color:#6b7686}
   @media (max-width:370px){.li .sp{display:none}}
   .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
   .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
@@ -308,7 +308,8 @@
   $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else if (fPop && fPop === b.dataset.f) fClose(); else fOpen(b.dataset.f, b); };
   flDraw();
 
-  // ---- 작은 추이 그래프 (목록): 첫 거래부터 지금까지 최대 24칸 평균 — 칸 수에 맞춰 가로를 나눔 (마지막 점 = 빨간 점이 오른쪽 끝)
+  // ---- 작은 추이 그래프 (목록): 최근 5년 3개월 평균 20칸 (모든 단지 같은 기간) — 칸 수에 맞춰 가로를 나눔 (마지막 점 = 빨간 점) · 아래 시작·끝 연도
+  const SPX = (() => { const y = +TODAY.slice(0, 4), m = +TODAY.slice(4, 6), s = y * 12 + m - 1 - 59; return `<div class="sx"><span>${String(Math.floor(s / 12)).slice(2)}</span><span>${String(y).slice(2)}</span></div>`; })();   // 22 · 26
   function spark(q) {
     const W = 84, H = 38, n = Math.max(1, (q || []).length - 1), v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
     if (v.length < 3) return '';
@@ -316,7 +317,7 @@
     const P = v.map(p => [(p[0] / n) * (W - 8) + 2, 4 + (H - 8) * (1 - (p[1] - lo) / r)]);
     const d = 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'), e = P[P.length - 1];
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#171c3b" stop-opacity=".16"/><stop offset="1" stop-color="#171c3b" stop-opacity="0"/></linearGradient></defs>` +
-      `<path d="${d} L${e[0].toFixed(1)} ${H} L${P[0][0].toFixed(1)} ${H} Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#171c3b" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="#e5484d" stroke="#fff" stroke-width="1.5"/></svg>`;
+      `<path d="${d} L${e[0].toFixed(1)} ${H} L${P[0][0].toFixed(1)} ${H} Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#171c3b" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="#e5484d" stroke="#fff" stroke-width="1.5"/></svg>` + SPX;
   }
 
   // ---- 아래 시트
