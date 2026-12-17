@@ -33,7 +33,7 @@
   .fl .fa{display:none}html.pcm .fl .fa{display:flex;gap:5px}.fl .fa svg{width:16px;height:16px}.fl .fa i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:#fff;color:var(--navy);font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;margin-left:1px}
   .fl button.op{outline:2px solid var(--navy);outline-offset:2px}.fl{padding-top:4px;padding-bottom:4px}
   /* PC: 필터들을 남색 알약 하나로 묶음 (C) — 켜진 필터만 흰색 · 가운데 높이 = 왼쪽 검색창(37px) */
-  html.pcm .fl{top:15px;left:12px;right:auto;max-width:calc(100% - 24px);padding:5px;gap:4px;border-radius:22px;background:#171c3b;box-shadow:0 4px 16px rgba(20,30,60,.28)}
+  html.pcm .fl{top:auto;bottom:22px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 24px);padding:5px;gap:4px;border-radius:22px;background:#171c3b;box-shadow:0 4px 16px rgba(20,30,60,.28)}
   html.pcm .fl button{background:transparent !important;color:#c9d0e4 !important;box-shadow:none}html.pcm .fl button:hover{color:#fff !important}
   html.pcm .fl button.on{background:#fff !important;color:#171c3b !important}html.pcm .fl .fa i{background:#171c3b;color:#fff}
   html.pcm .fl button.op{outline:2px solid #8fa9f5;outline-offset:1px}html.dk.pcm .fl{background:#232c45}
@@ -42,7 +42,7 @@
   html.pcm .fs.pp .gr{display:none}html.pcm .fs.pp:not([data-k="all"]) h2,html.pcm .fs.pp:not([data-k="all"]) .ok{display:none}
   html.pcm .fs.pp .sec{margin-bottom:14px}html.pcm .fs.pp:not([data-k="all"]) .sec{margin:0}
   html.pcm .fs.pp[data-k="s"] .sec:not(#sT),html.pcm .fs.pp[data-k="p"] .sec:not(#sP),html.pcm .fs.pp[data-k="y"] .sec:not(#sY),html.pcm .fs.pp[data-k="a"] .sec:not(#sA),html.pcm .fs.pp[data-k="h"] .sec:not(#sH){display:none}
-  html.pcm .fs.pp[data-k="all"]{width:420px}html.pcm .dim.pp{background:transparent}html.dk.pcm .fs.pp{border-color:#283141}
+  html.pcm .fs.pp[data-k="all"]{width:420px}html.pcm .dim.pp{background:transparent}html.pcm:has(.dim.pp:not([hidden])) #map{filter:brightness(.8)}html.dk.pcm .fs.pp{border-color:#283141}
   .rb{position:absolute;right:12px;top:56px;z-index:5;display:flex;flex-direction:column;gap:8px}
   .rb button{width:42px;height:42px;border:0;border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--navy);cursor:pointer}
   .rb button svg{width:19px;height:19px}
@@ -299,18 +299,23 @@
     const fs = $('fs'), pc = document.documentElement.classList.contains('pcm') && !!el;
     fsDraw(); fs.classList.toggle('pp', pc); $('dim').classList.toggle('pp', pc); fs.dataset.k = pc ? k : ''; fPop = pc ? k : null;
     fs.hidden = $('dim').hidden = false;
-    if (pc) {   // PC: 그 필터 버튼 바로 아래 (전체 '필터'는 모든 항목)
-      const r = el.getBoundingClientRect(); fs.style.top = (r.bottom + 8) + 'px'; fs.style.left = Math.max(8, Math.min(r.left, innerWidth - fs.offsetWidth - 12)) + 'px';
+    if (pc) {   // PC: 그 필터 버튼 바로 위 (전체 '필터'는 모든 항목)
+      const r = el.getBoundingClientRect(); fs.style.maxHeight = (r.top - 18) + 'px';   // 아래쪽 독: 버튼 바로 위로
+      fs.style.top = Math.max(8, r.top - 10 - fs.offsetHeight) + 'px'; fs.style.left = Math.max(8, Math.min(r.left, innerWidth - fs.offsetWidth - 12)) + 'px';
       document.querySelectorAll('#fl button').forEach(b => b.classList.toggle('op', b.dataset.f === k));
       return;
     }
-    fs.style.top = fs.style.left = '';
+    fs.style.top = fs.style.left = fs.style.maxHeight = '';
     const t = { p: 'sP', y: 'sY', a: 'sA', h: 'sH' }[k]; fs.scrollTop = 0; if (t) setTimeout(() => $(t).scrollIntoView({ block: 'nearest' }), 0);
   }
   const fClose = () => { $('fs').hidden = $('dim').hidden = true; fPop = null; document.querySelectorAll('#fl button.op').forEach(b => b.classList.remove('op')); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && fPop) fClose(); });
   addEventListener('resize', () => { if (fPop) fClose(); });
-  $('fsx').onclick = $('dim').onclick = fClose;
+  $('fsx').onclick = fClose;
+  $('dim').onclick = e => {   // PC: 열린 창 밖을 누르면 닫기 — 그 자리가 독의 다른 필터 버튼이면 그 창을 바로 열기
+    const was = fPop, b = was && [...$('fl').querySelectorAll('button')].find(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    fClose(); if (b && b.dataset.f !== was) b.click();
+  };
   $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else if (fPop && fPop === b.dataset.f) fClose(); else fOpen(b.dataset.f, b); };
   flDraw();
 
