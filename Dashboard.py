@@ -449,11 +449,23 @@ def apt_key(t):
     return APT_ALIAS[s][0] if s and s in APT_ALIAS else (s or t["n"])
 
 
+KEEP_DANJI = {"레이카운티"}   # 합친 단지지만 실거래 카드·리스트엔 몇 단지인지 붙임 (단지 페이지는 합친 그대로)
+
+
+def card_name(t):
+    """실거래 카드·리스트에 쓸 단지 이름 — 합친 단지는 합친 이름 (KEEP_DANJI 는 'N단지' 를 붙여서)."""
+    if t.get("s") not in APT_ALIAS:
+        return t["n"]
+    nm = APT_ALIAS[t["s"]][1]
+    m = re.search(r"(\d+)단지", t["n"]) if nm in KEEP_DANJI else None
+    return f"{nm} {m.group(1)}단지" if m else nm
+
+
 def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
     """실거래 카드·리스트용 압축 데이터."""
     key = apt_key(t)
     ty = area_type(t["a"])
-    nm = APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"]   # 합친 단지는 합친 이름 (마포래미안푸르지오3단지 → 마포래미안푸르지오, 세대수도 합친 단지 기준)
+    nm = card_name(t)   # 합친 단지는 합친 이름 (마포래미안푸르지오3단지 → 마포래미안푸르지오, 세대수도 합친 단지 기준)
     r = {"k": t["src"], "n": nm, "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
          "a": int(t["a"] * 100 + 1e-6) / 100, "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
     if t.get("m"):
@@ -503,12 +515,12 @@ def build_trades(dbs, today, cinfo=None):
     highs_r = mark_highs(new_rent, rent, dbs["rent"].get("highs3", {}), eligible=is_jeonse)
 
     def srow(t):
-        return {"name": APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
+        return {"name": card_name(t), "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "price": fmt_short(t["p"]), "p": t["p"],
                 "type": area_type(t["a"]), "pre": t["src"] == "pre", "up": t["up"]}
 
     def rrow(t):
         mon = t.get("m") or 0
-        return {"name": APT_ALIAS[t["s"]][1] if t.get("s") in APT_ALIAS else t["n"], "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
+        return {"name": card_name(t), "py": pyeong(t["a"], t), "floor": floor_label(t["f"]), "type": area_type(t["a"]), "up": t["up"],
                 "monthly": bool(mon), "conv": t["p"] + mon * 10000 // RENT_PER_EOK,
                 "price": f"{fmt_short(t['p']) if t['p'] else '0'}/{mon:,}" if mon else fmt_short(t["p"])}
 
