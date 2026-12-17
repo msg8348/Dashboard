@@ -917,7 +917,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   function scan() {
     document.querySelectorAll('button.on').forEach(b => {
       const p = b.parentElement;
-      if (!p || segs.has(p) || p.querySelectorAll(':scope>button').length < 2) return;
+      if (!p || segs.has(p) || p.id === 'fl' || p.querySelectorAll(':scope>button').length < 2) return;   // 지도 필터 줄(여러 개 켜짐)은 제외
       const cs = getComputedStyle(b);
       if (!white(cs.backgroundColor) || white(getComputedStyle(p).backgroundColor)) return;
       const th = document.createElement('i');
