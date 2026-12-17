@@ -198,7 +198,7 @@
   D.documentElement.classList.add('pcs');
   D.body.appendChild(box);
   lay();
-  if (isMap) mapAt('');
+  if (isMap || !/\/(apt|pre)\//.test(path)) mapAt('');   // 오른쪽은 처음부터 지도 (단지 화면이면 왼쪽이 뜰 때 그 단지로 열림)
   if (isMajor) major(MAJS);
 })();
 // 단지 페이지 '뒤로' 버튼용: 이 탭(앱 화면)에서 바로 전에 본 사이트 페이지 기억 — 앱(WKWebView)은 document.referrer 가 비어 와서 referrer 대신 씀
