@@ -153,14 +153,14 @@ async function render() {
   document.querySelectorAll('#rg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.s));
   { const on = document.querySelector('#rg button.on'); if (on && on.parentNode.scrollTo) on.parentNode.scrollTo({ left: on.offsetLeft - 16 }); }
   if (!S.s) { $('cards').innerHTML = '<div class="empty">최근 청약 단지가 없어요</div>'; return; }
-  const d = await data(S.s);
+  const d = await data(S.s), HV = d.h.filter(h => !h.o);   // o: 지난 공고(입주 전) — 목록엔 안 보이고 지도·검색·입주물량에서 상세로만
   const pr = period(S.p);
   const inP = (h, r) => { const [a, b] = span(h); return a && b >= r[0] && a <= r[1]; };
   document.querySelectorAll('#pf button').forEach(b => {
-    const r = period(b.dataset.p), n = r ? d.h.filter(h => inP(h, r)).length : d.h.length;
+    const r = period(b.dataset.p), n = r ? HV.filter(h => inP(h, r)).length : HV.length;
     b.classList.toggle('on', b.dataset.p === (S.p || '')); b.innerHTML = `${b.textContent.replace(/\d+$/, '').trim()}<small>${n}</small>`;
   });
-  const list = d.h.filter(h => !pr || inP(h, pr)).map(h => [h, status(h)])
+  const list = HV.filter(h => !pr || inP(h, pr)).map(h => [h, status(h)])
     .sort((a, b) => a[1][4] - b[1][4] || (a[1][4] === 2 ? b[1][3].localeCompare(a[1][3]) : a[1][3].localeCompare(b[1][3])));
   const card = ([h]) => {
     const stp = steps(h), f = phase(h), whole = f.pos === Math.round(f.pos);

@@ -139,7 +139,7 @@ def _gu(word, metro=True):
     return word
 
 
-def build(site, store, key, sidos, houses, now, pre_pages=()):
+def build(site, store, key, sidos, houses, now, pre_pages=(), sub_ids=None):
     """site/supply/{시도}.json 쓰고 [[이름, 시도 폴더]] 반환. 입주 예정 단지 링크: 분양권 페이지 → 없으면 청약홈 모집공고"""
     ks = kosis_load(store, key, now)
     rows = kapt.load()
@@ -178,7 +178,7 @@ def build(site, store, key, sidos, houses, now, pre_pages=()):
             y[yr][1] += h["total"]
             gy[g][yr][1] += h["total"]
             dong = next((x for x in w[2:] if x[-1] in "동리가읍면" and not x[0].isdigit()), "")
-            link = f"{sdir}/pre/{h['id']}.html" if h.get("id") in pre_pages else (h.get("url") or "")
+            link = f"{sdir}/pre/{h['id']}.html" if h.get("id") in pre_pages else f"sub.html?s={sub_ids[h['id']]}#{h['id']}" if h.get("id") in (sub_ids or {}) else (h.get("url") or "")   # 분양권 페이지 → 청약 상세 → 청약홈 공고
             plan.append([h.get("name") or "", " ".join(x for x in (g if g != sd["short"] else "", dong) if x), mv, h["total"], link])
         plan.sort(key=lambda r: (r[2], -r[3]))
         pop = sum((ks.get("pop") or {}).get(n, 0) for n in kn)
