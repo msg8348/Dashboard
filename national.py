@@ -1426,7 +1426,7 @@ def main():
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
     import subscr as _sub
     push["subs"] = _sub.EV   # 관심 청약 일정 알림
-    _sub.write_map(SITE)   # 지도의 청약 단지 마커
+    _sub.write_map(SITE, D.PRE_PAGES | set(D.PRE_MOVED))   # 지도의 청약 단지 마커 (분양권 거래 생기면 빼고 일반 말풍선)
     with open(os.path.join(SITE, "push.json"), "w", encoding="utf-8") as f:
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)
