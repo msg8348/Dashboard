@@ -396,13 +396,20 @@
   // ---- 단지 카드: 평형 탭 · 매매 1개월 평균(없으면 3개월) · 최고가(최근 1개월 신고가면 스티커) · 5년 추이 · 전세·갭
   const DC = new Map();
   function dataOf(g) {   // 단지 거래 데이터 (단지 페이지와 같은 파일)
+    if (g[8] === 'b' && !/\/pre\//.test(g[3])) {   // 입주해서 단지 페이지(apt)로 옮긴 분양권 단지: 단지 데이터의 매매(분양권 포함)를 분양권 카드 모양으로 바꿈
+      if (!DC.has(g[3])) DC.set(g[3], aptData(g).then(d => d ? { t: (d.s || []).filter(t => t[4]).map(t => [t[0], t[1], t[2], String(t[4]), 0]), ty: Object.entries(d.py || {}).map(([a, y]) => [a, 0, 0, y, +a]) } : null));
+      return DC.get(g[3]);
+    }
     if (g[8] === 'b') {   // 분양권: 페이지 안 pdata (T: [계약일, 금액, 층, 타입, 분양가, …] 최신순 · ty: [타입, 세대수, 최고분양가])
       if (!DC.has(g[3])) DC.set(g[3], fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="pdata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; }).catch(() => null));
       return DC.get(g[3]);
     }
-    if (!DC.has(g[3])) DC.set(g[3], (DATA ? fetch(`${DATA}/${g[3].replace(/\.html$/, '.json')}?v=${TODAY}`).then(r => r.ok ? r.json() : null)
-      : fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; })).catch(() => null));
+    if (!DC.has(g[3])) DC.set(g[3], aptData(g));
     return DC.get(g[3]);
+  }
+  function aptData(g) {   // 단지 페이지(apt) 거래 데이터
+    return (DATA ? fetch(`${DATA}/${g[3].replace(/\.html$/, '.json')}?v=${TODAY}`).then(r => r.ok ? r.json() : null)
+      : fetch(g[3]).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/<script type="application\/json" id="adata">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; })).catch(() => null);
   }
   const mi = d => Math.floor(d / 10000) * 12 + Math.floor(d / 100) % 100 - 1;
   function clean(L) {   // 같은 평형 앞뒤 3개월 거래(3건 이상) 중간값보다 30% 넘게 낮은 거래 빼기 (직거래·특수거래 등)
