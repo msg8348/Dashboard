@@ -251,15 +251,17 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .ssheet .empty2{text-align:center;color:#8a94a3;font-size:14px;padding:30px 0;line-height:1.6}
 /* 위에서 여는 검색 (휴대폰): 머리의 돋보기 자리에서 검색칸이 옆으로 펼쳐지고(메뉴 이름은 사라짐) 그 아래로 최근 검색·결과 */
 .sdim.top{top:var(--sb,0px)}
-.ssheet.top{top:var(--sb,0px);bottom:auto;left:10px;right:10px;margin:4px auto 0;height:auto;max-height:calc(100vh - var(--sb,0px) - 16px);max-height:var(--smh,calc(100dvh - var(--sb,0px) - 16px));border-radius:16px;padding:12px 12px 12px;transform:translateY(-8px);opacity:0;transition:transform .2s ease,opacity .2s ease;box-shadow:0 8px 28px rgba(20,30,60,.22)}
+.ssheet.top{top:var(--sb,0px);bottom:auto;left:10px;right:10px;margin:4px auto 0;height:auto;max-height:calc(100vh - var(--sb,0px) - 16px);max-height:var(--smh,calc(100dvh - var(--sb,0px) - 16px));border-radius:16px;padding:12px 12px 12px;transform:translateY(-10px);opacity:0;transition:transform .3s cubic-bezier(.22,.8,.24,1),opacity .22s ease;box-shadow:0 8px 28px rgba(20,30,60,.22)}
 .ssheet.top.open{transform:none;opacity:1}
 .ssheet.top .grab,.ssheet.top .srow{display:none}.ssheet.top .sres{margin-top:0}.ssheet.top .srh{margin-top:0}
-.stf{position:fixed;z-index:62;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #2c3563;border-radius:12px;padding:0 6px 0 11px;overflow:hidden;box-sizing:border-box;transition:width .22s ease;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.stf{position:fixed;z-index:62;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #2c3563;border-radius:12px;padding:0 6px 0 11px;overflow:hidden;box-sizing:border-box;transition:width .34s cubic-bezier(.22,.8,.24,1);will-change:width;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 .stf>svg{width:19px;height:19px;flex:none;color:#17202c}
+.stf .sbox{opacity:0;transition:opacity .2s ease .1s}.stf.on .sbox{opacity:1}.stf.off .sbox{opacity:0;transition:opacity .1s}   /* 칸이 펼쳐지는 동안 글자칸은 살짝 늦게 나타남 */
+@media (prefers-reduced-motion:reduce){.stf,.ssheet.top,.stf .sbox{transition:none}}
 .stf .sbox{background:transparent!important;padding:0!important;min-width:0;flex:1;display:flex;align-items:center;height:100%}.stf .sbox input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:0;height:100%;min-width:0;color:#17202c;-webkit-appearance:none;appearance:none}
 .stf .sclr{width:22px;height:22px;border-radius:50%;border:0;background:#8f949c;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;margin-left:4px}.stf .sclr[hidden]{display:none}html.dk .stf .sbox input{color:#e9edf3}
 html.dk .stf{background:#252c3a;border-color:#8ea2ff}html.dk .stf>svg{color:#e9edf3}
-html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcrumb,html.srch-on .top>.brand,html.srch-on .top .dt{opacity:0;transition:opacity .12s}`;
+html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcrumb,html.srch-on .top>.brand,html.srch-on .top .dt{opacity:0;transition:opacity .18s ease}`;
   // ---- 관심단지 (이 기기에 저장): [[단지명, 위치, 주소(시도/apt/번호.html)], ...]
   const FKEY = 'ndp_fav';
   const Fav = {
@@ -774,8 +776,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   function close() {
     dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = PH;
     if (tf) {   // 검색칸을 돋보기 자리로 접고 메뉴 이름 다시
-      const f = tf; tf = null; f.style.width = tfW + 'px'; document.documentElement.classList.remove('srch-on');
-      setTimeout(() => { srow.insertBefore(sbox, srow.querySelector('.sgo')); f.remove(); sheet.classList.remove('top'); dim.classList.remove('top'); }, 200);
+      const f = tf; tf = null; f.classList.remove('on'); f.classList.add('off'); f.style.width = tfW + 'px'; document.documentElement.classList.remove('srch-on');
+      setTimeout(() => { srow.insertBefore(sbox, srow.querySelector('.sgo')); f.remove(); sheet.classList.remove('top'); dim.classList.remove('top'); }, 340);
     }
   }
   const vis = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
@@ -807,7 +809,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       tfW = T.w0; tf.style.cssText = `top:${T.top}px;height:${T.h}px;right:${innerWidth - T.R}px;width:${tfW}px`;
       tf.appendChild(sbox); document.body.appendChild(tf);
       sheet.classList.add('top'); dim.classList.add('top'); document.documentElement.classList.add('srch-on');
-      requestAnimationFrame(() => { if (tf) tf.style.width = Math.max(tfW, T.R - T.L) + 'px'; });
+      void tf.offsetWidth;   // 처음 너비를 먼저 그려야 펼쳐지는 움직임이 끊기지 않음
+      tf.style.width = Math.max(tfW, T.R - T.L) + 'px'; tf.classList.add('on');
       fitH();
     }
     dim.hidden = false; sheet.classList.add('open'); inp.value = ''; shown = null; render(); load();
