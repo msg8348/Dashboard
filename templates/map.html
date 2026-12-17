@@ -43,6 +43,11 @@
   .mk .bx b{font-size:13px;font-weight:800;letter-spacing:-.2px}
   .mk i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:var(--c,#171c3b);margin-top:-1px}
   #map.t0{--mc:#2f5bd3}#map.t1{--mc:#0f8a74}   /* 고른 단지 마커 색: 매매(분양권) 파랑 · 전세 초록 · 월세 남색 — 나머지는 검정(남색) */
+  .sbm{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;font-family:'Pretendard',sans-serif;pointer-events:none}
+  .sbm .bx{background:#6b3fc9;color:#fff;border-radius:10px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(60,30,120,.35)}
+  .sbm .bx em{font-style:normal;background:#fff;color:#6b3fc9;font-size:10.5px;font-weight:900;border-radius:5px;padding:2px 4px}
+  .sbm .bx b{font-size:13.5px;font-weight:800;letter-spacing:-.2px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+  .sbm i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:#6b3fc9;margin-top:-1px}
   .mk.h{--c:#e5484d}.mk.s{--c:var(--mc,#171c3b);transform:translate(-50%,-100%) scale(1.1)}
   .md{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#171c3b;border:2px solid #fff;opacity:.75;cursor:pointer}
   .md.h{background:#e5484d}
@@ -615,7 +620,7 @@
         const m = /map\.html\?c=([^"&]+)&(?:amp;)?y=([\d.]+)&(?:amp;)?x=([\d.]+)/.exec(h);
         if (!m) throw 0;
         Q = { c: decodeURIComponent(m[1]), y: +m[2], x: +m[3] };
-        pick = null; CT = null;
+        pick = null; CT = null; subMark();
         M.setCenter(new naver.maps.LatLng(Q.y, Q.x)); M.setZoom(17);
         setTimeout(() => { if (!Q.done) refresh(); }, 600);   // 같은 자리라 지도 이동 신호가 안 와도
       } catch (_) { let P = null; try { P = window.parent !== window && window.parent.NDPPC; } catch (e) {} if (P) P.left(href); else location.href = href; }
@@ -632,11 +637,19 @@
   window.ndpFocus = (c, y, x) => {
     if (!M) return false;
     if (pick && String(pick[3]).replace(/\.html$/, '') === c) { if (SM === 'one') shSet('peek'); return true; }   // 이미 그 단지 (작은 카드의 '단지 상세 보기'): 지도 표시는 두고 작은 카드만 닫기 — 왼쪽에 큰 단지 정보
-    Q = { c, y, x }; pick = null; CT = null;
+    Q = { c, y, x }; pick = null; CT = null; subMark();
     M.setCenter(new naver.maps.LatLng(y, x)); M.setZoom(17);
     setTimeout(() => { if (!Q.done) refresh(); }, 600);
     return true;
   };
+  // 청약 단지 '지도' 버튼: ?c=sub:단지명 → 그 자리에 보라 '청약' 말풍선 (실거래가 없어 단지 말풍선이 안 그려지는 자리)
+  let subMk = null;
+  function subMark() {
+    if (subMk) { subMk.setMap(null); subMk = null; }
+    if (!M || !Q || !/^sub(:|$)/.test(Q.c)) return;
+    const nm = Q.c.slice(4);
+    subMk = new naver.maps.Marker({ position: new naver.maps.LatLng(Q.y, Q.x), map: M, icon: html(`<div class="sbm"><div class="bx"><em>청약</em>${nm ? `<b>${esc(nm)}</b>` : ''}</div><i></i></div>`), zIndex: 300, clickable: false });
+  }
   function init() {
     if (!window.naver || !naver.maps) return fail();
     let v = null; try { v = JSON.parse(sessionStorage.getItem('ndp_map_v')); } catch (_) {}
@@ -646,6 +659,7 @@
     let home = null;
     if (!v) { try { home = RC[localStorage.getItem('ndp_region_fav_dir') || ''] || null; } catch (_) {} }
     M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : home ? home[0] : 37.5665, v ? v[1] : home ? home[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
+    subMark();
     let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
     naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
     sheet();
