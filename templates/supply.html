@@ -43,7 +43,7 @@
   .gl{cursor:pointer}
   [hidden]{display:none!important}
   .tabw{position:sticky;top:var(--tbh,62px);z-index:14;background:#eef1f4;margin:0 -14px;padding:0 14px 10px}   /* 아래 간격 = 위 간격(상단바 아래 10) · 스크롤해도 입주물량·미분양 탭 고정 */
-  .tabw .tabs{margin-bottom:0}
+  .tabw .tabs,.tabw .fxu{margin-bottom:0}
   .yt{display:flex;gap:4px;margin:-2px 0 6px;overflow-x:auto;scrollbar-width:none}.yt::-webkit-scrollbar{display:none}
   .yt button{flex:1 0 auto;font:inherit;font-size:13px;font-weight:800;height:36px;padding:0 12px;border-radius:999px;border:1px solid #d6dbe2;background:#fff;color:var(--ink-2);cursor:pointer}
   a.pl{display:inline-flex;align-items:baseline;gap:5px;color:var(--ink)}a.pl b{text-decoration:underline;text-decoration-color:#c9d0da;text-underline-offset:3px}a.pl i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--blue)}
@@ -55,8 +55,9 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">입주·미분양</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="tabw"><div class="tabs" id="tabs"><button type="button" data-t="in" class="on">입주물량</button><button type="button" data-t="un">미분양</button></div></div>
-<div class="row"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select><div class="chips" id="per" hidden><button type="button" data-p="12">1년</button><button type="button" data-p="36">3년</button><button type="button" data-p="0">전체</button></div></div>
+<div class="tabw"><div class="fxu" id="tabs"><button type="button" data-t="in" class="on">입주물량</button><button type="button" data-t="un">미분양</button><button id="rb" aria-label="지역"></button></div></div>
+<div hidden><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></div>
+<div class="chips fxp" id="per" hidden><button type="button" data-p="12">1년</button><button type="button" data-p="36">3년</button><button type="button" data-p="0">전체</button></div>
 <div id="pin">
 <section class="card"><div class="sec-t"><h2>연도별 입주물량</h2><small>세대 · 아파트</small></div>
 <div class="kp" id="k1"></div>
@@ -79,6 +80,7 @@
 </div>
 <button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>
 </div>
+<script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
 const S = { t: 'in', s: '', g: '', p: 36, py: '' };
 try { Object.assign(S, JSON.parse(sessionStorage.getItem('ndp_sup')) || {}); } catch (e) {}
@@ -158,13 +160,14 @@ function unPane(D) {
 
 async function render() {
   try { sessionStorage.setItem('ndp_sup', JSON.stringify(S)); } catch (e) {}
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
+  document.querySelectorAll('#tabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
   document.querySelectorAll('#per button').forEach(b => b.classList.toggle('on', +b.dataset.p === S.p));
   $('pin').hidden = S.t !== 'in'; $('pun').hidden = S.t !== 'un'; $('per').hidden = S.t !== 'un';
   const D = await data(S.s);
   const gs = S.t === 'in' ? Object.keys(D.g) : Object.keys(D.ug);
   if (S.g && !gs.includes(S.g)) S.g = '';
   $('gu').innerHTML = `<option value="">${D.nat ? '시도 전체' : '구·군 전체'}</option>` + gs.sort((a, b) => a.localeCompare(b, 'ko')).map(g => `<option${g === S.g ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  if (FX) FX.upd();
   (S.t === 'in' ? inPane : unPane)(D);
 }
 const sel = $('sido');
@@ -173,7 +176,8 @@ const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || '
 { const ok = v => [...sel.options].some(o => o.value === v); if (S.fv !== FV) { S.fv = FV; S.s = ''; } S.s = ok(S.s) ? S.s : ok(FV) ? FV : ok('seoul') ? 'seoul' : sel.value; sel.value = S.s; }
 sel.onchange = () => { S.s = sel.value; S.g = ''; more = false; render(); };
 $('gu').onchange = e => { S.g = e.target.value; more = false; render(); };
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.t = b.dataset.t; history.replaceState(null, '', S.t === 'un' ? '#unsold' : location.pathname); render(); });
+var FX = NDPFx.sheet($('rb'), '지역', [['시도', sel], ['구·군', $('gu')]], () => NDPFx.txt(sel) + ' · ' + NDPFx.txt($('gu')));
+document.querySelectorAll('#tabs [data-t]').forEach(b => b.onclick = () => { S.t = b.dataset.t; history.replaceState(null, '', S.t === 'un' ? '#unsold' : location.pathname); render(); });
 document.querySelectorAll('#per button').forEach(b => b.onclick = () => { S.p = +b.dataset.p; render(); });
 render();
 // 이미지 저장: 지금 보는 탭(입주물량/미분양) 한 장 — 제목·로고 붙이고 버튼류는 뺌
