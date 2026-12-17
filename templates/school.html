@@ -18,6 +18,7 @@
   .topbar{position:sticky;top:0;z-index:15;background:#eef1f4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
   h1{font-size:24px;font-weight:900;letter-spacing:-.4px;margin:8px 2px 2px}
+  .sub[hidden]{display:none}#chips.fxp{gap:5px}   /* 위 '학교알리미…' 줄은 숨김 · 학교 종류 알약은 한 줄 */
   .sub{font-size:13px;color:var(--muted);font-weight:700;margin:0 2px 10px}
   .seg{display:flex;background:#e2e6ec;border-radius:14px;padding:4px;margin-bottom:10px}
   .seg button{flex:1;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:10px;height:32px;padding:0 6px;cursor:pointer}
@@ -74,7 +75,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">학군</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="sub" id="sub">학교알리미 공시</div>
+<div class="sub" id="sub" hidden>학교알리미 공시</div>
 <div class="fxu" id="lv"><button type="button" data-l="e">초등학교</button><button type="button" data-l="m" class="on">중학교</button><button id="rb" aria-label="지역"></button></div>
 <div hidden><select id="sido" aria-label="시도">{% for d, n in sidos %}<option value="{{ d }}">{{ n }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></div>
 <div class="chips fxp" id="chips"></div>
@@ -98,7 +99,8 @@ const shortNm = n => n.replace(/초등학교$/, '초').replace(/중학교$/, '�
 // 초등 행: [이름, 시도, 구, 설립, [학생 수 3년], 학급 수, 학급당, 교사 수, 교사 1인당, 배정 단지[[이름, 주소, 세대]]]
 const M = { grad: 4, gen: 5, voc: 6, sci: 7, lang: 8, art: 9, mei: 10, jasa: 11, jag: 12, etc: 13, prev: 14, sel: 15 };
 const KINDS = { all: ['전체', ['sci', 'lang', 'jasa'], '특목고'], sci: ['과학고', ['sci']], lang: ['외고·국제', ['lang'], '외고·국제고'], jasa: ['자사고', ['jasa']] };
-const fitChips = () => {}, fitChipsOld = () => { const c = $('chips'); c.style.fontSize = ''; c.querySelectorAll('button').forEach(b => b.style.cssText = ''); for (let f = 13, pd = 8; c.scrollWidth > c.clientWidth && f > 11; ) { f -= .5; pd = Math.max(5, pd - .5); c.querySelectorAll('button').forEach(b => { b.style.fontSize = f + 'px'; b.style.padding = `0 ${pd}px`; }); } };   // 좁은 폰: 한 줄에 맞게 글자·여백 줄임
+const fitChips = () => { const c = $('chips'), bs = c.querySelectorAll('button'); bs.forEach(b => b.style.cssText = ''); for (let f = 14, pd = 12; c.scrollWidth > c.clientWidth && f > 11.5; ) { f -= .5; pd = Math.max(6, pd - 1); bs.forEach(b => { b.style.fontSize = f + 'px'; b.style.padding = `0 ${pd}px`; }); } };   // 한 줄에 다 보이게: 넘치면 글자·여백을 조금씩 줄임
+window.addEventListener('resize', () => fitChips());
 const kn = k => KINDS[k][2] || KINDS[k][0];   // 문장 속 이름: 전체 → 특목고
 const EK = { st: '학생 수', grow: '학생 증가', cls: '학급당 학생', apt: '배정 단지' };
 const PK = { sci: 1, lang: 2, jasa: 3 };
