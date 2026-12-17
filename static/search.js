@@ -90,7 +90,7 @@
   box.innerHTML = '<nav class="rl">' + '<a class="lg" data-h="index.html" title="옆집얼마 홈"><svg viewBox="0 0 60 44"><path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2b3a67"/><rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/><path d="M25 26 L40 12 L55 26 V41 H25 Z" fill="#5c9e86"/><rect x="37" y="30" width="6" height="6" rx="1.2" fill="#e9b07a"/></svg></a>'
     + RAIL.map(r => r === '-' ? '<i class="ln"></i>' : `<a data-h="${r[1]}"><span class="ic">${r[2]}</span>${r[0]}</a>`).join('')
     + '<span class="sp"></span><a class="me" data-h="settings.html" title="설정·로그인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></nav>'
-    + '<div class="lc"><div class="sb"><button type="button" class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 검색 (초성)<kbd>/</kbd></button></div><iframe class="l" name="ndpl" title="옆집얼마"></iframe></div>'
+    + '<div class="lc"><div class="sb"><button type="button" class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 초성으로 검색<kbd>/</kbd></button></div><iframe class="l" name="ndpl" title="옆집얼마"></iframe></div>'
     + '<button type="button" class="tg" aria-label="왼쪽 칸 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
   const lc = box.querySelector('.lc'), lf = box.querySelector('.l'), sb = box.querySelector('.sb'), tg = box.querySelector('.tg');
   const mw = () => { try { return mf && mf.contentWindow; } catch (e) { return null; } };
@@ -248,7 +248,18 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .ssheet .srg .si{gap:2px;padding:8px 2px 8px 11px;border:0;background:#f5f6f8;border-radius:12px;min-width:0}
 .ssheet .srg .si b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ssheet .srg .si small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ssheet .srg .si .del{font-size:17px;padding:2px 6px;flex:none}
-.ssheet .empty2{text-align:center;color:#8a94a3;font-size:14px;padding:30px 0;line-height:1.6}`;
+.ssheet .empty2{text-align:center;color:#8a94a3;font-size:14px;padding:30px 0;line-height:1.6}
+/* 위에서 여는 검색 (휴대폰): 머리의 돋보기 자리에서 검색칸이 옆으로 펼쳐지고(메뉴 이름은 사라짐) 그 아래로 최근 검색·결과 */
+.sdim.top{top:var(--sb,0px)}
+.ssheet.top{top:var(--sb,0px);bottom:auto;left:10px;right:10px;margin:4px auto 0;height:auto;max-height:calc(100vh - var(--sb,0px) - 16px);max-height:var(--smh,calc(100dvh - var(--sb,0px) - 16px));border-radius:16px;padding:12px 12px 12px;transform:translateY(-8px);opacity:0;transition:transform .2s ease,opacity .2s ease;box-shadow:0 8px 28px rgba(20,30,60,.22)}
+.ssheet.top.open{transform:none;opacity:1}
+.ssheet.top .grab,.ssheet.top .srow{display:none}.ssheet.top .sres{margin-top:0}.ssheet.top .srh{margin-top:0}
+.stf{position:fixed;z-index:62;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #2c3563;border-radius:12px;padding:0 6px 0 11px;overflow:hidden;box-sizing:border-box;transition:width .22s ease;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.stf>svg{width:19px;height:19px;flex:none;color:#17202c}
+.stf .sbox{background:transparent!important;padding:0!important;min-width:0;flex:1;display:flex;align-items:center;height:100%}.stf .sbox input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:0;height:100%;min-width:0;color:#17202c;-webkit-appearance:none;appearance:none}
+.stf .sclr{width:22px;height:22px;border-radius:50%;border:0;background:#8f949c;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;margin-left:4px}.stf .sclr[hidden]{display:none}html.dk .stf .sbox input{color:#e9edf3}
+html.dk .stf{background:#252c3a;border-color:#8ea2ff}html.dk .stf>svg{color:#e9edf3}
+html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcrumb,html.srch-on .top>.brand,html.srch-on .top .dt{opacity:0;transition:opacity .12s}`;
   // ---- 관심단지 (이 기기에 저장): [[단지명, 위치, 주소(시도/apt/번호.html)], ...]
   const FKEY = 'ndp_fav';
   const Fav = {
@@ -646,7 +657,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
   const wrap = document.createElement('div');
   wrap.innerHTML = `<div class="sdim" hidden></div><div class="ssheet" role="dialog" aria-label="단지 검색"><div class="grab"></div><div class="srow">
 <button class="sback" type="button" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-<div class="sbox"><input placeholder="단지명 검색 (초성)" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
+<div class="sbox"><input placeholder="단지명 초성으로 검색" autocomplete="off" enterkeyhint="search" aria-label="단지명"><button class="sclr" type="button" aria-label="지우기" hidden>×</button></div>
 <button class="sgo" type="button" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 </div><div class="sres"></div></div>`;
   document.body.appendChild(wrap);
@@ -710,7 +721,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
       const r = getRecent();
       res.innerHTML = r.length
         ? '<div class="srh">최근 검색<button type="button" data-clear>전체 삭제</button></div>' +
-          '<div class="srg">' + r.map((a, i) => `<div class="si" data-r="${i}"><span class="t"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></span><button class="del" type="button" data-del="${i}" aria-label="삭제">×</button></div>`).join('') + '</div>'
+          '<div class="srg">' + r.slice(0, 16).map((a, i) => `<div class="si" data-r="${i}"><span class="t"><b>${esc(a[0])}</b><small>${esc(a[1])}</small></span><button class="del" type="button" data-del="${i}" aria-label="삭제">×</button></div>`).join('') + '</div>'
         : '<div class="empty2">단지명을 입력하세요<br><small>전국 아파트 단지 · 초성으로도 찾을 수 있어요 (예: ㄹㅁㅇ)</small></div>';
       return;
     }
@@ -758,11 +769,49 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
     else if (t.dataset.r !== undefined) go(getRecent()[+t.dataset.r]);
     else go(hits[+t.dataset.h]);
   });
-  function close() { dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = '단지명 검색 (초성)'; }
+  const PH = '단지명 초성으로 검색', sbox = wrap.querySelector('.sbox'), srow = wrap.querySelector('.srow');
+  let tf = null, tfW = 0;   // 위에서 연 검색칸 · 접힐 때 돌아갈 너비 (돋보기 버튼 크기)
+  function close() {
+    dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = PH;
+    if (tf) {   // 검색칸을 돋보기 자리로 접고 메뉴 이름 다시
+      const f = tf; tf = null; f.style.width = tfW + 'px'; document.documentElement.classList.remove('srch-on');
+      setTimeout(() => { srow.insertBefore(sbox, srow.querySelector('.sgo')); f.remove(); sheet.classList.remove('top'); dim.classList.remove('top'); }, 200);
+    }
+  }
+  const vis = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  function topRoom() {   // 위에서 열 수 있으면 머리 줄 자리 계산 (휴대폰 · PC 화면 안쪽은 빼고)
+    try { if (window.parent !== window && window.parent.NDPPC) return null; } catch (e) {}
+    if (innerWidth > 760) return null;
+    const tb = [...document.querySelectorAll('.topbar,.wrap>.top')].find(x => { const r = vis(x); return r && r.bottom > 20 && r.top < 80; });
+    if (!tb) return null;
+    const R = tb.getBoundingClientRect(), hb = tb.querySelector(':scope>.homeb'), q = tb.querySelector('[aria-label="단지 검색"]');
+    const lead = [hb, tb.querySelector(':scope>.brand:not(.brand-off)'), tb.querySelector(':scope>.ptl,:scope>.tcrumb')].map(vis).filter(Boolean);
+    const L = hb && vis(hb) ? vis(hb).right + 8 : lead.length ? Math.min(...lead.map(r => r.left)) : R.left;
+    const btns = [...tb.querySelectorAll('a,button')].filter(b => b !== q && b !== hb && !b.closest('.brand') && !b.closest('.tcrumb') && vis(b) && vis(b).left > L + 60);
+    const qr = vis(q), Rr = btns.length ? Math.min(...btns.map(b => vis(b).left)) - 6 : qr ? qr.right : R.right;
+    const ref = qr || (btns[0] && vis(btns[0])) || { top: R.top + 8, height: 40 };
+    return { tb: R, L, R: Rr, top: ref.top, h: ref.height, w0: qr ? qr.width : 40 };
+  }
+  // 위로 연 검색: 뒤로(‹)를 누르면 페이지를 떠나지 않고 검색만 닫음
+  document.addEventListener('click', e => { if (tf && e.target.closest && e.target.closest('.homeb')) { e.preventDefault(); e.stopPropagation(); close(); } }, true);
+  const fitH = () => { if (!tf) return; const vv = window.visualViewport, H = vv ? vv.height + vv.offsetTop : innerHeight, t = parseFloat(document.documentElement.style.getPropertyValue('--sb')) || 0; sheet.style.setProperty('--smh', Math.max(160, H - t - 14) + 'px'); };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitH); visualViewport.addEventListener('scroll', fitH); }
   window.openSearch = function (pick) {
     pickFn = typeof pick === 'function' ? pick : null;
-    inp.placeholder = pickFn ? '추가할 단지명 검색' : '단지명 검색 (초성)';
+    inp.placeholder = pickFn ? '추가할 단지명 검색' : PH;
+    const T = !tf && topRoom();
+    if (T) {   // 돋보기 자리에서 검색칸이 왼쪽으로 펼쳐짐 · 아래로 최근 검색
+      document.documentElement.style.setProperty('--sb', Math.round(T.tb.bottom) + 'px');
+      tf = document.createElement('div'); tf.className = 'stf';
+      tf.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+      tfW = T.w0; tf.style.cssText = `top:${T.top}px;height:${T.h}px;right:${innerWidth - T.R}px;width:${tfW}px`;
+      tf.appendChild(sbox); document.body.appendChild(tf);
+      sheet.classList.add('top'); dim.classList.add('top'); document.documentElement.classList.add('srch-on');
+      requestAnimationFrame(() => { if (tf) tf.style.width = Math.max(tfW, T.R - T.L) + 'px'; });
+      fitH();
+    }
     dim.hidden = false; sheet.classList.add('open'); inp.value = ''; shown = null; render(); load();
+    try { inp.focus({ preventScroll: true }); } catch (e) {}
     setTimeout(() => inp.focus(), 250);
   };
   window.closeSearch = close;
