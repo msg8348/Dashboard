@@ -1067,5 +1067,5 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   });
   window.addEventListener('beforeunload', arm);
   window.addEventListener('pagehide', hide);
-  window.addEventListener('pageshow', hide);   // '뒤로'로 돌아왔을 때 남아 있지 않게
+  window.addEventListener('pageshow', e => { if (PL || e.persisted) hide(); });   // '뒤로'로 돌아왔을 때 남아 있지 않게 (PC 화면은 바깥 로고 끔) — 새로 연 페이지에선 끄지 않음: 지도처럼 처음부터 로고를 켜 둔 걸 지워 버리던 것
 })();
