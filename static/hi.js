@@ -52,10 +52,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (o.s) S.s = o.s;
     if (o.g) S.g = o.g;
     el.classList.add('hiw');
-    el.innerHTML = `<div class="sels2"><select class="h-k" aria-label="매매·전세"><option value="s">매매</option><option value="j">전세</option></select><select class="h-sido" aria-label="시도"${o.s ? ' hidden' : ''}>${(o.sidos || []).map(x => opt(x[1], x[0])).join('')}</select><select class="h-gu" aria-label="구·군"></select><select class="h-dong" aria-label="동"></select><select class="h-yr" aria-label="연도"></select><select class="h-mo" aria-label="월"></select></div>
-      <div class="seg h-ty"><button type="button" data-t="84">84</button><button type="button" data-t="59">59</button><button type="button" data-t="74">74</button><button type="button" data-t="0">전체</button></div>
+    el.innerHTML = `<div class="fxu h-kt"><button type="button" data-k="s">매매</button><button type="button" data-k="j">전세</button><button class="h-rb" aria-label="지역·기간"></button></div><div class="sels2" hidden><select class="h-sido" aria-label="시도"${o.s ? ' hidden' : ''}>${(o.sidos || []).map(x => opt(x[1], x[0])).join('')}</select><select class="h-gu" aria-label="구·군"></select><select class="h-dong" aria-label="동"></select><select class="h-yr" aria-label="연도"></select><select class="h-mo" aria-label="월"></select></div>
+      <div class="fxp h-ty"><button type="button" data-t="84">84</button><button type="button" data-t="59">59</button><button type="button" data-t="74">74</button><button type="button" data-t="0">전체</button></div>
       <div class="h-cap"></div><div class="h-list"></div><div class="note h-note"></div><div class="h-sh"><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button></div>`;
-    const $ = c => el.querySelector(c);
+    const Q = {}; ['.h-sido', '.h-gu', '.h-dong', '.h-yr', '.h-mo'].forEach(c => { Q[c] = el.querySelector(c); });   // 선택 상자는 지역 시트로 옮겨지므로 미리 잡아 둠
+    const $ = c => Q[c] || el.querySelector(c);
     const sel = $('.h-sido');
     if (!o.s) {   // 기본: 홈 지역 즐겨찾기 → 서울 (단지 페이지에서 시도를 정해 들어오면 그대로)
       const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();
@@ -75,13 +76,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       const ds = ix.d[S.g] || [];
       S.d = '';   // 동 단위 선택은 안 씀 (시도·구까지만)
       dong.hidden = true;
-      { const sb = el.querySelector('.sels2'), n = 3 + (sel.hidden ? 0 : 1) + (gu.hidden ? 0 : 1) + (dong.hidden ? 0 : 1) + (S.y === 'r1' ? -1 : 0);   // 보이는 선택 상자 수
-        sb.classList.toggle('five', n === 5); sb.classList.toggle('six', n >= 6); }
       dong.innerHTML = opt('', '동전체', !S.d) + ds.map(d => opt(d, d, d === S.d)).join('');
       $('.h-yr').innerHTML = opt('r1', '최근1년', S.y === 'r1') + ix.y.slice().reverse().map(y => opt(y, y.slice(2) + '년', y === S.y)).join('');
       $('.h-mo').hidden = S.y === 'r1';
       $('.h-mo').innerHTML = opt('', '월전체', !S.m) + Array.from({ length: 12 }, (_, i) => opt(String(i + 1), (i + 1) + '월', String(i + 1) === S.m)).join('');
-      $('.h-k').value = S.k === 'j' ? 'j' : 's'; $('.h-k').classList.toggle('j', S.k === 'j');
+      el.querySelectorAll('.h-kt [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === (S.k === 'j' ? 'j' : 's')));
+      fx.upd();
       el.querySelectorAll('.h-ty button').forEach(b => b.classList.toggle('on', +b.dataset.t === +S.t));
       const list = $('.h-list');
       if (!S.y) { list.innerHTML = '<div class="empty">데이터가 없어요</div>'; return; }
@@ -151,7 +151,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
               const c = doc.querySelector(`[data-cap="${id}"]`);
               const pg = c.closest('.page'); if (pg) pg.hidden = false;
               Object.assign(c.style, { width: '500px', padding: '16px 18px 10px', background: '#fff', borderRadius: '0', border: '0' });
-              c.querySelectorAll('.sels2, .seg, .h-sh').forEach(x => { x.style.display = 'none'; });
+              c.querySelectorAll('.sels2, .fxu, .fxp, .h-sh').forEach(x => { x.style.display = 'none'; });
               c.querySelectorAll('.r.me').forEach(x => x.classList.remove('me'));   // 저장 이미지엔 해당 단지 강조 없음
               c.querySelectorAll('.h-list .r').forEach((r, i) => { if (i < from || i >= to) r.style.display = 'none'; });
               const cap = c.querySelector('.h-cap');
@@ -177,8 +177,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     $('.h-dong').onchange = e => { S.d = e.target.value; render(); };
     $('.h-yr').onchange = e => { S.y = e.target.value; render(); };
     $('.h-mo').onchange = e => { S.m = e.target.value; render(); };
-    $('.h-k').onchange = e => { S.k = e.target.value; render(); };
+    $('.h-kt').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { S.k = b.dataset.k; render(); } };
     $('.h-ty').onclick = e => { const b = e.target.closest('button'); if (b) { S.t = +b.dataset.t; render(); } };
+    const fx = NDPFx.sheet($('.h-rb'), o.g ? '기간' : '지역·기간', [['시도', sel], ['구·군', $('.h-gu')], ['연도', $('.h-yr')], ['월', $('.h-mo')]],
+      () => { const T = NDPFx.txt, rg = [T(sel), S.g].filter(Boolean).join(' '), pd = S.y === 'r1' ? '최근 1년' : [T($('.h-yr')), S.m ? S.m + '월' : ''].filter(Boolean).join(' ');
+        return [rg || ($('.h-gu').hidden ? '' : '전체'), pd].filter(Boolean).join(' · '); });
     render();
   };
 })();

@@ -89,14 +89,14 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">인기단지</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="tabs" id="tabs"><button type="button" data-t="buy" class="on">많이 산 단지</button><button type="button" data-t="live">실시간 검색</button></div>
-<div class="sec">
-  <div class="row"><span class="sels"><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></span><div class="per" id="per"></div></div>
-</div>
+<div class="fxu" id="tabs"><button type="button" data-t="buy" class="on">많이 산 단지</button><button type="button" data-t="live">실시간 검색</button><button id="rb" aria-label="지역"></button></div>
+<div class="fxp" id="per"></div>
+<div hidden><select id="sido" aria-label="시도"><option value="all">전국</option>{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></div>
 <div id="cap"><div id="list"></div>
 <div class="note" id="note"></div></div>
 <button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>이미지 저장</button>
 </div>
+<script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
 const PUSH_API = 'https://nextdoorprice-push.newreds22.workers.dev';
 const SIDO_NAME = {{ sidos|tojson }};
@@ -163,9 +163,7 @@ async function render() {
   const gu = document.getElementById('gu');
   gu.hidden = all || !d.g.length || !buy;   // 실시간 검색은 시도까지만
   gu.innerHTML = `<option value="">전체</option>` + d.g.map(g => `<option ${g === S.g ? 'selected' : ''}>${esc(g)}</option>`).join('');
-  [yr, sel, gu].forEach(fitSel);
-  { const row = document.querySelector('.row');   // 한 줄에 안 들어가면 '연도 선택' → '선택'
-    if (yr && !yr.value && row && row.offsetHeight > yr.offsetHeight + 8) { yr.options[0].textContent = '선택'; fitSel(yr); } }
+  fitSel(yr); if (FX) FX.upd();
   const list = document.getElementById('list'), note = document.getElementById('note');
   const range = isY ? `${per[2].slice(0, 4)}년` : per[2] === per[3] ? dlab(per[2]) : `${dlab(per[2])}~${dlab(per[3])}`;
   if (S.t === 'buy') {
@@ -193,7 +191,7 @@ async function render() {
     note.textContent = `${range} · 순위 변동은 어제 대비`;
   }
 }
-document.getElementById('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { S.t = b.dataset.t; render(); } };
+document.getElementById('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.t = b.dataset.t; render(); } };
 document.getElementById('per').onclick = e => { const b = e.target.closest('button'); if (b) { if (S.t === 'buy') S.pb = b.dataset.p; else S.pl = b.dataset.p; render(); } };
 const sel = document.getElementById('sido');
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
@@ -201,6 +199,8 @@ const pickSido = (has, cur, st) => { if (st.fv !== FV) { st.fv = FV; cur = ''; }
 { const s0 = S.s; S.s = pickSido(v => [...sel.options].some(o => o.value === v), S.s, S) || sel.value; if (S.s !== s0) S.g = ''; sel.value = S.s; }   // 기본: 지역 즐겨찾기 → 서울
 sel.onchange = () => { S.s = sel.value; S.g = ''; render(); };
 document.getElementById('gu').onchange = e => { S.g = e.target.value; render(); };
+var FX = NDPFx.sheet(document.getElementById('rb'), '지역', [['시도', sel], ['구·군', document.getElementById('gu')]],
+  () => S.s === 'all' ? '전국' : NDPFx.txt(sel) + (document.getElementById('gu').hidden ? '' : ' · ' + (S.g || '전체')));
 // 이미지 저장: 지금 보는 순위 한 장 (제목·기간·지역 + nextdoorprice.com)
 document.getElementById('save').onclick = async () => {
   const btn = document.getElementById('save'); btn.disabled = true;
