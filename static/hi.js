@@ -32,7 +32,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .h-sh button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}
 .hiw .h-sh button:disabled{opacity:.55}.hiw .h-sh svg{width:14px;height:14px}
 .hiw .h-cap{display:none}
-.hiw .r.me{background:#fff7d6;border-radius:10px}`;
+.hiw .r.me{background:#fff7d6;border-radius:10px}
+.hiw .h-kt>button[data-k=s]{color:#2754d6}.hiw .h-kt>button[data-k=j]{color:#0f8a74}.hiw .h-kt>button[data-k]{opacity:.8}.hiw .h-kt>button[data-k].on{opacity:1;border-bottom-color:currentColor}   /* 매매 파랑 · 전세 초록 (실거래 종류 탭과 같은 색) */
+html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>button[data-k=j]{color:#5fd0a6 !important}html.dk .hiw .h-kt>button[data-k].on{border-bottom-color:currentColor !important}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const eok = p => { const e = Math.floor(p / 1e4), r = p % 1e4; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
