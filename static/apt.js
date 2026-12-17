@@ -163,6 +163,21 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   }
 
   // ---- 그래프: 매매 월평균(파랑) + 전세 월평균(초록) 동시, 아래 = 선택한 쪽 거래량 막대 (가로축은 실제 시간)
+  // 그래프를 처음 볼 때·평형을 바꿀 때: 선을 왼쪽부터 그려 나감 (막대는 살짝 나타남) — 처음엔 화면에 들어올 때 · 움직임 줄이기 설정이면 안 함
+  let lineSeen = false, lineIO = null;
+  function linePlay(box, svg) {
+    if (!svg.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const go = () => {
+      svg.querySelectorAll('path.ln').forEach((p, k) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1500, delay: k * 150, easing: 'cubic-bezier(.35,.6,.25,1)', fill: 'backwards' }));
+      svg.querySelectorAll('rect.vb').forEach(r => r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }));
+    };
+    if (lineSeen || !('IntersectionObserver' in window)) { lineSeen = true; go(); return; }
+    svg.querySelectorAll('path.ln').forEach(p => { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = '1'; });   // 화면에 들어오기 전엔 선을 숨겨 둠
+    if (lineIO) lineIO.disconnect();
+    const io = lineIO = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); lineSeen = true;
+      svg.querySelectorAll('path.ln').forEach(p => { p.style.strokeDasharray = p.style.strokeDashoffset = ''; }); go(); }, { threshold: .35 });
+    io.observe(box);
+  }
   function chart(T, J) {
     const box = $('chart'), svg = $('svg'), tip = $('tip'), rngEl = $('rng');
     const bs = {}, bj = {};
@@ -193,11 +208,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const bar = (i, y, h, c) => `<rect class="vb" data-i="${i}" data-c="${c}" x="${xs(i) - bw / 2}" y="${y}" width="${bw}" height="${h}" rx="1" fill="${c}"/>`;
     const bars = M.map((m, i) => ALL ? (m.sn ? bar(i, vb - vs(m.sn), vs(m.sn), '#c9d2e4') : '') + (m.jn ? bar(i, vb - vs(m.sn + m.jn), vs(m.jn), '#c4e3d9') : '')
       : m[KN] ? bar(i, vb - vs(m[KN]), vs(m[KN]), '#c9d2e4') : '').join('');
-    const line = (key, col, w) => { const pts = M.map((m, i) => m[key] === null ? null : [xs(i), ys(m[key])]).filter(Boolean); return pts.length ? `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>` : ''; };
+    const line = (key, col, w) => { const pts = M.map((m, i) => m[key] === null ? null : [xs(i), ys(m[key])]).filter(Boolean); return pts.length ? `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" pathLength="1" class="ln" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>` : ''; };
     const front = ALL ? line('j', '#0f9b7a', 2.1) + line('s', '#2754d6', 2.2) : K === 's' ? line('j', '#0f9b7a', 1.6) + line('s', '#2754d6', 2.2) : line('s', '#2754d6', 1.6) + line('j', '#0f9b7a', 2.2);
     svg.innerHTML = g + '<path id="area" d=""/>' + bars + front +
       '<line id="vl" stroke="#2c3563" stroke-dasharray="3 3" style="display:none"/><line id="vl2" stroke="#2c3563" stroke-dasharray="3 3" style="display:none"/>' +
       '<circle id="dot" r="5" fill="#2754d6" stroke="#fff" stroke-width="2" style="display:none"/><circle id="dotj" r="5" fill="#0f9b7a" stroke="#fff" stroke-width="2" style="display:none"/><circle id="dot2" r="5" fill="#2c3563" stroke="#fff" stroke-width="2" style="display:none"/>';
+    linePlay(box, svg);
     const q = id => svg.querySelector('#' + id);
     const idx = cx => { const r = svg.getBoundingClientRect(), x = cx - r.left; let bi = 0, bd = 1e9; M.forEach((m, i) => { const d = Math.abs(xs(i) - x); if (d < bd) { bd = d; bi = i; } }); return bi; };
     const vline = (i, vl) => { const l = q(vl); l.setAttribute('x1', xs(i)); l.setAttribute('x2', xs(i)); l.setAttribute('y1', P.t - 6); l.setAttribute('y2', vb); l.style.display = ''; };
