@@ -734,8 +734,10 @@
 (function () {   // 앱: 아래 홈 표시줄 칸을 아래 카드 색으로 — 카드가 화면 맨 아래까지 이어져 보이게 (다른 페이지로 가면 원래대로)
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.isPluginAvailable || !C.isPluginAvailable('AppUI')) return;
-  const U = C.registerPlugin('AppUI'), set = () => U.setBottom({ color: document.documentElement.classList.contains('dk') ? '#181f2c' : '#ffffff' }).catch(() => {});
+  const fs = document.getElementById('fs');
+  const U = C.registerPlugin('AppUI'), set = () => U.setBottom({ color: fs && !fs.hidden ? '#222743' : document.documentElement.classList.contains('dk') ? '#181f2c' : '#ffffff' }).catch(() => {});   // 필터 창이 열리면 남색 창 색으로
   set(); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  if (fs) new MutationObserver(set).observe(fs, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('pagehide', () => U.setBottom({ color: '' }).catch(() => {}));
   addEventListener('pageshow', set);
 })();
