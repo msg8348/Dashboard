@@ -299,11 +299,22 @@ LINKED = {
 }
 
 
+# 몇 분으로 나오든 연결역 1분으로 (운영자가 직접 확인한 곳)
+LINKED_ALWAYS = {
+    "26350-2114": "센텀시티역",      # 대우 트럼프월드센텀
+    "26500-1384": "광안역",          # 광안동 SK뷰
+    "pre:2025000415": "벡스코역",    # 베뉴브 해운대 (분양)
+}
+
+
 def linked(cache):
     for k, stn in LINKED.items():
         st = (cache.get(k) or {}).get("st")
         if st and st[0] == stn and st[1] <= 3:
             st[1] = 1
+    for k, stn in LINKED_ALWAYS.items():
+        if (cache.get(k) or {}).get("x"):   # 위치를 찾은 단지만
+            cache[k]["st"] = [stn, 1]
     return cache
 
 
