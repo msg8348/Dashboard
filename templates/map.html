@@ -31,8 +31,14 @@
   .fl button svg{width:12px;height:12px}
   /* PC: 맨 왼쪽 '필터'(전체 조정) + 필터마다 바로 아래 작은 창 · 검색창과 가로 가운데 맞춤 */
   .fl .fa{display:none}html.pcm .fl .fa{display:flex;gap:5px}.fl .fa svg{width:16px;height:16px}.fl .fa i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:#fff;color:var(--navy);font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;margin-left:1px}
-  .fl button.op{outline:2px solid var(--navy);outline-offset:2px}.fl{padding-top:4px;padding-bottom:4px}html.pcm .fl{top:16px}
-  html.pcm .fs.pp{position:fixed;right:auto;bottom:auto;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);margin:0;border-radius:16px;padding:16px 16px 14px;box-shadow:0 8px 30px rgba(20,30,60,.2);border:1px solid #e3e7ee}
+  .fl button.op{outline:2px solid var(--navy);outline-offset:2px}.fl{padding-top:4px;padding-bottom:4px}
+  /* PC: 필터들을 남색 알약 하나로 묶음 (C) — 켜진 필터만 흰색 · 가운데 높이 = 왼쪽 검색창(37px) */
+  html.pcm .fl{top:15px;left:12px;right:auto;max-width:calc(100% - 24px);padding:5px;gap:4px;border-radius:22px;background:#171c3b;box-shadow:0 4px 16px rgba(20,30,60,.28)}
+  html.pcm .fl button{background:transparent !important;color:#c9d0e4 !important;box-shadow:none}html.pcm .fl button:hover{color:#fff !important}
+  html.pcm .fl button.on{background:#fff !important;color:#171c3b !important}html.pcm .fl .fa i{background:#171c3b;color:#fff}
+  html.pcm .fl button.op{outline:2px solid #8fa9f5;outline-offset:1px}html.dk.pcm .fl{background:#232c45}
+  html.pcm .fs.pp .seg button.on{background:var(--teal) !important;color:#fff !important}   /* 작은 창: 고른 거래유형은 초록 */
+  html.pcm .fs.pp{position:fixed;right:auto;bottom:auto;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);margin:0;border-radius:16px;padding:12px 12px 11px;box-shadow:0 8px 30px rgba(20,30,60,.2);border:1px solid #e3e7ee}
   html.pcm .fs.pp .gr{display:none}html.pcm .fs.pp:not([data-k="all"]) h2,html.pcm .fs.pp:not([data-k="all"]) .ok{display:none}
   html.pcm .fs.pp .sec{margin-bottom:14px}html.pcm .fs.pp:not([data-k="all"]) .sec{margin:0}
   html.pcm .fs.pp[data-k="s"] .sec:not(#sT),html.pcm .fs.pp[data-k="p"] .sec:not(#sP),html.pcm .fs.pp[data-k="y"] .sec:not(#sY),html.pcm .fs.pp[data-k="a"] .sec:not(#sA),html.pcm .fs.pp[data-k="h"] .sec:not(#sH){display:none}
