@@ -33,16 +33,16 @@
   .fl .fa{display:none}html.pcm .fl .fa{display:flex;gap:5px}.fl .fa svg{width:16px;height:16px}.fl .fa i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:#fff;color:var(--navy);font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;margin-left:1px}
   .fl button.op{outline:2px solid var(--navy);outline-offset:2px}.fl{padding-top:4px;padding-bottom:4px}
   /* PC: 필터들을 남색 알약 하나로 묶음 (C) — 켜진 필터만 흰색 · 가운데 높이 = 왼쪽 검색창(37px) */
-  html.pcm .fl{top:auto;bottom:22px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 24px);padding:5px;gap:4px;border-radius:22px;background:#171c3b;box-shadow:0 4px 16px rgba(20,30,60,.28)}
+  html.pcm .fl{top:auto;bottom:22px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 24px);padding:5px;gap:4px;border-radius:22px;background:rgba(23,28,59,.8);box-shadow:0 4px 16px rgba(20,30,60,.28)}
   html.pcm .fl button{background:transparent !important;color:#c9d0e4 !important;box-shadow:none}html.pcm .fl button:hover{color:#fff !important}
   html.pcm .fl button.on{background:#fff !important;color:#171c3b !important}html.pcm .fl .fa i{background:#171c3b;color:#fff}
-  html.pcm .fl button.op{outline:2px solid #8fa9f5;outline-offset:1px}html.dk.pcm .fl{background:#232c45}
+  html.pcm .fl button.op{outline:2px solid #8fa9f5;outline-offset:1px}html.dk.pcm .fl{background:rgba(35,44,69,.8)}
   html.pcm .fs.pp .seg button.on{background:var(--teal) !important;color:#fff !important}   /* 작은 창: 고른 거래유형은 초록 */
   html.pcm .fs.pp{position:fixed;right:auto;bottom:auto;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);margin:0;border-radius:16px;padding:12px 12px 11px;box-shadow:0 8px 30px rgba(20,30,60,.2);border:1px solid #e3e7ee}
   html.pcm .fs.pp .gr{display:none}html.pcm .fs.pp:not([data-k="all"]) h2,html.pcm .fs.pp:not([data-k="all"]) .ok{display:none}
   html.pcm .fs.pp .sec{margin-bottom:14px}html.pcm .fs.pp:not([data-k="all"]) .sec{margin:0}
   html.pcm .fs.pp[data-k="s"] .sec:not(#sT),html.pcm .fs.pp[data-k="p"] .sec:not(#sP),html.pcm .fs.pp[data-k="y"] .sec:not(#sY),html.pcm .fs.pp[data-k="a"] .sec:not(#sA),html.pcm .fs.pp[data-k="h"] .sec:not(#sH){display:none}
-  html.pcm .fs.pp[data-k="all"]{width:420px}html.pcm .dim.pp{background:transparent}html.pcm:has(.dim.pp:not([hidden])) #map{filter:brightness(.8)}html.dk.pcm .fs.pp{border-color:#283141}
+  html.pcm .fs.pp[data-k="all"]{width:420px}html.pcm .dim.pp{background:transparent}html.pcm:has(.dim.pp:not([hidden])) #map{filter:brightness(.8)}html.pcm .fs.pp{--muted:#9aa3c4;background:rgba(23,28,59,.9) !important;color:#fff !important;border-color:#2c3563 !important}html.dk.pcm .fs.pp{background:rgba(35,44,69,.9) !important;border-color:#323c5c !important}html.pcm .fs.pp .seg,html.pcm .fs.pp .ch button,html.pcm .fs.pp .ok .r,html.pcm .fs.pp .ok .s{background:#262d55 !important;color:#d6dbef !important}html.pcm .fs.pp .seg button{color:#9aa3c4}html.pcm .fs.pp .ch button.on{background:var(--teal) !important;color:#fff !important}html.pcm .fs.pp .rs .tk{background:#2f3763 !important}html.pcm .fs.pp .sw{background:#3a4270}html.pcm .fs.pp .sw.on{background:var(--teal)}html.pcm .fs.pp .rs input::-webkit-slider-thumb{background:#171c3b}html.pcm .fs.pp[data-k="all"] .ch:not(.one) button{flex:1 1 0;padding:0 6px;white-space:nowrap}html.pcm .fs.pp .seg{padding:0;border-radius:18px}html.pcm .fs.pp .seg button{height:36px;border-radius:18px}html.pcm .fs.pp .ok button{height:36px;border-radius:18px;font-size:14.5px}html.pcm .fs.pp:not([data-k="all"]):not([data-k="p"]){width:auto !important;padding:5px;border-radius:23px}html.pcm .fs.pp:not([data-k="all"]):not([data-k="p"]) .sl{display:none}html.pcm .fs.pp:not([data-k="all"]) .seg{background:transparent !important;gap:4px}html.pcm .fs.pp:not([data-k="all"]) .seg button{flex:none;padding:0 22px;background:#262d55}html.pcm .fs.pp:not([data-k="all"]) .seg button.on{background:var(--teal)}html.pcm .fs.pp:not([data-k="all"]) .ch{flex-wrap:nowrap;gap:4px}html.pcm .fs.pp:not([data-k="all"]) .ch button{flex:none;padding:0 16px}
   .rb{position:absolute;right:12px;top:56px;z-index:5;display:flex;flex-direction:column;gap:8px}
   .rb button{width:42px;height:42px;border:0;border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--navy);cursor:pointer}
   .rb button svg{width:19px;height:19px}
@@ -180,7 +180,8 @@
 
   // ---- 필터 (기기에 기억): 거래유형 · 평형(슬라이더) · 가격(슬라이더) · 입주연차 · 세대수
   const TN = ['매매', '전세', '월세'];
-  const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 가격 눈금 (끝 = 30억 이상)
+  const PS = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 140000, 160000, 180000, 200000, 220000, 240000, 260000, 280000, 300000, 320000, 340000, 360000, 380000, 400000];   // 가격 눈금: 0·5억·10억·20억·30억·40억+ 사이가 같은 간격(5칸씩) · 끝 = 40억 이상
+  const PS3 = [0, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 250000, 300000];   // 예전(fv 3까지) 눈금 — 저장값 옮기기용
   const YC = [['~20평', 0, 20], ['20평대', 20, 29], ['30평대', 30, 39], ['40평~', 40, 999]];   // 평형 구간 (여러 개 고르기) — ~20평 = 20평 이하, 40평~ = 40평 이상
   const yOnF = f => f.yc.length > 0 && f.yc.length < YC.length, inY = (f, p) => !!p && f.yc.some(i => p >= YC[i][1] && p <= YC[i][2]);
   const AO = [['전체', 0, 999], ['~5년', 0, 5], ['~10년', 0, 10], ['~20년', 0, 20], ['20년~', 21, 999]];   // 한 줄
@@ -189,10 +190,11 @@
     if (!o) return o;
     if (!(o.fv >= 2)) { o.a = [0, 1, 2, 3, 3, 4][o.a] || 0; o.h = [0, 0, 1, 2, 3][o.h] || 0; }
     if (!(o.fv >= 3) && Array.isArray(o.yc)) o.yc = [...new Set(o.yc.map(i => Math.min(i, 3)))];
+    if (!(o.fv >= 4) && Array.isArray(o.p)) o.p = o.p.map((i, k) => k && i >= PS3.length - 1 ? PS.length - 1 : PS.reduce((b, v, j) => Math.abs(v - PS3[i]) < Math.abs(PS[b] - PS3[i]) ? j : b, 0));   // 4: 가격 눈금 바뀜 → 같은 금액 칸으로
     o.b = 0;   // '분양권만 보기' 없앰 (매매에 분양권도 함께 보임)
-    o.fv = 3; return o;
+    o.fv = 4; return o;
   };   // 예전 저장값(입주연차 6칸·세대수 5칸) → 지금 칸
-  const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0, fv: 3 });   // 기본: 30평대
+  const F0 = () => ({ t: 0, b: 0, yc: [2], p: [0, PS.length - 1], a: 0, h: 0, fv: 4 });   // 기본: 30평대
   let F = F0();
   try { const o = JSON.parse(localStorage.getItem('ndp_map_f3') || '{}'); if (o && Array.isArray(o.yc) && Array.isArray(o.p)) F = Object.assign(F, fMig(o)); } catch (_) {}
   const fSave = () => { try { localStorage.setItem('ndp_map_f3', JSON.stringify(F)); } catch (_) {} };
@@ -232,7 +234,7 @@
     return x.s ? x.s[0] : !x.v && g[7][0] >= d1y ? g[7][1] : null;
   }
   const priceL = g => { const v = priceOf(g), x = X(g); if (mode() === 2 && x.w) return dep(v) + '/' + x.w[1]; return eok1(v); };
-  const pL = i => i >= PS.length - 1 ? '30억+' : PS[i] ? eok1(PS[i]) : '0';
+  const pL = i => i >= PS.length - 1 ? '40억+' : PS[i] ? eok1(PS[i]) : '0';
   function okF(g, f) {
     if (f.b && g[8] !== 'b') return false;
     const x = V(g, f), v = priceOf(g, x, f.b ? 0 : f.t); if (v == null) return false;
@@ -260,7 +262,7 @@
     $('fsb').innerHTML =
       `<div class="sec" id="sT"><div class="seg" id="fT">${TN.map((t, i) => `<button type="button" data-i="${i}" class="${!F.b && F.t === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sY"><div class="sl"><span>평형<small> 여러 개 고를 수 있어요</small></span></div><div class="ch one" id="fY"><button type="button" data-i="-1" class="${yOnF(F) ? '' : 'on'}">전체</button>${YC.map((o, i) => `<button type="button" data-i="${i}" class="${yOnF(F) && F.yc.includes(i) ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
-      `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 13], ['30억+', 15]])}</div>` +
+      `<div class="sec" id="sP"><div class="sl"><span>가격<small id="pN"></small></span><b id="vP"></b></div>${slider('rP', 0, PS.length - 1, F.p, pL, [['0', 0], ['5억', 5], ['10억', 10], ['20억', 15], ['30억', 20], ['40억+', 25]])}</div>` +
       `<div class="sec" id="sA"><div class="sl"><span>입주연차</span></div><div class="ch one" id="fA">${AO.map((o, i) => `<button type="button" data-i="${i}" class="${F.a === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="sec" id="sH"><div class="sl"><span>세대수</span></div><div class="ch one" id="fH">${HO.map((o, i) => `<button type="button" data-i="${i}" class="${F.h === i ? 'on' : ''}">${o[0]}</button>`).join('')}</div></div>` +
       `<div class="ok"><button type="button" class="r" id="fR">초기화</button><button type="button" class="s" id="fS">필터저장</button><button type="button" class="g" id="fG"></button></div>`;
@@ -300,12 +302,13 @@
     fsDraw(); fs.classList.toggle('pp', pc); $('dim').classList.toggle('pp', pc); fs.dataset.k = pc ? k : ''; fPop = pc ? k : null;
     fs.hidden = $('dim').hidden = false;
     if (pc) {   // PC: 그 필터 버튼 바로 위 (전체 '필터'는 모든 항목)
+      const dk = $('fl').getBoundingClientRect(); fs.style.width = k === 'all' ? dk.width + 'px' : '';   // 전체 필터 창: 독과 같은 폭
       const r = el.getBoundingClientRect(); fs.style.maxHeight = (r.top - 18) + 'px';   // 아래쪽 독: 버튼 바로 위로
-      fs.style.top = Math.max(8, r.top - 10 - fs.offsetHeight) + 'px'; fs.style.left = Math.max(8, Math.min(r.left, innerWidth - fs.offsetWidth - 12)) + 'px';
+      fs.style.top = Math.max(8, r.top - 10 - fs.offsetHeight) + 'px'; fs.style.left = (k === 'all' ? dk.left : Math.max(8, Math.min(r.left, innerWidth - fs.offsetWidth - 12))) + 'px';
       document.querySelectorAll('#fl button').forEach(b => b.classList.toggle('op', b.dataset.f === k));
       return;
     }
-    fs.style.top = fs.style.left = fs.style.maxHeight = '';
+    fs.style.top = fs.style.left = fs.style.maxHeight = fs.style.width = '';
     const t = { p: 'sP', y: 'sY', a: 'sA', h: 'sH' }[k]; fs.scrollTop = 0; if (t) setTimeout(() => $(t).scrollIntoView({ block: 'nearest' }), 0);
   }
   const fClose = () => { $('fs').hidden = $('dim').hidden = true; fPop = null; document.querySelectorAll('#fl button.op').forEach(b => b.classList.remove('op')); };
