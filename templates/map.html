@@ -16,7 +16,6 @@
   body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eef1f4;color:var(--ink);padding:0 16px;-webkit-font-smoothing:antialiased}
   .wrap{max-width:720px;margin:0 auto;position:relative;z-index:20}
 {{ brand_css() }}
-  .topbar>.brand{margin-right:auto;min-width:0}   /* 지도: 홈·'지도' 제목 대신 홈 화면과 같은 로고 (누르면 홈) */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .topbar{position:relative;z-index:15;background:#eef1f4;padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
   .tbtns{display:flex;gap:8px}
@@ -134,7 +133,7 @@
 </style>
 </head>
 <body>
-<div class="wrap"><div class="topbar" id="tb">{{ brand('index.html') }}<h1 class="sr">지도</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div></div>
+<div class="wrap"><div class="topbar" id="tb">{{ brand('index.html', True) }}<h1 class="ptl">지도</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></span></div></div>
 <div id="mw">
   <div id="map"></div>
   <div class="fl" id="fl"></div>
