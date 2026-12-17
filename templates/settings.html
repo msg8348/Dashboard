@@ -35,6 +35,7 @@
   .pv .a{top:12%;height:18%}.pv .b{top:38%;height:12%}.pv .c{top:56%;height:12%}.pv .e{top:74%;height:12%}
   .pv.s{display:flex}.pv.s>div{flex:1;position:relative}
   .pv.s>div i{left:20%;right:0;border-radius:4px 0 0 4px}.pv.s>div:last-child i{left:0;right:20%;border-radius:0 4px 4px 0}
+  html:not(.ndp-app) #hap{display:none}
   .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
   .ask-dim{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}.ask{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:20px 18px 16px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .ask[hidden],.ask-dim[hidden]{display:none}.ask b{display:block;font-size:17px;font-weight:800}.ask p{font-size:14px;color:var(--ink-2);margin:6px 0 16px;line-height:1.5}
@@ -74,6 +75,13 @@
   <div class="nts">
 {{ noti_body() }}  </div>
 </section>
+<section class="sec" id="hap">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/></svg>진동</h2>
+  <p class="d">버튼을 누를 때 살짝 진동이 와요. 이 기기에서만 적용돼요.</p>
+  <div class="nts">
+    <label class="tg"><span class="t"><b>햅틱 반응</b><small>끄면 버튼을 눌러도 진동이 오지 않아요.</small></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="햅틱 반응"><i></i></span></label>
+  </div>
+</section>
 <div class="ask-dim" id="askDim" hidden></div>
 <div class="ask" id="ask" role="dialog" aria-label="앱 설치 안내" hidden><b>알림은 앱에서 받을 수 있어요</b><p>옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p><div class="bt"><button type="button" id="askNo">닫기</button><a href="index.html#install">앱 설치하기</a></div></div>
 </div>
@@ -90,6 +98,12 @@
   paint();
 })();
 
+(function () {   // 햅틱 반응 켜고 끄기 (앱에서만 보임) — 'ndp_haptic' = '0' 이면 끔
+  var c = document.getElementById('hapOn'); if (!c) return;
+  try { c.checked = localStorage.getItem('ndp_haptic') !== '0'; } catch (e) { c.checked = true; }
+  c.onchange = function () { try { localStorage.setItem('ndp_haptic', c.checked ? '1' : '0'); } catch (e) {}
+    var H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (c.checked && H) H.impact({ style: 'LIGHT' }).catch(function () {}); };
+})();
 </script>
 {{ noti_js() }}
 <script>NDPNoti.load(true);</script>
