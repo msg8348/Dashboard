@@ -503,7 +503,7 @@
     const pyN = (types.find(t => t[0] === CT) || [])[1];   // 평당가 = 매매 평균 ÷ 평 (만원)
     const sp = D ? spark2(S, J, 96, 58) : '';
     const body = `<div class="pr"><div><span>매매 ${s ? per(s) : '거래 없음'}</span><b class="v">${s ? eok1(s[0]) : '-'}</b></div><div><span>전세 ${j ? per(j) : '거래 없음'}</span><b class="v j">${j ? eok1(j[0]) : '-'}</b></div>${sp ? `<div class="r">${sp}</div>` : ''}</div>` +
-      `<p class="tx">${[s && pyN ? `평당 <b>${Math.round(s[0] / pyN).toLocaleString()}만</b>` : '', mx ? `최고가 <b${mx[0] >= d1m && S.some(t => t[0] < mx[0]) ? ' class="hi"' : ''}>${eok1(mx[1])}</b>(${dL(mx[0]).slice(0, 5)})` : '', s && j ? `갭 <b>${eok1(Math.max(0, s[0] - j[0]))}</b>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
+      `<p class="tx">${[s && pyN ? `평당 <b>${Math.round(s[0] / pyN).toLocaleString()}만</b>` : '', mx ? `최고가 <b${mx[0] >= d1m && S.some(t => t[0] < mx[0]) ? ' class="hi"' : ''}>${eok1(mx[1])}</b>(${dL(mx[0]).slice(0, 5)})` : '', s && j ? `갭 <em>${eok1(Math.max(0, s[0] - j[0]))}</em>` : '', s && j ? `전세가율 <em>${Math.round(j[0] / s[0] * 100)}%</em>` : ''].filter(Boolean).join(' · ') || (D ? '최근 1년 거래가 적어요' : '불러오는 중…')}</p>`;
     $('sbd').innerHTML = `<div class="nv">${head}${tabs}${body}</div>` + btn;
     const rr = $('sbd').querySelector('.nv .pr .r');   // 그래프: 가격 옆 남는 폭을 다 쓰게 (96~220px)
     if (rr) { const pr = rr.parentNode; let used = 0, lh = 0; [...pr.children].forEach(c => { if (c !== rr) { const q = c.getBoundingClientRect(); used += q.width + 14; lh = Math.max(lh, q.height); } }); const w = Math.floor(pr.clientWidth - used), gh = Math.max(40, Math.round(lh)); if (w > 96) rr.innerHTML = spark2(S, J, Math.min(180, w), gh); }
