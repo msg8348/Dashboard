@@ -320,12 +320,13 @@
   function moreHint() {   // 펼친 목록 아래에 더 있으면 끝을 흐리게
     const bd = $('sbd'); $('sh').classList.toggle('hasm', bd.scrollHeight - bd.scrollTop - bd.clientHeight > 6);
   }
+  var LDA = 0;   // 단지 불러오는 동안 로딩 로고를 켰는지
   function sheet() {
     if (pick) return one(pick);
     const L = vis.slice(), pv = g => priceOf(g) || 0;
     if (SO === 't') L.sort((a, b) => b[7][0] - a[7][0]); else if (SO === 'lo') L.sort((a, b) => pv(a) - pv(b)); else L.sort((a, b) => pv(b) - pv(a));
     const kind = F.b ? '분양권 ' : F.t ? TN[F.t] + ' ' : '';
-    if (!ready) { $('stt').innerHTML = '<span>단지를 불러오는 중…</span>'; $('sbd').innerHTML = ''; return; }   // 받기 전엔 '0곳'이라고 하지 않음
+    if (!ready) { $('stt').innerHTML = '<span>단지를 불러오는 중…</span>'; $('sbd').innerHTML = ''; if (!LDA && window.NDPLD) { LDA = 1; NDPLD.arm(); } return; }   // 받기 전엔 '0곳'이라고 하지 않음 · 늦어지면(0.35초) 가운데에 집이 콩콩 뛰는 로딩 로고
     $('stt').innerHTML = Z < ZC ? `<span>지도를 확대하면 단지가 보여요</span>` : `<span>이 화면 ${dongOf(L)}${kind}단지 <b>${L.length.toLocaleString()}곳</b></span><select id="so" aria-label="정렬"><option value="hi">높은 가격순</option><option value="lo">낮은 가격순</option><option value="t">최근 거래순</option></select>`;
     const so = $('so'); if (so) { so.value = SO; so.onclick = e => e.stopPropagation(); so.onchange = () => { SO = so.value; shown = 20; sheet(); }; }
     $('sbd').innerHTML = Z < ZC ? `<p class="sub">동네 동그라미를 누르거나 지도를 확대하면 단지별 가격이 보여요.</p>`
@@ -582,7 +583,7 @@
   }
   async function refresh() {
     try { const c = M.getCenter(); sessionStorage.setItem('ndp_map_v', JSON.stringify([c.lat(), c.lng(), M.getZoom()])); } catch (_) {}
-    await load(); ready = true;
+    await load(); ready = true; if (LDA) { LDA = 0; try { NDPLD.hide(); } catch (e) {} }   // 단지를 받으면 로딩 로고 끔
     if (pick && !all.includes(pick)) pick = null;
     if (Q && !Q.done) { Q.done = 1; const g = all.find(g => g[3].replace(/\.html$/, '') === Q.c); if (g) { if (document.documentElement.classList.contains('pcm')) { pick = g; draw(); return; } choose(g); return; } }   // PC 화면: 왼쪽에서 단지를 열면 지도는 그 단지 표시만 (작은 카드는 지도에서 누를 때만)
     draw(); if (!pick) { shown = 20; sheet(); }
