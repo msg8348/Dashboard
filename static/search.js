@@ -1001,12 +1001,13 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('ndp-app');
-  // 햅틱: 관심·공유·버튼류·홈 큰 버튼(지도·청약·관심단지)을 누를 때 살짝 '톡'
+  // 햅틱: 누를 수 있는 것(버튼·링크·탭·칩·카드·지도 마커 등)을 누르면 모두 살짝 '톡' — 글자·빈 곳은 안 함
   const H = C.Plugins && C.Plugins.Haptics;
-  if (H) document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button, .favb, .fbtn, .menu .it, .chips button, [data-fav], a.tile');
-    if (b) H.impact({ style: 'LIGHT' }).catch(() => {});
-  }, true);
+  const TAP = 'button, a[href], [role="button"], [role="tab"], [role="link"], [role="switch"], [role="option"], summary, label, select, input[type="checkbox"], input[type="radio"], input[type="range"], .favb, .fbtn, [data-fav], [onclick]';
+  const tappable = t => { if (!t || !t.closest) return null; const b = t.closest(TAP); if (b) return b;
+    for (let el = t, i = 0; el && el !== document.body && i < 6; el = el.parentElement, i++) { try { if (getComputedStyle(el).cursor === 'pointer') return el; } catch (_) { return null; } } return null; };   // 손가락 모양 커서 = 누를 수 있는 곳 (지도 마커·목록 줄 등)
+  if (H) document.addEventListener('click', e => { const b = tappable(e.target); if (b && !b.disabled) H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);
+  if (H) document.addEventListener('change', e => { if (e.target && e.target.tagName === 'SELECT') H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);   // 선택창에서 고를 때
   // 위젯: 관심지역(시도)을 앱 공용 저장소로 넘김
   try {
     const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
