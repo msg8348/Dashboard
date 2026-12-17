@@ -287,12 +287,12 @@
   $('fl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'b') { F.b = F.b ? 0 : 1; apply(); } else fOpen(b.dataset.f); };
   flDraw();
 
-  // ---- 작은 추이 그래프 (목록): 5년 분기 평균
+  // ---- 작은 추이 그래프 (목록): 첫 거래부터 지금까지 최대 24칸 평균 — 칸 수에 맞춰 가로를 나눔 (마지막 점 = 빨간 점이 오른쪽 끝)
   function spark(q) {
-    const W = 84, H = 38, v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
+    const W = 84, H = 38, n = Math.max(1, (q || []).length - 1), v = (q || []).map((x, i) => [i, x]).filter(p => p[1]);
     if (v.length < 3) return '';
     const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), r = (hi - lo) || 1;
-    const P = v.map(p => [(p[0] / 19) * (W - 4) + 1, 4 + (H - 8) * (1 - (p[1] - lo) / r)]);
+    const P = v.map(p => [(p[0] / n) * (W - 8) + 2, 4 + (H - 8) * (1 - (p[1] - lo) / r)]);
     const d = 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'), e = P[P.length - 1];
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#171c3b" stop-opacity=".16"/><stop offset="1" stop-color="#171c3b" stop-opacity="0"/></linearGradient></defs>` +
       `<path d="${d} L${e[0].toFixed(1)} ${H} L${P[0][0].toFixed(1)} ${H} Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#171c3b" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="#e5484d" stroke="#fff" stroke-width="1.5"/></svg>`;
