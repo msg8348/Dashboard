@@ -23,7 +23,8 @@
   .rg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}.rg button small{font-size:11px;opacity:.7;margin-left:4px}
   .c{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:20px;overflow:hidden;margin-bottom:10px;cursor:pointer;--h:#2c3563;--a:#b8142c;--l:#f5d0d5}
   .c.k-r{--h:#b8142c}.c.k-w{--h:#5d6678;--a:#2c3563;--l:#dfe3f0}.c.k-g{--h:#1f5a43;--a:#1f5a43;--l:#d0e5da}.c.k-x{--h:#9aa3b2;--a:#7a8494;--l:#e3e6eb}
-  .c .hd{background:var(--h);color:#fff;padding:13px 16px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.c .hd>div{min-width:0}
+  .c .hd{background:var(--h);color:#fff;padding:13px 16px 13px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}.c .hd>div{min-width:0;flex:1}
+  .c .fv{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;margin-right:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}.c .fv:active{transform:scale(.9)}.c .fv svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linejoin:round}.c .fv.on svg{fill:#ffd666;stroke:#ffd666}html.dk .c .fv{background:rgba(255,255,255,.14)!important}
   .c .hd .lb{display:block;font-size:11.5px;font-weight:800;opacity:.95;margin-bottom:2px}.c .hd b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c .hd small{display:block;font-size:12px;opacity:.8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .c .dl{flex:none;background:#fff;color:var(--h);font-size:13px;font-weight:900;border-radius:999px;padding:4px 10px}.c.k-x .dl{color:#6b7686}
   .c .bd{padding:16px 14px 13px}.c .bd.ht{padding-top:31px}
@@ -153,13 +154,14 @@ async function render() {
   const card = ([h]) => {
     const stp = steps(h), f = phase(h), whole = f.pos === Math.round(f.pos);
     const pp = ['59', '74', '84'].filter(t => h.avg[t]).map(t => `<span><em>${t}</em>${eok(h.avg[t])}</span>`).join('');
-    return `<a class="c k-${f.k}" href="#${h.id}"><div class="hd"><div><span class="lb">${f.lb}</span><b>${esc(h.n)}</b>
+    return `<a class="c k-${f.k}" href="#${h.id}"><div class="hd"><span class="fv${favHas(favPath(h)) ? ' on' : ''}" role="button" aria-label="관심 청약" data-id="${esc(h.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><div><span class="lb">${f.lb}</span><b>${esc(h.n)}</b>
       <small>${[h.g + ' ' + h.d, h.tot ? h.tot.toLocaleString() + '세대' : '', h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : ''].filter(x => x.trim()).map(esc).join(' · ')}</small></div>${f.dl ? `<span class="dl">${f.dl}</span>` : ''}</div>
       <div class="bd${f.dot.includes('on') ? ' ht' : ''}"><div class="ct"><div class="bg"></div>${f.pos > 0 ? `<div class="fg" style="width:${(f.pos * 25).toFixed(1)}%"></div>` : ''}${f.pos > 0 && !whole ? `<span class="now" style="left:${(12.5 + f.pos * 25).toFixed(1)}%"></span>` : ''}
       ${stp.map(([l, v], i) => `<div class="tp ${f.dot[i]}">${f.dot[i] === 'on' ? '<em>오늘</em>' : ''}<i></i><b>${md(v)}</b><small>${l === '특별공급' ? '특공' : l}</small></div>`).join('')}</div>
       ${f.msg ? `<div class="msg">${f.msg}</div>` : ''}${pp ? `<div class="pp">${pp}</div>` : ''}<div class="tags">${bld(h) ? `<i class="bt">${BIC}${esc(bld(h))}</i>` : ''}${tagsOf(h).slice(bld(h) ? 1 : 0).map(x => `<i>${esc(x)}</i>`).join('')}</div></div></a>`;
   };
   $('cards').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">${S.p === 'w' ? '이번 주' : '이번 달'} 청약 일정이 없어요</div>`;
+  $('cards').querySelectorAll('.fv').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const h = d.h.find(x => x.id === b.dataset.id); if (h) favToggle(h, b); });   // 카드 별: 상세로 안 가고 바로 관심 담기
 }
 let NT = '59';
 async function detail(id) {
@@ -220,6 +222,7 @@ function route() {
 $('pf').onclick = e => { const b = e.target.closest('button'); if (b) { S.p = b.dataset.p; render(); } };
 $('rg').onclick = e => { const b = e.target.closest('button'); if (b) { S.s = b.dataset.v; render(); } };
 window.addEventListener('hashchange', route);
+window.addEventListener('ndpfavset', () => document.querySelectorAll('#cards .fv').forEach(b => b.classList.toggle('on', favHas(`sub.html?s=${S.s}#${b.dataset.id}`))));   // 로그인 뒤 담기·다른 곳에서 바뀐 관심 반영
 route();
 setTimeout(() => { const on = document.querySelector('#rg button.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 300);
 </script>
