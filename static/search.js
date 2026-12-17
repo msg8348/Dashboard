@@ -252,7 +252,7 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .ssheet .empty2{text-align:center;color:#8a94a3;font-size:14px;padding:30px 0;line-height:1.6}
 /* 위에서 여는 검색 (휴대폰): 머리의 돋보기 자리에서 검색칸이 옆으로 펼쳐지고(메뉴 이름은 사라짐) 그 아래로 최근 검색·결과 */
 .sdim.top{top:var(--sb,0px)}
-.ssheet.top{top:var(--sb,0px);bottom:auto;left:10px;right:10px;margin:4px auto 0;height:auto;max-height:calc(100vh - var(--sb,0px) - 16px);max-height:var(--smh,calc(100dvh - var(--sb,0px) - 16px));border-radius:16px;padding:12px 12px 12px;transform:translateY(-10px);opacity:0;transition:transform .3s cubic-bezier(.22,.8,.24,1),opacity .22s ease;box-shadow:0 8px 28px rgba(20,30,60,.22)}
+.ssheet.top{justify-content:flex-start;align-items:stretch;top:var(--sb,0px);bottom:auto;left:10px;right:10px;margin:4px auto 0;height:auto;max-height:calc(100vh - var(--sb,0px) - 16px);max-height:var(--smh,calc(100dvh - var(--sb,0px) - 16px));border-radius:16px;padding:12px 12px 12px;transform:translateY(-10px);opacity:0;transition:transform .3s cubic-bezier(.22,.8,.24,1),opacity .22s ease;box-shadow:0 8px 28px rgba(20,30,60,.22)}
 .ssheet.top.open{transform:none;opacity:1}
 .ssheet.top .grab,.ssheet.top .srow{display:none}.ssheet.top .sres{margin-top:0}.ssheet.top .srh{margin-top:0}
 .stf{position:fixed;z-index:62;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #2c3563;border-radius:12px;padding:0 6px 0 11px;overflow:hidden;box-sizing:border-box;transition:width .34s cubic-bezier(.22,.8,.24,1);will-change:width;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
