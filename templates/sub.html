@@ -18,7 +18,7 @@
   .topbar{position:sticky;top:0;z-index:15;background:#eef1f4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
   h1{font-size:23px;font-weight:900;margin:8px 2px 12px}
-  .rg{display:flex;gap:20px;overflow-x:auto;margin:0 -14px 12px;padding:0 18px;border-bottom:1px solid #dde2ea;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rg::-webkit-scrollbar{display:none}   /* 지역: 밑줄 탭 (A) */
+  .rg{display:flex;gap:20px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;margin:0 -14px 12px;padding:0 18px;border-bottom:1px solid #dde2ea;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rg::-webkit-scrollbar{display:none}   /* 지역: 밑줄 탭 (A) */
   .rg button{flex:none;font:inherit;font-size:16px;font-weight:700;padding:6px 0 10px;margin-bottom:-1px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap;cursor:pointer;color:#8a93a3}
   .rg button.on{color:var(--ink);font-weight:800;border-bottom-color:var(--navy)}.rg button small{font-size:12px;color:#a7aebb;margin-left:3px}.rg button.on small{color:var(--vio)}
   html.dk .rg{border-color:#283141 !important}html.dk .rg button{color:#98a3b5 !important;background:none !important;border:0 !important;border-bottom:3px solid transparent !important}html.dk .rg button.on{color:#fff !important;border-bottom-color:#8ea2ff !important}
