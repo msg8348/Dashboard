@@ -4,7 +4,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 (function () {
   const css = `
 .hiw .sels2{display:flex;gap:6px;margin-bottom:8px}
-.hiw .sels2{gap:4px}.hiw .sels2[hidden]{display:none}   /* 선택 상자는 팝업으로 옮겨져 빈 칸 — 탭 줄 아래 간격이 알약 아래보다 넓어 보이던 것 */
+.hiw .sels2{gap:4px}.hiw .sels2[hidden]{display:none}.hiw .h-ty>button{flex:1 1 0;padding:0}   /* 84·59·74·전체 알약: 한 줄을 4등분해 꽉 채움 */   /* 선택 상자는 팝업으로 옮겨져 빈 칸 — 탭 줄 아래 간격이 알약 아래보다 넓어 보이던 것 */
 .hiw .sels2 select{flex:1 1 0;min-width:0;font:inherit;font-size:13px;font-weight:700;height:36px;border:1px solid #d6dbe2;border-radius:10px;padding:0 15px 0 3px;color:#17202c;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-align-last:center;
   -webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 5px center/8px 5px}
 .hiw .sels2 .h-gu,.hiw .sels2 .h-dong{flex-grow:1.3}.hiw .sels2 .h-sido,.hiw .sels2 .h-yr{flex-grow:.8}
