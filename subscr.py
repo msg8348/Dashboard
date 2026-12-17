@@ -142,8 +142,8 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     return len(out)
 
 
-def write_map(site):
+def write_map(site, pre=()):   # pre: 분양권 거래(페이지)가 생긴 주택관리번호 → 일정 끝난 단지는 '분양' 마커 빼고 일반 말풍선으로
     """지도에 띄울 청약 단지 (전 시도) → sub/map.json"""
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", "map.json"), "w", encoding="utf-8") as f:
-        json.dump(MAP, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump([m for m in MAP if not (m[5] and m[0] in pre)], f, ensure_ascii=False, separators=(",", ":"))
