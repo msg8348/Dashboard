@@ -76,7 +76,7 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">학군</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div class="sub" id="sub" hidden>학교알리미 공시</div>
-<div class="fxu" id="lv"><button type="button" data-l="e">초등학교</button><button type="button" data-l="m" class="on">중학교</button><button id="rb" aria-label="지역"></button></div>
+<div class="fxu" id="lv"><button type="button" data-l="m" class="on">중학교</button><button type="button" data-l="e">초등학교</button><button id="rb" aria-label="지역"></button></div>
 <div hidden><select id="sido" aria-label="시도">{% for d, n in sidos %}<option value="{{ d }}">{{ n }}</option>{% endfor %}</select><select id="gu" aria-label="구·군"></select></div>
 <div class="chips fxp" id="chips"></div>
 <div id="out"></div>
@@ -104,7 +104,8 @@ window.addEventListener('resize', () => fitChips());
 const kn = k => KINDS[k][2] || KINDS[k][0];   // 문장 속 이름: 전체 → 특목고
 const EK = { st: '학생 수', grow: '학생 증가', cls: '학급당 학생', apt: '배정 단지' };
 const PK = { sci: 1, lang: 2, jasa: 3 };
-const S = { l: ls('ndp_sch_l') || 'm', s: '', g: '', k: 'all', by: 'rate', sel: false, ek: 'st', open: -1, n: 30 };
+const S = { l: 'm',   // 처음엔 항상 중학교 (전에 본 탭 기억 안 함)
+  s: '', g: '', k: 'all', by: 'rate', sel: false, ek: 'st', open: -1, n: 30 };
 const CACHE = {};
 const FV = ls('ndp_region_fav_dir') || '';
 { const has = v => [...$('sido').options].some(o => o.value === v); S.s = has(FV) ? FV : has('seoul') ? 'seoul' : $('sido').value; $('sido').value = S.s; }
@@ -162,7 +163,6 @@ function eleDetail(x, D) {
 }
 
 async function render() {
-  ls('ndp_sch_l', S.l);
   document.querySelectorAll('#lv [data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === S.l));
   const D = await data();
   if (!D) { $('out').innerHTML = '<div class="box"><div class="none">학교 정보를 불러오지 못했어요</div></div>'; return; }
