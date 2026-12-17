@@ -1001,6 +1001,28 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('ndp-app');
+  // 저장하기: 앱(웹뷰)은 <a download> 내려받기를 못 함 → 아이폰 공유창으로 넘김 ('이미지 저장'·'파일에 저장')
+  (function () {
+    const N = navigator, BL = new Map(), oc = URL.createObjectURL.bind(URL), orv = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = o => { const u = oc(o); if (o instanceof Blob) BL.set(u, o); return u; };
+    URL.revokeObjectURL = u => { setTimeout(() => BL.delete(u), 10000); orv(u); };
+    const fromData = (h) => { const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(h); if (!m) return null; const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); const b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i); return new Blob([b], { type: m[1] || 'application/octet-stream' }); };
+    let Q = null;
+    const say = m => { try { if (window.Fav && Fav.toast) Fav.toast(m); } catch (_) {} };
+    const grab = a => {
+      if (!a || !a.hasAttribute || !a.hasAttribute('download')) return false;
+      const h = a.href || '', b = BL.get(h) || (h.startsWith('data:') ? fromData(h) : null);
+      if (!b) return false;
+      const f = b instanceof File && b.name ? b : new File([b], a.download || b.name || 'nextdoorprice.png', { type: b.type || 'image/png' });
+      if (!Q) { Q = []; queueMicrotask(() => { const fs = Q; Q = null;
+        if (N.share && (!N.canShare || N.canShare({ files: fs }))) N.share({ files: fs }).catch(e => { if (!e || e.name !== 'AbortError') say('저장하지 못했어요. 다시 눌러 주세요.'); });
+        else say('이 화면에서는 저장할 수 없어요.'); }); }
+      Q.push(f); return true;
+    };
+    const ck = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (!grab(this)) ck.call(this); };   // a.click() 으로 내려받는 곳
+    document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[download]'); if (a && grab(a)) e.preventDefault(); }, true);   // 직접 누르는 내려받기 링크
+  })();
   // 햅틱: 누를 수 있는 것(버튼·링크·탭·칩·카드·지도 마커 등)을 누르면 모두 살짝 '톡' — 글자·빈 곳은 안 함
   const H = C.Plugins && C.Plugins.Haptics;
   const TAP = 'button, a[href], [role="button"], [role="tab"], [role="link"], [role="switch"], [role="option"], summary, label, select, input[type="checkbox"], input[type="radio"], input[type="range"], .favb, .fbtn, [data-fav], [onclick]';
