@@ -625,6 +625,8 @@
   // 지도에서 단지 검색: 단지 페이지로 가지 않고 지도 안에서 그 단지로 이동해 카드 열기 (좌표는 단지 페이지의 '지도' 버튼 주소에서)
   window.ndpSearchPick = href => {
     if (!M) return false;
+    { const sm = /sub\.html\?s=[^#]+#([\w-]+)/.exec(href), u = sm && SUBS.find(u => String(u[0]) === sm[1]);   // 청약 단지(검색): 지도에 '분양'·'청약' 마커가 있으면 그 자리로
+      if (u) { pick = null; CT = null; M.setCenter(new naver.maps.LatLng(u[2], u[3])); M.setZoom(17); return true; } }
     (async () => {
       try {
         const h = await fetch(href).then(r => r.ok ? r.text() : '');

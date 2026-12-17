@@ -1232,9 +1232,9 @@ def main():
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
-                            NT.load(os.path.join(STORE, "notice.json")), cinfo)
-        if nsub:
-            sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub])
+                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED))
+        if nsub[1]:
+            sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub[0]])
         if key in APT_SIDOS:   # 최고가: 연도별 단지·타입·월 최고 거래 (과거 데이터 있는 해부터)
             hi_build(sd, sdir, sdb, cinfo, l2_of, l2_name)
             import budget, poi as POI   # 나의 예산: 예산 맞춤 추천용 단지 목록
@@ -1494,7 +1494,7 @@ def main():
         print(f"⚠ 학군 페이지 실패: {type(e).__name__}: {e}")
     try:   # 입주·미분양 (K-apt 사용승인 · 청약홈 입주예정 · KOSIS 미분양·인구)
         import supply
-        sup = supply.build(SITE, STORE, os.environ.get("KOSIS_API_KEY", ""), sidos, houses, now, D.PRE_PAGES)
+        sup = supply.build(SITE, STORE, os.environ.get("KOSIS_API_KEY", ""), sidos, houses, now, D.PRE_PAGES, __import__("subscr").IDS)
         if sup:
             with open(os.path.join(SITE, "supply.html"), "w", encoding="utf-8") as f:
                 f.write(env.get_template("supply.html").render(today=now.strftime("%Y%m%d"), sidos=sup))
@@ -1510,6 +1510,15 @@ def main():
         json.dump(SLUG_NAMES, f, ensure_ascii=False, separators=(",", ":"))
     if pre_dup:
         print(f"🔎 검색: 단지 페이지와 이름이 같은 분양권 {len(pre_dup)}곳은 단지 페이지 하나만 (예: {', '.join(d[0] + '→' + d[1] for d in pre_dup[:3])})")
+    try:   # 청약 단지 중 단지·분양권 페이지가 없는 것 → 검색하면 청약 상세 (같은 시군구에 같은 이름 단지 페이지가 있으면 그쪽만)
+        import subscr as _sb
+        _nk = lambda n: CX.snorm(n).replace("아파트", "")
+        _have = {(x[1].split()[0], _nk(n)) for x in search for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}}   # (시도, 이름)
+        _add = [x for x in _sb.SEARCH if (x[1].split()[0], _nk(x[0])) not in _have]
+        search += _add
+        print(f"🔎 검색: 청약 단지 {len(_add)}곳 추가 (단지 페이지 없는 곳 → 청약 상세)")
+    except Exception as e:
+        print(f"⚠ 검색 청약 단지 실패: {type(e).__name__}: {e}")
     with open(os.path.join(SITE, "search.json"), "w", encoding="utf-8") as f:   # 단지 검색 목록 [이름, 위치, 주소, 거래수, (별칭 'a|b' — 있을 때만)]
         json.dump(sorted(search, key=lambda a: -a[3]), f, ensure_ascii=False, separators=(",", ":"))
     # 검색엔진용: 사이트맵 · robots.txt

@@ -14,6 +14,8 @@ import poi
 
 # 관심 청약 알림 재료 (push.json 'subs'): 관심단지 주소 'sub.html?s={시도}#{주택관리번호}' → 단지명 · 일정 [[날짜, 이름], ...]
 EV = {}
+SEARCH = []   # 검색 목록에 넣을 청약 단지 (단지·분양권 페이지가 없는 것만): [이름, "시도 구 · 분양", 주소, 0]
+IDS = {}   # 주택관리번호 → 시도폴더 (입주물량 목록 링크)
 MAP = []   # 지도용 청약 단지: [id, 이름, 위도, 경도, 시도폴더, 일정 끝남 1/0] (write_map)
 EV_KEYS = [("sp1", "특별공급"), ("r1a", "1순위 해당지역"), ("r1b", "1순위 기타지역"), ("r2", "2순위"), ("win", "당첨자 발표"), ("ct1", "계약")]
 
@@ -53,14 +55,26 @@ def _ty(a):
     return "59" if ai == 59 else "74" if 70 <= ai <= 77 else "84" if ai == 84 else ""
 
 
-def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None):
+def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=()):
+    """반환 (목록에 보이는 단지 수, 전체 단지 수).
+    목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(또는 입주 1년 안)이고
+    분양권·단지 페이지가 없는 단지 — 청약 목록엔 안 보이고 지도 '분양' 마커·검색·입주물량 목록에서 청약 상세로 열림.
+    skip: 분양권 페이지가 있거나 매매 단지로 옮겨 간 주택관리번호"""
     today = now.strftime("%Y%m%d")
-    d60 = "2026-01-01"   # 26년 모집공고부터 전부 (종료된 청약도 '종료'로 표시)
+    d60 = (now - timedelta(days=365)).strftime("%Y-%m-%d")   # 최근 1년 모집공고 (지난 공고는 목록에서 자동으로 빠짐)
     d1y = (now - timedelta(days=365)).strftime("%Y%m%d")
-    mine = [h for h in houses if sido_of(h.get("addr")) == sd["key"] and (h.get("pbl") or "") >= d60
-            and any((h.get("sch") or {}).get(k) for k in ("sp1", "r1a", "rc1", "r2", "rc2", "win"))]   # 청약 일정(특별공급~발표)이 없는 단지는 뺌
+    mv0 = (now - timedelta(days=365)).strftime("%Y%m")   # 숨김 단지: 입주 예정월이 1년 전 이후
+    has_sch = lambda h: any((h.get("sch") or {}).get(k) for k in ("sp1", "r1a", "rc1", "r2", "rc2", "win"))   # 청약 일정(특별공급~발표)이 없는 단지는 뺌
+    mine, old = [], set()
+    for h in houses:
+        if sido_of(h.get("addr")) != sd["key"] or not has_sch(h):
+            continue
+        if (h.get("pbl") or "") >= d60:
+            mine.append(h)
+        elif h.get("id") not in skip and len(h.get("mvn") or "") == 6 and h["mvn"] >= mv0 and h.get("total"):
+            mine.append(h); old.add(h["id"])
     if not mine:
-        return 0
+        return 0, 0
     codes = sd["codes"]
 
     def gu_of(addr):
@@ -128,6 +142,11 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
         })
+        if h["id"] in old:
+            out[-1]["o"] = 1   # 청약 목록에서 숨김
+        IDS[h["id"]] = sdir
+        if h["id"] not in skip:
+            SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])
     for o in out:
         ev = events(o["sch"], today)
         if ev:
@@ -139,7 +158,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", f"{sdir}.json"), "w", encoding="utf-8") as f:
         json.dump({"today": today, "h": out}, f, ensure_ascii=False, separators=(",", ":"))
-    return len(out)
+    return sum(1 for o in out if not o.get("o")), len(out)
 
 
 def write_map(site, pre=()):   # pre: 분양권 거래(페이지)가 생긴 주택관리번호 → 일정 끝난 단지는 '분양' 마커 빼고 일반 말풍선으로
