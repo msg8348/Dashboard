@@ -206,7 +206,7 @@
     const inR = p => inY(f, p), m = f.b ? 0 : f.t;
     if (inR(x.y)) return x;
     const t = x.t.find(t => inR(t[1]) && t[2 + m]);
-    return t ? Object.assign({}, x, { a: t[0], y: t[1], s: t[2] || null, j: t[3] || null, w: t[4] || null, h: t[5] || 0, q: null, v: 1 }) : x;
+    return t ? Object.assign({}, x, { a: t[0], y: t[1], s: t[2] || null, j: t[3] || null, w: t[4] || null, h: t[5] || 0, v: 1 }) : x;   // q(목록 작은 그래프)는 대표 평형 것을 그대로 씀 — 평형별 추이는 데이터에 없어서
   }
   const aQ = (g, a) => a != null && g[8] !== 'b' ? `${g[3]}?a=${a}` : g[3];   // 단지 페이지로 평형 넘김 (평형 필터 쓴 때·카드에서 고른 평형)
   const fOn = () => F.t || F.b || yOn() || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
