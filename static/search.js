@@ -12,6 +12,7 @@
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
   if (P) {   // 이 페이지가 PC 화면 안쪽
+    { const st = D.createElement('style'); st.textContent = 'html{-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}'; D.head.appendChild(st); }   // PC: 글자 드래그(선택) 막기 · 입력칸은 그대로
     {   // PC: 컴퓨터는 이미지 '공유'가 안 됨 → 공유 대신 저장 (이미지는 내려받기, 링크는 복사) · 저장 버튼이 따로 있으면 공유 버튼은 숨김
       const N = W.navigator, toast = m => { const t = D.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:rgba(23,32,44,.92);color:#fff;font:700 13.5px/1 Pretendard,sans-serif;padding:11px 16px;border-radius:999px;pointer-events:none'; D.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
       const dl = f => { const u = URL.createObjectURL(f), a = D.createElement('a'); a.href = u; a.download = f.en || f.name || 'nextdoorprice.png'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
@@ -161,7 +162,7 @@
   tg.onclick = () => { if (mj) { wc = !wc; if (wf) { wf.hidden = wc; if (!wc) { wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in'); } } lay(); return; } cl = !cl; save(); lay(); };   // 주요거래·주간변동률 칸: 손잡이로 접고 펴기 (닫기는 칸 안 '닫기')
   D.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); search(); } });
   const st = D.createElement('style');
-  st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs body>*:not(#pcs):not(.ndp-ld){display:none!important}'
+  st.textContent = 'html.pcs,html.pcs body{overflow:hidden!important;height:100%}html.pcs{-webkit-user-select:none;user-select:none}#pcs input{-webkit-user-select:text;user-select:text}html.pcs body>*:not(#pcs):not(.ndp-ld){display:none!important}'
     + '#pcs{position:fixed;inset:0;z-index:2147483000;display:flex;background:#eef1f4;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}#pcs [hidden]{display:none!important}'
     + '#pcs .rl{width:76px;flex:none;background:#fff;border-right:1px solid #e3e7ee;display:flex;flex-direction:column;padding:10px 0;overflow-y:auto;scrollbar-width:none;z-index:4}'
     + '#pcs .rl a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;color:#4a5566;letter-spacing:-.3px;text-decoration:none;cursor:pointer}#pcs .rl a:hover{background:#f3f5f8}'
