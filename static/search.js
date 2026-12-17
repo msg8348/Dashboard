@@ -863,7 +863,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   if (!Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   // 버튼 · 버튼 모양 링크 · 눌러서 이동하는 카드(실거래 카드·목록 줄 [data-h], 상단 대시보드 [role=link]) · onclick 이 달린 상자
   const SEL = 'button, [role="button"], [role="link"], [onclick], .tcard[data-h], .r[data-h], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
-  const NO = '[data-nopress], .ndm, .ndm-dim';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
+  const NO = '[data-nopress], .ndm, .ndm-dim, .aside > a, .sc .as > a';   // 메뉴 서랍·어두운 배경 자체는 제외 (안쪽 항목은 적용)
+  // 카드 아래에 꽉 붙은 지도·매물 / 지도·청약홈 공고 버튼도 제외 — 작아지면 카드 가장자리와 떨어져 옆에 빈 공간이 보임 (대신 배경색이 진해짐)
   const DOWN = 140, UP = 300;   // 작아지는 시간 · 돌아오는 시간 (ms)
   let cur = null, downA = null, t0 = 0;
   const LIVE = new Set(), TIMERS = new Set();   // 진행 중인 효과 (다른 페이지로 갈 때 모두 정리)
