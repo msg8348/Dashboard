@@ -256,7 +256,7 @@
   const dn = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';
   function flDraw() {
     const pOn = F.p[0] > 0 || F.p[1] < PS.length - 1, yOn = yOnF(F), yc = F.yc.slice().sort();
-    const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? `${pL(F.p[0])}~${pL(F.p[1])}` : '가격', pOn], ['y', yOn ? YC[yc[0]][0] + (yc.length > 1 ? ` 외 ${yc.length - 1}` : '') : '평형', yOn],
+    const ch = [['s', F.b ? '분양권' : TN[F.t], 1], ['p', pOn ? (F.p[1] >= PS.length - 1 ? `${pL(F.p[0])}~` : `${pL(F.p[0])}~${pL(F.p[1])}`) : '가격', pOn], ['y', yOn ? YC[yc[0]][0] + (yc.length > 1 ? ` 외 ${yc.length - 1}` : '') : '평형', yOn],
       ['a', F.a ? AO[F.a][0] : '입주연차', F.a], ['h', F.h ? HO[F.h][0] : '세대수', F.h]];
     const nOn = [F.b || F.t, pOn, yOn, F.a, F.h].filter(Boolean).length;
     $('fl').innerHTML = `<button type="button" data-f="all" class="fa${nOn ? ' on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span class="ft">필터</span>${nOn ? `<i>${nOn}</i>` : ''}</button>` + ch.map(c => `<button type="button" data-f="${c[0]}" class="${c[2] ? 'on' : ''}">${c[1]}${dn}</button>`).join('');
