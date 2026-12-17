@@ -41,6 +41,7 @@
   .pf button.on{background:var(--vio);border-color:var(--vio);color:#fff}.pf button small{font-size:12px;font-weight:700;opacity:.7;margin-left:4px}
   .c .m{font-size:12.5px;color:var(--muted);margin:3px 0 8px}
   .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}.tags i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink-2);background:#f2f4f7;border-radius:6px;padding:2px 7px}
+  .tags i.bt{display:inline-flex;align-items:center;gap:4px;background:#2c3563;color:#fff;font-size:12px;padding:2px 8px 2px 7px}.tags i.bt svg{width:12px;height:12px;flex:none}html.dk .tags i.bt{background:#3d4a85!important;color:#fff!important}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 0;background:#fff;border-radius:18px;border:1px solid #e3e8ee}
   .note{font-size:11px;color:var(--muted);line-height:1.5;padding:6px 2px}
@@ -131,6 +132,7 @@ function period(p) {   // 주 = 월~일, 달 = 1일~말일
   return null;
 }
 const bld = h => h.b ? h.b.replace(/\(주\)|주식회사/g, '').trim() : '';
+const BIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21V3l10 5v13M2 21h20M14 11h2M14 15h2"/></svg>';   // 건설사 칩 아이콘
 const tagsOf = h => [bld(h), h.cr ? `1순위 평균 ${h.cr} : 1` : '', ...(h.reg && h.reg.length ? h.reg : ['비규제']), h.kind].filter(Boolean);   // 건설사 맨 앞
 async function data(s) { return C[s] = C[s] || await fetch(`sub/${s}.json?v={{ today }}`).then(r => r.json()); }
 async function render() {
@@ -155,7 +157,7 @@ async function render() {
       <small>${[h.g + ' ' + h.d, h.tot ? h.tot.toLocaleString() + '세대' : '', h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : ''].filter(x => x.trim()).map(esc).join(' · ')}</small></div>${f.dl ? `<span class="dl">${f.dl}</span>` : ''}</div>
       <div class="bd${f.dot.includes('on') ? ' ht' : ''}"><div class="ct"><div class="bg"></div>${f.pos > 0 ? `<div class="fg" style="width:${(f.pos * 25).toFixed(1)}%"></div>` : ''}${f.pos > 0 && !whole ? `<span class="now" style="left:${(12.5 + f.pos * 25).toFixed(1)}%"></span>` : ''}
       ${stp.map(([l, v], i) => `<div class="tp ${f.dot[i]}">${f.dot[i] === 'on' ? '<em>오늘</em>' : ''}<i></i><b>${md(v)}</b><small>${l === '특별공급' ? '특공' : l}</small></div>`).join('')}</div>
-      ${f.msg ? `<div class="msg">${f.msg}</div>` : ''}${pp ? `<div class="pp">${pp}</div>` : ''}<div class="tags">${tagsOf(h).map(x => `<i>${esc(x)}</i>`).join('')}</div></div></a>`;
+      ${f.msg ? `<div class="msg">${f.msg}</div>` : ''}${pp ? `<div class="pp">${pp}</div>` : ''}<div class="tags">${bld(h) ? `<i class="bt">${BIC}${esc(bld(h))}</i>` : ''}${tagsOf(h).slice(bld(h) ? 1 : 0).map(x => `<i>${esc(x)}</i>`).join('')}</div></div></a>`;
   };
   $('cards').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">${S.p === 'w' ? '이번 주' : '이번 달'} 청약 일정이 없어요</div>`;
 }
