@@ -14,7 +14,7 @@ import poi
 
 # 관심 청약 알림 재료 (push.json 'subs'): 관심단지 주소 'sub.html?s={시도}#{주택관리번호}' → 단지명 · 일정 [[날짜, 이름], ...]
 EV = {}
-MAP = []   # 지도용 청약 단지: [id, 이름, 위도, 경도, 시도폴더] — 일정이 남은 단지만 (write_map)
+MAP = []   # 지도용 청약 단지: [id, 이름, 위도, 경도, 시도폴더, 일정 끝남 1/0] (write_map)
 EV_KEYS = [("sp1", "특별공급"), ("r1a", "1순위 해당지역"), ("r1b", "1순위 기타지역"), ("r2", "2순위"), ("win", "당첨자 발표"), ("ct1", "계약")]
 
 
@@ -132,10 +132,10 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         ev = events(o["sch"], today)
         if ev:
             EV[f"sub.html?s={sdir}#{o['id']}"] = {"n": o["n"], "ev": ev}
-    for o in out:   # 지도: 좌표 있고 일정(계약 포함)이 아직 안 끝난 단지
+    for o in out:   # 지도: 좌표 있는 단지 · 일정(계약 포함)이 다 끝났으면 1 ('분양' 빨간 말풍선)
         last = max([v for v in (o["sch"] or {}).values() if v] or [""])
-        if o["xy"] and last >= today:
-            MAP.append([o["id"], o["n"], o["xy"][0], o["xy"][1], sdir])
+        if o["xy"]:
+            MAP.append([o["id"], o["n"], o["xy"][0], o["xy"][1], sdir, 1 if last and last < today else 0])
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", f"{sdir}.json"), "w", encoding="utf-8") as f:
         json.dump({"today": today, "h": out}, f, ensure_ascii=False, separators=(",", ":"))
