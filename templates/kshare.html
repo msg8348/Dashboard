@@ -9,8 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="오늘의 공유">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<script src="/html2canvas.min.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://nextdoorprice-stats.newreds22.workers.dev" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<script src="/html2canvas.min.js" defer></script>
 <style>
   /* 운영자 전용 숨은 페이지: 카톡 오픈톡방에 올릴 사진(주요거래 1장 + 실거래 카드)을 시·도별로 고르고, 방마다 보냈는지 체크 */
   :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef;
@@ -222,9 +223,9 @@ function rid(r) { return [r.n, r.ty, r.p, r.dt, r.f, r.a].join('|'); }
 function load(s) {
   if (DATA[s]) return DATA[s];
   return DATA[s] = fetch(`/${s}/index.html?v=${V}`).then(r => r.ok ? r.text() : '').then(html => {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const t = doc.getElementById('tdata'), m = html.match(/const DATE = '(\d{8})'/);
-    const all = t ? JSON.parse(t.textContent || '[]').filter(r => r.k === 'sale' || r.k === 'pre') : [];
+    // 페이지 전체를 DOM 으로 만들지 않고 실거래 목록(JSON)만 잘라 읽음 — 큰 시·도 페이지에서 빠름
+    const t = html.match(/<script[^>]*id="tdata"[^>]*>([\s\S]*?)<\/script>/), m = html.match(/const DATE = '(\d{8})'/);
+    const all = t ? JSON.parse(t[1] || '[]').filter(r => r.k === 'sale' || r.k === 'pre') : [];
     const rows = {};
     TYPES.forEach(([k]) => { rows[k] = all.filter(r => r.ty === k).sort((a, b) => b.p - a.p).slice(0, MAXN); rows[k].forEach(r => r.id = rid(r)); });
     all.sort((a, b) => b.p - a.p); all.forEach(r => r.id = r.id || rid(r));
@@ -571,10 +572,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ST
 const AUTH = 'https://nextdoorprice-stats.newreds22.workers.dev';
 async function unlock() {
   const tok = LS.get('tok', '');
-  if (tok) {
+  if (tok) {   // 먼저 열어 두고 뒤에서 확인 (기다리지 않음) — 비밀번호가 바뀌었으면 다시 잠금
+    $('lock').hidden = true;
     const r = await fetch(AUTH + '/api/pin/check', { method: 'POST', headers: { 'x-tok': tok } }).then(r => r.json()).catch(() => ({ ok: true }));   // 연결이 안 되면 그대로 열어 둠
-    if (r.ok) { $('lock').hidden = true; return; }
-    LS.set('tok', '');
+    if (r.ok) return;
+    LS.set('tok', ''); $('lock').hidden = false;
   }
   const lp = $('lp'); lp.hidden = false; $('lm').textContent = '숫자 4자리 비밀번호'; setTimeout(() => lp.focus(), 50);
   lp.oninput = async () => {
