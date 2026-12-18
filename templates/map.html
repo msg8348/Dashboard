@@ -751,7 +751,7 @@
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.isPluginAvailable || !C.isPluginAvailable('AppUI')) return;
   const fs = document.getElementById('fs');
-  const U = C.registerPlugin('AppUI'), set = () => U.setBottom({ color: document.documentElement.classList.contains('dk') ? '#181f2c' : '#ffffff' }).catch(() => {});   // 필터 창(흰색)도 카드와 같은 색
+  const U = (C.Plugins && C.Plugins.AppUI) || C.registerPlugin('AppUI'), set = () => U.setBottom({ color: document.documentElement.classList.contains('dk') ? '#181f2c' : '#ffffff' }).catch(() => {});   // 필터 창(흰색)도 카드와 같은 색
   set(); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   if (fs) new MutationObserver(set).observe(fs, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('pagehide', () => U.setBottom({ color: '' }).catch(() => {}));

@@ -334,7 +334,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     app() { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('AppleLogin')); },   // 앱(빌드 4~): Apple 로그인은 아이폰 기본 창
     async native() {   // Face ID 한 번 → code → 알림 서버가 애플과 확인 → 세션 토큰
       let code = '';
-      try { code = (await window.Capacitor.registerPlugin('AppleLogin').signIn()).code || ''; }
+      try { const C = window.Capacitor, P = (C.Plugins && C.Plugins.AppleLogin) || C.registerPlugin('AppleLogin'); code = (await P.signIn()).code || '';   // 앱 안에는 registerPlugin 이 없음 (@capacitor/core 를 안 씀) → Capacitor.Plugins }
       catch (e) { if (!/cancel/.test(String((e && (e.code || e.message)) || ''))) alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A1' + ((e && e.code && e.code !== 'error') ? ' ' + String(e.code).replace(/[^\w]/g, '').slice(0, 20) : '') + ')'); return; }   // 괄호 안: 원인 구분용 짧은 코드
       const j = await fetch(AUTH_API + '/auth/apple/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then(r => r.json()).catch(() => ({ why: 'net' }));
       if (!j.tok) { alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A2 ' + String(j.why || '-').replace(/[^\w]/g, '').slice(0, 30) + ')'); return; }
@@ -1035,7 +1035,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   if (H) document.addEventListener('change', e => { if (e.target && e.target.tagName === 'SELECT' && hapOn()) H.impact({ style: 'LIGHT' }).catch(() => {}); }, true);   // 선택창에서 고를 때
   // 위젯: 관심지역(시도)을 앱 공용 저장소로 넘김
   try {
-    const W = C.registerPlugin ? C.registerPlugin('WidgetBridge') : null;
+    const W = (C.Plugins && C.Plugins.WidgetBridge) || (C.registerPlugin ? C.registerPlugin('WidgetBridge') : null);
     let last = '';
     const sync = () => { try {
       const v = { region: localStorage.getItem('ndp_region_fav') || '', regionDir: localStorage.getItem('ndp_region_fav_dir') || '', fav: JSON.stringify(window.NDPFav ? NDPFav.get().filter(x => !x[2].startsWith('sub.html')).slice(0, 14) : []) }, k = JSON.stringify(v);
