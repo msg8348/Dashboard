@@ -142,10 +142,21 @@ def pretty_name(n):
 _DONG_BRAND = re.compile(r"(원|부센트레빌|일(스위트|하이빌)|문굿모닝힐|양파라곤|신|화|성|아(?!이|트))")   # 동원·동부센트레빌·동일스위트·동문·동양·동신·동화·동성·동아
 
 
+def _drop_dong(n):
+    """동 번호 괄호·블록 번호 빼기 (Dashboard.disp_name 과 같은 규칙) — 현대8차(성수현대:91~95동) → 현대8차, ○○(606~614동)BL1-7 → ○○.
+    레이카운티(2단지)·장미마을(동부)처럼 이름인 괄호는 그대로."""
+    def drop(m):
+        x = m.group(1)
+        return "" if (re.search(r"\d", x) and "동" in x) or ":" in x or "~" in x else m.group(0)
+    out = re.sub(r"\s*BL\d+(-\d+)?$", "", re.sub(r"\(([^)]*)\)", drop, n or "")).strip()
+    return out or n
+
+
 def disp_name(n, dong):
     """화면 이름 다듬기: 끝 '(1049)' 같은 지번 괄호, 앞에 붙은 동 이름 (구서동롯데캐슬골드2단지(1049) → 롯데캐슬골드2단지)."""
     m = re.sub(r"\s*\((산?\d+(-\d+)?)\)$", "", n or "") or n
-    d = (dong or "").split()[-1] if dong else ""
+    m = _drop_dong(m)   # 현대14차(203,204,205,206동) → 현대14차
+    d =(dong or "").split()[-1] if dong else ""
     if d and m.startswith(d) and len(m) - len(d) >= 4 and not (d.endswith("동") and _DONG_BRAND.match(m[len(d):])):
         m = m[len(d):].lstrip()   # 단, 남천동원로얄듀크 = 남천 + 동원로얄듀크 처럼 '동○' 브랜드면 그대로
     return m
