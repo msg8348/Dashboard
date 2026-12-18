@@ -155,6 +155,7 @@ def fetch(key):
                     # 청약 일정 · 규제 (청약단지 메뉴)
                     "sch": {k: _d(d.get(f)) for k, f in SCH.items() if _d(d.get(f))},
                     "kind": str(d.get("HOUSE_DTL_SECD_NM") or ""), "hp": str(d.get("HMPG_ADRES") or ""),
+                    "tel": str(d.get("MDHS_TELNO") or "").strip(),   # 모델하우스 전화
                     "reg": [x for x, f in (("투기과열지구", "SPECLT_RDN_EARTH_AT"), ("조정대상지역", "MDAT_TRGET_AREA_SECD"), ("분양가상한제", "PARCPRC_ULS_AT"))
                             if str(d.get(f) or "").upper() in ("Y", "1")],
                     "cmp": cmp.get(hid)})
@@ -167,14 +168,14 @@ def load(path, key, today=None):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             st = json.load(f)
-    fresh = st and st.get("v") == 5 and (today.date() - datetime.strptime(st["date"], "%Y%m%d").date()).days < REFRESH_DAYS
+    fresh = st and st.get("v") == 6 and (today.date() - datetime.strptime(st["date"], "%Y%m%d").date()).days < REFRESH_DAYS
     if fresh and not any((h.get("cmp") or {}).get("c") for h in st.get("houses", [])):
         fresh = False   # 경쟁률이 하나도 없으면(인증 실패 등) 하루 안 기다리고 다시 받기
     if key and not fresh:
         try:
             rows = fetch(key)
             if rows:
-                st = {"v": 5, "date": today.strftime("%Y%m%d"), "houses": rows, "diag": DIAG}
+                st = {"v": 6, "date": today.strftime("%Y%m%d"), "houses": rows, "diag": DIAG}
                 os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
