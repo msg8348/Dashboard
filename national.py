@@ -1406,6 +1406,9 @@ def main():
         with open(os.path.join(SITE, share_dir, "index.html"), "w", encoding="utf-8") as f:
             f.write(env.get_template("kshare.html").render(today=now.strftime("%Y%m%d"),
                     sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
+        os.makedirs(os.path.join(SITE, share_dir, "home"), exist_ok=True)   # 운영 센터: 지표 요약 + 운영 도구 바로가기 (같은 비밀번호)
+        with open(os.path.join(SITE, share_dir, "home", "index.html"), "w", encoding="utf-8") as f:
+            f.write(env.get_template("ops.html").render(today=now.strftime("%Y%m%d")))
     with open(os.path.join(SITE, "pop.html"), "w", encoding="utf-8") as f:   # 인기단지 (많이 산 단지 · 실시간 검색)
         f.write(env.get_template("pop.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
