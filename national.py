@@ -1400,6 +1400,12 @@ def main():
     with open(os.path.join(SITE, "draft-f428e712.html"), "w", encoding="utf-8") as f:   # 블로그 초안 (검색 제외 · 메뉴 없음 · 알기 어려운 주소)
         f.write(env.get_template("blog.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
+    share_dir = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("SHARE_PATH", ""))   # 카톡 공유 도우미 (운영자 전용): 주소는 GitHub Secrets 에만 — 코드·로그에 남기지 않음
+    if len(share_dir) >= 12:
+        os.makedirs(os.path.join(SITE, share_dir), exist_ok=True)
+        with open(os.path.join(SITE, share_dir, "index.html"), "w", encoding="utf-8") as f:
+            f.write(env.get_template("kshare.html").render(today=now.strftime("%Y%m%d"),
+                    sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
     with open(os.path.join(SITE, "pop.html"), "w", encoding="utf-8") as f:   # 인기단지 (많이 산 단지 · 실시간 검색)
         f.write(env.get_template("pop.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
