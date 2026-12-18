@@ -145,6 +145,18 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
                        kc, coords, now.replace(tzinfo=None))
     with open(kpath, "w", encoding="utf-8") as f:
         json.dump(kc, f, ensure_ascii=False, separators=(",", ":"))
+    xpath = os.path.join(store, "subinfo.json")   # 모집공고문에서 읽은 발코니 확장비 · 중도금 조건 (단지마다 한 번)
+    try:
+        with open(xpath, encoding="utf-8") as f:
+            xc = json.load(f)
+    except Exception:
+        xc = {}
+    xs = {}
+    for h in sorted(mine, key=lambda x: x.get("pbl") or "", reverse=True):   # 최신 공고부터
+        if not (h["id"] in notices and notices[h["id"]].get("bal")):
+            xs[h["id"]] = notice.extra(h, pdfs.get(h["id"]), xc, now.replace(tzinfo=None))
+    with open(xpath, "w", encoding="utf-8") as f:
+        json.dump(xc, f, ensure_ascii=False, separators=(",", ":"))
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
@@ -179,6 +191,12 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
         })
+        x = xs.get(h["id"]) or {}
+        bal = nt.get("bal") or x.get("bal")
+        if bal:
+            out[-1]["bal"] = bal   # 타입별 발코니 확장비(만원) 또는 {_in:1} = 분양가에 포함
+        if x.get("mid"):
+            out[-1]["mid"] = x["mid"]   # free 무이자 · defer 이자후불제
         if kws.get(h["id"]):
             out[-1]["hk"] = kws[h["id"]]   # 분양사가 강조하는 곳 (칩)
         if h["id"] in old:
