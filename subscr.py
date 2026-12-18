@@ -133,6 +133,18 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     pdfs = {h["id"]: notice.pdf_url(h, lc, now.replace(tzinfo=None)) for h in mine}
     with open(lpath, "w", encoding="utf-8") as f:
         json.dump(lc, f, ensure_ascii=False, separators=(",", ":"))
+    kpath = os.path.join(store, "hpkw.json")   # 분양 홈페이지가 내세우는 주변 장소 (카카오로 근처 확인된 이름만)
+    try:
+        with open(kpath, encoding="utf-8") as f:
+            kc = json.load(f)
+    except Exception:
+        kc = {}
+    import hpkw
+    coords = {h["id"]: (p["x"], p["y"]) for h in mine for p in [pc.get(f"sub:{h['id']}") or {}] if p.get("x") and p.get("y")}
+    kws = hpkw.collect(sorted(({"id": h["id"], "hp": hp_url(h.get("hp")), "pbl": h.get("pbl") or ""} for h in mine), key=lambda x: x["pbl"], reverse=True),
+                       kc, coords, now.replace(tzinfo=None))
+    with open(kpath, "w", encoding="utf-8") as f:
+        json.dump(kc, f, ensure_ascii=False, separators=(",", ":"))
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
@@ -167,6 +179,8 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
         })
+        if kws.get(h["id"]):
+            out[-1]["hk"] = kws[h["id"]]   # 분양사가 강조하는 곳 (칩)
         if h["id"] in old:
             out[-1]["o"] = 1   # 청약 목록에서 숨김
         IDS[h["id"]] = sdir
