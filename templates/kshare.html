@@ -120,6 +120,7 @@
 const SIDOS = {{ sidos|tojson }};   // [이름, 폴더]
 const V = '{{ today }}';
 let DATE = V, APTB = '', REGION = '';
+const CARD_SCALE = 3;   // 공유용 카드는 3배(폭 1170px · 아이폰 화면 해상도)로 선명하게
 {% include "_tcard_js.html" %}
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('ks_' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ks_' + k, JSON.stringify(v)); } catch (e) {} } };
 const $ = id => document.getElementById(id);
@@ -168,6 +169,23 @@ function picked(s, d) {   // 보낼 순서: 주요거래 → 84 → 59 → 기�
   return { mj: !!v.mj, rows: TYPES.flatMap(([k]) => d.rows[k].filter(r => set.has(r.id))) };
 }
 
+// ---------- 1MB 넘으면 JPEG 고화질로 다시 저장 (넘을 때만 · 그래도 크면 조금씩 줄임) ----------
+async function fit1mb(f) {
+  const MAX = 1000 * 1000;
+  if (!f || f.size <= MAX) return f;
+  const bm = await createImageBitmap(f);
+  for (const k of [1, 0.9, 0.8, 0.7, 0.6, 0.5]) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, cv.width, cv.height);
+    for (const q of [0.95, 0.92, 0.88, 0.84]) {
+      const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+      if (b && b.size <= MAX) return new File([b], f.name.replace(/\.png$/i, '.jpg'), { type: 'image/jpeg' });
+    }
+  }
+  return f;
+}
 // ---------- 이미지 만들기: 미리 만들어 둠 (아이폰은 누른 뒤 오래 걸리면 공유창을 막음) ----------
 const IMG = new Map();   // key → Promise<File>
 let busyN = 0;
@@ -180,7 +198,7 @@ function cardImg(s, d, r) {
     const el = box.firstElementChild;
     const f = await cardFile(el);
     box.innerHTML = '';
-    return f;
+    return fit1mb(f);
   }).catch(e => { IMG.delete(k); throw e; }));
   return IMG.get(k);
 }
@@ -193,7 +211,7 @@ function mjImg(s, d) {
     let n = 0;
     const done = (x, e) => { clearInterval(t); f.remove(); x ? ok(x) : no(e || new Error('주요거래 이미지 실패')); };
     const t = setInterval(() => {
-      try { const w = f.contentWindow; if (w && w.NDP_FILE) return done(w.NDP_FILE); } catch (e) {}
+      try { const w = f.contentWindow; if (w && w.NDP_FILE) { const x = w.NDP_FILE; clearInterval(t); return fit1mb(x).then(y => done(y), () => done(x)); } } catch (e) {}
       if (++n > 120) done(null);
     }, 250);
     document.body.appendChild(f);
