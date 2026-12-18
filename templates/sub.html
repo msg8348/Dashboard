@@ -100,7 +100,7 @@
   .story .hl{background:linear-gradient(transparent 58%,#e3dbff 58%);font-weight:800;color:var(--ink)}.story .hl2{background:linear-gradient(transparent 58%,#d6f0e3 58%);font-weight:800;color:var(--ink)}
   .story b.bl{color:var(--blue)}.story .hl3{background:linear-gradient(transparent 58%,#ffe58a 58%);font-weight:800;color:var(--ink)}
   .story.dot p{position:relative;padding-left:15px}.story.dot p::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--ink)}
-  .story.dot em{font-style:normal;font-weight:800;color:var(--fc,var(--ink));background:linear-gradient(transparent 58%,var(--hc) 58%)}.story.dot .tg{background:var(--hc);color:var(--fc,var(--ink))}
+  .story.dot em{font-style:normal;font-weight:800;color:var(--fc,var(--ink))}.story.dot em.k{background:linear-gradient(transparent 58%,var(--hc) 58%)}.story .hkc{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed #e3e6ec}.story .hkc span{font-size:11px;color:#8a93a3;width:100%}.story .hkc i{font-style:normal;font-size:12.5px;font-weight:700;color:#a86a00;background:#fff0b8;border-radius:6px;padding:4px 8px}html.dk .story .hkc{border-color:#333a46}html.dk .story .hkc i{color:#ffd76a;background:rgba(255,196,0,.22)}.story.dot .tg{background:var(--hc);color:var(--fc,var(--ink))}
   .story.dot .c1{--hc:#ebe5ff;--fc:#5b3cc4}.story.dot .c2{--hc:#e1ebff;--fc:#2754d6}.story.dot .c3{--hc:#fff0b8;--fc:#a86a00}.story.dot .c4{--hc:#dcf2e6;--fc:#1f7a52}.story.dot .c5{--hc:#d5f1f2;--fc:#0e7c83}.story.dot .c6{--hc:#eceef2;--fc:#4a5566}
   .story.md{gap:0}.story.md h3{font-size:12.5px;font-weight:800;color:var(--muted);margin:10px 0 2px;letter-spacing:0}.story.md h3:first-child{margin-top:0}.story.md ul{margin:0;padding-left:18px}.story.md li{margin:1px 0}.story.md li::marker{color:#c3cad5}.story small{font-size:12px;color:var(--muted);font-weight:600}
   .story .tg{display:inline-block;font-size:12px;font-weight:800;color:#1f6b4c;background:#e8f4ee;border-radius:7px;padding:1px 7px;margin-right:2px;line-height:1.7}
@@ -268,22 +268,22 @@ function story(h, mode) {
       sec('규제', [h.reg && h.reg.length ? B(esc(h.reg.join(' · '))) : '<b class="gr">비규제</b> <small>투기과열지구·조정대상지역 아님</small>'])].join('')}</div>`;
   }
   const out = [];
-  out.push(`${bn ? M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
-  if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 <b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 ${B('일반공급')}으로 나와요.` : ''}`);
-  if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${Y(price)}이에요.` : ''}`);
-  else if (top && price) out.push(`${M(top[0] + '타입')} 분양가는 최고가 기준 ${Y(price)}이에요.`);
-  if (mvT) out.push(`입주는 ${G(mvT)} 예정${left ? `이라, 지금부터 ${B(left)} 뒤예요.` : '이에요.'}`);
+  out.push(`${bn ? '\u0001' + M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
+  if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 \u0001<b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 \u0001${B('일반공급')}으로 나와요.` : ''}`);
+  if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.` : ''}`);
+  else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.`);
+  if (mvT) out.push(`입주는 ${'\u0001' + G(mvT)} 예정${left ? `이라, 지금부터 ${B(left)} 뒤예요.` : '이에요.'}`);
   const loc = [];
-  if (walk.length) loc.push(`걸어서 ${walk.map(w => `${G(esc(w[0]))} ${B(w[1] + '분')}`).join(', ')} 거리예요.`);
-  if (P.mt) loc.push(`대형마트(${esc(P.mt[0].split(' ')[0])})까지 ${B(P.mt[1] + '분')}이에요.`);
-  if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && '학원 ' + B(P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + B(P.fd + '곳')].filter(Boolean).join(', ')}이 있어요.`);
+  if (walk.length) loc.push(`걸어서 ${walk.map(w => `\u0001${G(esc(w[0]))} \u0001${B(w[1] + '분')}`).join(', ')} 거리예요.`);
+  if (P.mt) loc.push(`대형마트(${esc(P.mt[0].split(' ')[0])})까지 ${P.mt[1]}분이에요.`);
+  if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && B('학원 ' + P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + P.fd + '곳'].filter(Boolean).join(', ')}이 있어요.`);
   if (loc.length) out.push(tags + loc.join(' '));
   out.push(regT);
-  if (mode === 'flow') return `<div class="sec story"><p>${out.join(' ')}</p></div>`;
+  if (mode === 'flow') return `<div class="sec story"><p>${out.join(' ').replace(/\u0001/g, '')}</p></div>`;
   // 문단(점)마다 한 가지 색: 강조는 모두 굵게 + 그 문단의 형광펜 (시공 보라 · 공급 파랑 · 평형·분양가 노랑 · 입주 초록 · 입지 청록 · 규제 회색)
-  const one = x => x.replace(/<span class="hl\d?">([\s\S]*?)<\/span>/g, '<em>$1</em>').replace(/<b(?: class="\w+")?>([\s\S]*?)<\/b>/g, '<em>$1</em>');
+  const one = x => x.replace(/<span class="hl\d?">([\s\S]*?)<\/span>/g, '<em>$1</em>').replace(/<b(?: class="\w+")?>([\s\S]*?)<\/b>/g, '<em>$1</em>').replace(/\u0001<em>/g, '<em class="k">').replace(/\u0001/g, '');
   const kind = ['c1', h.tot ? 'c2' : null, (top && top[1].n && many) || (top && price) ? 'c3' : null, mvT ? 'c4' : null, loc.length ? 'c5' : null, 'c6'].filter(Boolean);
-  return `<div class="sec story dot">${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}</div>`;
+  return `<div class="sec story dot">${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}${(h.hk || []).length ? `<div class="hkc"><span>분양사가 강조하는 곳</span>${h.hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</div>`;
 }
 // 청약 일정: 달력(기본) / 목록
 const EVC = { pb: ['#6fbf73', '모집공고'], sp: ['#3aa6c9', '특별공급'], r1: ['#7b6be0', '1순위'], r2: ['#e06aa8', '2순위'], win: ['#ef8a5a', '당첨 발표'], ct: ['#8f98a6', '계약'] };
