@@ -90,7 +90,7 @@
   html.dk .sw2{background:#232b3a}html.dk .sw2 button.on{background:#3a4458;color:#fff}html.dk .cal,html.dk .cal .d{border-color:#283141}html.dk .cal .d{color:#c3cbd8}html.dk .cal .d.t{background:#2a2650}html.dk .cal .d.t b{color:#c9b8ff}
   html.dk .lg{color:#c3cbd8}html.dk .snx{background:#2a2650;color:#c9b8ff}html.dk .tch button{background:#181f2c;border-color:#323c4f;color:#c3cbd8}html.dk .tch button.on{background:#f2f5fa !important;color:#17202c !important;border-color:#f2f5fa !important}
   html.dk .ar{color:#aab4c5}html.dk .ar div{border-color:#283141}html.dk .ar b,html.dk .pc h3,html.dk .pc .r b{color:#f2f5fa}html.dk .pc .r span{color:#aab4c5}html.dk .pc .r span.me{color:#c9b8ff}html.dk .pc .r i{background:#4a5670}html.dk .pc .r i.me{background:#8f73ff}
-  html.dk .story{color:#aab4c5}html.dk .story b{color:#f2f5fa}html.dk .story b.v{color:#b3a4ff}html.dk .story b.gr{color:#7fd6ab}html.dk .story .hl{background:linear-gradient(transparent 58%,rgba(112,72,232,.45) 58%);color:#f2f5fa}html.dk .story .hl2{background:linear-gradient(transparent 58%,rgba(46,160,110,.4) 58%);color:#f2f5fa}html.dk .story .tg{background:#1d3a2f;color:#7fd6ab}
+  html.dk .story{color:#aab4c5}html.dk .story b{color:#f2f5fa}html.dk .story b.v{color:#b3a4ff}html.dk .story b.gr{color:#7fd6ab}html.dk .story .hl{background:linear-gradient(transparent 58%,rgba(112,72,232,.45) 58%);color:#f2f5fa}html.dk .story .hl2{background:linear-gradient(transparent 58%,rgba(46,160,110,.4) 58%);color:#f2f5fa}html.dk .story b.bl{color:#8fb0ff}html.dk .story .hl3{background:linear-gradient(transparent 58%,rgba(230,180,40,.45) 58%);color:#f2f5fa}html.dk .story .tg{background:#1d3a2f;color:#7fd6ab}
   html.dk .pl div{background:#202838;color:#aab4c5}html.dk .pl b{color:#f2f5fa}
   .sec{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:14px 16px 12px;margin-bottom:10px}.sec h2{font-size:16px;font-weight:800;margin-bottom:8px}.sec h2 small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
   .tl{position:relative;padding-left:18px}.tl::before{content:'';position:absolute;left:8px;top:14px;bottom:14px;width:1px;background:#e3e8ee}
@@ -98,6 +98,8 @@
   .tl div.on::before{background:var(--vio)}.tl div.on{font-weight:800;color:var(--vio2)}.tl div.past{color:var(--muted)}.tl div span:last-child{font-weight:700}
   .story{font-size:14.5px;line-height:1.8;color:var(--ink-2);display:grid;gap:8px;padding:16px 16px 14px}.story b{color:var(--ink);font-weight:800}.story b.v{color:var(--vio2)}.story b.gr{color:#1f6b4c}
   .story .hl{background:linear-gradient(transparent 58%,#e3dbff 58%);font-weight:800;color:var(--ink)}.story .hl2{background:linear-gradient(transparent 58%,#d6f0e3 58%);font-weight:800;color:var(--ink)}
+  .story b.bl{color:var(--blue)}.story .hl3{background:linear-gradient(transparent 58%,#ffe58a 58%);font-weight:800;color:var(--ink)}
+  .story.md{gap:0}.story.md h3{font-size:12.5px;font-weight:800;color:var(--muted);margin:10px 0 2px;letter-spacing:0}.story.md h3:first-child{margin-top:0}.story.md ul{margin:0;padding-left:18px}.story.md li{margin:1px 0}.story.md li::marker{color:#c3cad5}.story small{font-size:12px;color:var(--muted);font-weight:600}
   .story .tg{display:inline-block;font-size:12px;font-weight:800;color:#1f6b4c;background:#e8f4ee;border-radius:7px;padding:1px 7px;margin-right:2px;line-height:1.7}
   .kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kv div{background:#f4f6f9;border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700}.kv b{display:block;font-size:14.5px;color:var(--ink);margin-top:1px}
   table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:right;padding:5px 2px;border-bottom:1px solid #eef0f4}th:first-child,td:first-child{text-align:left}td{text-align:right;padding:8px 2px;border-bottom:1px solid #f4f5f7}td b{color:var(--blue)}td small{color:var(--muted)}
@@ -220,35 +222,55 @@ function official(h) {
     tel.replace(/\D/g, '').length >= 7 && `<a href="tel:${tel}"><svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>모델하우스<small>${esc(telFmt(tel))}</small></a>`].filter(Boolean);
   return qb.length > 1 ? `<div class="qb">${qb.join('')}</div>` : '';   // 홈페이지 미리보기 카드는 뺌 (바로가기 버튼과 겹침)
 }
-// 공급 개요: 문장으로 풀어 쓰기 (시공 · 세대 구성 · 가장 많은 평형 · 입주 · 입지 · 규제)
-function story(h) {
-  const B = x => `<b>${x}</b>`, M = x => `<span class="hl">${x}</span>`, G = x => `<span class="hl2">${x}</span>`;
+// 공급 개요: 문장으로 풀어 쓰기 (시공 · 세대 구성 · 가장 많은 평형 · 분양가 · 입주 · 입지 · 규제)
+// mode: 'p' 문장마다 문단 · 'flow' 줄글 한 덩어리 · 'md' 제목·목록으로 정리
+function story(h, mode) {
+  mode = mode || 'p';
+  const B = x => `<b>${x}</b>`, M = x => `<span class="hl">${x}</span>`, G = x => `<span class="hl2">${x}</span>`, Y = x => `<span class="hl3">${x}</span>`;
   const e1 = p => (p / 1e4).toFixed(1).replace(/\.0$/, '') + '억';
-  const bn = (h.b || '').replace(/\(주\)|주식회사|㈜/g, '').split(/[,·]/)[0].trim(), out = [];
+  const bn = (h.b || '').replace(/\(주\)|주식회사|㈜/g, '').split(/[,·]/)[0].trim();
+  const josa = bn && /[가-힣]$/.test(bn) && (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? '이' : '가';
   const scale = [h.fl ? `최고 ${h.fl}층` : '', h.bd ? `${h.bd}개동` : ''].filter(Boolean).join(', ');
-  out.push(`${bn ? M(esc(bn)) + (/[가-힣]$/.test(bn) && (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? '이' : '가') + ' 짓는 ' : '이 단지는 '}${B((h.kind ? esc(h.kind) + ' ' : '') + '아파트')}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
+  const apt = (h.kind ? esc(h.kind) + ' ' : '') + '아파트';
   const sp = h.ty.some(t => t[3] != null) ? h.ty.reduce((a, t) => a + (t[3] || 0), 0) : null;
-  if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${Math.round(sp / h.tot * 100)}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 ${B((h.tot - sp).toLocaleString() + '세대')}는 일반공급으로 나와요.` : ''}`);
+  const spP = sp && h.tot ? Math.round(sp / h.tot * 100) : 0;
   const g = {};
   h.ty.forEach(t => { const k = parseInt(t[0], 10) || Math.floor(t[1]); if (!k) return; const x = g[k] = g[k] || { n: 0, p: [] }; x.n += t[2] || 0; if (t[4]) x.p.push(t[4]); });
-  const top = Object.entries(g).sort((a, b) => b[1].n - a[1].n)[0];
-  if (top && top[1].n && Object.keys(g).length > 1) {
-    const [k, x] = top, lo = Math.min(...x.p), hi = Math.max(...x.p);
-    out.push(`가장 많이 나오는 평형은 ${M(k + '타입')}으로 ${B(x.n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(x.n / h.tot * 100)}%)` : ''}예요.${x.p.length ? ` 분양가는 최고가 기준 ${B(lo === hi ? e1(hi) : e1(lo) + '~' + e1(hi))}이에요.` : ''}`);
-  } else if (top && top[1].p.length) out.push(`${M(top[0] + '타입')} 분양가는 최고가 기준 ${B(e1(Math.max(...top[1].p)))}이에요.`);
+  const many = Object.keys(g).length > 1, top = Object.entries(g).sort((a, b) => b[1].n - a[1].n)[0];
+  const price = top && top[1].p.length ? (x => Math.min(...x) === Math.max(...x) ? e1(Math.max(...x)) : e1(Math.min(...x)) + '~' + e1(Math.max(...x)))(top[1].p) : '';
+  let left = '';
   if (h.mv && h.mv.length === 6) {
     const m = (+h.mv.slice(0, 4) - +TODAY.slice(0, 4)) * 12 + (+h.mv.slice(4) - +TODAY.slice(4, 6));
-    out.push(`입주는 ${G(h.mv.slice(0, 4) + '년 ' + +h.mv.slice(4) + '월')} 예정${m > 0 ? `이라, 지금부터 ${B('약 ' + (m >= 12 ? Math.floor(m / 12) + '년' + (m % 12 ? ' ' : '') : '') + (m % 12 ? m % 12 + '개월' : ''))} 뒤예요.` : '이에요.'}`);
+    if (m > 0) left = '약 ' + (m >= 12 ? Math.floor(m / 12) + '년' + (m % 12 ? ' ' : '') : '') + (m % 12 ? m % 12 + '개월' : '');
   }
+  const mvT = h.mv && h.mv.length === 6 ? h.mv.slice(0, 4) + '년 ' + +h.mv.slice(4) + '월' : '';
   const P = h.poi || {}, walk = [P.st && [P.st[0], P.st[1]], P.sc && [P.sc[0], P.sc[1]]].filter(w => w && w[1] <= 25);   // 걸어서 25분 넘으면 뺌
+  const plus = [P.st && P.st[1] <= 10 && '역세권', P.sc && P.sc[1] <= 10 && '학교 가까움', P.ac >= 30 && '학원 많음', P.mt && P.mt[1] <= 15 && '마트 가까움'].filter(Boolean);
+  const tags = plus.length ? `<span class="tg">${plus.map(esc).join(' · ')}</span> ` : '';
+  const regT = h.reg && h.reg.length ? `${B(esc(h.reg.join('·')))} 적용 단지예요.` : `투기과열지구·조정대상지역이 아닌 <b class="gr">비규제 지역</b>이에요.`;
+  if (mode === 'md') {
+    const sec = (t, items) => items.length ? `<h3>${t}</h3><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+    return `<div class="sec story md">${[
+      sec('시공', [bn && `${M(esc(bn))} · ${B(apt)}`, scale && esc(scale)].filter(Boolean)),
+      sec('공급', h.tot ? [`총 ${M(h.tot.toLocaleString() + '세대')}`, sp && `특별공급 <b class="v">${sp.toLocaleString()}세대 (${spP}%)</b> <small>신혼부부·생애최초 등</small>`, sp && `일반공급 <b class="bl">${(h.tot - sp).toLocaleString()}세대 (${100 - spP}%)</b>`].filter(Boolean) : []),
+      sec('가장 많은 평형', top && top[1].n && many ? [`${M(top[0] + '타입')} ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? ` (${Math.round(top[1].n / h.tot * 100)}%)` : ''}`, price && `분양가 ${Y(price)} <small>최고가 기준</small>`].filter(Boolean) : []),
+      sec('입주', mvT ? [`${G(mvT)} 예정${left ? ` · 지금부터 ${B(left)} 뒤` : ''}`] : []),
+      sec('입지', [plus.length && tags.trim(), ...walk.map(w => `걸어서 ${G(esc(w[0]))} ${B(w[1] + '분')}`), P.mt && `대형마트(${esc(P.mt[0].split(' ')[0])}) ${B(P.mt[1] + '분')}`, (P.ac > 0 || P.fd > 0) && `반경 500m ${[P.ac > 0 && '학원 ' + B(P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + B(P.fd + '곳')].filter(Boolean).join(' · ')}`].filter(Boolean)),
+      sec('규제', [h.reg && h.reg.length ? B(esc(h.reg.join(' · '))) : '<b class="gr">비규제</b> <small>투기과열지구·조정대상지역 아님</small>'])].join('')}</div>`;
+  }
+  const out = [];
+  out.push(`${bn ? M(esc(bn)) + josa + ' 짓는 ' : '이 단지는 '}${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
+  if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 <b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 ${B('일반공급')}으로 나와요.` : ''}`);
+  if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${Y(price)}이에요.` : ''}`);
+  else if (top && price) out.push(`${M(top[0] + '타입')} 분양가는 최고가 기준 ${Y(price)}이에요.`);
+  if (mvT) out.push(`입주는 ${G(mvT)} 예정${left ? `이라, 지금부터 ${B(left)} 뒤예요.` : '이에요.'}`);
   const loc = [];
   if (walk.length) loc.push(`걸어서 ${walk.map(w => `${G(esc(w[0]))} ${B(w[1] + '분')}`).join(', ')} 거리예요.`);
   if (P.mt) loc.push(`대형마트(${esc(P.mt[0].split(' ')[0])})까지 ${B(P.mt[1] + '분')}이에요.`);
   if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && '학원 ' + B(P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + B(P.fd + '곳')].filter(Boolean).join(', ')}이 있어요.`);
-  const plus = [P.st && P.st[1] <= 10 && '역세권', P.sc && P.sc[1] <= 10 && '학교 가까움', P.ac >= 30 && '학원 많음', P.mt && P.mt[1] <= 15 && '마트 가까움'].filter(Boolean);
-  if (loc.length) out.push((plus.length ? `<span class="tg">${plus.map(esc).join(' · ')}</span> ` : '') + loc.join(' '));
-  out.push(h.reg && h.reg.length ? `${B(esc(h.reg.join('·')))} 적용 단지예요.` : `투기과열지구·조정대상지역이 아닌 <b class="gr">비규제 지역</b>이에요.`);
-  return `<div class="sec story">${out.map(x => `<p>${x}</p>`).join('')}</div>`;
+  if (loc.length) out.push(tags + loc.join(' '));
+  out.push(regT);
+  return mode === 'flow' ? `<div class="sec story"><p>${out.join(' ')}</p></div>` : `<div class="sec story">${out.map(x => `<p>${x}</p>`).join('')}</div>`;
 }
 // 청약 일정: 달력(기본) / 목록
 const EVC = { pb: ['#6fbf73', '모집공고'], sp: ['#3aa6c9', '특별공급'], r1: ['#7b6be0', '1순위'], r2: ['#e06aa8', '2순위'], win: ['#ef8a5a', '당첨 발표'], ct: ['#8f98a6', '계약'] };
