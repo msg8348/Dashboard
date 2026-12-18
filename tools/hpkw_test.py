@@ -23,6 +23,8 @@ for h in hs:
     if p.get("x"):
         coords[h["id"]] = (p["x"], p["y"])
 hs = [h for h in hs if h["id"] in coords][:N]
+for h in hs[:12]:   # 후보 확인용
+    print("후보", h["name"][:20], "|", hpkw.candidates(subscr.hp_url(h["hp"])).most_common(25))
 cache = {}
 res = hpkw.collect([{"id": h["id"], "hp": subscr.hp_url(h["hp"])} for h in hs], cache, coords, datetime.now())
 ok = 0
