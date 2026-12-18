@@ -1,7 +1,7 @@
 """분양 홈페이지에서 분양사가 내세우는 주변 장소 이름 (청약 상세 '분양사가 강조하는 곳' 칩).
 - 홈페이지 첫 화면 + 입지·프리미엄·환경 메뉴 몇 쪽의 글자에서 역·학교·공원·백화점 같은 이름 후보를 뽑고,
   카카오 장소 검색으로 단지 근처에 실제로 있는 곳만 남김 (홍보 문장은 가져오지 않고 장소 이름만).
-- store/hpkw.json 에 {주택관리번호: [[이름...], 날짜, 규칙 버전]} 으로 한 번만 저장. 못 읽었으면 14일 뒤 다시."""
+- store/hpkw.json 에 {주택관리번호: [[이름...], 날짜, 규칙 버전]} 으로 한 번만 저장. 못 읽었으면 공고 후 30일 안은 2일, 그 뒤엔 14일 뒤 다시."""
 import collections
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -126,7 +126,10 @@ def collect(houses, cache, coords, today, workers=6):
     for h in houses:
         hid, hp = h["id"], h.get("hp")
         c = cache.get(hid)
-        fresh = c and c[2] == VER and (c[0] or (today - datetime.strptime(c[1], "%Y%m%d")).days < 14)
+        pbl = (h.get("pbl") or "").replace("-", "")[:8]
+        recent = pbl.isdigit() and len(pbl) == 8 and (today - datetime.strptime(pbl, "%Y%m%d")).days <= 30
+        wait = 2 if recent else 14   # 못 읽었으면: 공고 후 30일 안(청약 진행 중) 2일마다, 그 뒤엔 14일마다 다시
+        fresh = c and c[2] == VER and (c[0] or (today - datetime.strptime(c[1], "%Y%m%d")).days < wait)
         if fresh or not hp or hid not in coords:
             res[hid] = c[0] if c else []
             continue
