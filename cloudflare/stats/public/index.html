@@ -123,14 +123,18 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
 .gate{margin:60px auto;background:var(--card);border-radius:20px;padding:22px;text-align:center}
 .gate input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;margin:12px 0;background:var(--sub);color:var(--ink)}
+.gate input.pin{font-size:26px;font-weight:800;letter-spacing:14px;text-align:center;height:56px}
+.gate .lk{display:inline-block;margin-top:12px;font-size:12.5px;color:var(--mut);background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer}
+.pset{margin-top:10px;background:var(--card);border-radius:14px;padding:14px;font-size:13px;color:var(--mut)}
+.pset input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:22px;font-weight:800;letter-spacing:12px;text-align:center;margin:8px 0;background:var(--sub);color:var(--ink)}
 </style></head><body>
 <div id="app"></div>
 <script>
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '-' : Number(n).toLocaleString();
 const plus = n => n == null ? '-' : '+' + fmt(n);
-let KEY = new URLSearchParams(location.search).get('k') || '';
-try { if (KEY) localStorage.setItem('k', KEY); else KEY = localStorage.getItem('k') || ''; } catch (e) {}
+let KEY = new URLSearchParams(location.search).get('k') || '', TOK = '';
+try { if (KEY) localStorage.setItem('k', KEY); else KEY = localStorage.getItem('k') || ''; TOK = localStorage.getItem('t') || ''; } catch (e) {}
 if (location.search.includes('k=')) history.replaceState(null, '', location.pathname);   // 주소창에 키를 남기지 않음
 
 const NAMES = { '': '홈', map: '지도', major: '주요거래', hi: '최고가', weekly: '주간변동률', act: '거래활발도', pop: '인기단지', sub: '청약단지', rate: '금리', budget: 'AI단지추천', fav: '관심단지', cmp: '단지비교', school: '학군', supply: '입주·미분양', nearby: '내 주변 실거래', settings: '설정', privacy: '개인정보처리방침', terms: '이용안내·저작권', contact: '문의하기' };
@@ -547,6 +551,7 @@ function render(s) {
   $('#th').onclick = () => { setTheme(THEME === 'dark' ? 'light' : 'dark', true); $('#th').innerHTML = TH_I[THEME]; };
   document.querySelectorAll('#app [data-sel]').forEach(b => b.onchange = () => { ST[b.dataset.sel] = b.value; TIP = { nd: -1, jr: -1 }; keep(); render(S); });
   $('#save').onclick = saveImage;
+  pinSet();
   document.querySelectorAll('#app [data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; ST[k] = /P$/.test(k) ? +b.dataset.v : b.dataset.v; if (/R$|M$/.test(k)) TIP = { nd: -1, jr: -1 }; keep(); render(S);
   });
@@ -623,16 +628,42 @@ async function saveImage() {
   b.disabled = false; b.innerHTML = lb;
 }
 
-function gate(msg) {
-  $('#app').innerHTML = `<div class="gate"><b>내 사이트 현황</b><p style="font-size:13px;color:var(--mut);margin-top:6px">${msg}</p><input id="kk" type="password" placeholder="접속 키"><button class="rf" id="go">열기</button></div>`;
-  $('#go').onclick = () => { KEY = $('#kk').value.trim(); try { localStorage.setItem('k', KEY); } catch (e) {} load(true); };
+// 숫자 4자리 비밀번호: 맞으면 180일 동안 이 기기(홈 화면 앱은 따로)에서 다시 안 물음. 접속 키로도 열 수 있음
+function gate(msg, byKey) {
+  $('#app').innerHTML = byKey
+    ? `<div class="gate"><b>내 사이트 현황</b><p style="font-size:13px;color:var(--mut);margin-top:6px">${msg}</p><input id="kk" type="password" placeholder="접속 키"><button class="rf" id="go">열기</button><br><button class="lk" id="lk">비밀번호로 열기</button></div>`
+    : `<div class="gate"><b>내 사이트 현황</b><p style="font-size:13px;color:var(--mut);margin-top:6px">${msg}</p><input id="pp" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="····"><br><button class="lk" id="lk">접속 키로 열기</button></div>`;
+  $('#lk').onclick = () => gate(byKey ? '숫자 4자리 비밀번호' : '접속 키를 넣어 주세요', !byKey);
+  if (byKey) { $('#go').onclick = () => { KEY = $('#kk').value.trim(); try { localStorage.setItem('k', KEY); } catch (e) {} load(true); }; return; }
+  const pp = $('#pp'); setTimeout(() => pp.focus(), 50);
+  pp.oninput = async () => {
+    pp.value = pp.value.replace(/\D/g, '').slice(0, 4);
+    if (pp.value.length < 4) return;
+    pp.disabled = true;
+    const r = await fetch('/api/pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: pp.value, app: 'stats' }) }).then(r => r.json()).catch(() => ({ error: 'net' }));
+    if (r.tok) { TOK = r.tok; try { localStorage.setItem('t', TOK); } catch (e) {} return load(true); }
+    gate(r.error === 'unset' ? '비밀번호가 아직 없어요 — 접속 키로 열고 맨 아래에서 설정해 주세요' : r.error === 'locked' ? '오늘은 비밀번호로 열 수 없어요 — 접속 키로 열어 주세요' : r.error === 'pin' ? `비밀번호가 맞지 않아요 (남은 횟수 ${r.left})` : '연결이 안 돼요 — 잠시 뒤 다시', r.error === 'unset' || r.error === 'locked');
+  };
+}
+function pinSet() {   // 접속 키로 들어왔을 때만: 비밀번호 설정·변경
+  if (!KEY || $('#pset')) return;
+  const box = document.createElement('div'); box.className = 'pset'; box.id = 'pset';
+  box.innerHTML = `<b style="color:var(--ink)">🔒 비밀번호 설정 · 변경</b><br>숫자 4자리 — 현황 페이지와 카톡 공유 도우미가 같이 써요. 바꾸면 다른 기기는 다시 입력해요.<input id="np" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="····"><button class="save" id="nps" style="margin-top:0">저장</button>`;
+  $('#save').after(box);
+  $('#nps').onclick = async () => {
+    const v = $('#np').value.replace(/\D/g, '');
+    if (v.length !== 4) return alert('숫자 4자리로 넣어 주세요');
+    if (prompt('확인을 위해 한 번 더 넣어 주세요') !== v) return alert('두 번 넣은 숫자가 달라요');
+    const r = await fetch('/api/pin/set', { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': KEY }, body: JSON.stringify({ pin: v }) }).then(r => r.json()).catch(() => ({}));
+    alert(r.ok ? '비밀번호를 저장했어요' : '저장하지 못했어요'); $('#np').value = '';
+  };
 }
 async function load(fresh, retry = 1) {
-  if (!KEY) return gate('처음 한 번만 접속 키를 넣어 주세요');
+  if (!KEY && !TOK) return gate('숫자 4자리 비밀번호');
   const b = $('#rf'); if (b) b.classList.add('ing');
   try {
-    const r = await fetch(`/api/stats${fresh ? '?fresh=1' : ''}`, { headers: { 'x-key': KEY } });
-    if (r.status === 401) { try { localStorage.removeItem('k'); } catch (e) {} KEY = ''; return gate('키가 맞지 않아요'); }
+    const r = await fetch(`/api/stats${fresh ? '?fresh=1' : ''}`, { headers: KEY ? { 'x-key': KEY } : { 'x-tok': TOK } });
+    if (r.status === 401) { try { localStorage.removeItem(KEY ? 'k' : 't'); } catch (e) {} if (KEY) { KEY = ''; return gate('키가 맞지 않아요', true); } TOK = ''; return gate('다시 비밀번호를 넣어 주세요'); }
     const j = await r.json();
     // 숫자를 못 받아 온 칸이 있으면 한 번 더 자동으로 (새로고침을 누르지 않아도 되게)
     if (retry > 0 && ((j.nd && j.nd.error) || (j.jr && j.jr.web && j.jr.web.error))) return setTimeout(() => load(true, retry - 1), 1200);
