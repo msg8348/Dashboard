@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="운영 센터">
 <meta name="theme-color" content="#f5f6f8">
 <link rel="icon" href="/ops-64.png" type="image/png"><link rel="apple-touch-icon" href="/ops-180.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://nextdoorprice-stats.newreds22.workers.dev" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <style>
   /* 운영자 전용 숨은 페이지 (오늘의 공유 주소 아래 /home/): 두 사이트 핵심 지표 + 운영 도구 바로가기 */
   :root { --ink:#22262e; --muted:#8a909b; --line:#e8eaee; --nd:#2f6fd6; --jr:#e0607e; --navy:#1f2246; }
@@ -85,7 +86,8 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('ks_' + k)
 const AUTH = 'https://nextdoorprice-stats.newreds22.workers.dev';
 const kst = new Date(Date.now() + 9 * 3600e3);
 $('dt').textContent = `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일 ${'일월화수목금토'[kst.getUTCDay()]}요일`;
-let D = null, SEL = 0;   // 페이지를 열 때마다 '오늘'부터
+const KD = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+let D = (x => x && x.days && x.days[0] === KD ? x : null)(LS.get('opsd', null)), SEL = 0;   // 페이지를 열 때마다 '오늘'부터 · 오늘 받아 둔 숫자가 있으면 먼저 보여 주고 새로 받음
 const fmt = n => n == null ? '–' : n.toLocaleString('ko-KR');
 function draw() {
   const sites = [['nd', '옆집얼마', 'var(--nd)'], ['jr', '매일자람', 'var(--jr)']];
@@ -116,18 +118,14 @@ async function load() {
     const r = await fetch(AUTH + '/api/ops', { headers: { 'x-tok': LS.get('tok', '') } });
     if (r.status === 401) { LS.set('tok', ''); return unlock(); }
     const j = await r.json(); if (j.error) throw new Error(j.error);
-    D = j; draw(); $('msg').textContent = j.at ? j.at.slice(11) + ' 기준' : '';
+    D = j; LS.set('opsd', j); draw(); $('msg').textContent = j.at ? j.at.slice(11) + ' 기준' : '';
   } catch (e) { $('msg').textContent = '숫자를 못 불러왔어요 — 잠시 뒤 다시'; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('lock').hidden && D) load(); });   // 다시 열면 새 숫자
 // ---------- 잠금: 숫자 4자리 비밀번호 (현황 페이지에서 설정) → 180일 동안 이 기기·홈 화면 앱에서 다시 안 물음 ----------
 async function unlock() {
   const tok = LS.get('tok', '');
-  if (tok) {
-    const r = await fetch(AUTH + '/api/pin/check', { method: 'POST', headers: { 'x-tok': tok } }).then(r => r.json()).catch(() => ({ ok: true }));
-    if (r.ok) { $('lock').hidden = true; return load(); }
-    LS.set('tok', '');
-  }
+  if (tok) { $('lock').hidden = true; if (D) $('msg').textContent = (D.at || '').slice(11) + ' 기준 · 새로 고치는 중'; return load(); }   // 비밀번호 확인은 숫자 받을 때 함께 (틀리면 401 → 다시 잠금) — 왕복 한 번 줄임
   $('lock').hidden = false;
   const lp = $('lp'); lp.hidden = false; $('lm').textContent = '숫자 4자리 비밀번호'; setTimeout(() => lp.focus(), 50);
   lp.oninput = async () => {
