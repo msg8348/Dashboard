@@ -1054,7 +1054,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a || e.defaultPrevented) return;
     let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
-    if (!/^https?:$/.test(u.protocol) || own(u.hostname)) return;
+    if (!/^https?:$/.test(u.protocol) || (own(u.hostname) && !u.pathname.startsWith('/pdf/'))) return;   // 모집공고문 PDF 는 앱 안 브라우저로 (닫기 버튼)
     const B = C.Plugins && C.Plugins.Browser;
     if (!B) return;
     e.preventDefault();
