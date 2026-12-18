@@ -215,6 +215,14 @@ def old_name(rows, n, u):
     return pretty_name(stem_name(rows, k, u) if _gbase(n) in GENERIC_NAMES else k)
 
 
+_EN_BRAND = re.compile(r"sk|view|gs|lh|kcc|ipark|i-park|xi|park|city|tower|castle|class|hills?|the|vill|ville|apt", re.I)
+
+
+def _latin(s):
+    """브랜드 약자(SK·VIEW·GS …)를 빼고도 영문이 4글자 넘게 이어지는지 (LuxeOcean)."""
+    return bool(re.search(r"[A-Za-z]{4,}", _EN_BRAND.sub(" ", _PAREN.sub("", s or ""))))
+
+
 def best_name(rows, n, u, by):
     """화면 이름: (이름, K-apt 이름으로 바꿨는지).
     K-apt 행 1개 · 사용승인연도 ±1년 · 이름 속 숫자(단지 번호) 같음 · K-apt 이름에 임대/쉼표/(분양) 없음 일 때만, 그리고
@@ -237,6 +245,10 @@ def best_name(rows, n, u, by):
     d, k = _core(n), _core(kn)
     if not d or not k or _nums(n) != _nums(kn):
         return old, False
+    if _latin(n) and not _latin(kn) and all(h in kn.replace(" ", "") for h in re.findall(r"[가-힣]+", _PAREN.sub("", n))):
+        # E) 국토부 영문 이름 · K-apt 한글 이름 (송도LuxeOceanSKVIEW → 송도럭스오션SK뷰, 네이버 표기)
+        new = re.sub(r"\s*아파트$", "", kn).replace(" ", "")
+        return (pretty_name(new), True) if new else (old, False)
     if d == k:   # C
         return (pretty_name(re.sub(r"\s*아파트$", "", old)), True) if re.search(r"\S\s*아파트$", old) and "(" not in old else (old, False)
     if _sfx(d) != _sfx(k) and _gbase(n) not in GENERIC_NAMES:
