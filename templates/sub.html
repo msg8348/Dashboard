@@ -244,9 +244,15 @@ function story(h, mode) {
   const sp = h.ty.some(t => t[3] != null) ? h.ty.reduce((a, t) => a + (t[3] || 0), 0) : null;
   const spP = sp && h.tot ? Math.round(sp / h.tot * 100) : 0;
   const g = {};
-  h.ty.forEach(t => { const k = parseInt(t[0], 10) || Math.floor(t[1]); if (!k) return; const x = g[k] = g[k] || { n: 0, p: [] }; x.n += t[2] || 0; if (t[4]) x.p.push(t[4]); });
+  h.ty.forEach(t => { const k = parseInt(t[0], 10) || Math.floor(t[1]); if (!k) return; const x = g[k] = g[k] || { n: 0, p: [], b: [], pb: [] }; x.n += t[2] || 0; if (t[4]) x.p.push(t[4]);
+    const bl = h.bal && !h.bal._in ? h.bal[t[0]] : 0; if (bl) { x.b.push(bl); if (t[4]) x.pb.push(t[4] + bl); } });   // 발코니 확장비(만원) — 공고문에서 읽은 타입만
   const many = Object.keys(g).length > 1, top = Object.entries(g).sort((a, b) => b[1].n - a[1].n)[0];
-  const price = top && top[1].p.length ? (x => Math.min(...x) === Math.max(...x) ? e1(Math.max(...x)) : e1(Math.min(...x)) + '~' + e1(Math.max(...x)))(top[1].p) : '';
+  const rng = (x, f) => { const a = f(Math.min(...x)), b = f(Math.max(...x)); return a === b ? b : a + '~' + b; };   // 반올림해서 같으면 하나만
+  const man = x => (Math.min(...x) === Math.max(...x) ? '' : Math.min(...x).toLocaleString() + '만~') + Math.max(...x).toLocaleString() + '만원';
+  const balT = !top ? '' : h.bal && h.bal._in ? ' 발코니 확장은 분양가에 포함돼 있어요.'
+    : top[1].b.length ? ` ${top[0]}타입 발코니 확장비는 ${B(man(top[1].b))}이고, 확장비를 포함하면 ${top[1].pb.length ? '\u0001' + Y(rng(top[1].pb, e1)) : ''}이에요.` : '';
+  const midT = h.mid === 'free' ? ` 중도금은 \u0001${B('무이자')}예요.` : h.mid === 'defer' ? ` 중도금은 \u0001${B('이자후불제')}예요.` : '';
+  const price = top && top[1].p.length ? rng(top[1].p, e1) : '';
   let left = '';
   if (h.mv && h.mv.length === 6) {
     const m = (+h.mv.slice(0, 4) - +TODAY.slice(0, 4)) * 12 + (+h.mv.slice(4) - +TODAY.slice(4, 6));
@@ -270,8 +276,8 @@ function story(h, mode) {
   const out = [];
   out.push(`${bn ? '\u0001' + M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
   if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 \u0001<b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 \u0001${B('일반공급')}으로 나와요.` : ''}`);
-  if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.` : ''}`);
-  else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.`);
+  if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.` : ''}${price ? balT : ''}${midT}`);
+  else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.${balT}${midT}`);
   if (mvT) out.push(`입주는 ${'\u0001' + G(mvT)} 예정${left ? `이라, 지금부터 ${B(left)} 뒤예요.` : '이에요.'}`);
   const loc = [];
   if (walk.length) loc.push(`걸어서 ${walk.map(w => `\u0001${G(esc(w[0]))} \u0001${B(w[1] + '분')}`).join(', ')} 거리예요.`);
