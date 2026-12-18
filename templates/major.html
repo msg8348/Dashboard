@@ -184,6 +184,7 @@ async function render() {
     if (my !== render.n) return;
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     FILE = new File([blob], `${name.replace(/\s+/g, '_')}_주요거래_${(d.d || '').replace(/\./g, '')}.png`, { type: 'image/png' });
+    window.NDP_FILE = FILE;   // 공유 도우미 화면(숨은 페이지)이 이 이미지를 가져감
     const img = new Image(); img.alt = `${name} 아파트 매매 ${d.d} 신규 실거래`; img.src = URL.createObjectURL(blob);
     shot.innerHTML = ''; shot.appendChild(img);
     btns.forEach(b => { b.disabled = false; });
@@ -211,7 +212,9 @@ detSet();
 sel.onchange = () => { S.s = sel.value; S.g = ''; detSet(); render(); };
 render();
 </script>
-<script src="search.js?v={{ today }}{{ AV }}"></script>
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
+<script>   // ?ks=1: 공유 도우미가 이미지만 만들려고 숨겨서 연 것 — 방문·체류 집계와 검색 스크립트는 건너뜀
+if (!/[?&]ks=1\b/.test(location.search)) document.write('<script src="search.js?v={{ today }}{{ AV }}"><\/script>'
+  + '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "abacec54a0cc4c2a9c18d8b390e67068"}\'><\/script>');
+</script>
 </body>
 </html>
