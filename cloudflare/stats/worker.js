@@ -1,5 +1,6 @@
 // 내 사이트 현황 (옆집얼마 · 매일자람) — Cloudflare Worker
 // GET /api/stats   : 두 사이트 숫자 JSON (현황 페이지 · 아이폰 위젯 공용). ACCESS_KEY 또는 비밀번호 로그인 토큰(x-tok)이 맞아야 응답.
+// GET /api/ops     : 운영 센터용 요약 (오늘·어제·2일 전 방문자·가입자). 비밀번호 토큰(x-tok) — nextdoorprice.com 에서 호출
 // POST /api/pin…   : 숫자 4자리 비밀번호 설정·로그인 (현황 페이지 · 카톡 공유 도우미)
 // 그 밖의 주소      : public/ 의 현황 페이지 · 로고 (숫자 없는 정적 파일)
 //
@@ -22,6 +23,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/stats') return stats(req, env, ctx, url);
+    if (url.pathname === '/api/ops') return ops(req, env, ctx, url);
     if (url.pathname.startsWith('/api/pin')) return pinApi(req, env, url);
     const res = await env.ASSETS.fetch(req);
     if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
@@ -110,6 +112,24 @@ async function pinApi(req, env, url) {
     return out({ ok: true, tok });
   }
   return out({ error: 'bad' }, 404);
+}
+// ---------- 운영 센터 (오늘의 공유 주소 아래 /home/) : 두 사이트의 오늘·어제·2일 전 방문자 · 신규 가입 · 누적 가입만 ----------
+async function ops(req, env, ctx, url) {
+  const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'x-tok', 'Access-Control-Allow-Methods': 'GET, OPTIONS', Vary: 'Origin' } : {};
+  const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const r = await stats(req, env, ctx, new URL(url.origin + '/api/stats'));
+  const j = await r.json().catch(() => ({ error: 'bad' }));
+  if (r.status !== 200) return out(j, r.status);
+  const now = Date.now(), ds = [0, 1, 2].map(i => kstDay(now - i * 86400e3));
+  const pick = (rows, d, i = 1) => { const x = (rows || []).find(x => x[0] === d); return x ? x[i] || 0 : (rows ? 0 : null); };
+  const side = (web, users) => ({
+    v: ds.map(d => web && !web.error ? pick(web.days, d) : null),
+    s: ds.map(d => users ? pick(users.days, d) : null),
+    st: users ? users.total : null,
+  });
+  const nd = j.nd || {}, jr = j.jr || {};
+  return out({ at: j.at, days: ds, nd: side(nd.error ? null : nd, nd.users), jr: side(jr.web, jr.users) });
 }
 let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
