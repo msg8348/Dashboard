@@ -13,6 +13,8 @@
 //   JR_SUPABASE_KEY      : (선택) 매일자람 Supabase secret 키 — 통계 함수가 가입자 수까지 주면 지워도 됨
 //   JR_PUBLIC_KEY        : 매일자람 공개 키 (sb_publishable_…)
 //   JARAM_STATS_KEY      : 매일자람 통계 전용 열쇠 (jaram_stats_…) — get_jaram_stats 에만 쓰임
+//   ASC_ISSUER_ID · ASC_KEY_ID · ASC_P8 : App Store Connect API 키 (권한 '판매') — 앱 다운로드 수 (운영 센터)
+//   ASC_VENDOR           : App Store Connect 판매자 번호 (결제 및 재무 보고서 화면 왼쪽 위)
 // 배포 때 넣는 값: ACCOUNT_ID (GitHub Secrets R2_ACCOUNT_ID)
 
 const KST = 9 * 3600e3;
@@ -128,8 +130,59 @@ async function ops(req, env, ctx, url) {
     s: ds.map(d => users ? pick(users.days, d) : null),
     st: users ? users.total : null,
   });
-  const nd = j.nd || {}, jr = j.jr || {};
-  return out({ at: j.at, days: ds, nd: side(nd.error ? null : nd, nd.users), jr: side(jr.web, jr.users) });
+  const nd = j.nd || {}, jr = j.jr || {}, dl = await appDl(env, now).catch(e => ({ days: {}, err: String(e.message || e).slice(0, 60) }));
+  const app = k => ({ n: ds.map(d => dl.days[d] ? dl.days[d][k] : null), t: Object.values(dl.days).reduce((a, x) => a + (x[k] || 0), 0) });
+  return out({ at: j.at, days: ds, nd: { ...side(nd.error ? null : nd, nd.users), a: app('nd') }, jr: { ...side(jr.web, jr.users), a: app('jr') }, aerr: dl.err });
+}
+// ---------- 앱 다운로드 (App Store Connect 판매 보고서, 하루 1장 · 미국 태평양 시간 기준 · 다음 날 확정) ----------
+// 첫 다운로드(제품 유형 1 · 1F · 1T)의 Units 만 셈. 확정된 날은 D1(stats_day, 'asc|날짜')에 보관해서 다시 안 물음
+const ASC_START = '2026-12-18', JR_APP = '6846411585', ASC_FIRST = new Set(['1', '1F', '1T']);
+let ASC_MEM = { t: 0, v: null };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+async function ascJwt(env) {
+  const der = Uint8Array.from(atob(env.ASC_P8.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o))), now = Math.floor(Date.now() / 1000);
+  const body = enc({ alg: 'ES256', kid: env.ASC_KEY_ID.trim(), typ: 'JWT' }) + '.' + enc({ iss: env.ASC_ISSUER_ID.trim(), iat: now, exp: now + 600, aud: 'appstoreconnect-v1' });
+  return body + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(body)));
+}
+async function ascDay(env, jwt, d) {   // { nd, jr } · 그날 보고서가 없으면 null
+  const q = new URLSearchParams({ 'filter[frequency]': 'DAILY', 'filter[reportType]': 'SALES', 'filter[reportSubType]': 'SUMMARY', 'filter[vendorNumber]': env.ASC_VENDOR.trim(), 'filter[reportDate]': d, 'filter[version]': '1_0' });
+  const r = await fetch('https://api.appstoreconnect.apple.com/v1/salesReports?' + q, { headers: { Authorization: 'Bearer ' + jwt, Accept: 'application/a-gzip' } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('ASC ' + r.status);
+  const buf = new Uint8Array(await r.arrayBuffer());   // 보통 gzip — 이미 풀려 오면 그대로
+  const txt = buf[0] === 0x1f && buf[1] === 0x8b ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf);
+  const [h, ...rows] = txt.trim().split('\n').map(l => l.split('\t')), ix = n => h.indexOf(n);
+  const iT = ix('Product Type Identifier'), iU = ix('Units'), iA = ix('Apple Identifier'), iN = ix('Title'), o = { nd: 0, jr: 0 };
+  for (const x of rows) {
+    if (!ASC_FIRST.has((x[iT] || '').trim())) continue;
+    const u = +x[iU] || 0;
+    if ((x[iA] || '').trim() === JR_APP) o.jr += u; else if ((x[iN] || '').includes('옆집')) o.nd += u;
+  }
+  return o;
+}
+async function appDl(env, now) {   // { days: {날짜: {nd, jr}}, err }
+  if (!env.ASC_P8 || !env.ASC_KEY_ID || !env.ASC_ISSUER_ID || !env.ASC_VENDOR || !env.HITS) return { days: {}, err: 'set' };
+  if (ASC_MEM.v && now - ASC_MEM.t < 10 * 60e3) return ASC_MEM.v;
+  await env.HITS.prepare('CREATE TABLE IF NOT EXISTS stats_day (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
+  const got = await env.HITS.prepare("SELECT k, v FROM stats_day WHERE k >= 'asc|' AND k < 'asc|~'").all();
+  const days = {}; for (const x of got.results) days[x.k.slice(4)] = JSON.parse(x.v);
+  const yday = kstDay(now - 86400e3), old = kstDay(now - 3 * 86400e3), ask = [];
+  for (let t = Date.parse(ASC_START + 'T00:00:00+09:00'); kstDay(t) <= yday; t += 86400e3) if (!days[kstDay(t)]) ask.push(kstDay(t));
+  let err = null;
+  try {
+    const jwt = await ascJwt(env);
+    for (const d of ask.slice(0, 15)) {
+      const o = await ascDay(env, jwt, d);
+      if (!o && d > old) continue;   // 아직 안 나온 보고서 (최근 이틀) — 다음에 다시
+      days[d] = o || { nd: 0, jr: 0 };   // 오래된 날에 보고서가 없으면 0건
+      await env.HITS.prepare('INSERT OR REPLACE INTO stats_day (k, v) VALUES (?1, ?2)').bind('asc|' + d, JSON.stringify(days[d])).run().catch(() => {});
+    }
+  } catch (e) { err = String(e.message || e).slice(0, 60); }
+  const v = { days, err };
+  if (!err) ASC_MEM = { t: now, v };
+  return v;
 }
 let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
