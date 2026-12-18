@@ -1,5 +1,6 @@
 // 내 사이트 현황 (옆집얼마 · 매일자람) — Cloudflare Worker
-// GET /api/stats   : 두 사이트 숫자 JSON (현황 페이지 · 아이폰 위젯 공용). ACCESS_KEY 가 맞아야 응답.
+// GET /api/stats   : 두 사이트 숫자 JSON (현황 페이지 · 아이폰 위젯 공용). ACCESS_KEY 또는 비밀번호 로그인 토큰(x-tok)이 맞아야 응답.
+// POST /api/pin…   : 숫자 4자리 비밀번호 설정·로그인 (현황 페이지 · 카톡 공유 도우미)
 // 그 밖의 주소      : public/ 의 현황 페이지 · 로고 (숫자 없는 정적 파일)
 //
 // 비밀값 (Cloudflare → Workers → nextdoorprice-stats → Settings → Variables and Secrets 에서 '암호화'로 저장)
@@ -21,6 +22,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/stats') return stats(req, env, ctx, url);
+    if (url.pathname.startsWith('/api/pin')) return pinApi(req, env, url);
     const res = await env.ASSETS.fetch(req);
     if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
       const h = new Headers(res.headers);
@@ -52,13 +54,71 @@ async function failed(env, k, add) {   // 틀린 횟수 (add 면 1 더함)
     return ((await env.HITS.prepare('SELECT n FROM stats_fail WHERE k = ?1').bind(k).first()) || {}).n || 0;
   } catch (e) { return 0; }
 }
+// ---------- 숫자 4자리 비밀번호 (현황 페이지 · 카톡 공유 도우미 공용) ----------
+// 처음 설정·변경은 접속 키(ACCESS_KEY)로 들어온 화면에서만. 맞으면 180일짜리 로그인 토큰을 줌 (기기·홈 화면 앱마다 한 번)
+// 무차별 대입 막기: 한 IP 하루 5번 · 전체 하루 10번 틀리면 그날 비밀번호 로그인 중지, 마지막 성공 뒤 누적 30번 틀리면 접속 키로 다시 설정할 때까지 중지
+const PIN_TTL = 180 * 86400e3, PIN_ORIGINS = ['https://nextdoorprice.com', 'https://www.nextdoorprice.com'];
+async function hex(t) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function pinDb(env) {
+  await env.HITS.batch([
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS auth_pin (id INTEGER PRIMARY KEY, salt TEXT, h TEXT, bad INTEGER NOT NULL DEFAULT 0)'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS auth_sess (h TEXT PRIMARY KEY, exp INTEGER NOT NULL, app TEXT)'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS stats_fail (k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)'),
+  ]);
+}
+async function sessOk(env, tok) {
+  if (!env.HITS || !/^[\w-]{30,80}$/.test(tok || '')) return false;
+  try { await pinDb(env); const r = await env.HITS.prepare('SELECT exp FROM auth_sess WHERE h = ?1').bind(await hex('s|' + tok)).first(); return !!(r && r.exp > Date.now()); } catch (e) { return false; }
+}
+async function pinApi(req, env, url) {
+  const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-key, x-tok', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' } : {};
+  const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST' || !env.HITS) return out({ error: 'bad' }, 400);
+  await pinDb(env);
+  const b = await req.json().catch(() => ({}));
+  const pin = typeof b.pin === 'string' && /^\d{4}$/.test(b.pin) ? b.pin : '';
+  const row = await env.HITS.prepare('SELECT salt, h, bad FROM auth_pin WHERE id = 1').first();
+  if (url.pathname === '/api/pin/check') return out({ ok: await sessOk(env, req.headers.get('x-tok')), set: !!(row && row.h) });
+  if (url.pathname === '/api/pin/set') {   // 접속 키로 들어온 화면에서만 설정·변경
+    const key = req.headers.get('x-key') || '';
+    if (!env.ACCESS_KEY || !same(key, env.ACCESS_KEY)) return out({ error: 'key' }, 401);
+    if (!pin) return out({ error: 'pin' }, 400);
+    const salt = crypto.randomUUID();
+    await env.HITS.batch([
+      env.HITS.prepare('INSERT INTO auth_pin (id, salt, h, bad) VALUES (1, ?1, ?2, 0) ON CONFLICT(id) DO UPDATE SET salt = ?1, h = ?2, bad = 0').bind(salt, await hex(salt + '|' + pin)),
+      env.HITS.prepare('DELETE FROM auth_sess'),   // 바꾸면 다른 기기 로그인은 모두 끊음
+      env.HITS.prepare("DELETE FROM stats_fail WHERE k LIKE 'pin%'"),   // 오늘 잠금도 풂
+    ]);
+    return out({ ok: true });
+  }
+  if (url.pathname === '/api/pin') {   // 비밀번호 → 180일 토큰
+    if (!row || !row.h) return out({ error: 'unset' }, 409);
+    const day = kstDay(Date.now()), ipk = 'pin:' + await ipKey(req), allk = 'pinall:' + day;
+    if (row.bad >= 30 || await failed(env, allk) >= 10 || await failed(env, ipk) >= 5) return out({ error: 'locked' }, 429);
+    if (!pin || !same(await hex(row.salt + '|' + pin), row.h)) {
+      await failed(env, ipk, true); await failed(env, allk, true);
+      await env.HITS.prepare('UPDATE auth_pin SET bad = bad + 1 WHERE id = 1').run();
+      return out({ error: 'pin', left: Math.max(0, Math.min(5 - await failed(env, ipk), 10 - await failed(env, allk), 30 - row.bad - 1)) }, 401);
+    }
+    const tok = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    await env.HITS.batch([
+      env.HITS.prepare('INSERT INTO auth_sess (h, exp, app) VALUES (?1, ?2, ?3)').bind(await hex('s|' + tok), Date.now() + PIN_TTL, String(b.app || '').slice(0, 10)),
+      env.HITS.prepare('UPDATE auth_pin SET bad = 0 WHERE id = 1'),
+      env.HITS.prepare('DELETE FROM auth_sess WHERE exp < ?1').bind(Date.now()),
+    ]);
+    return out({ ok: true, tok });
+  }
+  return out({ error: 'bad' }, 404);
+}
 let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
   const key = url.searchParams.get('k') || req.headers.get('x-key') || '';
   // 접속 키를 하루 20번 넘게 틀린 IP 는 그날 잠금 (D1 에 IP 해시만)
   const ipk = await ipKey(req);
   if (await failed(env, ipk) >= 20) return json({ error: 'locked' }, 429);
-  if (!env.ACCESS_KEY || !same(key, env.ACCESS_KEY)) { await failed(env, ipk, true); return json({ error: 'key' }, 401); }
+  const tok = req.headers.get('x-tok') || '';
+  if (!(env.ACCESS_KEY && key && same(key, env.ACCESS_KEY)) && !(tok && await sessOk(env, tok))) { await failed(env, ipk, true); return json({ error: 'key' }, 401); }
   const fresh = url.searchParams.get('fresh') === '1';
   const cache = caches.default, ck = new Request('https://stats.cache/v2');
   if (!fresh) {
