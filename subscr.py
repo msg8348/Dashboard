@@ -123,6 +123,16 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in mine}, now, budget=300)
     poi.amen(pc, keys, "a1", budget=300)
     poi.save(ppath, pc)
+    lpath = os.path.join(store, "pdflink.json")   # 모집공고문 PDF 주소 (청약홈 공고 페이지에서 한 번만)
+    try:
+        with open(lpath, encoding="utf-8") as f:
+            lc = json.load(f)
+    except Exception:
+        lc = {}
+    import notice
+    pdfs = {h["id"]: notice.pdf_url(h, lc, now.replace(tzinfo=None)) for h in mine}
+    with open(lpath, "w", encoding="utf-8") as f:
+        json.dump(lc, f, ensure_ascii=False, separators=(",", ":"))
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
@@ -150,7 +160,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "reg": h.get("reg") or [], "sch": h.get("sch") or {}, "pbl": (h.get("pbl") or "").replace("-", ""), "url": h.get("url") or "",
             "avg": avg, "ty": [[t[2], round(t[0], 2), t[1], t[5] if len(t) > 5 else None, t[3], round(t[6], 2) if len(t) > 6 and t[6] else None]
                    for t in h.get("types", []) if len(t) >= 4],   # [타입, 전용, 세대, 특별공급, 최고 분양가, 공급면적]
-            "hp": hp_url(h.get("hp")), "tel": h.get("tel") or "",   # 분양 홈페이지 · 모델하우스 전화
+            "hp": hp_url(h.get("hp")), "tel": h.get("tel") or "", "pdf": pdfs.get(h["id"]) or "",   # 분양 홈페이지 · 모델하우스 전화 · 모집공고문 PDF
             "bd": nt.get("bd", 0), "fl": nt.get("fl", 0),
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
