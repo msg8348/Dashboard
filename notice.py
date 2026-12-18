@@ -36,6 +36,30 @@ FLOOR = re.compile(r"(?<![\d,.])(\d{1,2})\s*층?\s*(?:[-~∼]\s*(\d{1,2}|최상)
 NUM = re.compile(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+|-)(?![\d.])")
 
 
+PDF_BUDGET = [400]   # 한 번 실행에 공고 페이지 최대 몇 곳 읽을지 (청약단지 '모집공고문' 버튼 링크)
+
+
+def pdf_url(house, cache, today):
+    """청약홈 공고 페이지의 '모집공고문 보기' PDF 주소 (static.applyhome.co.kr) — PDF 는 받지 않고 주소만 store/pdflink.json 에 한 번 저장.
+    못 찾으면 '' (7일 뒤 다시). cache: {주택관리번호: [주소, 날짜]}"""
+    hid, url = house.get("id"), house.get("url")
+    c = cache.get(hid)
+    if c and (c[0] or (today - datetime.strptime(c[1], "%Y%m%d")).days < 7):
+        return c[0]
+    if not url or PDF_BUDGET[0] <= 0:
+        return c[0] if c else ""
+    PDF_BUDGET[0] -= 1
+    link = ""
+    try:
+        s = requests.Session()
+        s.headers.update(UA)
+        link = (pdf_links(url, s) or [""])[0]
+    except Exception:
+        pass
+    cache[hid] = [link, today.strftime("%Y%m%d")]
+    return link
+
+
 def _rows(text):
     """글자에서 [최저층, 최고층, 합계(원 단위 그대로)] 를 차례로 뽑는다.
     합계 = 앞의 2~3개 금액(대지비 + 건축비 (+ 부가세)) 의 합과 같은 숫자 — 열 순서가 달라도 찾을 수 있게."""
