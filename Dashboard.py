@@ -452,10 +452,24 @@ def apt_key(t):
 KEEP_DANJI = {"레이카운티"}   # 합친 단지지만 실거래 카드·리스트엔 몇 단지인지 붙임 (단지 페이지는 합친 그대로)
 
 
+_DONG_PAREN = re.compile(r"\(([^)]*)\)")
+
+
+def disp_name(n):
+    """화면용 단지 이름 — 국토부 이름의 동 번호 괄호·블록 번호를 뺌.
+    현대8차(성수현대:91~95동) → 현대8차, 한양8(81동한개동) → 한양8, 상림마을6단지푸르지오(606~614동)BL1-7 → 상림마을6단지푸르지오.
+    레이카운티(2단지)·장미마을(동부)처럼 이름인 괄호는 그대로."""
+    def drop(m):
+        x = m.group(1)
+        return "" if (re.search(r"\d", x) and "동" in x) or ":" in x or "~" in x else m.group(0)
+    out = re.sub(r"\s*BL\d+(-\d+)?$", "", _DONG_PAREN.sub(drop, n)).strip()
+    return out or n
+
+
 def card_name(t):
     """실거래 카드·리스트에 쓸 단지 이름 — 합친 단지는 합친 이름 (KEEP_DANJI 는 'N단지' 를 붙여서)."""
     if t.get("s") not in APT_ALIAS:
-        return t["n"]
+        return disp_name(t["n"])
     nm = APT_ALIAS[t["s"]][1]
     m = re.search(r"(\d+)단지", t["n"]) if nm in KEEP_DANJI else None
     return f"{nm} {m.group(1)}단지" if m else nm
