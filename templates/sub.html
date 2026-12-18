@@ -201,10 +201,18 @@ let NT = '59', TI = 0, TID = '';
 const mapHref = h => `map.html?c=${encodeURIComponent('sub:' + (h.n || ''))}&y=${h.xy[0]}&x=${h.xy[1]}`;
 const telFmt = t => { const d = t.replace(/\D/g, ''); return /-/.test(t) ? t : d.length === 8 ? d.replace(/(\d{4})(\d{4})/, '$1-$2') : d.startsWith('02') ? d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'); };   // 15518567 → 1551-8567
 // 바로가기 (분양 홈페이지 · 모집공고문 PDF · 모델하우스 전화)
+// 모집공고문: 청약홈 주소(다운로드로 열림) → 사이트 /pdf/… (바로 보기)
+function pdfHref(h) {
+  const u = h.pdf || '';
+  if (!/^https?:\/\/static\.applyhome\.co\.kr\//.test(u)) return '';
+  const q = k => (u.match(new RegExp('[?&]' + k + '=(\\d+)')) || [])[1];
+  const a = [q('houseManageNo'), q('pblancNo'), q('atchmnflSeqNo'), q('atchmnflSn')];
+  return a.every(Boolean) ? `/pdf/${a.join('_')}.pdf` : u;
+}
 function official(h) {
   const hp = /^https?:\/\//.test(h.hp || '') ? h.hp : '', tel = (h.tel || '').replace(/[^\d-]/g, '');
   const qb = [hp && `<a href="${esc(hp)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>분양 홈페이지<small>공식 사이트</small></a>`,
-    /^https?:\/\/static\.applyhome\.co\.kr\//.test(h.pdf || '') && `<a href="${esc(h.pdf)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>모집공고문<small>PDF 바로 보기</small></a>`,
+    pdfHref(h) && `<a href="${esc(pdfHref(h))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>모집공고문<small>PDF 바로 보기</small></a>`,
     tel.replace(/\D/g, '').length >= 7 && `<a href="tel:${tel}"><svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>모델하우스<small>${esc(telFmt(tel))}</small></a>`].filter(Boolean);
   return qb.length > 1 ? `<div class="qb">${qb.join('')}</div>` : '';   // 홈페이지 미리보기 카드는 뺌 (바로가기 버튼과 겹침)
 }
