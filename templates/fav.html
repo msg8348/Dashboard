@@ -216,7 +216,7 @@ document.getElementById('ffhi').onclick = e => { F.hi = !F.hi; e.currentTarget.c
 document.getElementById('tout').addEventListener('click', e => {
   if (e.target.closest('button')) return;
   const el = e.target.closest('[data-h]');
-  if (el) location.href = el.dataset.h;
+  if (el) location.href = el.dataset.h + (el.dataset.a && !el.dataset.h.includes('?') ? '?a=' + el.dataset.a : '');   // 누른 거래의 평형으로
 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawSet() {

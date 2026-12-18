@@ -122,7 +122,7 @@ function section(k, rows, wide) {
       const half = wide ? Math.ceil(rows.length / 2) : rows.length;   // 두 줄 배치(기타)는 칸이 바뀌는 곳에서 끊음
       const prevUp = i > 0 && i !== half && rows[i - 1][7], nextUp = i < rows.length - 1 && i + 1 !== half && rows[i + 1][7];
       const rc = up ? `row up${prevUp ? '' : ' ut'}${nextUp ? '' : ' ub'}` : 'row';
-      return h ? `<a class="${rc}" href="${esc(S.s + '/' + h + '.html')}">${inner}</a>` : `<div class="${rc}">${inner}</div>`;
+      return h ? `<a class="${rc}" href="${esc(S.s + '/' + h + '.html' + (/^\d+/.test(ty) ? '?a=' + parseInt(ty, 10) : ''))}">${inner}</a>` : `<div class="${rc}">${inner}</div>`;
     }).join('') : '<div class="empty">해당 거래가 없어요</div>') + '</div></div>';
 }
 async function render() {

@@ -454,7 +454,7 @@ function tList(title, cls, rs, sub, rc) {
   return `<div class="q ${cls} tq" data-part="tl-${cls}"><h3><span>${title} ${rs.length.toLocaleString()}건${TR.lo || TR.up < 30 ? ` <span class="pfl">${pLab()}</span>` : ''}</span> <small>${sub}</small></h3>` + (rs.length ? rs.map((r, i) => {
     const [tc, tl] = tTy(r.ty);
     const pr = r.m ? `<span class="pr w${r.up ? ' hi' : ''}"><span class="wtag">월</span>${r.p ? tShort(r.p) : '0'}/${r.m.toLocaleString()}</span>` : `<span class="pr${r.k === 'rent' ? ' j' : ''}${r.up ? ' hi' : ''}">${tShort(r.p)}</span>`;
-    return `<div class="r"${r.h && APTB ? ` data-h="${r.h}"` : ''}><span class="rkc ${rc} ${i >= 3 ? 'lt' : ''}">${i + 1}</span><span class="nm"><span class="ty ${tc}">${tl}</span><span class="nt">${r.n}</span>${r.ty === '기타' && r.py ? `<span class="pyg">${r.py}평</span>` : ''}${r.k === 'pre' ? '<span class="ptag">분양권</span>' : ''}${r.up ? '<span class="stk">신고가</span>' : ''}</span><span class="sub">${tFl(r.f)}</span>${pr}</div>`;
+    return `<div class="r"${r.h && APTB ? ` data-h="${r.h}"` : ''}${r.a ? ` data-a="${Math.floor(r.a)}"` : ''}><span class="rkc ${rc} ${i >= 3 ? 'lt' : ''}">${i + 1}</span><span class="nm"><span class="ty ${tc}">${tl}</span><span class="nt">${r.n}</span>${r.ty === '기타' && r.py ? `<span class="pyg">${r.py}평</span>` : ''}${r.k === 'pre' ? '<span class="ptag">분양권</span>' : ''}${r.up ? '<span class="stk">신고가</span>' : ''}</span><span class="sub">${tFl(r.f)}</span>${pr}</div>`;
   }).join('') : '<div class="empty">해당 거래가 없습니다</div>') +
     `<div class="pshare"><button type="button" onclick="sharePart(this.closest('.q'), this)">${SHARE_I}공유</button></div></div>`;
 }
@@ -563,7 +563,7 @@ function goTrade(k) {   // 건수 상자(매매/전월세) → 카드형으로, 
 document.getElementById('tout').addEventListener('click', e => {   // 카드·리스트 → 단지 페이지
   if (e.target.closest('button')) return;
   const el = e.target.closest('[data-h]');
-  if (el) location.href = APTB + el.dataset.h + '.html';
+  if (el) location.href = APTB + el.dataset.h + '.html' + (el.dataset.a ? '?a=' + el.dataset.a : '');   // 누른 거래의 평형으로 단지 페이지 열기
 });
 try {   // 뒤로가기·새로고침이면 보던 형태 그대로, 새로 들어오면 리스트형
   const nav = (performance.getEntriesByType('navigation')[0] || {}).type;
