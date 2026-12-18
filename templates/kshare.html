@@ -547,7 +547,14 @@ async function unlock() {
 }
 unlock();
 tabs(); draw();
-if (location.hash === '#cafe') page(3);   // 운영 센터의 '카페 공유' 버튼 → ③ 네이버카페 탭으로 바로
+// 운영 센터에서 나눠 엶: '카톡방 공유'(주소 그대로) = ① 오늘의 공유 · ② 오픈톡 Check List 만, '카페 공유'(#cafe) = ③ 네이버카페만
+const CAFE = location.hash === '#cafe';
+$('pg').querySelector('[data-p="3"]').hidden = !CAFE;
+if (CAFE) {
+  $('pg').style.display = 'none';
+  document.title = '카페 공유'; document.querySelector('.hd h1').textContent = '카페 공유'; document.querySelector('#lock h1').textContent = '카페 공유';
+  page(3);
+}
 </script>
 </body>
 </html>
