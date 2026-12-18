@@ -1430,7 +1430,7 @@ def main():
         f.write(env.get_template("budget.html").render(today=now.strftime("%Y%m%d"), rules=budget.RULES, sidos=bud_sidos,
                 mort={"v": mort[1], "m": mort[0] or ""}))
     with open(os.path.join(SITE, "sub.html"), "w", encoding="utf-8") as f:   # 청약단지
-        f.write(env.get_template("sub.html").render(today=now.strftime("%Y%m%d"), sidos=sub_sidos))
+        f.write(env.get_template("sub.html").render(today=now.strftime("%Y%m%d"), sidos=sub_sidos, naver_map_id=os.environ.get("NAVER_MAP_ID", "").strip()))
     with open(os.path.join(SITE, "hi.html"), "w", encoding="utf-8") as f:   # 최고가 (기간·지역·평형별)
         f.write(env.get_template("hi.html").render(today=now.strftime("%Y%m%d"),
                 sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home if h["key"] in APT_SIDOS]))
