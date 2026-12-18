@@ -90,7 +90,7 @@
   html.dk .sw2{background:#232b3a}html.dk .sw2 button.on{background:#3a4458;color:#fff}html.dk .cal,html.dk .cal .d{border-color:#283141}html.dk .cal .d{color:#c3cbd8}html.dk .cal .d.t{background:#2a2650}html.dk .cal .d.t b{color:#c9b8ff}
   html.dk .lg{color:#c3cbd8}html.dk .snx{background:#2a2650;color:#c9b8ff}html.dk .tch button{background:#181f2c;border-color:#323c4f;color:#c3cbd8}html.dk .tch button.on{background:#f2f5fa !important;color:#17202c !important;border-color:#f2f5fa !important}
   html.dk .ar{color:#aab4c5}html.dk .ar div{border-color:#283141}html.dk .ar b,html.dk .pc h3,html.dk .pc .r b{color:#f2f5fa}html.dk .pc .r span{color:#aab4c5}html.dk .pc .r span.me{color:#c9b8ff}html.dk .pc .r i{background:#4a5670}html.dk .pc .r i.me{background:#8f73ff}
-  html.dk .story{color:#aab4c5}html.dk .story b{color:#f2f5fa}html.dk .story b.v{color:#b3a4ff}html.dk .story b.gr{color:#7fd6ab}html.dk .story .hl{background:linear-gradient(transparent 58%,rgba(112,72,232,.45) 58%);color:#f2f5fa}html.dk .story .hl2{background:linear-gradient(transparent 58%,rgba(46,160,110,.4) 58%);color:#f2f5fa}html.dk .story b.bl{color:#8fb0ff}html.dk .story .hl3{background:linear-gradient(transparent 58%,rgba(230,180,40,.45) 58%);color:#f2f5fa}html.dk .story .tg{background:#1d3a2f;color:#7fd6ab}
+  html.dk .story{color:#aab4c5}html.dk .story b{color:#f2f5fa}html.dk .story b.v{color:#b3a4ff}html.dk .story b.gr{color:#7fd6ab}html.dk .story .hl{background:linear-gradient(transparent 58%,rgba(112,72,232,.45) 58%);color:#f2f5fa}html.dk .story .hl2{background:linear-gradient(transparent 58%,rgba(46,160,110,.4) 58%);color:#f2f5fa}html.dk .story.dot p::before{background:#f2f5fa}html.dk .story.dot em,html.dk .story.dot .tg{color:var(--fd,#f2f5fa)}html.dk .story.dot .tg{background:var(--hc)}html.dk .story.dot .c1{--fd:#c9bcff}html.dk .story.dot .c2{--fd:#a9c2ff}html.dk .story.dot .c3{--fd:#ffd76a}html.dk .story.dot .c4{--fd:#8fe0b8}html.dk .story.dot .c5{--fd:#86dde3}html.dk .story.dot .c6{--fd:#d3d9e2}html.dk .story.dot .c1{--hc:rgba(112,72,232,.3)}html.dk .story.dot .c2{--hc:rgba(39,84,214,.32)}html.dk .story.dot .c3{--hc:rgba(230,180,40,.25)}html.dk .story.dot .c4{--hc:rgba(46,160,110,.28)}html.dk .story.dot .c5{--hc:rgba(30,150,160,.28)}html.dk .story.dot .c6{--hc:rgba(140,150,165,.25)}html.dk .story b.bl{color:#8fb0ff}html.dk .story .hl3{background:linear-gradient(transparent 58%,rgba(230,180,40,.45) 58%);color:#f2f5fa}html.dk .story .tg{background:#1d3a2f;color:#7fd6ab}
   html.dk .pl div{background:#202838;color:#aab4c5}html.dk .pl b{color:#f2f5fa}
   .sec{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:14px 16px 12px;margin-bottom:10px}.sec h2{font-size:16px;font-weight:800;margin-bottom:8px}.sec h2 small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
   .tl{position:relative;padding-left:18px}.tl::before{content:'';position:absolute;left:8px;top:14px;bottom:14px;width:1px;background:#e3e8ee}
@@ -99,6 +99,9 @@
   .story{font-size:14.5px;line-height:1.8;color:var(--ink-2);display:grid;gap:8px;padding:16px 16px 14px}.story b{color:var(--ink);font-weight:800}.story b.v{color:var(--vio2)}.story b.gr{color:#1f6b4c}
   .story .hl{background:linear-gradient(transparent 58%,#e3dbff 58%);font-weight:800;color:var(--ink)}.story .hl2{background:linear-gradient(transparent 58%,#d6f0e3 58%);font-weight:800;color:var(--ink)}
   .story b.bl{color:var(--blue)}.story .hl3{background:linear-gradient(transparent 58%,#ffe58a 58%);font-weight:800;color:var(--ink)}
+  .story.dot p{position:relative;padding-left:15px}.story.dot p::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+  .story.dot em{font-style:normal;font-weight:800;color:var(--fc,var(--ink));background:linear-gradient(transparent 58%,var(--hc) 58%)}.story.dot .tg{background:var(--hc);color:var(--fc,var(--ink))}
+  .story.dot .c1{--hc:#ebe5ff;--fc:#5b3cc4}.story.dot .c2{--hc:#e1ebff;--fc:#2754d6}.story.dot .c3{--hc:#fff0b8;--fc:#a86a00}.story.dot .c4{--hc:#dcf2e6;--fc:#1f7a52}.story.dot .c5{--hc:#d5f1f2;--fc:#0e7c83}.story.dot .c6{--hc:#eceef2;--fc:#4a5566}
   .story.md{gap:0}.story.md h3{font-size:12.5px;font-weight:800;color:var(--muted);margin:10px 0 2px;letter-spacing:0}.story.md h3:first-child{margin-top:0}.story.md ul{margin:0;padding-left:18px}.story.md li{margin:1px 0}.story.md li::marker{color:#c3cad5}.story small{font-size:12px;color:var(--muted);font-weight:600}
   .story .tg{display:inline-block;font-size:12px;font-weight:800;color:#1f6b4c;background:#e8f4ee;border-radius:7px;padding:1px 7px;margin-right:2px;line-height:1.7}
   .kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kv div{background:#f4f6f9;border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700}.kv b{display:block;font-size:14.5px;color:var(--ink);margin-top:1px}
@@ -276,7 +279,11 @@ function story(h, mode) {
   if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && '학원 ' + B(P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + B(P.fd + '곳')].filter(Boolean).join(', ')}이 있어요.`);
   if (loc.length) out.push(tags + loc.join(' '));
   out.push(regT);
-  return mode === 'flow' ? `<div class="sec story"><p>${out.join(' ')}</p></div>` : `<div class="sec story">${out.map(x => `<p>${x}</p>`).join('')}</div>`;
+  if (mode === 'flow') return `<div class="sec story"><p>${out.join(' ')}</p></div>`;
+  // 문단(점)마다 한 가지 색: 강조는 모두 굵게 + 그 문단의 형광펜 (시공 보라 · 공급 파랑 · 평형·분양가 노랑 · 입주 초록 · 입지 청록 · 규제 회색)
+  const one = x => x.replace(/<span class="hl\d?">([\s\S]*?)<\/span>/g, '<em>$1</em>').replace(/<b(?: class="\w+")?>([\s\S]*?)<\/b>/g, '<em>$1</em>');
+  const kind = ['c1', h.tot ? 'c2' : null, (top && top[1].n && many) || (top && price) ? 'c3' : null, mvT ? 'c4' : null, loc.length ? 'c5' : null, 'c6'].filter(Boolean);
+  return `<div class="sec story dot">${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}</div>`;
 }
 // 청약 일정: 달력(기본) / 목록
 const EVC = { pb: ['#6fbf73', '모집공고'], sp: ['#3aa6c9', '특별공급'], r1: ['#7b6be0', '1순위'], r2: ['#e06aa8', '2순위'], win: ['#ef8a5a', '당첨 발표'], ct: ['#8f98a6', '계약'] };
