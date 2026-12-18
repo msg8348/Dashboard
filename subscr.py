@@ -10,7 +10,6 @@ import re
 from collections import defaultdict
 from datetime import timedelta
 
-import ogimg
 import poi
 
 # 관심 청약 알림 재료 (push.json 'subs'): 관심단지 주소 'sub.html?s={시도}#{주택관리번호}' → 단지명 · 일정 [[날짜, 이름], ...]
@@ -58,6 +57,14 @@ def sido_of(addr):
 def _ty(a):
     ai = int(a)
     return "59" if ai == 59 else "74" if 70 <= ai <= 77 else "84" if ai == 84 else ""
+
+
+def hp_url(u):
+    """분양 홈페이지 주소 정리 — 'www.x.co.kr' → 'http://www.x.co.kr'. 이상한 값이면 ''."""
+    u = (u or "").strip()
+    if not u or " " in u or "." not in u:
+        return ""
+    return u if re.match(r"https?://", u, re.I) else "http://" + u.lstrip("/")
 
 
 def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=()):
@@ -116,11 +123,6 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in mine}, now, budget=300)
     poi.amen(pc, keys, "a1", budget=300)
     poi.save(ppath, pc)
-    # 분양 홈페이지 미리보기 (공유용 대표 사진·제목 주소만) — 목록에 보이는 단지만
-    opath = os.path.join(store, "og.json")
-    oc = ogimg.load(opath)
-    ogimg.update(oc, [ogimg.norm(h.get("hp")) for h in mine if h["id"] not in old], today)
-    ogimg.save(opath, oc)
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
@@ -148,8 +150,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "reg": h.get("reg") or [], "sch": h.get("sch") or {}, "pbl": (h.get("pbl") or "").replace("-", ""), "url": h.get("url") or "",
             "avg": avg, "ty": [[t[2], round(t[0], 2), t[1], t[5] if len(t) > 5 else None, t[3], round(t[6], 2) if len(t) > 6 and t[6] else None]
                    for t in h.get("types", []) if len(t) >= 4],   # [타입, 전용, 세대, 특별공급, 최고 분양가, 공급면적]
-            "hp": ogimg.norm(h.get("hp")), "tel": h.get("tel") or "",   # 분양 홈페이지 · 모델하우스 전화
-            "og": {k: v for k, v in (oc.get(ogimg.norm(h.get("hp"))) or {}).items() if k in ("i", "t") and v},
+            "hp": hp_url(h.get("hp")), "tel": h.get("tel") or "",   # 분양 홈페이지 · 모델하우스 전화
             "bd": nt.get("bd", 0), "fl": nt.get("fl", 0),
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
