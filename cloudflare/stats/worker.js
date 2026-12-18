@@ -1,6 +1,7 @@
 // 내 사이트 현황 (옆집얼마 · 매일자람) — Cloudflare Worker
 // GET /api/stats   : 두 사이트 숫자 JSON (현황 페이지 · 아이폰 위젯 공용). ACCESS_KEY 또는 비밀번호 로그인 토큰(x-tok)이 맞아야 응답.
 // GET /api/ops     : 운영 센터용 요약 (오늘·어제·2일 전 방문자·가입자). 비밀번호 토큰(x-tok) — nextdoorprice.com 에서 호출
+// GET·POST /api/cafe : 카페 자동 업로드 설정 (켜기·끄기, 오전·오후 시각, 카페 사이 간격). 비밀번호 토큰(x-tok)
 // POST /api/pin…   : 숫자 4자리 비밀번호 설정·로그인 (현황 페이지 · 카톡 공유 도우미)
 // 그 밖의 주소      : public/ 의 현황 페이지 · 로고 (숫자 없는 정적 파일)
 //
@@ -27,6 +28,7 @@ export default {
     if (url.pathname === '/api/stats') return stats(req, env, ctx, url);
     if (url.pathname === '/api/ops') return ops(req, env, ctx, url);
     if (url.pathname.startsWith('/api/pin')) return pinApi(req, env, url);
+    if (url.pathname === '/api/cafe') return cafeCfg(req, env);
     const res = await env.ASSETS.fetch(req);
     if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
       const h = new Headers(res.headers);
@@ -183,6 +185,25 @@ async function appDl(env, now) {   // { days: {날짜: {nd, jr}}, err }
   const v = { days, err };
   if (!err) ASC_MEM = { t: now, v };
   return v;
+}
+// ---------- 카페 자동 업로드 설정 (오늘의 공유 '카페 공유' 화면에서 저장 · 나중에 업로드 예약 작업이 읽음) ----------
+const CAFE_DEF = { on: false, am: { on: true, t: '09:10' }, pm: { on: true, t: '17:10' }, gap: 3 };
+async function cafeCfg(req, env) {
+  const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-tok', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
+  const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!env.HITS) return out({ error: 'bad' }, 500);
+  if (!(await sessOk(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
+  await env.HITS.prepare('CREATE TABLE IF NOT EXISTS cafe_cfg (id INTEGER PRIMARY KEY, v TEXT NOT NULL)').run();
+  const row = await env.HITS.prepare('SELECT v FROM cafe_cfg WHERE id = 1').first();
+  const cur = row ? { ...CAFE_DEF, ...JSON.parse(row.v) } : CAFE_DEF;
+  if (req.method === 'GET') return out(cur);
+  if (req.method !== 'POST') return out({ error: 'bad' }, 405);
+  const b = await req.json().catch(() => ({}));
+  const tm = (x, d) => (x && typeof x === 'object') ? { on: !!x.on, t: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) ? x.t : d.t } : d;
+  const v = { on: !!b.on, am: tm(b.am, cur.am), pm: tm(b.pm, cur.pm), gap: [0, 1, 3, 5, 10].includes(+b.gap) ? +b.gap : cur.gap };
+  await env.HITS.prepare('INSERT INTO cafe_cfg (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
+  return out(v);
 }
 let LAST = null;   // 마지막 응답 (1분)
 async function stats(req, env, ctx, url) {
