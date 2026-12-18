@@ -305,3 +305,50 @@ def price_at(prices, label, floor):
     """그 타입·층의 분양가 (동 구분 없이 같은 층 구간들의 평균)."""
     rows = [r[2] for r in prices.get(label, []) if r[0] <= floor <= r[1]]
     return round(sum(rows) / len(rows)) if rows else 0
+
+
+# ---- 청약단지 상세: 발코니 확장비 · 중도금 조건 (모집공고문 PDF 에서 — store/subinfo.json 에 한 번만)
+XV = 1   # 읽는 방식 버전 — 올리면 다시 읽음
+X_BUDGET = [40]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐)
+_NEG = re.compile(r"^[^.\n]{0,15}(?:아님|아니|않|불가|미적용|제외)")
+
+
+def mid_terms(text):
+    """중도금 조건: 'free' 무이자 · 'defer' 이자후불제 · '' 못 찾음 (부정 표현은 건너뜀)"""
+    t = re.sub(r"[ \t]+", " ", text)
+    for m in re.finditer(r"무\s*이자", t):
+        if re.search(r"중\s*도\s*금", t[max(0, m.start() - 40): m.end() + 20]) and not _NEG.match(t[m.end():]):
+            return "free"
+    if re.search(r"중도금\s*(?:대출\s*)?이자[^\n]{0,25}(?:사업\s*주체|시행\s*사|시행\s*자|회사)[^\n]{0,10}(?:부담|대납)", t):
+        return "free"
+    for m in re.finditer(r"이자\s*후\s*불", t):
+        if not _NEG.match(t[m.end():]):
+            return "defer"
+    return ""
+
+
+def extra(house, link, cache, today):
+    """청약 상세용 {bal: 타입별 확장비(만원) 또는 {_in:1}, mid: 중도금 조건} — cache: {주택관리번호: {...}}"""
+    hid = house["id"]
+    c = cache.get(hid)
+    if c and c.get("v") == XV and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < 14):
+        return c
+    if not link or X_BUDGET[0] <= 0 or not house.get("types") or len(house["types"][0]) < 5:
+        return c or {}
+    X_BUDGET[0] -= 1
+    out = {"v": XV, "date": today.strftime("%Y%m%d"), "ok": False}
+    try:
+        s = requests.Session()
+        s.headers.update(UA)
+        r = s.get(link, timeout=120)
+        if r.content[:4] == b"%PDF":
+            import pdfplumber
+            with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+                texts = [(pg.extract_text() or "") for pg in pdf.pages[:45]]
+            out["bal"] = _balcony(texts, house["types"])
+            out["mid"] = mid_terms("\n".join(texts))
+            out["ok"] = True
+    except Exception as e:
+        out["err"] = str(e)[:80]
+    cache[hid] = out
+    return out
