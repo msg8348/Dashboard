@@ -334,7 +334,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     app() { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('AppleLogin')); },   // 앱(빌드 4~): Apple 로그인은 아이폰 기본 창
     async native() {   // Face ID 한 번 → code → 알림 서버가 애플과 확인 → 세션 토큰
       let code = '';
-      try { const C = window.Capacitor, P = (C.Plugins && C.Plugins.AppleLogin) || C.registerPlugin('AppleLogin'); code = (await P.signIn()).code || '';   // 앱 안에는 registerPlugin 이 없음 (@capacitor/core 를 안 씀) → Capacitor.Plugins }
+      try { const C = window.Capacitor, P = (C.Plugins && C.Plugins.AppleLogin) || C.registerPlugin('AppleLogin'); code = (await P.signIn()).code || ''; }   // 앱 안에는 registerPlugin 이 없음 (@capacitor/core 를 안 씀) → Capacitor.Plugins
       catch (e) { if (!/cancel/.test(String((e && (e.code || e.message)) || ''))) alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A1' + ((e && e.code && e.code !== 'error') ? ' ' + String(e.code).replace(/[^\w]/g, '').slice(0, 20) : '') + ')'); return; }   // 괄호 안: 원인 구분용 짧은 코드
       const j = await fetch(AUTH_API + '/auth/apple/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then(r => r.json()).catch(() => ({ why: 'net' }));
       if (!j.tok) { alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A2 ' + String(j.why || '-').replace(/[^\w]/g, '').slice(0, 30) + ')'); return; }
