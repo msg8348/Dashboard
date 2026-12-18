@@ -110,7 +110,7 @@
   .seg2{display:flex;background:#e6e9ef;border-radius:10px;padding:3px;margin-bottom:6px}.seg2 button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:6px 0;border-radius:8px;color:var(--ink-2);border:0;background:none;cursor:pointer}.seg2 button.on{background:#fff;color:var(--ink)}
   .cmp{margin-top:8px;background:#f4f1fe;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink-2)}.cmp b{color:var(--vio2)}
   .btn{display:block;text-align:center;border-radius:12px;padding:13px 0;font-size:15px;font-weight:800;margin-top:6px;background:var(--navy);color:#fff}
-.story.dot{border:1.5px solid #e3e6ec;padding-top:0;overflow:hidden}.story.dot .sh{margin:0 -16px 14px;padding:11px 16px;background:#f4f5f7;border-bottom:1px solid #e3e6ec;font-size:13px;font-weight:800;color:#4a5566}html.dk .story.dot{border-color:#323c4e}html.dk .story.dot .sh{background:#212a39;border-color:#283141;color:#b3bccb}</style>
+.story.dot{background:#f8f6ff;border:1.5px solid #e4dcff}.story.dot .hkc{border-top-color:#e4dcff}html.dk .story.dot{background:#1c1f30;border-color:#3a3a5e}html.dk .story.dot .hkc{border-top-color:#3a3360}</style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">청약단지</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
@@ -283,7 +283,7 @@ function story(h, mode) {
   // 문단(점)마다 한 가지 색: 강조는 모두 굵게 + 그 문단의 형광펜 (시공 보라 · 공급 파랑 · 평형·분양가 노랑 · 입주 초록 · 입지 청록 · 규제 회색)
   const one = x => x.replace(/<span class="hl\d?">([\s\S]*?)<\/span>/g, '<em>$1</em>').replace(/<b(?: class="\w+")?>([\s\S]*?)<\/b>/g, '<em>$1</em>').replace(/\u0001<em>/g, '<em class="k">').replace(/\u0001/g, '');
   const kind = ['c1', h.tot ? 'c2' : null, (top && top[1].n && many) || (top && price) ? 'c3' : null, mvT ? 'c4' : null, loc.length ? 'c5' : null, 'c6'].filter(Boolean);
-  return `<div class="sec story dot"><div class="sh">한눈에 보기</div>${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}${(h.hk || []).length ? `<div class="hkc"><span>분양사가 강조하는 곳</span>${h.hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</div>`;
+  return `<div class="sec story dot">${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}${(h.hk || []).length ? `<div class="hkc"><span>분양사가 강조하는 곳</span>${h.hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</div>`;
 }
 // 청약 일정: 달력(기본) / 목록
 const EVC = { pb: ['#6fbf73', '모집공고'], sp: ['#3aa6c9', '특별공급'], r1: ['#7b6be0', '1순위'], r2: ['#e06aa8', '2순위'], win: ['#ef8a5a', '당첨 발표'], ct: ['#8f98a6', '계약'] };
