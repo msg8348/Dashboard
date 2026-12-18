@@ -346,14 +346,15 @@ public class AppleLoginPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
               let d = cred.authorizationCode, let code = String(data: d, encoding: .utf8) else {
-            pending?.reject("error", "error"); pending = nil; return
+            pending?.reject("error", "nocode"); pending = nil; return
         }
         pending?.resolve(["code": code]); pending = nil
     }
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let cancel = (error as? ASAuthorizationError)?.code == .canceled
-        pending?.reject(cancel ? "cancel" : "error", cancel ? "cancel" : "error"); pending = nil
+        let ns = error as NSError   // 원인 구분용 오류 번호 (예: 1000 = 권한·Apple 계정 문제) → 화면의 (A1 E1000)
+        pending?.reject(cancel ? "cancel" : "error", cancel ? "cancel" : "E\(ns.code)"); pending = nil
     }
 }
 
