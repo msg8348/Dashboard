@@ -24,6 +24,7 @@
   .sec h2{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
   .sec h2 svg{width:20px;height:20px;color:var(--ink-2)}
   .sec p.d{font-size:13px;color:var(--muted);margin:4px 0 14px;line-height:1.5}
+  #hap{padding:15px 16px 9px}#hap p.d{margin:3px 0 4px}#hap .nts .tg{padding:7px 2px}   /* 진동: 한 줄짜리라 간격·여백 좁게 */
   .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .mode{border:2px solid #e3e8ee;border-radius:16px;background:#fff;padding:10px 8px 10px;cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:8px}
   .mode.on{border-color:#2754d6;background:#f3f6ff}
@@ -79,7 +80,7 @@
   <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/></svg>진동</h2>
   <p class="d">버튼을 누를 때 살짝 진동이 와요. 이 기기에서만 적용돼요.</p>
   <div class="nts">
-    <label class="tg"><span class="t"><b>햅틱 반응</b><small>끄면 버튼을 눌러도 진동이 오지 않아요.</small></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="햅틱 반응"><i></i></span></label>
+    <label class="tg"><span class="t"><b>햅틱 반응</b></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="햅틱 반응"><i></i></span></label>
   </div>
 </section>
 <div class="ask-dim" id="askDim" hidden></div>
