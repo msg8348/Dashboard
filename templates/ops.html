@@ -40,7 +40,9 @@
   .box{background:#fff;border-radius:14px;border:1px solid var(--line)}
   .r{display:flex;align-items:center;gap:13px;padding:14px 16px;border-top:1px solid #f0f1f4}
   .r:first-child{border-top:0}
-  .r svg{width:21px;height:21px;color:#5b6170;flex:none}
+  .r svg,.r img{width:36px;height:36px;flex:none;border-radius:10px}
+  .r svg{padding:8px;color:#fff;background:linear-gradient(160deg,#3a3f7a,#1f2246);box-shadow:0 2px 5px rgba(20,30,60,.18)}
+  .r img{box-shadow:0 1px 3px rgba(20,30,60,.15)}
   .r b{font-size:15.5px;font-weight:600}
   .r i{margin-left:auto;font-style:normal;color:#c4c8cf;font-size:18px}
   .lock{position:fixed;inset:0;z-index:50;background:#f5f6f8;display:flex;flex-direction:column;align-items:center;padding:calc(90px + env(safe-area-inset-top)) 24px 0;text-align:center}
@@ -67,13 +69,13 @@
     'pen': '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/>'} %}
   {% set G = [
     ('공통', [('chart', '내 사이트 현황', 'https://nextdoorprice-stats.newreds22.workers.dev/', true)]),
-    ('옆집얼마', [('chat', '카톡방 공유', '../', false), ('cup', '카페 공유', '../#cafe', false), ('home', '옆집얼마 블로그', '/draft-f428e712', false)]),
-    ('매일자람', [('leaf', '매일자람 블로그 후기', 'https://claude.ai/artifact/RdaWXXfseTtZZdWagngmcw', true)]),
-    ('기타', [('pen', '블로그 후기 작성', 'https://claude.ai/artifact/1zbWkhVotWDdUWu5LgJieE', true)])] %}
+    ('옆집얼마', [('@kakao', '카톡방 공유', '../', false), ('@cafe', '카페 공유', '../#cafe', false), ('@blog', '옆집얼마 블로그', '/draft-f428e712', false)]),
+    ('매일자람', [('@blog', '매일자람 블로그 후기', 'https://claude.ai/artifact/RdaWXXfseTtZZdWagngmcw', true)]),
+    ('기타', [('@blog', '블로그 후기 작성', 'https://claude.ai/artifact/1zbWkhVotWDdUWu5LgJieE', true)])] %}
   {% for g, items in G %}
   <div class="gl">{{ g }}</div>
-  <div class="box">{% for ic, t, href, ext in items %}
-    <a class="r" href="{{ href }}"{% if ext %} target="_blank" rel="noopener"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ I[ic] }}</svg><b>{{ t }}</b><i>›</i></a>{% endfor %}
+  <div class="box g{{ loop.index }}">{% for ic, t, href, ext in items %}
+    <a class="r" href="{{ href }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>{% if ic[0] == "@" %}<img src="/ops-{{ ic[1:] }}.png" alt="">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ I[ic]|safe }}</svg>{% endif %}<b>{{ t }}</b><i>›</i></a>{% endfor %}
   </div>
   {% endfor %}
 </div>
@@ -109,7 +111,7 @@ $('tabs').onclick = e => {
   SEL = +b.dataset.d; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); draw();
 };
 async function load() {
-  $('msg').textContent = '불러오는 중…';
+  if (!D) $('msg').textContent = '불러오는 중…';   // 이미 숫자가 있으면 조용히 새로 고침
   try {
     const r = await fetch(AUTH + '/api/ops', { headers: { 'x-tok': LS.get('tok', '') } });
     if (r.status === 401) { LS.set('tok', ''); return unlock(); }
