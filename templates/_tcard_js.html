@@ -32,7 +32,7 @@ function tCard(r, i) {
     : r.k === 'pre'
     ? (r.sup ? `${tyLbl} 분양 ${r.sup.toLocaleString()}세대 중 <b>${(r.pc || 0).toLocaleString()}건</b> 거래 (${pct(r.pc || 0, r.sup)})` : `분양 이후 <b>${(r.pc || 0).toLocaleString()}건</b> 거래`)
     : r.j ? `최근 1개월 전세가 평균 <b>${tEok(r.j)}</b> · 갭 <b>${tEok(r.p - r.j)}</b> (${pct(r.j, r.p)})` : '최근 1개월 전세 거래 없음';
-  return `<div class="tcard ${r.up ? 'hi' : ''}" data-i="${i}"${r.h && APTB ? ` data-h="${r.h}"` : ''}>
+  return `<div class="tcard ${r.up ? 'hi' : ''}" data-i="${i}"${r.h && APTB ? ` data-h="${r.h}"` : ''}${r.a ? ` data-a="${Math.floor(r.a)}"` : ''}>
     <div class="c1"><span class="ty ${tc}">${tl}</span><span class="nm">${r.n}</span>${badge}</div>
     <div class="c2">${meta}</div>
     <div class="c3"><div class="price"><span class="kl ${kl[0]}">${kl[1]}</span><span class="v">${price}</span></div><button class="tshare" type="button" aria-label="공유" onclick="shareCard(this)">${SHARE_I}</button></div>

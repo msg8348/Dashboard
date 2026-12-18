@@ -44,10 +44,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   S.forEach(t => { const g = grp(t[4]); cnt[g] = (cnt[g] || 0) + 1; });
   R.forEach(t => { const g = grp(t[4]); if (!(g in cnt)) cnt[g] = 0; });
   const TYPES = Object.keys(cnt).sort((a, b) => a - b);
-  let cur = (() => {   // 처음 평형: 지도에서 넘긴 평형(?a=) → 84㎡ → 84에 가장 가까운 평형(±5) → 전체
+  let cur = (() => {   // 처음 평형: 지도·실거래 카드·리스트에서 넘긴 평형(?a=) → 84㎡ → 84에 가장 가까운 평형(±5) → 전체
     let q = ''; try { q = new URLSearchParams(location.search).get('a') || ''; } catch (e) {}
     if (REP[q]) q = REP[q];
     if (TYPES.includes(q)) return q;
+    if (/^\d+$/.test(q)) { const near = TYPES.filter(k => Math.abs(k - q) <= 3).sort((a, b) => Math.abs(a - q) - Math.abs(b - q)); if (near[0]) return near[0]; }   // 59·84 처럼 대표 평형으로 넘어온 경우 가장 가까운 평형
     const e = REP['84'] || '84'; if (TYPES.includes(e)) return e;
     const n = TYPES.filter(k => Math.abs(k - 84) <= 5).sort((a, b) => Math.abs(a - 84) - Math.abs(b - 84));
     return n[0] || 'all';

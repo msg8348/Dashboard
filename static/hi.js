@@ -120,7 +120,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
         const inner = `<span class="rk ${i < 3 ? 't3' : ''}">${i + 1}</span><span class="nm"><b><span>${esc(m[1])}</span>${pre ? '<i class="pt">분양권</i>' : ''}</b><small>${esc(sub)}</small></span>`
           + `<span class="pr ${kind === 2 ? 'j' : ''}"><b>${eok(p)}</b><small>${ty || Math.round(a) + '㎡'} · ${/^-?\d+$/.test(f) ? f + '층' : esc(f)} · ${when}</small></span>`;
         const me = o.hl && m[0] === o.hl ? ' me' : '';
-        return m[0].endsWith('.html') ? `<a class="r${me}" href="${esc(root + m[0])}">${inner}</a>` : `<div class="r${me}">${inner}</div>`;
+        return m[0].endsWith('.html') ? `<a class="r${me}" href="${esc(root + m[0] + (a ? '?a=' + Math.floor(a) : ''))}">${inner}</a>` : `<div class="r${me}">${inner}</div>`;
       }).join('') : '<div class="empty">이 조건에 맞는 거래가 없어요</div>';
       const meEl = o.hl && list.querySelector('.r.me');
       if (meEl && !o.scrolled) { o.scrolled = true; setTimeout(() => meEl.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150); }
