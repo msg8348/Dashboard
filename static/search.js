@@ -335,9 +335,9 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     async native() {   // Face ID 한 번 → code → 알림 서버가 애플과 확인 → 세션 토큰
       let code = '';
       try { code = (await window.Capacitor.registerPlugin('AppleLogin').signIn()).code || ''; }
-      catch (e) { if (!/cancel/.test(String((e && (e.code || e.message)) || ''))) alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'); return; }
-      const j = await fetch(AUTH_API + '/auth/apple/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then(r => r.json()).catch(() => ({}));
-      if (!j.tok) { alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'); return; }
+      catch (e) { if (!/cancel/.test(String((e && (e.code || e.message)) || ''))) alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A1)'); return; }   // 괄호 안: 원인 구분용 짧은 코드
+      const j = await fetch(AUTH_API + '/auth/apple/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then(r => r.json()).catch(() => ({ why: 'net' }));
+      if (!j.tok) { alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(A2 ' + String(j.why || '-').replace(/[^\w]/g, '').slice(0, 30) + ')'); return; }
       Cloud.fin(j.tok, 'apple');
     },
     fin(tok, p) {   // 로그인 끝: 토큰 저장 → 계정 목록 받아오기 → 기다리던 관심단지 담기
@@ -442,7 +442,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     }
     if (m || /ndp_login_err=/.test(h)) history.replaceState(null, '', location.pathname + location.search);
     if (m) Cloud.fin(m[1], mp ? mp[1] : 'kakao');
-    else if (/ndp_login_err=/.test(h)) setTimeout(() => alert('로그인을 마치지 못했어요. 다시 시도해 주세요.'), 300);
+    else if (/ndp_login_err=/.test(h)) { const w = (/ndp_login_err=(\w{1,20})/.exec(h) || [])[1] || '-'; setTimeout(() => alert('로그인을 마치지 못했어요. 다시 시도해 주세요.\n(' + (mp ? mp[1][0].toUpperCase() : 'W') + '3 ' + w + ')'), 300); }
     else if (!Cloud.on()) {   // 로그인 안 했으면 관심단지·관심지역 없음 (로그인 전 기기에 남은 값 정리)
       if (RgSync.cur().k) try { localStorage.removeItem('ndp_region_fav'); localStorage.removeItem('ndp_region_fav_dir'); } catch (e) {}
       if (Fav.get().length) { try { localStorage.setItem(FKEY, '[]'); } catch (e) {} setTimeout(() => Push.later(), 0); }   // Push 는 아래에서 정의 → 다음 틱에 알림 서버에도 반영

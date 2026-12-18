@@ -493,7 +493,7 @@ async function auth(req, env, url, json) {
     const st = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
     const back = st && await env.SUBS.get('st:' + st);
     if (st) await env.SUBS.delete('st:' + st);
-    const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m), 302);
+    const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m) + '&p=kakao', 302);
     if (!back) return fail('expired');
     if (!code) return fail(url.searchParams.get('error') || 'cancel');
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: env.KAKAO_REST_KEY, redirect_uri: redirect, code });
@@ -580,7 +580,7 @@ async function appleToken(env, cid, body) {   // code → 애플 토큰 → 사�
     const pl = JSON.parse(new TextDecoder().decode(unb64u(String(t.id_token).split('.')[1])));
     if (pl.iss === 'https://appleid.apple.com' && pl.aud === cid) sub = String(pl.sub || '');
   } catch (e) {}
-  if (!sub) return '';
+  if (!sub) return { why: String(t.error || (t.id_token ? 'aud' : 'net')).replace(/[^\w]/g, '').slice(0, 30) };   // 실패 이유(애플 오류 이름만 · 비밀 없음) — 화면 안내용
   const uid = 'u:' + await sha('apple:' + sub);   // 사용자 번호 원문은 저장하지 않음
   if (t.refresh_token) {
     await env.SUBS.put('ar:' + uid, t.refresh_token);
@@ -589,7 +589,7 @@ async function appleToken(env, cid, body) {   // code → 애플 토큰 → 사�
   await memberAdd(env, uid, 'apple');
   const tok = rand();
   await env.SUBS.put('ss:' + await sha(tok), uid, { expirationTtl: SESSION_TTL });
-  return tok;
+  return { tok };
 }
 async function appleAuth(req, env, url, json) {
   const redirect = url.origin + '/auth/apple/cb';
@@ -597,8 +597,8 @@ async function appleAuth(req, env, url, json) {
     if (!appleOn(env)) return json({ ok: false }, 503);
     const b = await req.json().catch(() => ({}));
     const code = typeof b.code === 'string' && /^[\w.-]{10,400}$/.test(b.code) ? b.code : '';
-    const tok = code && await appleToken(env, APPLE_APP, new URLSearchParams({ code }));
-    return tok ? json({ ok: true, tok }) : json({ ok: false }, 400);
+    const r = code ? await appleToken(env, APPLE_APP, new URLSearchParams({ code })) : { why: 'code' };
+    return r.tok ? json({ ok: true, tok: r.tok }) : json({ ok: false, why: r.why }, 400);
   }
   if (url.pathname === '/auth/apple') {   // 로그인 시작 → 애플 로그인 화면
     if (!appleOn(env)) return new Response('Apple 로그인 준비 중이에요', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -613,10 +613,10 @@ async function appleAuth(req, env, url, json) {
     const st = g('state'), code = g('code');
     const back = st && await env.SUBS.get('st:' + st);
     if (st) await env.SUBS.delete('st:' + st);
-    const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m), 303);
+    const fail = m => Response.redirect(SITE + (back || '/fav.html') + '#ndp_login_err=' + encodeURIComponent(m) + '&p=apple', 303);
     if (!back) return fail('expired');
     if (!code || !appleOn(env)) return fail(g('error') || 'cancel');
-    const tok = await appleToken(env, env.APPLE_SERVICES_ID, new URLSearchParams({ code, redirect_uri: redirect }));
+    const tok = (await appleToken(env, env.APPLE_SERVICES_ID, new URLSearchParams({ code, redirect_uri: redirect }))).tok;
     if (!tok) return fail('token');
     return Response.redirect(SITE + back + '#ndp_login=' + tok + '&p=apple', 303);
   }
