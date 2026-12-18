@@ -18,7 +18,7 @@ UA = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Appl
 MENU = re.compile(r"입지|location|premium|프리미엄|환경|교통|생활", re.I)
 SUF = r"역|초등학교|중학교|고등학교|여중|여고|초|중|고|공원|IC|나들목|백화점|아울렛|마트|대학교|병원|도서관|호수|해수욕장|시청|구청|군청|산업단지|산단|테크노밸리"
 CAND = re.compile(r"([가-힣A-Za-z0-9]{1,10}(?:" + SUF + r"))(?![가-힣A-Za-z])")
-STOP = re.compile(r"^(?:[A-Za-z0-9]+|작은도서관|어린이공원|소공원|근린공원|모집공고|입주자모집공고|공고|광고|최고|신고|부동산|지하철역|전철역|기차역|전역|광역|역|초|중|고|공원|마트|병원|초중고|"
+STOP = re.compile(r"^(?:[A-Za-z0-9]+|.*작은도서관|동호수|어린이공원|소공원|근린공원|모집공고|입주자모집공고|공고|광고|최고|신고|부동산|지하철역|전철역|기차역|전역|광역|역|초|중|고|공원|마트|병원|초중고|"
                   r".*(하고|되고|있고|없고|않고|이고|지고|르고|우고|두고|오고|보고|주고|가고|내고|담고|닿고|높고|좋고|넓고|많고|깊고|가깝고|빠르고|쉽고|크고))$")
 NEAR_M = {"역": 3000, "교": 3000, "초": 3000, "중": 3000, "고": 3000}   # 끝 글자별 거리 한도 (기본 8km · IC 포함, 산단·해수욕장·관청 15km)
 LONG = re.compile(r"(산업단지|산단|테크노밸리|해수욕장|시청|구청|군청)$")
@@ -84,27 +84,26 @@ def _school(c):
 
 
 def verify(c, x, y):
-    """카카오 장소 검색으로 단지 근처에 있는 곳인지 — 있으면 True"""
+    """카카오 장소 검색으로 단지 근처에 있는 곳인지 — 있으면 True
+    (가까운 순으로 찾으면 '○○역 약국' 같은 가게가 앞에 오므로 역·학교는 분류로 좁혀 찾음)"""
     lim = 15000 if LONG.search(c) else NEAR_M.get(c[-1], 8000)
-    docs = poi._k("search/keyword.json", query=c, x=x, y=y, radius=min(lim, 20000), sort="distance")
+    near = lambda d: int(d.get("distance") or 99999) <= lim
     sch = _school(c)
-    if not sch and c[-1] in "초중고" and not c.endswith("여고"):
+    if sch:
+        stem, full = sch
+        return any(near(d) and (d.get("place_name") or "").replace(" ", "") == stem + full
+                   for d in poi._k("search/keyword.json", query=stem + full, category_group_code="SC4", x=x, y=y, radius=lim, sort="distance"))
+    if c[-1] in "초중고" and not c.endswith("여고"):
         return False
-    for d in docs[:5]:
-        pn = (d.get("place_name") or "").replace(" ", "")
-        cat = d.get("category_name") or ""
-        if int(d.get("distance") or 99999) > lim:
-            continue
-        if sch:
-            stem, full = sch
-            if pn == stem + full and "학교" in cat:
-                return True
-        elif c.endswith("역"):
-            if pn.startswith(c) and ("역" in cat.split(">")[-1] or "지하철" in cat or "기차" in cat):
-                return True
-        elif pn.startswith(c) or pn == c:
+    if c.endswith("역"):
+        if any(near(d) and (d.get("place_name") or "").replace(" ", "").startswith(c)
+               for d in poi._k("search/keyword.json", query=c, category_group_code="SW8", x=x, y=y, radius=lim, sort="distance")):
             return True
-    return False
+        lim = 6000   # 기차역(KTX·SRT)
+        return any(near(d) and (d.get("place_name") or "").replace(" ", "").startswith(c) and "기차" in (d.get("category_name") or "")
+                   for d in poi._k("search/keyword.json", query=c, x=x, y=y, radius=lim))
+    return any(near(d) and (d.get("place_name") or "").replace(" ", "").startswith(c)
+               for d in poi._k("search/keyword.json", query=c, x=x, y=y, radius=min(lim, 20000)))
 
 
 def pick(cnt, x, y, n=5):
