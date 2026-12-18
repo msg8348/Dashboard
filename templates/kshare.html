@@ -20,12 +20,14 @@
   html,body{background:#eef1f4}
   body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.2px}
   .wrap{position:relative;z-index:1;background:#eef1f4;min-height:100vh;max-width:560px;margin:0 auto;padding:0 14px calc(150px + env(safe-area-inset-bottom))}
-  .top{position:sticky;top:0;z-index:5;background:#eef1f4;padding:calc(12px + env(safe-area-inset-top)) 2px 8px}
+  .top{position:sticky;top:0;z-index:5;background:#eef1f4;padding:10px 2px 8px}
   .seg{display:flex;background:#e2e6ec;border-radius:12px;padding:3px;gap:3px}
-  .seg button{flex:1;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:9px 4px;cursor:pointer}
+  .seg button{flex:1;font:inherit;font-size:13.5px;white-space:nowrap;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:9px 4px;cursor:pointer}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
-  h1{font-size:22px;font-weight:900;margin:12px 2px 2px}
-  .sub{font-size:12.5px;color:var(--muted);margin:0 2px}
+  .hd{padding:calc(14px + env(safe-area-inset-top)) 2px 0}
+  h1{font-size:24px;font-weight:900;margin:0 0 3px}
+  .sub{font-size:12.5px;color:var(--muted);margin:0 2px}.sub b{color:var(--blue);font-weight:800}
+  h2{font-size:18px;font-weight:900;margin:8px 2px 2px}
   .tabs{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 0;padding:0 14px 2px;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
   .tabs button{flex:none;font:inherit;font-size:13.5px;font-weight:700;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer}
@@ -58,6 +60,7 @@
   .mode{display:flex;background:#f1f3f6;border-radius:10px;padding:3px;gap:3px;margin-bottom:8px}
   .mode button{flex:1;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);border:0;background:none;border-radius:8px;padding:7px 0;cursor:pointer}
   .mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .gos{display:flex;gap:8px}.gos .go{flex:1;min-width:0;white-space:nowrap;font-size:15.5px}
   .go{display:block;width:100%;font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;padding:14px 0;background:#fee500;color:#191919;cursor:pointer}
   .go:disabled{opacity:.45}
   .gr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #f2f4f7;font-size:14.5px}
@@ -76,6 +79,28 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
   .chips button{font:inherit;font-size:13.5px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
   .chips button.on{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+  .cf{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f2f4f7}
+  .cf:first-of-type{border-top:0}
+  .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:700}.cf .t small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sl{display:flex;gap:5px;flex:none}
+  .sl span{font-size:12px;font-weight:800;border-radius:8px;padding:5px 8px;white-space:nowrap}
+  .sl .ok{background:var(--teal-bg);color:var(--teal)}.sl .no{background:var(--red-bg);color:var(--red)}.sl .wt{background:#f1f3f6;color:var(--muted)}
+  .sum{display:flex;gap:6px;margin-top:10px}.sum div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 0;text-align:center}
+  .sum b{display:block;font-size:20px;font-weight:900}.sum small{font-size:12px;color:var(--muted)}
+  .wk{display:flex;justify-content:space-between;gap:4px;margin-top:6px}.wk div{flex:1;text-align:center;font-size:11.5px;color:var(--muted)}
+  .wk i{display:block;height:8px;border-radius:4px;margin:0 auto 4px;width:100%;background:var(--teal)}.wk i.p{background:linear-gradient(90deg,var(--teal) 75%,var(--red) 75%)}.wk i.z{background:#e2e6ec}
+  .mock{display:inline-block;font-size:11px;font-weight:800;color:var(--amber);background:var(--amber-bg);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
+  .lock{position:fixed;inset:0;z-index:50;background:#eef1f4;display:flex;flex-direction:column;align-items:center;padding:calc(90px + env(safe-area-inset-top)) 24px 0;text-align:center}
+  .lock h1{margin:0 0 6px}.lock p{font-size:13.5px;color:var(--muted);min-height:20px}
+  .lock input{width:220px;height:60px;margin-top:18px;border:1.5px solid #cfd6de;border-radius:14px;background:#fff;font:inherit;font-size:30px;font-weight:900;letter-spacing:16px;text-align:center;color:var(--ink)}
+  .lock input:focus{outline:0;border-color:#fee500;box-shadow:0 0 0 3px rgba(254,229,0,.45)}
+  .sub2{display:flex;gap:6px;margin:12px 0 2px}
+  .sub2 button{flex:1;font:inherit;font-size:13.5px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:10px;padding:9px 0;cursor:pointer}
+  .sub2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pv{background:#fff;border:1px dashed #c3cad4;border-radius:14px;padding:14px;margin-top:10px}
+  .pv .sl2{border-radius:10px;background:#f6f7f9;color:var(--muted);font-size:13px;text-align:center;padding:14px 8px;margin-top:8px}
+  .pv .sl2.img{padding:46px 8px}
+  .pv h5{font-size:12px;color:var(--muted);font-weight:700;margin-top:12px}.pv h5:first-child{margin-top:0}
   [hidden]{display:none!important}
 {% include "_tcard_css.html" %}
   /* 카드 이미지를 만드는 곳: 화면 뒤에 깔아 둠 (이미지에는 카드만 찍힘) */
@@ -85,29 +110,58 @@
 </style>
 </head>
 <body>
+<div class="lock" id="lock"><h1>오늘의 공유</h1><p id="lm">비밀번호 확인 중…</p><input id="lp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="····" hidden></div>
 <div id="rend" aria-hidden="true"></div>
 <div class="wrap">
+  <div class="hd"><h1>오늘의 공유</h1><p class="sub" id="dl">불러오는 중…</p></div>
   <div class="top">
-    <div class="seg" id="pg"><button type="button" class="on" data-p="1">① 오늘의 공유</button><button type="button" data-p="2">② 오늘 보낼 방</button></div>
+    <div class="seg" id="pg"><button type="button" class="on" data-p="1">① 오늘의 공유</button><button type="button" data-p="2">② 오픈톡 Check List</button><button type="button" data-p="3">③ 네이버카페</button></div>
   </div>
   <section id="p1">
-    <h1>오늘의 공유</h1><p class="sub" id="dl">불러오는 중…</p>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
   </section>
   <section id="p2" hidden>
-    <h1>오늘 보낼 방</h1><p class="sub" id="d2"></p>
+    <h2>오픈톡 Check List</h2><p class="sub" id="d2"></p>
     <div id="rooms"></div>
     <button type="button" class="btn2" id="addb">+ 방 추가</button>
     <button type="button" class="btn2" id="edb">방 편집</button>
     <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“보내기”를 누르면 그 방 시·도에서 ①에 체크한 사진으로 공유창이 열려요.<br>카톡에서 실제로 어느 방을 골랐는지는 알 수 없어서 “보냄”은 체크리스트예요. 잘못 눌렸으면 “보냄”을 눌러 되돌려요.<br>①에서 ‘주요거래 따로’를 골라 두면 방마다 ① 주요거래 → ② 카드 순서로 두 번 눌러요.<br>날짜가 바뀌면(0시) 모두 “보내기”로 돌아가요.</p>
   </section>
+  <section id="p3" hidden>
+    <h2>네이버카페 자동 글쓰기<span class="mock">시안</span></h2><p class="sub"><b>12월 18일(금)</b> · 오전 09:10 · 오후 17:10</p>
+    <div class="sub2" id="cfs"><button type="button" class="on" data-c="st">게시 현황</button><button type="button" data-c="pv">지역별 미리보기</button></div>
+    <div id="cpv" hidden>
+      <div class="tabs" id="ctabs"></div>
+      <div class="pv">
+        <h5>제목</h5><div class="sl2" id="pvt">글 제목 자리</div>
+        <h5>대표 이미지</h5><div class="sl2 img">이미지 자리 (주요거래 · 카드 등)</div>
+        <h5>본문</h5><div class="sl2">본문 자리 — 들어갈 내용은 회의 후 정해요</div>
+        <h5>링크</h5><div class="sl2">옆집얼마 링크 (?from=cafe)</div>
+      </div>
+      <p class="note">지역을 고르면 그 지역 카페에 올라갈 글을 올리기 전에 미리 볼 수 있어요.</p>
+    </div>
+    <div id="cst">
+    <div class="sum"><div><b style="color:var(--teal)">7</b><small>올라감</small></div><div><b style="color:var(--red)">1</b><small>실패</small></div><div><b style="color:var(--muted)">2</b><small>예정</small></div></div>
+    <div class="box"><h3><span>카페별 오늘</span><span class="cnt">10건 중 7건</span></h3>
+      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">오후 실패 · 하루 글 수 제한</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="no">오후 ✕</span></div></div>
+      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
+      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
+    </div>
+    <div class="box"><h3><span>최근 7일</span><span class="cnt">68 / 70건</span></h3>
+      <div class="wk"><div><i></i>12</div><div><i></i>13</div><div><i class="p"></i>14</div><div><i></i>15</div><div><i></i>16</div><div><i class="p"></i>17</div><div><i class="z"></i>18</div></div>
+    </div>
+    <p class="note">자동 글쓰기가 정해진 시각에 카페마다 글을 올렸는지 보여줘요. ✓ 를 누르면 올라간 글이 열려요.<br>실패하면 이유(로그인 만료·글 수 제한·게시판 권한)를 같이 보여주고 휴대폰 알림도 보내요.<br>글 내용·카페 목록은 회의 후 정해요.</p>
+    </div>
+  </section>
 </div>
 <div class="foot" id="foot">
   <div class="in">
     <div class="stat" id="stat"></div>
-    <div class="mode" id="mode"><button type="button" class="on" data-m="all">묶어 보내기</button><button type="button" data-m="mj">주요거래 따로</button><button type="button" data-m="one">하나씩 보내기</button></div>
-    <button type="button" class="go" id="go" disabled>카톡 공유</button>
+    <div class="mode" id="mode"><button type="button" class="on" data-m="mj">주요거래 따로</button><button type="button" data-m="all">묶어 보내기</button><button type="button" data-m="one">하나씩 보내기</button></div>
+    <div class="gos"><button type="button" class="go" id="go" disabled>바로 공유</button><button type="button" class="go ck" id="ck">체크리스트 확인</button></div>
   </div>
 </div>
 <div class="dim" id="dim" hidden></div>
@@ -127,11 +181,12 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('ks_' + k)
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const eok = p => { const e = Math.floor(p / 1e4), r = p % 1e4; return (e ? e + '억' : '') + (r ? r.toLocaleString() : '') || '0'; };
+const dday = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))); return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${'일월화수목금토'[t.getUTCDay()]})`; };
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
 const TYPES = [['84타입', 'p84'], ['59타입', 'p59'], ['기타', 'px']];
 const MAXN = 15, SHOWN = 7;
 const nm = s => (SIDOS.find(x => x[1] === s) || [s])[0];
-const ST = { s: LS.get('sido', SIDOS[0] && SIDOS[0][1]), p: 1, mode: LS.get('mode', 'all'), open: {} };
+const ST = { s: LS.get('sido', SIDOS[0] && SIDOS[0][1]), p: 1, mode: LS.get('mode', 'mj'), open: {} };
 if (!SIDOS.some(x => x[1] === ST.s)) ST.s = SIDOS[0][1];
 
 // ---------- 데이터: 그 시·도 실거래 페이지의 오늘 신규 매매·분양권 (주요거래와 같은 목록) ----------
@@ -274,7 +329,7 @@ function status(msg) {
   else $('stat').textContent = ST.mode === 'one' ? `${Math.min(oneI + 1, fs.length)}번째 사진을 보낼 차례 · 공유창에서 ‘이미지 저장’도 돼요` : `${fs.length}장 준비 완료 · 공유창에서 ‘이미지 ${fs.length}개 저장’도 돼요`;
   go.disabled = !fs || !fs.length;
   const ps = fs && ST.mode === 'mj' ? parts(ST.s) : [];
-  go.textContent = !cnt ? '고른 사진이 없어요' : ps.length > 1 ? (oneI ? `② 카드 ${ps[1].length}장 카톡 공유` : '① 주요거래 카톡 공유') : ST.mode === 'one' && fs ? `${Math.min(oneI + 1, fs.length)} / ${fs.length} 카톡 공유` : `${cnt}장 카톡 공유`;
+  go.textContent = !cnt ? '고른 사진 없음' : ps.length > 1 ? (oneI ? `② 카드 ${ps[1].length}장 공유` : '① 주요거래 공유') : ST.mode === 'one' && fs ? `${Math.min(oneI + 1, fs.length)} / ${fs.length} 공유` : `${cnt}장 바로 공유`;
 }
 
 // ---------- ① 화면 ----------
@@ -289,7 +344,7 @@ async function draw() {
   const d = await load(s);
   if (s !== ST.s) return;
   const v = selOf(s, d), set = new Set(v.ids);
-  $('dl').textContent = `${d.d.slice(4, 6) | 0}월 ${d.d.slice(6) | 0}일 공개분 · 신규 ${d.n.toLocaleString()}건 · 신고가 ${d.hi}건`;
+  $('dl').innerHTML = `<b>${dday(d.d)}</b> 공개분 · ${esc(nm(s))} 신규 ${d.n.toLocaleString()}건 · 신고가 ${d.hi}건`;
   let h = d.n ? `<div class="box mj" id="mjrow"><span class="th" id="mjth"></span><div><b>주요거래 이미지</b><small>${esc(nm(s))} 신규 ${d.n}건 · 신고가 ${d.hi}건</small></div><span class="cb${v.mj ? ' on' : ''}">✓</span></div>` : '';
   for (const [k, pc] of TYPES) {
     const rs = d.rows[k], sel = rs.filter(r => set.has(r.id)).length, open = ST.open[k] || rs.length <= SHOWN + 1;
@@ -330,7 +385,7 @@ async function rooms() {
   const by = {};
   R.forEach(r => (by[r.s] = by[r.s] || []).push(r));
   const done = R.filter(r => S.r[r.id]).length;
-  $('d2').textContent = `${kst().slice(4, 6) | 0}월 ${kst().slice(6) | 0}일 · ${R.length}곳 중 ${done}곳 보냈어요`;
+  $('d2').innerHTML = `<b>${dday(kst())}</b> · ${R.length}곳 중 ${done}곳 보냈어요`;
   if (!R.length) { $('rooms').innerHTML = '<div class="box"><div class="empty">아직 등록한 방이 없어요<br>아래 “+ 방 추가”로 넣어 주세요</div></div>'; return; }
   let h = '';
   for (const [n, s] of SIDOS) {
@@ -381,12 +436,42 @@ $('edb').onclick = () => { EDIT = !EDIT; $('edb').textContent = EDIT ? '편집 �
 
 $('pg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  ST.p = +b.dataset.p; [...$('pg').children].forEach(x => x.classList.toggle('on', x === b));
-  $('p1').hidden = ST.p !== 1; $('p2').hidden = ST.p !== 2; $('foot').hidden = ST.p !== 1;
+  page(+b.dataset.p);
+};
+function page(n) {
+  ST.p = n; [...$('pg').children].forEach(x => x.classList.toggle('on', +x.dataset.p === n));
+  $('p1').hidden = n !== 1; $('p2').hidden = n !== 2; $('p3').hidden = n !== 3; $('foot').hidden = n !== 1;
   scrollTo(0, 0);
   if (ST.p === 2) { rooms(); prepRooms(); } else status();
 };
+$('ck').onclick = () => page(2);
+let CS = ST.s;   // ③ 미리보기 지역
+function cafeTabs() { $('ctabs').innerHTML = SIDOS.map(([n, s]) => `<button type="button" data-s="${s}" class="${s === CS ? 'on' : ''}">${esc(n)}</button>`).join(''); $('pvt').textContent = `${nm(CS)} 글 제목 자리`; }
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; CS = b.dataset.s; cafeTabs(); };
+$('cfs').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('cfs').children].forEach(x => x.classList.toggle('on', x === b)); $('cst').hidden = b.dataset.c !== 'st'; $('cpv').hidden = b.dataset.c !== 'pv'; if (b.dataset.c === 'pv') cafeTabs(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ST.p === 2) rooms(); });   // 카톡에서 돌아왔을 때 · 0시 지나면 초기화
+// ---------- 잠금: 숫자 4자리 비밀번호 (현황 페이지에서 설정) → 180일 동안 이 기기·홈 화면 앱에서 다시 안 물음 ----------
+const AUTH = 'https://nextdoorprice-stats.newreds22.workers.dev';
+async function unlock() {
+  const tok = LS.get('tok', '');
+  if (tok) {
+    const r = await fetch(AUTH + '/api/pin/check', { method: 'POST', headers: { 'x-tok': tok } }).then(r => r.json()).catch(() => ({ ok: true }));   // 연결이 안 되면 그대로 열어 둠
+    if (r.ok) { $('lock').hidden = true; return; }
+    LS.set('tok', '');
+  }
+  const lp = $('lp'); lp.hidden = false; $('lm').textContent = '숫자 4자리 비밀번호'; setTimeout(() => lp.focus(), 50);
+  lp.oninput = async () => {
+    lp.value = lp.value.replace(/\D/g, '').slice(0, 4);
+    if (lp.value.length < 4) return;
+    lp.disabled = true;
+    const r = await fetch(AUTH + '/api/pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: lp.value, app: 'share' }) }).then(r => r.json()).catch(() => ({ error: 'net' }));
+    lp.disabled = false; lp.value = '';
+    if (r.tok) { LS.set('tok', r.tok); $('lock').hidden = true; return; }
+    $('lm').textContent = r.error === 'pin' ? `비밀번호가 맞지 않아요 (남은 횟수 ${r.left})` : r.error === 'locked' ? '오늘은 더 넣을 수 없어요 — 현황 페이지에서 접속 키로 다시 설정해 주세요' : r.error === 'unset' ? '비밀번호가 아직 없어요 — 현황 페이지에서 설정해 주세요' : '연결이 안 돼요 — 잠시 뒤 다시';
+    lp.focus();
+  };
+}
+unlock();
 tabs(); draw();
 </script>
 </body>
