@@ -328,6 +328,15 @@ HEAD = ("<script>(function(){var d=document.documentElement,m,q=window.matchMedi
         "var h;try{Object.defineProperty(window,'html2canvas',{configurable:true,get:function(){return h},set:function(f){"
         "h=typeof f!=='function'?f:function(el,o){o=Object.assign({},o);var c=o.onclone;o.onclone=function(x,y){x.documentElement.classList.remove('dk');return c&&c(x,y)};return f(el,o)}}})}catch(e){}"
         "})()</script>"
+        # PC 화면(넓은 화면+마우스): search.js 가 PC 배치(#pcs)를 만들기 전 모바일 화면이 잠깐 보이지 않게 가림 — 조건은 search.js 와 같게
+        # search.js 가 없는 페이지면 바로, 그 밖에도 3초 지나면 무조건 다시 보이게 (안전장치)
+        "<script>(function(){var d=document.documentElement,n=navigator;try{if(window.top!==window||n.standalone||/[?&](pc=1|pw=)/.test(location.search)"
+        "||/bot|crawl|spider|slurp|yeti|daum|headless|lighthouse/i.test(n.userAgent)||matchMedia('(display-mode: standalone)').matches"
+        "||!matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches)return}catch(e){return}"
+        "d.classList.add('pcb');var s=document.createElement('style');s.textContent='html.pcb body>*:not(#pcs){visibility:hidden!important}';document.head.appendChild(s);"
+        "var off=function(){d.classList.remove('pcb')};setTimeout(off,3000);"
+        "document.addEventListener('DOMContentLoaded',function(){if(window.Capacitor||!document.querySelector('script[src*=\\\"search.js\\\"]'))off()})"
+        "})()</script>"
         '<link rel="stylesheet" href="/dark.css?v={av}">')
 _cache = {}
 

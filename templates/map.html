@@ -515,6 +515,7 @@
   $('sbd').addEventListener('scroll', moreHint, { passive: true });
   let glT = 0;
   function glide(fn, from) {
+    if (document.documentElement.classList.contains('pcm')) { fn(); SH.style.transition = ''; SH.style.height = ''; return; }   // PC: 카드는 바로 제 크기로 (자라는 동안 크기가 움직이고 스크롤바가 잠깐 생기던 것)
     const h0 = from != null ? from : SH.offsetHeight;
     fn();
     SH.style.transition = 'none'; SH.style.height = ''; const h1 = SH.offsetHeight;
