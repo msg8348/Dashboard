@@ -232,6 +232,12 @@ function story(h, mode) {
   const josa = bn && /[가-힣]$/.test(bn) && (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? '이' : '가';
   const scale = [h.fl ? `최고 ${h.fl}층` : '', h.bd ? `${h.bd}개동` : ''].filter(Boolean).join(', ');
   const apt = (h.kind ? esc(h.kind) + ' ' : '') + '아파트';
+  const where = (() => {   // '부산광역시 사상구 엄궁동 …' → '부산시 사상구 엄궁동'
+    const t = (h.addr || '').split(/\s+/).filter(Boolean), k = h.d ? t.indexOf(h.d) : -1;
+    const w = k > 0 ? t.slice(0, k + 1) : t.slice(0, (t.findIndex((x, i) => i > 0 && /[구군]$/.test(x)) + 1) || 2);
+    if (w[0]) w[0] = w[0].replace(/^(서울|부산|대구|인천|광주|대전|울산)(특별|광역)시$/, '$1시').replace(/^세종특별자치시$/, '세종시').replace(/^제주특별자치도$/, '제주도').replace(/^강원특별자치도$/, '강원도').replace(/^전북특별자치도$/, '전북');
+    return w.join(' ');
+  })();
   const sp = h.ty.some(t => t[3] != null) ? h.ty.reduce((a, t) => a + (t[3] || 0), 0) : null;
   const spP = sp && h.tot ? Math.round(sp / h.tot * 100) : 0;
   const g = {};
@@ -251,7 +257,7 @@ function story(h, mode) {
   if (mode === 'md') {
     const sec = (t, items) => items.length ? `<h3>${t}</h3><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
     return `<div class="sec story md">${[
-      sec('시공', [bn && `${M(esc(bn))} · ${B(apt)}`, scale && esc(scale)].filter(Boolean)),
+      sec('시공', [bn && `${M(esc(bn))} · ${B(apt)}`, where && esc(where), scale && esc(scale)].filter(Boolean)),
       sec('공급', h.tot ? [`총 ${M(h.tot.toLocaleString() + '세대')}`, sp && `특별공급 <b class="v">${sp.toLocaleString()}세대 (${spP}%)</b> <small>신혼부부·생애최초 등</small>`, sp && `일반공급 <b class="bl">${(h.tot - sp).toLocaleString()}세대 (${100 - spP}%)</b>`].filter(Boolean) : []),
       sec('가장 많은 평형', top && top[1].n && many ? [`${M(top[0] + '타입')} ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? ` (${Math.round(top[1].n / h.tot * 100)}%)` : ''}`, price && `분양가 ${Y(price)} <small>최고가 기준</small>`].filter(Boolean) : []),
       sec('입주', mvT ? [`${G(mvT)} 예정${left ? ` · 지금부터 ${B(left)} 뒤` : ''}`] : []),
@@ -259,7 +265,7 @@ function story(h, mode) {
       sec('규제', [h.reg && h.reg.length ? B(esc(h.reg.join(' · '))) : '<b class="gr">비규제</b> <small>투기과열지구·조정대상지역 아님</small>'])].join('')}</div>`;
   }
   const out = [];
-  out.push(`${bn ? M(esc(bn)) + josa + ' 짓는 ' : '이 단지는 '}${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
+  out.push(`${bn ? M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}`);
   if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 <b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 ${B('일반공급')}으로 나와요.` : ''}`);
   if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${Y(price)}이에요.` : ''}`);
   else if (top && price) out.push(`${M(top[0] + '타입')} 분양가는 최고가 기준 ${Y(price)}이에요.`);
