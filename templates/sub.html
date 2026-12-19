@@ -323,7 +323,7 @@ function schBox(h, tl, fv) {
   return sw + `<div class="cal">${c}</div><div class="lg">${Object.entries(EVC).filter(([k]) => used.has(k)).map(([, [cl, l]]) => `<span style="--c:${cl}">${l}</span>`).join('')}</div>` + nx;
 }
 function detailBind(h, tl) {
-  { const b = $('det').querySelector('.sc .bf'); if (b) { b.onpointerdown = () => briefP(h); b.onclick = e => { e.preventDefault(); shareBrief(h, b); }; } }
+  { const b = $('det').querySelector('.sc .bf'); if (b) { b.onclick = e => { e.preventDefault(); shareBrief(h, b); }; } }
   $('det').querySelectorAll('#sch .sw2 button').forEach(b => b.onclick = () => { try { localStorage.setItem('ndp_subcal', b.dataset.v); } catch (e) {} $('sch').innerHTML = '<h2>청약 일정</h2>' + schBox(h, tl); detailBind(h, tl); });
   $('det').querySelectorAll('#area .tch button').forEach(b => b.onclick = () => { TI = +b.dataset.i; $('area').querySelector('.ab').outerHTML = areaBody(h); $('area').querySelectorAll('.tch button').forEach(x => x.classList.toggle('on', x === b)); });
 }
@@ -484,13 +484,14 @@ async function briefFile(h) {
 async function shareBrief(h, btn) {
   if (btn.getAttribute('aria-busy')) return;
   btn.setAttribute('aria-busy', '1');
+  const lb = btn.lastChild, t0 = lb.textContent; lb.textContent = '만드는 중…';
   try {
     const f = await briefP(h);
     try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|sub'); } catch (e) {}   // 이미지 저장·공유 횟수 (개인정보 없음)
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') throw e; } }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
   } catch (e) { alert('이미지를 만들지 못했어요'); }
-  finally { btn.removeAttribute('aria-busy'); }
+  finally { btn.removeAttribute('aria-busy'); lb.textContent = t0; }
 }
 // 입지: 지도 미리보기(누르면 지도 화면) · 걸어서 몇 분(원형 — 20분이면 한 바퀴) · 반경 500m 학원·음식점 수
 function locBox(h, P) {
