@@ -198,6 +198,7 @@ function period(p) {   // 주 = 월~일, 달 = 1일~말일
 const stg = (m, c) => m <= 5 ? `<span class="${c} stg s1">초역세</span>` : m <= 10 ? `<span class="${c} stg">역세</span>` : '';   // 역세권 칩 (단지 페이지와 같은 기준: 도보 5분 이내 초역세 · 10분 이내 역세)
 const ugChip = (h, n) => h.sl && h.sl.st && String(n || '').replace(/역$/, '').includes(h.sl.st.replace(/역$/, '')) ? `<span class="ugc${h.sl.ug ? '' : ' p'}">${h.sl.ug ? '지하 연결' : '연결 협의'}</span>` : '';   // 모집공고문: 역과 지하로 이어짐 / 연결통로 협의 중
 const slText = h => { const L = h.sl; return L ? [L.m ? `${esc(L.st)}까지 ${L.m}m` : '', L.ug ? `지하로 역까지 이동할 수 있음${L.x ? ` (${esc(L.x)}은 불가)` : ''}` : '', L.plan ? '역 연결통로·출입구는 관할관청 협의 후 설치' : ''].filter(Boolean).join(' · ') : ''; };
+const hhT = (h, s) => h.hh > h.tot ? (s ? `총 ${h.hh.toLocaleString()}세대(분양 ${h.tot.toLocaleString()})` : `총 ${h.hh.toLocaleString()}세대 (분양 ${h.tot.toLocaleString()}세대)`) : h.tot ? h.tot.toLocaleString() + '세대' : '';   // 단지 전체 세대수를 알면 '총 4,470세대 (분양 2,759세대)'
 const bld = h => h.b ? h.b.replace(/\(주\)|주식회사/g, '').trim() : '';
 const BIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21V3l10 5v13M2 21h20M14 11h2M14 15h2"/></svg>';   // 건설사 칩 아이콘
 const tagsOf = h => [bld(h), h.cr ? `1순위 평균 ${h.cr} : 1` : '', ...(h.reg && h.reg.length ? h.reg : ['비규제']), h.kind].filter(Boolean);   // 건설사 맨 앞
@@ -303,7 +304,7 @@ function story(h, mode) {
   }
   const out = [];
   out.push(`${bn ? '\u0001' + M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}${moved ? '지은' : '짓는'} ${apt}예요.${scale ? ` ${scale} 규모예요.` : ''}${!mvT ? '' : moved ? (past && h.pbl ? ` ${G(ymK(h.pbl))}에 분양해서 \u0001${G(mvT)}에 입주했어요.` : ` \u0001${G(mvT)}에 입주했어요.`) : ` 입주는 \u0001${G(mvT)}${left ? `로, 지금부터 ${B(left)} 남았어요.` : ' 예정이에요.'}`}`);   // 입주도 첫 문단에 이어서
-  if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 ${V('공급해요', '공급했어요')}.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 \u0001<b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 \u0001${B('일반공급')}으로 ${V('나와요', '나왔어요')}.` : ''}`);
+  if (h.tot) out.push(`${h.hh > h.tot ? `총 ${M(h.hh.toLocaleString() + '세대')} 단지로, 그중 ${M(h.tot.toLocaleString() + '세대')}(${Math.round(h.tot / h.hh * 100)}%)를 청약으로 ${V('분양해요', '분양했어요')}. 나머지 ${(h.hh - h.tot).toLocaleString()}세대는 조합원·임대 등이에요.` : `모두 ${M(h.tot.toLocaleString() + '세대')}를 ${V('공급해요', '공급했어요')}.`}${sp ? ` ${h.hh > h.tot ? '분양분 중' : '그중'} <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 \u0001<b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 \u0001${B('일반공급')}으로 ${V('나와요', '나왔어요')}.` : ''}`);
   if (top && top[1].n && many) out.push(`가장 많이 ${V('나오는', '나온')} 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}${V('예요', '였어요')}.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}${V('이에요', '이었어요')}.` : ''}${price ? balT : ''}${midT}`);
   else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}${V('이에요', '이었어요')}.${balT}${midT}`);
   const loc = [];
@@ -442,7 +443,7 @@ function briefHTML(h, map) {
   // 요약: 시공·입주·세대 / 가까운 학교·역 / 84타입 최고 · 확장비 · 확장비 포함 / 중도금 한 줄
   let sum = '';
   if (main) {
-    const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
+    const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', hhT(h)].filter(Boolean).join(' · ');
     const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">${h.sca ? (h.r ? '배정' : '배정 예정') : '가까운 학교'}</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : '';
     let tiles = [[main + '타입 최고', mt[4] ? eok(mt[4]) : '-'], ['확장비', balIn ? '분양가 포함' : mb ? mb.toLocaleString() + '만' : '-'], ['확장비 포함', mt[4] ? eok(mt[4] + mb) : '-']];
     let mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
@@ -578,7 +579,7 @@ async function detail(id) {
   const ofc = official(h);
   const P = h.poi || {};
   $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><button class="fv${favHas(favPath(h)) ? ' on' : ''}" type="button" aria-label="관심 청약"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>${esc(h.n)}</h1><i class="st ${cls}">${lb}</i></div>
-      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
+      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', hhT(h, 1)].filter(x => x.trim()).join(' · '))}</div>
       ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정 예정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : ''}</div>
       ${`<div class="as">${h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}${h.url ? `<a class="ah" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 공고 ›</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div>`}</section>
     ${ofc}
@@ -629,7 +630,7 @@ function nowBox(h) {
 function recDetail(h) {
   const P = h.poi || {};
   $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><h1>${esc(h.n)}</h1><i class="st x">입주 완료</i></div>
-      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
+      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', hhT(h, 1)].filter(x => x.trim()).join(' · '))}</div>
       <div class="ad rl"><b>${ymK(h.pbl)} 분양</b>${h.cr ? ` · 1순위 평균 <b>${h.cr} : 1</b>` : ''}</div>
       ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : ''}</div>
       <div class="as">${h.ak ? `<a class="ah" href="${esc(h.ak)}">단지 시세 ›</a>` : h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div></section>

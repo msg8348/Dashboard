@@ -259,6 +259,8 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             out[-1]["bal"] = bal   # 타입별 발코니 확장비(만원) 또는 {_in:1} = 분양가에 포함
         if x.get("mid"):
             out[-1]["mid"] = x["mid"]
+        if (nt.get("total") or 0) > (out[-1]["tot"] or 0):
+            out[-1]["hh"] = nt["total"]   # 모집공고문 '공급규모 총 N세대' (조합원·임대 포함 단지 전체)
         if sls.get(h["id"]):
             out[-1]["sl"] = sls[h["id"]]   # 모집공고문: 지하철역 연결 {st, m, ug, plan, x}   # free 무이자 · defer 이자후불제
         if kws.get(h["id"]):
@@ -343,6 +345,9 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None, sba
         m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
         if m:
             hit += 1
+            hh = (CX.PAGE_INFO.get(f"{sdir}/{m[2]}") or (None,))[0]
+            if hh and hh > (o["tot"] or 0):
+                o["hh"] = hh   # 단지 전체 세대수 (단지 페이지와 같은 값) — 분양한 세대보다 많으면 '총 N세대 (분양 M세대)'
             q = pc.get(m[2]) or {}
             if q.get("x") and q.get("y"):   # 실거래 단지와 이어지면 단지 페이지와 같은 좌표·걸리는 시간 (학교·역 분이 단지정보와 다르지 않게)
                 o["poi"] = {k: q.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if q.get(k) is not None}
