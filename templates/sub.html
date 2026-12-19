@@ -288,7 +288,7 @@ function story(h, mode) {
   // 문단(점)마다 한 가지 색: 강조는 모두 굵게 + 그 문단의 형광펜 (시공 보라 · 공급 파랑 · 평형·분양가 노랑 · 입주 초록 · 입지 청록 · 규제 회색)
   const one = x => x.replace(/<span class="hl\d?">([\s\S]*?)<\/span>/g, '<em>$1</em>').replace(/<b(?: class="\w+")?>([\s\S]*?)<\/b>/g, '<em>$1</em>').replace(/\u0001<em>/g, '<em class="k">').replace(/\u0001/g, '');
   const kind = ['c1', h.tot ? 'c2' : null, (top && top[1].n && many) || (top && price) ? 'c3' : null, loc.length ? 'c5' : null, 'c6'].filter(Boolean);
-  return `<div class="sec story dot"><h2>한눈에 보기</h2>${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}${(h.hk || []).length ? `<div class="hkc"><span>분양사가 강조하는 곳</span>${h.hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</div>`;
+  return `<div class="sec story dot"><h2>한눈에 보기</h2>${out.map((x, i) => `<p class="${kind[i] || ''}">${one(x)}</p>`).join('')}${(h.hk || []).length ? `<div class="hkc"><span>분양사가 강조하는 주변 인프라</span>${h.hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</div>`;
 }
 // 청약 일정: 달력(기본) / 목록
 const EVC = { pb: ['#6fbf73', '모집공고'], sp: ['#3aa6c9', '특별공급'], r1: ['#7b6be0', '1순위'], r2: ['#e06aa8', '2순위'], win: ['#ef8a5a', '당첨 발표'], ct: ['#8f98a6', '계약'] };
