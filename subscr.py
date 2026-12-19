@@ -146,6 +146,11 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     keys = [f"sub:{h['id']}" for h in mine]
     poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in mine}, now, budget=300)
     poi.amen(pc, keys, "a1", budget=300)
+    try:   # 배정 예정 초등학교: 통학구역(학구도) 안에 들면 — 단지·분양권 페이지와 같은 방식 (입주 때 구역이 바뀔 수 있어 '예정')
+        import schoolzone
+        poi.assign(pc, keys, schoolzone.load(store, sd["key"], now.replace(tzinfo=None)), "z3", budget=300)
+    except Exception as e:
+        print(f"⚠️ 청약 배정학교 건너뜀: {str(e)[:120]}")
     poi.save(ppath, pc)
     lpath = os.path.join(store, "pdflink.json")   # 모집공고문 PDF 주소 (청약홈 공고 페이지에서 한 번만)
     try:
@@ -212,6 +217,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "bd": nt.get("bd", 0), "fl": nt.get("fl", 0),
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
+            **({"sca": 1} if (p.get("as") or [[None, None]])[0][1] else {}),   # 배정 예정 (도보 시간을 못 구하면 가까운 학교 그대로)
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
             **near_of(p, code, h),
         })
@@ -225,6 +231,8 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             out[-1]["hk"] = kws[h["id"]]   # 분양사가 강조하는 곳 (칩)
         if h["id"] in old:
             out[-1]["o"] = 1   # 청약 목록에서 숨김
+        if out[-1].get("sca"):
+            out[-1]["poi"]["sc"] = p["as"][0][:2]
         IDS[h["id"]] = sdir
         if h["id"] not in skip:
             SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])

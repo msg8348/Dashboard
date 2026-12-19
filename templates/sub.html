@@ -417,7 +417,7 @@ function briefHTML(h, map) {
   let sum = '';
   if (main) {
     const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
-    const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">가까운 학교</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분` : ''}</div>` : '';
+    const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">${h.sca ? '배정 예정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분` : ''}</div>` : '';
     const tiles = [[main + '타입 최고', mt[4] ? eok(mt[4]) : '-'], ['확장비', balIn ? '분양가 포함' : mb ? mb.toLocaleString() + '만' : '-'], ['확장비 포함', mt[4] ? eok(mt[4] + mb) : '-']];
     const mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
     sum = `<div class="sec qsum">${info ? `<div class="qi1">${esc(info)}</div>` : ''}${ln}<div class="qtl">${tiles.map(([a, b], j) => `<div class="${j === 2 ? 'qhl' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>${mid ? `<div class="qms">${mid}</div>` : ''}</div>`;
@@ -544,7 +544,7 @@ async function detail(id) {
   const P = h.poi || {};
   $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><button class="fv${favHas(favPath(h)) ? ' on' : ''}" type="button" aria-label="관심 청약"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>${esc(h.n)}</h1><i class="st ${cls}">${lb}</i></div>
       <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
-      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">가까운 학교</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
+      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정 예정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
       ${`<div class="as">${h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}${h.url ? `<a class="ah" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 공고 ›</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div>`}</section>
     ${ofc}
     <div class="sec" id="sch"><h2>청약 일정</h2>${schBox(h, tl)}</div>
