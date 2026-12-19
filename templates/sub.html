@@ -382,11 +382,12 @@ function typBox(h, img) {
   (h.ty || []).forEach(t => { const g = String(Math.round(parseFloat(t[0]) || t[1])); (grp[g] = grp[g] || []).push(t); });
   const gk = Object.keys(grp).sort((a, b) => a - b);
   if (!gk.length) return '';
+  const c59 = gk.filter(g => g === '59' || g === '84'), cmpT = c59.length ? c59 : gk;   // 59·84 만 비교 — 둘 다 분양 안 하면 이 단지 타입으로
   const top = a => a.reduce((m, t) => (t[4] || 0) > (m[4] || 0) ? t : m, a[0]);
   const balIn = h.bal && h.bal._in, balOf = t => h.bal && !balIn ? h.bal[t[0]] || 0 : 0;
   return `<div class="sec qtyp"${img ? '' : ' id="area"'}><h2>타입별 분양<small>최고 분양가 · 확장비 포함</small></h2>${gk.map(g => {
     const a = grp[g], t = top(a), tot = a.reduce((x, y) => x + (y[2] || 0), 0), sp = a.reduce((x, y) => x + (y[3] || 0), 0), subs = a.map(y => y[0].replace(/^\d+/, '')).filter(Boolean);
-    const bv = balOf(t), tp = (t[4] || 0) + bv, nr = ['59', '84'].includes(g) && tp ? (h.near[g] || []).slice(0, 5) : [];
+    const bv = balOf(t), tp = (t[4] || 0) + bv, nr = cmpT.includes(g) && tp ? (h.near[g] || []).slice(0, 5) : [];
     const all = [[h.n, tp, 1, -1, ''], ...nr.map((r, j) => [r[0], r[2], 0, j, r[4]])], mx = Math.max(...all.map(r => r[1]));
     return `<div class="qtg"><div class="qth"><b>${g}타입</b>${subs.length > 1 ? `<span class="qsb">${subs.map(esc).join('·')}</span>` : ''}<span class="qcn">${tot.toLocaleString()}세대${t[3] != null ? ` <small>(특공 ${sp} + 일반 ${tot - sp})</small>` : ''}</span></div>`
       + `<div class="qln2">최고 <b>${tp ? eok(tp) : '-'}</b>${bv ? ` <small>(확장비 ${bv.toLocaleString()}만 포함)</small>` : balIn ? ' <small>(확장비 포함)</small>' : ''}</div>`
