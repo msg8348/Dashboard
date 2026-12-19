@@ -445,7 +445,7 @@ function briefHTML(h, map) {
     let mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
     if (h.r) {   // 분양기록: 분양가 · 지금 시세 · 분양가 대비
       const g = recGroups(h).find(x => x.k === main), n = g && g.n, up = n ? n[0] - g.p : 0;
-      tiles = [[main + (g && g.inc ? '타입 (확장비 포함)' : '타입 분양가'), g ? eok(g.p) : '-'], ['지금 시세', n ? eok(n[0]) : '-'], ['분양가 대비', n ? (up < 0 ? '-' : '+') + eok(Math.abs(up)) : '-']];
+      tiles = [[main + (g && g.inc ? '타입 (확장비 포함)' : '타입 분양가'), g ? eok(g.p) : '-'], [`지금 시세 (${'{{ today }}'.slice(2, 4)}.${'{{ today }}'.slice(4, 6)})`, n ? eok(n[0]) : '-'], ['분양가 대비', n ? (up < 0 ? '-' : '+') + eok(Math.abs(up)) : '-']];
       mid = [h.cr ? `1순위 평균 경쟁률 <b>${h.cr} : 1</b>` : '', n ? `${main}타입 <b>${up < 0 ? '' : '+'}${Math.round(up / g.p * 100)}%</b> ${up < 0 ? '내렸어요' : '올랐어요'}.` : ''].filter(Boolean).join(' · ');
     }
     sum = `<div class="sec qsum">${info ? `<div class="qi1">${esc(info)}</div>` : ''}${ln}<div class="qtl">${tiles.map(([a, b], j) => `<div class="${j === 2 ? 'qhl' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>${mid ? `<div class="qms">${mid}</div>` : ''}</div>`;
