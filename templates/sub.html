@@ -110,7 +110,7 @@
   .seg2{display:flex;background:#e6e9ef;border-radius:10px;padding:3px;margin-bottom:6px}.seg2 button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:6px 0;border-radius:8px;color:var(--ink-2);border:0;background:none;cursor:pointer}.seg2 button.on{background:#fff;color:var(--ink)}
   .cmp{margin-top:8px;background:#f4f1fe;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink-2)}.cmp b{color:var(--vio2)}
   .btn{display:block;text-align:center;border-radius:12px;padding:13px 0;font-size:15px;font-weight:800;margin-top:6px;background:var(--navy);color:#fff}
-.story.dot{gap:7px;font-size:14px}.story.dot p{line-height:1.7}.story.dot h2{margin:0 0 1px;color:var(--ink)}   /* 제목 + 점 문단 (배경 없음) */.spx{display:block;font-size:10.5px;font-weight:700;color:#7048e8;margin-top:1px}html.dk .spx{color:#b3a4ff}.loc .mm{margin-bottom:12px}.mmk{position:absolute;inset:0;z-index:200;-webkit-tap-highlight-color:transparent}.wk{display:grid;gap:4px;margin-bottom:10px}.wk>div{text-align:center;min-width:0}.wk svg{width:60px;height:60px;display:block;margin:0 auto}.wk .r0,.wk .r1{fill:none;stroke-width:6}.wk .r0{stroke:#eef0f3}.wk .r1{stroke-linecap:round}.wk text{font:800 14px Pretendard,sans-serif;fill:var(--ink)}.wk span{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rc>div{display:flex;justify-content:space-between;align-items:center;background:#f6f7f9;border-radius:11px;padding:10px 13px}.rc span{font-size:13.5px;font-weight:700;color:#4a5566}.rc b{font-size:17px;font-weight:800}.rc .ac{color:#7048e8}.rc .fd{color:#d6336c}html.dk .wk .r0{stroke:#2a3342}html.dk .wk text{fill:#f2f5fa}html.dk .wk span{color:#c3cad5}html.dk .rc>div{background:#222a38}html.dk .rc span{color:#c3cad5}html.dk .rc .ac{color:#b3a4ff}html.dk .rc .fd{color:#ff8fb1}</style>
+.story.dot{gap:7px;font-size:14px}.story.dot p{line-height:1.7}.story.dot h2{margin:0 0 1px;color:var(--ink)}   /* 제목 + 점 문단 (배경 없음) */.spx{display:block;font-size:10.5px;font-weight:700;color:#7048e8;margin-top:1px}html.dk .spx{color:#b3a4ff}.loc .mm{margin-bottom:12px}.mmk{position:absolute;inset:0;z-index:200;-webkit-tap-highlight-color:transparent}.wk{display:grid;gap:4px;margin-bottom:10px}.wk>div{text-align:center;min-width:0}.wk svg{width:60px;height:60px;display:block;margin:0 auto}.wk .r0,.wk .r1{fill:none;stroke-width:6}.wk .r0{stroke:#eef0f3}.wk .r1{stroke-linecap:round}.wk text{font:800 14px Pretendard,sans-serif;fill:var(--ink)}.wk span{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rc>div{display:flex;justify-content:space-between;align-items:center;background:#f6f7f9;border-radius:11px;padding:10px 13px}.rc span{font-size:13.5px;font-weight:700;color:#4a5566}.rc b{font-size:17px;font-weight:800}.rc .ac{color:#7048e8}.rc .fd{color:#d6336c}html.dk .wk .r0{stroke:#2a3342}html.dk .wk text{fill:#f2f5fa}html.dk .wk span{color:#c3cad5}html.dk .rc>div{background:#222a38}html.dk .rc span{color:#c3cad5}html.dk .rc .ac{color:#b3a4ff}html.dk .rc .fd{color:#ff8fb1}.sc .am{position:relative;padding-right:52px}.shb{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:#5b6472;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.shb svg{width:23px;height:23px}.shb:disabled{opacity:.45}html.dk .shb{color:#aab4c5}</style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">청약단지</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
@@ -322,6 +322,7 @@ function schBox(h, tl) {
   return sw + `<div class="cal">${c}</div><div class="lg">${Object.entries(EVC).filter(([k]) => used.has(k)).map(([, [cl, l]]) => `<span style="--c:${cl}">${l}</span>`).join('')}</div>` + nx;
 }
 function detailBind(h, tl) {
+  { const b = $('det').querySelector('.shb'); if (b) { b.onpointerdown = () => newsFileP(h); b.onclick = () => shareNews(h, b); } }
   $('det').querySelectorAll('#sch .sw2 button').forEach(b => b.onclick = () => { try { localStorage.setItem('ndp_subcal', b.dataset.v); } catch (e) {} $('sch').innerHTML = '<h2>청약 일정</h2>' + schBox(h, tl); detailBind(h, tl); });
   $('det').querySelectorAll('#area .tch button').forEach(b => b.onclick = () => { TI = +b.dataset.i; $('area').querySelector('.ab').outerHTML = areaBody(h); $('area').querySelectorAll('.tch button').forEach(x => x.classList.toggle('on', x === b)); });
 }
@@ -347,6 +348,83 @@ function areaBody(h) {
   return `<div class="ab"><div class="ar"><div>전용면적<b>${t[1].toFixed(2)}㎡</b></div><div>공급면적<b>${sup ? sup.toFixed(2) + '㎡' : '-'}</b></div>
     <div>공급 세대<b>${(t[2] || 0).toLocaleString()}세대</b></div><div>일반공급<b>${t[3] != null && t[2] ? (t[2] - t[3]).toLocaleString() + '세대' : '-'}</b></div>
     <div>최고 분양가<b>${p ? eok(p) : '-'}</b></div><div>평당가<b>${sup || !p ? '' : '약 '}${py}</b></div></div>${pc}</div>`;
+}
+// 이미지로 저장·공유: 신문형 2단 한 장 (화면 밖에서 그려 html2canvas) → 공용 미리보기 창(search.js)에서 저장 · 공유
+const NEWSF = {};
+function newsFileP(h) { return NEWSF[h.id] = NEWSF[h.id] || newsFile(h).catch(e => { delete NEWSF[h.id]; throw e; }); }
+const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+function newsHTML(h) {
+  const P = h.poi || {}, sch = steps(h), fmt = x => x ? `${+x.slice(4, 6)}.${x.slice(6)}(${wd(x)})` : '-';
+  const tmp = document.createElement('div'); tmp.innerHTML = story(h);
+  const paras = [...tmp.querySelectorAll('.story p')].map(p => p.innerHTML);
+  const sido = (SIDOS.find(x => x[1] === S.s) || [''])[0], stl = status(h)[4] === 2 ? '청약 결과' : status(h)[4] === 1 ? '발표 대기' : '청약 일정';
+  const tyRows = h.ty.map(t => { const sup = t[5] || t[1] * 1.3, py = t[4] ? Math.round(t[4] / (sup / 3.3058)).toLocaleString() + '만' : '-', bl = h.bal && !h.bal._in && h.bal[t[0]];
+    return `<tr><td><b>${esc(t[0])}</b></td><td>${t[1]}㎡</td><td>${t[2] || '-'}${t[3] != null && t[2] ? `<small> / 일반 ${t[2] - t[3]}</small>` : ''}</td><td><b>${t[4] ? eok(t[4]) : '-'}</b>${bl ? `<small> +확장 ${bl.toLocaleString()}만</small>` : ''}</td><td>${py}</td></tr>`; }).join('');
+  const cmpRows = Object.entries(h.cmp || {}).map(([k, v]) => { const sc = (h.score || {})[k], ty = h.ty.find(t => t[0] === k), gen = ty && ty[3] != null && ty[2] ? ty[2] - ty[3] : null;
+    return `<tr><td><b>${esc(k)}</b></td><td>${v[2] || '-'}</td><td>${v[1] != null ? v[1].toLocaleString() : '-'}</td><td class="cr">${v[0] != null ? v[0] + ' : 1' : v[2] && v[1] < v[2] ? '미달' : '-'}</td><td>${sc ? sc[0] + '~' + sc[1] + '점' : '-'}</td></tr>`; }).join('');
+  const near = ['59', '84'].filter(t => (h.near[t] || []).length).map(t => `<div class="nt"><h4>${t}타입 주변 최근 1년 최고가</h4>${h.near[t].slice(0, 4).map(r => `<p><span>${esc(r[0])}<small> ${esc(r[1] || '')}</small></span><b>${eok(r[2])}</b></p>`).join('')}${h.avg[t] ? `<p class="me"><span>이 단지 ${t}타입 평균 분양가</span><b>${eok(h.avg[t])}</b></p>` : ''}</div>`).join('');
+  const W = [P.st && ['가까운 역', P.st[0], P.st[1] + '분'], P.sc && ['가까운 학교', P.sc[0], P.sc[1] + '분'], P.mt && ['대형마트', P.mt[0].split(' ')[0], P.mt[1] + '분'], P.bus && ['버스 정류장', '', P.bus[1] + '분'], P.ac != null && ['학원', '반경 500m', P.ac + '곳'], P.fd != null && ['음식점·카페', '반경 500m', P.fd + '곳']].filter(Boolean);
+  const box = [h.mid === 'free' ? '중도금 <b>무이자</b>' : h.mid === 'defer' ? '중도금 <b>이자후불제</b>' : '', h.bal && h.bal._in ? '발코니 확장 <b>분양가 포함</b>' : ''].filter(Boolean).join(' · ');
+  const dl = `${TODAY.slice(0, 4)}년 ${+TODAY.slice(4, 6)}월 ${+TODAY.slice(6)}일 ${wd(TODAY)}요일`, hk = h.hk || [];
+  return `<style>
+#np{position:fixed;left:-20000px;top:0;width:1080px;background:#fbfaf6;color:#1b1f2a;padding:34px 40px 24px;font-family:Pretendard,sans-serif;letter-spacing:-.2px}
+#np .mh{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:4px double #1b1f2a;padding-bottom:10px}#np .mh .t{font-family:'Noto Serif KR',serif;font-size:40px;font-weight:900;letter-spacing:-1.5px;line-height:1}#np .mh .t small{font-family:Pretendard,sans-serif;font-size:15px;font-weight:700;color:#6b7280;margin-left:12px;letter-spacing:0}#np .mh .r{text-align:right;font-size:13px;color:#4b5563;font-weight:600;line-height:1.5}#np .mh .r b{color:#5b3cc4}
+#np .hl{padding:18px 0 12px;border-bottom:1px solid #1b1f2a}#np .kick{display:inline-block;background:#1b1f2a;color:#fff;font-size:13px;font-weight:800;padding:3px 9px;margin-bottom:8px}#np h1{font-family:'Noto Serif KR',serif;font-size:50px;font-weight:900;letter-spacing:-2px;line-height:1.15;margin:0;color:#1b1f2a}#np .deck{font-size:17px;color:#374151;margin-top:8px;font-weight:600}
+#np .sch{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #1b1f2a}#np .sch div{padding:10px 12px;border-right:1px solid #d6d3c9}#np .sch div:last-child{border:0}#np .sch span{display:block;font-size:12px;color:#6b7280;font-weight:700}#np .sch b{font-size:19px;font-weight:800;color:#1b1f2a}
+#np .cols{display:grid;grid-template-columns:1.05fr 1fr;margin-top:14px;align-items:start}#np .cols>div{padding:0 22px}#np .cols>div:first-child{padding-left:0;border-right:1px solid #1b1f2a}#np .cols>div:last-child{padding-right:0}
+#np h3{font-family:'Noto Serif KR',serif;font-size:20px;font-weight:900;border-top:3px solid #1b1f2a;padding-top:7px;margin:0 0 8px;letter-spacing:-.5px;color:#1b1f2a}#np section+section{margin-top:18px}
+#np .lead p{font-size:15px;line-height:1.75;margin:0 0 8px;color:#2b303b}#np .lead em{font-style:normal;font-weight:800;color:#1b1f2a}#np .lead em.k{color:#b4530a}#np .lead .tg{display:none}
+#np table{width:100%;border-collapse:collapse;font-size:13.5px}#np th{font-size:11.5px;color:#6b7280;font-weight:700;text-align:left;border-bottom:1.5px solid #1b1f2a;padding:5px 4px;background:none}#np td{padding:7px 4px;border-bottom:1px solid #e2dfd6;color:#1b1f2a;background:none;text-align:left}#np td b{color:#1b1f2a}#np td small{color:#6b7280;font-size:11.5px;font-weight:500}#np td.cr{color:#2754d6;font-weight:800}
+#np .wk{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#np .wk p{display:flex;justify-content:space-between;gap:8px;margin:0;padding:6px 0;border-bottom:1px dotted #bdb8aa;font-size:14px}#np .wk span{color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#np .wk b{font-weight:800;flex:none}
+#np .hk{margin-top:10px;font-size:13px;color:#4b5563;line-height:2}#np .hk i{font-style:normal;font-weight:800;color:#1b1f2a;background:#fff0b8;padding:2px 7px;margin:0 3px 0 0}
+#np .box{background:#1b1f2a;color:#fff;padding:11px 14px;margin-top:10px;font-size:14px}#np .box b{color:#ffd76a}
+#np .nt h4{font-size:13px;font-weight:800;margin:4px 0 4px;color:#4b5563}#np .nt+.nt h4{margin-top:12px}#np .nt p{display:flex;justify-content:space-between;margin:0;padding:5px 0;border-bottom:1px solid #e2dfd6;font-size:13.5px}#np .nt small{color:#8a8578}#np .nt b{color:#1b1f2a}#np .nt .me{background:#efeafc;padding:5px 6px;border:0;margin-top:3px}#np .nt .me b{color:#5b3cc4}
+#np .ft{display:flex;justify-content:space-between;border-top:4px double #1b1f2a;margin-top:18px;padding-top:9px;font-size:12px;color:#6b7280;font-weight:600}#np .ft b{color:#1b1f2a;font-size:14px}
+</style>
+<div class="mh"><div class="t">옆집얼마 청약신문<small>${esc(sido)} · 분양 브리핑</small></div><div class="r">${dl}<br><b>nextdoorprice.com</b></div></div>
+<div class="hl"><span class="kick">${stl} · ${esc(h.g)} ${esc(h.d)}</span><h1>${esc(h.n)}</h1><div class="deck">${[bld(h) && esc(bld(h)) + ' 시공', h.tot && '총 ' + h.tot.toLocaleString() + '세대', h.mv && h.mv.length === 6 && `${h.mv.slice(0, 4)}년 ${+h.mv.slice(4)}월 입주 예정`, h.reg && h.reg.length ? esc(h.reg.join('·')) : '비규제'].filter(Boolean).join(' · ')}</div></div>
+<div class="sch">${sch.map(([k, v]) => `<div><span>${k}</span><b>${fmt(v)}</b></div>`).join('')}</div>
+<div class="cols"><div class="cl">
+<section class="lead"><h3>한눈에 보기</h3>${paras.map(x => `<p>${x}</p>`).join('')}</section>
+${W.length ? `<section><h3>입지 · 걸어서</h3><div class="wk">${W.map(w => `<p><span>${w[0]}${w[1] ? ' · ' + esc(w[1]) : ''}</span><b>${w[2]}</b></p>`).join('')}</div>${hk.length ? `<div class="hk">분양사가 강조하는 주변 인프라 ${hk.slice(0, 5).map(x => `<i>${esc(x)}</i>`).join('')}</div>` : ''}</section>` : ''}
+</div><div class="cr2">
+${h.ty.length ? `<section><h3>타입별 분양가</h3><table><tr><th>타입</th><th>전용</th><th>세대</th><th>최고 분양가</th><th>평당가</th></tr>${tyRows}</table>${box ? `<div class="box">${box}</div>` : ''}</section>` : ''}
+${cmpRows ? `<section><h3>경쟁률 · 당첨 가점</h3><table><tr><th>타입</th><th>1순위 공급</th><th>접수</th><th>경쟁률</th><th>가점</th></tr>${cmpRows}</table></section>` : ''}
+${near ? `<section class="nr"><h3>주변 시세 비교</h3>${near}</section>` : ''}
+</div></div>
+<div class="ft"><span>청약홈 분양정보 · 국토부 실거래 · 카카오 지도 기준 · 평당가는 공급면적 기준</span><b>옆집얼마 nextdoorprice.com</b></div>`;
+}
+async function newsFile(h) {
+  await loadH2C();
+  if (!document.getElementById('nsf')) { const l = document.createElement('link'); l.id = 'nsf'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=block'; document.head.appendChild(l); }
+  const el = document.createElement('div'); el.id = 'np'; el.innerHTML = newsHTML(h); document.body.appendChild(el);
+  try {
+    if (document.fonts) await Promise.race([Promise.all([document.fonts.ready, document.fonts.load(`900 40px "Noto Serif KR"`, '옆집얼마청약신문' + h.n + '한눈에보기입지타입별분양가경쟁률당첨가점주변시세비교')]), new Promise(r => setTimeout(r, 3000))]);
+    { const L = el.querySelector('.cl'), R = el.querySelector('.cr2'), nr = R.querySelector('.nr');   // 양쪽 길이 맞추기: 주변 시세를 그대로 / 59만 왼쪽 / 전부 왼쪽 중 차이가 가장 작은 것
+      if (nr) {
+        const nts = [...nr.querySelectorAll('.nt')], mk = list => { const sec = document.createElement('section'); sec.className = 'nr'; sec.innerHTML = '<h3>주변 시세 비교</h3>'; list.forEach(x => sec.appendChild(x)); return sec; };
+        const diff = () => Math.abs(L.offsetHeight - R.offsetHeight), opts = [[0, diff()]];
+        if (nts.length > 1) { const a = mk([nts[0]]); L.appendChild(a); opts.push([1, diff()]); nr.insertBefore(nts[0], nr.querySelector('.nt')); a.remove(); }
+        { const a = mk([...nts]); L.appendChild(a); nr.remove(); opts.push([2, diff()]); a.remove(); R.appendChild(nr); nts.forEach(x => nr.appendChild(x)); }
+        const best = opts.sort((x, y) => x[1] - y[1])[0][0];
+        if (best === 1) L.appendChild(mk([nts[0]]));
+        if (best === 2) { L.appendChild(mk([...nts])); nr.remove(); }
+      } }
+    const cv = await html2canvas(el, { scale: 2, backgroundColor: '#fbfaf6', useCORS: true, windowWidth: 1200, scrollX: 0, scrollY: 0,
+      onclone: doc => { doc.documentElement.classList.remove('dk'); const c = doc.getElementById('np'); c.style.left = '0'; c.style.position = 'absolute'; } });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return new File([blob], `${h.n.replace(/[\\/:*?"<>|\s]+/g, '_')}_청약_${TODAY}.png`, { type: 'image/png' });
+  } finally { el.remove(); }
+}
+async function shareNews(h, btn) {
+  btn.disabled = true;
+  try {
+    const f = await newsFileP(h);
+    try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|sub'); } catch (e) {}   // 이미지 저장·공유 횟수 (개인정보 없음)
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') throw e; } }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+  } catch (e) { alert('이미지를 만들지 못했어요'); }
+  finally { btn.disabled = false; }
 }
 // 입지: 지도 미리보기(누르면 지도 화면) · 걸어서 몇 분(원형 — 20분이면 한 바퀴) · 반경 500m 학원·음식점 수
 function locBox(h, P) {
@@ -391,7 +469,7 @@ async function detail(id) {
   const nearTy = ['59', '84'].filter(t => (h.near[t] || []).length);
   if (!nearTy.includes(NT)) NT = nearTy[0] || '59';
   const nearRows = (h.near[NT] || []).map((r, i) => `<tr><td>${i + 1}. ${r[4] ? `<a href="${r[4]}">${esc(r[0])}</a>` : esc(r[0])}<br><small>${[r[1], r[5] ? r[5].toLocaleString() + '세대' : '', r[6] || ''].filter(Boolean).map(esc).join(' · ')}</small></td><td><b>${eok(r[2])}</b><br><small>${r[3].slice(2, 4)}.${r[3].slice(4, 6)}.${r[3].slice(6)}</small></td></tr>`).join('');
-  $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><button class="fv${favHas(favPath(h)) ? ' on' : ''}" type="button" aria-label="관심 청약"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>${esc(h.n)}</h1><i class="st ${cls}">${lb}</i></div>
+  $('det').innerHTML = `<section class="sc"><div class="am"><button class="shb" type="button" aria-label="이미지로 저장·공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button><div class="hr"><button class="fv${favHas(favPath(h)) ? ' on' : ''}" type="button" aria-label="관심 청약"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>${esc(h.n)}</h1><i class="st ${cls}">${lb}</i></div>
       <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
       ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">가까운 학교</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
       ${h.xy || h.url ? `<div class="as">${h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}${h.url ? `<a class="ah" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 공고 ›</a>` : ''}</div>` : ''}</section>
