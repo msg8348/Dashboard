@@ -373,6 +373,10 @@ async function mapShot(h) {
       if (r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom) continue;
       cx.drawImage(await ld(im.src), (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
     }
+    // 미리보기와 같게: 도보 10분(670m) 점선 원 — 줌 16 픽셀 크기로 직접 그림 (지도 가운데 = 단지)
+    const rp = 670 / (156543.03392 * Math.cos(h.xy[0] * Math.PI / 180) / 65536) * k;
+    cx.beginPath(); cx.arc(cv.width / 2, cv.height / 2, rp, 0, Math.PI * 2);
+    cx.fillStyle = 'rgba(112,72,232,.06)'; cx.fill(); cx.setLineDash([6 * k, 4 * k]); cx.lineWidth = 1.5 * k; cx.strokeStyle = 'rgba(112,72,232,.6)'; cx.stroke();
     return [cv.toDataURL('image/png'), box.width / box.height];
   } catch (e) { return null; }
 }
