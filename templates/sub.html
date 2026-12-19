@@ -184,7 +184,8 @@ async function render() {
   try { sessionStorage.setItem('ndp_sub', JSON.stringify(S)); } catch (e) {}
   if (!S.s || !SIDOS.some(x => x[1] === S.s)) S.s = (SIDOS[0] || [])[1] || '';
   document.querySelectorAll('#rg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.s));
-  { const on = document.querySelector('#rg button.on'); if (on && on.parentNode.scrollTo) on.parentNode.scrollTo({ left: on.offsetLeft - 16 }); }
+  { const on = document.querySelector('#rg button.on'), bar = on && on.parentNode;   // 고른 탭이 화면 밖일 때만 보이게 (보이는 탭을 누르면 탭 줄이 움직이지 않게)
+    if (bar && bar.scrollTo) { const r = on.getBoundingClientRect(), R = bar.getBoundingClientRect(); if (r.left < R.left || r.right > R.right) bar.scrollTo({ left: on.offsetLeft - 16 }); } }
   if (!S.s) { $('cards').innerHTML = '<div class="empty">최근 청약 단지가 없어요</div>'; return; }
   const d = await data(S.s), HV = d.h.filter(h => !h.o);   // o: 지난 공고(입주 전) — 목록엔 안 보이고 지도·검색·입주물량에서 상세로만
   const pr = period(S.p);
