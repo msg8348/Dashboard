@@ -194,9 +194,31 @@ def months_ago(today, n):
             continue
 
 
+_SIB = re.compile(r"^(.+?)\d+단지$")
+
+
+def sib_name(n):
+    """국토부가 한 단지를 'OO1단지·2단지·3단지'로 나눠 신고한 경우 같은 단지로 (올림픽선수기자촌3단지 → 올림픽선수기자촌).
+    주공·시영은 단지마다 따로 재건축된 다른 단지라 그대로."""
+    m = _SIB.match(n)
+    return m.group(1) if m and len(m.group(1)) >= 4 and not re.search(r"주공|시영", m.group(1)) else n
+
+
 def high_key(t):
-    """신고가 비교 단위: 같은 구 + 같은 단지명 + 같은 전용면적(정수 반올림). 매매·분양권 공통."""
-    return f"{t['d']}|{normalize(t['n'])}|{round(t['a'])}"
+    """신고가 비교 단위: 같은 구 + 같은 단지명(1·2·3단지는 하나로) + 같은 전용면적(정수 반올림). 매매·분양권 공통."""
+    return f"{t['d']}|{sib_name(normalize(t['n']))}|{round(t['a'])}"
+
+
+def high_fold(prior):
+    """예전 기준값(단지별로 따로 저장된 키) → 지금 키로 합침 (같은 키면 큰 값)."""
+    out = {}
+    for k, v in (prior or {}).items():
+        p = k.split("|")
+        if len(p) == 3:
+            k = f"{p[0]}|{sib_name(p[1])}|{p[2]}"
+        if v > out.get(k, 0):
+            out[k] = v
+    return out
 
 
 def pyeong(a, t=None):
@@ -418,7 +440,7 @@ def todays(trades, today):
 def mark_highs(new, history, prior, value=lambda t: t["p"], eligible=lambda t: True):
     """new 각 거래에 'up'(신고가 여부)을 붙이고, 갱신된 최고가 맵을 돌려줌."""
     new_ids = {id(t) for t in new}
-    base = dict(prior)
+    base = high_fold(prior)
     for t in history:
         if id(t) in new_ids or not eligible(t):
             continue

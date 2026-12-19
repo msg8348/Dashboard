@@ -478,7 +478,7 @@ $('ck').onclick = () => page(2);
 let CS = ST.s;   // ③ 미리보기 지역
 const SITE = 'https://nextdoorprice.com';
 const eok2 = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `${e}억 ${m.toLocaleString()}` : `${e}억`) : `${m.toLocaleString()}만`; };
-const sz = r => ({ '84타입': '84㎡', '59타입': '59㎡' })[r.ty] || Math.round(r.a) + '㎡';
+const sz = r => r.a ? Math.floor(r.a) + '㎡' : ({ '84타입': '84㎡', '59타입': '59㎡' })[r.ty] || '';   // 실제 전용면적 (62.19㎡ 를 '59㎡' 로 묶어 쓰지 않게)
 const tnm = n => n.replace(/\(([^)]*)\)/g, (m, x) => /\d/.test(x) && /동/.test(x) ? '' : m).trim();   // 제목용: 한양8(81동한개동) → 한양8
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}?from=cafe` : '';
 const lnk = (s, r, t) => r.h ? `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>` : esc(t || r.n);
