@@ -274,7 +274,7 @@ function story(h, mode) {
       sec('규제', [h.reg && h.reg.length ? B(esc(h.reg.join(' · '))) : '<b class="gr">비규제</b> <small>투기과열지구·조정대상지역 아님</small>'])].join('')}</div>`;
   }
   const out = [];
-  out.push(`${bn ? '\u0001' + M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${B(apt)}예요.${scale ? ` ${scale} 규모예요.` : ''}${mvT ? ` 입주는 \u0001${G(mvT)}${left ? `로, 지금부터 ${B(left)} 남았어요.` : ' 예정이에요.'}` : ''}`);   // 입주도 첫 문단에 이어서
+  out.push(`${bn ? '\u0001' + M(esc(bn)) + josa + ' ' : '이 단지는 '}${where ? B(esc(where)) + '에 ' : ''}짓는 ${apt}예요.${scale ? ` ${scale} 규모예요.` : ''}${mvT ? ` 입주는 \u0001${G(mvT)}${left ? `로, 지금부터 ${B(left)} 남았어요.` : ' 예정이에요.'}` : ''}`);   // 입주도 첫 문단에 이어서
   if (h.tot) out.push(`모두 ${M(h.tot.toLocaleString() + '세대')}를 공급해요.${sp ? ` 그중 <b class="v">${sp.toLocaleString()}세대(${spP}%)</b>는 신혼부부·생애최초 같은 ${B('특별공급')}, 나머지 \u0001<b class="bl">${(h.tot - sp).toLocaleString()}세대(${100 - spP}%)</b>는 \u0001${B('일반공급')}으로 나와요.` : ''}`);
   if (top && top[1].n && many) out.push(`가장 많이 나오는 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}예요.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.` : ''}${price ? balT : ''}${midT}`);
   else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}이에요.${balT}${midT}`);
