@@ -106,7 +106,7 @@
   .story.md{gap:0}.story.md h3{font-size:12.5px;font-weight:800;color:var(--muted);margin:10px 0 2px;letter-spacing:0}.story.md h3:first-child{margin-top:0}.story.md ul{margin:0;padding-left:18px}.story.md li{margin:1px 0}.story.md li::marker{color:#c3cad5}.story small{font-size:12px;color:var(--muted);font-weight:600}
   .story .tg{display:inline-block;font-size:12px;font-weight:800;color:#1f6b4c;background:#e8f4ee;border-radius:7px;padding:1px 7px;margin-right:2px;line-height:1.7}
   .kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kv div{background:#f4f6f9;border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted);font-weight:700}.kv b{display:block;font-size:14.5px;color:var(--ink);margin-top:1px}
-  table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:right;padding:5px 2px;border-bottom:1px solid #eef0f4}th:first-child,td:first-child{text-align:left}td{text-align:right;padding:8px 2px;border-bottom:1px solid #f4f5f7}td b{color:var(--blue)}td small{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:right;padding:5px 2px;border-bottom:1px solid #eef0f4}th:first-child,td:first-child{text-align:left}td{text-align:right;padding:8px 2px;border-bottom:1px solid #f4f5f7}td b{color:var(--blue)}td small{color:var(--muted)}.cmpt{table-layout:fixed}.cmpt th,.cmpt td{text-align:center}
   .poi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.poi div{background:#f4f6f9;border-radius:10px;padding:8px 4px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.35}
   .seg2{display:flex;background:#e6e9ef;border-radius:10px;padding:3px;margin-bottom:6px}.seg2 button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:6px 0;border-radius:8px;color:var(--ink-2);border:0;background:none;cursor:pointer}.seg2 button.on{background:#fff;color:var(--ink)}
   .cmp{margin-top:8px;background:#f4f1fe;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink-2)}.cmp b{color:var(--vio2)}
@@ -362,8 +362,14 @@ async function mapShot(h) {
     if (!nm || !h.xy || ($('mm') || {}).hidden) return null;
     const tiles = () => [...nm.querySelectorAll('img')].filter(im => im.naturalWidth >= 200 && im.naturalHeight >= 200);
     if (!tiles().length && MMLOAD) MMLOAD();
-    for (let i = 0; i < 40 && !(tiles().length >= 4 && tiles().every(im => im.complete)); i++) await sleep(100);
-    const box = nm.getBoundingClientRect(), ims = tiles();
+    const cover = () => {   // 지도 칸이 다 불러온 조각으로 덮였는지 (덜 불러온 칸이 회색으로 비던 것)
+      const B = nm.getBoundingClientRect(); let a = 0;
+      tiles().forEach(im => { if (!im.complete) return; const r = im.getBoundingClientRect(), w = Math.min(r.right, B.right) - Math.max(r.left, B.left), hh = Math.min(r.bottom, B.bottom) - Math.max(r.top, B.top); if (w > 0 && hh > 0) a += w * hh; });
+      return B.width && a >= B.width * B.height * .995;
+    };
+    for (let i = 0; i < 80 && !cover(); i++) await sleep(100);
+    await sleep(150);
+    const box = nm.getBoundingClientRect(), ims = tiles().filter(im => im.complete);
     if (!box.width || !box.height || !ims.length) return null;
     const k = 2, cv = document.createElement('canvas'); cv.width = Math.round(box.width * k); cv.height = Math.round(box.height * k);
     const cx = cv.getContext('2d'); cx.fillStyle = '#eef0f3'; cx.fillRect(0, 0, cv.width, cv.height);
@@ -543,7 +549,7 @@ async function detail(id) {
     ${story(h)}
     ${locBox(h, P)}
     ${typBox(h)}
-    ${Object.keys(h.cmp || {}).length ? `<div class="sec"><h2>경쟁률 · 당첨 가점<small>1순위 해당지역</small></h2><table><tr><th>타입</th><th>1순위 공급</th><th>접수</th><th>경쟁률</th><th>가점(최저~최고)</th></tr>
+    ${Object.keys(h.cmp || {}).length ? `<div class="sec"><h2>경쟁률 · 당첨 가점<small>1순위 해당지역</small></h2><table class="cmpt"><tr><th>타입</th><th>1순위 공급</th><th>접수</th><th>경쟁률</th><th>가점</th></tr>
       ${(ADD = 0, '')}${Object.entries(h.cmp).map(([k, v]) => { const sc = (h.score || {})[k]; const ty = (h.ty || []).find(t => t[0] === k), gen = ty && ty[3] != null && ty[2] ? ty[2] - ty[3] : null, add = gen != null && v[2] > gen ? v[2] - gen : 0; ADD = ADD || add;
         return `<tr><td><b style="color:#17202c">${esc(k)}</b></td><td>${v[2] || '-'}${add ? `<small class="spx">특공 +${add}</small>` : ''}</td><td>${v[1] ? v[1].toLocaleString() : '-'}</td><td><b>${v[0] != null ? v[0] + ' : 1' : v[2] && v[1] < v[2] ? '<span style="color:#8a94a3">미달</span>' : '-'}</b></td><td>${sc ? sc[0] + '~' + sc[1] + '점' : '-'}</td></tr>`; }).join('')}</table>
       ${ADD ? '<div class="note">특별공급에서 남은 세대는 1순위로 넘어와요 (특공 +)</div>' : ''}${h.cr ? `<div class="cmp">전체 1순위 평균 <b>${h.cr} : 1</b></div>` : ''}</div>` : ''}
