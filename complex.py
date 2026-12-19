@@ -660,27 +660,32 @@ RANK_MIN = 1   # 최근 1년 해당 타입 거래 1건 이상이면 순위에 �
 PRE_RANKS = {}   # 분양권 단지 {주택관리번호: 순위} — presale.build 에서 씀
 MIDX = {}   # 시도 키 → 중학교 진로 색인 (presale.build 에서도 씀)
 NEARG = {}   # 시도 키 → 주변 시세 격자 {(칸x, 칸y): [(경도, 위도, 59행, 84행), ...]} — presale.build 에서도 씀
+NEARK = {}   # 시도 키 → [(경도, 위도, 단지번호, 이름, {타입: [1년 최고가, 계약일, 최근 거래가, 계약일]})] — 분양기록 '지금 시세'
 NEAR_R, NEAR_CELL = 2000, 0.025   # 반경 2km, 격자 한 칸 ≈ 2.2~2.8km
 
 
 def near_index(skey, apts, pcache, now):
     """좌표 있는 단지마다 최근 1년 59·84 매매 최고가 행 → 격자. 행: [이름, 동, 금액, 계약일, 단지번호]"""
-    d1y, g = int(f"{now.year - 1}{now:%m%d}"), {}
+    d1y, g, kx = int(f"{now.year - 1}{now:%m%d}"), {}, []
     for k, a in apts.items():
         c = pcache.get(k) or {}
         if not c.get("x") or not a["s"]:
             continue
-        best = {}
+        best, last = {}, {}
         for t in a["s"]:
             if t[0] < d1y or not t[4]:
                 continue
             ty = str(int(float(t[4])))   # 전용 정수 ㎡ 타입 (59·84 외 타입도 — 청약 단지 비교용)
             if ty not in best or t[1] > best[ty][2]:
                 best[ty] = [a["n"], a["u"] or "", t[1], str(t[0]), k]
+            if ty not in last or t[0] >= last[ty][1]:
+                last[ty] = [t[1], t[0]]
         if best:
             x, y = float(c["x"]), float(c["y"])
             g.setdefault((int(x // NEAR_CELL), int(y // NEAR_CELL)), []).append((x, y, best))
+            kx.append((x, y, k, a["n"], {ty: [b[2], b[3], last[ty][0], str(last[ty][1])] for ty, b in best.items()}))
     NEARG[skey] = g
+    NEARK[skey] = kx
 
 
 def near_at(skey, x, y, types=("59", "84")):

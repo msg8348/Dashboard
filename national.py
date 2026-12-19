@@ -927,6 +927,10 @@ def main():
                 db.setdefault("highs3_by", {})["20261113"] = legacy
     # 청약홈 갱신 주기는 실제 오늘 기준 (신규 공개가 없는 날 표시 기준일(now)로 하면 주말·월요일엔 갱신이 멈춤)
     houses = applyhome.load(os.path.join(STORE, "applyhome.json"), D.MOLIT_API_KEY, datetime.now(D.KST))
+    try:   # 분양기록: 지난 공고 경쟁률 (2020년~ 한 번 받아 보관)
+        applyhome.past_cmp(os.path.join(STORE, "cmp_past.json"), D.MOLIT_API_KEY, houses, datetime.now(D.KST))
+    except Exception as e:
+        print(f"⚠️ 지난 청약 경쟁률 건너뜀: {str(e)[:150]}")
     today_s = now.strftime("%Y%m%d")
     d7 = (now - timedelta(days=6)).strftime("%Y%m%d")
     seen_days = {t.get("seen") for src in ("sale", "rent") for db in dbs[src].values() for t in db["trades"]}
@@ -1232,7 +1236,7 @@ def main():
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
-                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED),
+                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED), moved=D.PRE_MOVED,
                             skip_names={subscr.nkey(n) for x in search if x[1].split()[:1] == [sd["short"]] for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}})
         if nsub[1]:
             sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub[0]])
