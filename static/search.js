@@ -11,8 +11,9 @@
 (function () {
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
+  { const st = D.createElement('style'); st.textContent = 'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}'; D.head.appendChild(st);
+    D.addEventListener('copy', e => { const t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); }); }   // 앱·웹 모두: 글자 드래그(선택)·복사 막기 · 길게 눌러 나오는 메뉴도 끔 · 입력칸은 그대로
   if (P) {   // 이 페이지가 PC 화면 안쪽
-    { const st = D.createElement('style'); st.textContent = 'html{-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}'; D.head.appendChild(st); }   // PC: 글자 드래그(선택) 막기 · 입력칸은 그대로
     {   // PC: 컴퓨터는 이미지 '공유'가 안 됨 → 공유 대신 저장 (이미지는 내려받기, 링크는 복사) · 저장 버튼이 따로 있으면 공유 버튼은 숨김
       const N = W.navigator, toast = m => { const t = D.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:rgba(23,32,44,.92);color:#fff;font:700 13.5px/1 Pretendard,sans-serif;padding:11px 16px;border-radius:999px;pointer-events:none'; D.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
       const dl = f => { const u = URL.createObjectURL(f), a = D.createElement('a'); a.href = u; a.download = f.en || f.name || 'nextdoorprice.png'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
