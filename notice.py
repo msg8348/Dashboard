@@ -355,7 +355,7 @@ def extra(house, link, cache, today):
 
 
 # ── 지하철 연결 (모집공고문 문장) ─────────────────────────────
-SV = 1   # 읽는 방식 버전 — 올리면 다시 읽음
+SV = 2   # 읽는 방식 버전 — 올리면 다시 읽음 (2: 발코니 확장비도 같이)
 SL_BUDGET = [150]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐, 한 곳 약 2초) — 청약 중인 단지 먼저, 그다음 분양기록 최신순
 SL_PER = 15   # 시도마다 최대 (한 시도가 다 쓰지 않게)
 STN = re.compile(r"(?:\d\s*호선|도시철도|지하철|경전철|전철)[^.]{0,25}?([가-힣A-Za-z0-9]{2,12}역)(?=$|[^가-힣]|[과와은는이을를으에의까부및])")
@@ -411,7 +411,7 @@ def sublink(texts):
 
 
 def sublink_get(house, link, cache, today):
-    """캐시: {주택관리번호: [SV, 날짜, {..}]} — 읽은 단지는 그대로, 못 받은 단지(오류·PDF 없음)는 7일 뒤 다시."""
+    """캐시: {주택관리번호: [SV, 날짜, {역 연결}, {타입별 발코니 확장비(만원) 또는 _in}]} — 읽은 단지는 그대로, 못 받은 단지(오류·PDF 없음)는 7일 뒤 다시."""
     hid = house["id"]
     c = cache.get(hid)
     if c and c[0] == SV and (c[2] is not None or (today - datetime.strptime(c[1], "%Y%m%d")).days < 7):
@@ -419,16 +419,24 @@ def sublink_get(house, link, cache, today):
     if not link or SL_BUDGET[0] <= 0:
         return (c[2] or {}) if c else {}
     SL_BUDGET[0] -= 1
-    got = None
+    got, bal = None, {}
     try:
         s = requests.Session()
         s.headers.update(UA)
         r = s.get(link, timeout=120)
         if r.content[:4] == b"%PDF":
-            got = sublink(pdf_texts(r.content))
+            texts = pdf_texts(r.content)
+            got = sublink(texts)
             if got:
                 print(f"🚇 역 연결 {house.get('name')}: {got}")
+            types = house.get("types") or []
+            bal = _balcony(texts, types)   # 발코니 확장비 — 빠른 글자 추출로 먼저
+            idx = [i for i, t in enumerate(texts) if "발코니" in t and "확장" in t]
+            if not bal and idx:   # 표 모양 때문에 못 읽으면 그 쪽만 pdfplumber 로 다시 (분양권 페이지와 같은 방식)
+                import pdfplumber
+                with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+                    bal = _balcony([(pdf.pages[i].extract_text() or "") for i in idx[:8]], types)
     except Exception as e:
         print(f"🚇 역 연결 {house.get('name')}: 오류 {str(e)[:60]}")
-    cache[hid] = [SV, today.strftime("%Y%m%d"), got]
+    cache[hid] = [SV, today.strftime("%Y%m%d"), got, bal or {}]
     return got or {}
