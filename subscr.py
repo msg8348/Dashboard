@@ -177,14 +177,15 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             sc = json.load(f)
     except Exception:
         sc = {}
-    sls = {}
+    sls, nsl = {}, 0
     for h in list(mine) + sorted(rec, key=lambda x: x.get("pbl") or "", reverse=True):
         c = sc.get(h["id"])
         if c and c[0] == notice.SV and c[2] is not None:
             sls[h["id"]] = c[2]
             continue
-        if notice.SL_BUDGET[0] <= 0:
+        if notice.SL_BUDGET[0] <= 0 or nsl >= notice.SL_PER:
             continue
+        nsl += 1
         link = pdfs.get(h["id"]) if h["id"] in pdfs else notice.pdf_url(h, lc, now.replace(tzinfo=None))
         sls[h["id"]] = notice.sublink_get(h, link, sc, now.replace(tzinfo=None))
     with open(spath, "w", encoding="utf-8") as f:
