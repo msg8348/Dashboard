@@ -21,6 +21,8 @@ API = "https://dapi.kakao.com/v2/local"
 TAGO = "https://apis.data.go.kr/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList"
 KEEP_DAYS = 180
 FIND_V = 2   # 위치 찾기 규칙 버전 (못 찾은 단지는 바뀌면 다시)
+LOC_V = 2   # 청약·분양권(sub:·pre:) 위치 규칙 버전 — 바뀌면 찾은 곳도 다시 (모델하우스 좌표로 잘못 찾은 곳 바로잡기)
+NOT_SITE = re.compile(r"모델하우스|견본주택|홍보관|분양사무소|분양홍보")
 MAX_STATION_M = 2000   # 이보다 멀면 지하철 '-'
 MAX_BUS_M = 800
 MAX_SCHOOL_M = 2000
@@ -71,8 +73,14 @@ def bus(x, y):
 def find(addr, name, nj=False):
     """주소(시 구 동 지번) → {x, y, sc: [학교, 분], st: [역, 분], bus: [정류장, 분]}. nj: 지번 없음 (주소로 찾으면 동 한가운데가 나오므로 이름으로만)"""
     d = None if nj else _k("search/address.json", query=addr)
-    if not d:
-        d = _k("search/keyword.json", query=f"{addr.split()[-1 if nj else -2] if len(addr.split()) > 2 else ''} {name}".strip())
+    if not d and not nj:   # '강동동 5048-5 에코델타시티 공동6BL' 처럼 지번 뒤 말이 붙으면 주소 검색이 실패 → 지번까지만
+        w = addr.split()
+        j = next((i for i, x in enumerate(w) if re.fullmatch(r"산?\d+(-\d+)?", x)), None)
+        if j is not None and j + 1 < len(w):
+            d = _k("search/address.json", query=" ".join(w[:j + 1]))
+    if not d:   # 이름 검색: 모델하우스·견본주택(대개 다른 동에 있음)은 빼고
+        d = [z for z in _k("search/keyword.json", query=f"{addr.split()[-1 if nj else -2] if len(addr.split()) > 2 else ''} {name}".strip())
+             if not NOT_SITE.search(f"{z.get('place_name', '')} {z.get('category_name', '')}")]
     if not d:   # 새 택지(에코델타시티 등)는 지번 주소가 아직 없음 → 단지 이름으로 (같은 시·구의 아파트만)
         w = addr.split()
         gu = w[1] if len(w) > 2 else ""
@@ -181,6 +189,7 @@ def update(cache, targets, today, budget=1500, workers=6):
     t = today.strftime("%Y%m%d")
     todo = [(k, a, n, nj) for k, (a, n, *r) in targets.items() for nj in [bool(r and r[0])]
             if k not in cache or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days > KEEP_DAYS
+            or (k[:4] in ("sub:", "pre:") and cache[k].get("x") and cache[k].get("lv") != LOC_V)
             or (not cache[k].get("x") and (cache[k].get("fv") != FIND_V or (datetime.strptime(t, "%Y%m%d") - datetime.strptime(cache[k].get("d", "20000101"), "%Y%m%d")).days >= 14))]   # 못 찾은 곳: 규칙이 바뀌면 바로, 아니면 14일마다 다시
     todo = todo[:budget]
     done = 0
@@ -216,7 +225,7 @@ def update(cache, targets, today, budget=1500, workers=6):
             if isinstance(r, RuntimeError):
                 print("⛔", r)
                 break
-            cache[k] = dict(r or {}, d=t) if r else {"d": t, "fv": FIND_V}
+            cache[k] = dict(r or {}, d=t, **({"lv": LOC_V} if k[:4] in ("sub:", "pre:") else {})) if r else {"d": t, "fv": FIND_V}
             done += 1
     print(f"📍 주변 정보 {done}곳 새로 찾음 (남은 곳 {max(0, len([1 for k in targets if k not in cache]))})")
     return done
