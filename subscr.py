@@ -341,6 +341,13 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None):
         m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
         if m:
             hit += 1
+            q = pc.get(m[2]) or {}
+            if q.get("x") and q.get("y"):   # 실거래 단지와 이어지면 단지 페이지와 같은 좌표·걸리는 시간 (학교·역 분이 단지정보와 다르지 않게)
+                o["poi"] = {k: q.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if q.get(k) is not None}
+                o["xy"] = [q["y"], q["x"]]
+                o.pop("sca", None)
+                if (q.get("as") or [[None, None]])[0][1]:
+                    o["sca"] = 1; o["poi"]["sc"] = q["as"][0][:2]
             o["now"] = {ty: [v[0], ym(v[1]), v[2], ym(v[3])] for ty, v in m[4].items()}
             if m[2] in apt_pages:
                 o["ak"] = f"{sdir}/apt/{m[2]}.html"
