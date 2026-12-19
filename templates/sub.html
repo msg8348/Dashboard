@@ -446,8 +446,8 @@ async function briefFile(h) {
   document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, sleep(2000)]);
-    { // 양쪽 길이 맞추기: 주변 단지 막대 수 (타입이 셋 이상이면 3곳까지, 아니면 5곳까지) 중 차이가 가장 작은 것
-      const [L, R] = el.querySelectorAll('.col'), cap = el.querySelectorAll('.qtg').length > 2 ? 3 : 5;
+    { // 양쪽 길이 맞추기: 주변 단지 막대 수 2~5곳 중 왼쪽과 길이 차이가 가장 작은 것 (타입이 많아도 자리가 남으면 늘림)
+      const [L, R] = el.querySelectorAll('.col'), cap = 5;
       const set = n => R.querySelectorAll('.qbr p').forEach(p => { p.style.display = +p.dataset.j >= n ? 'none' : ''; });
       let best = [cap, 1e9];
       for (let n = cap; n >= 2; n--) { set(n); const d = Math.abs(L.offsetHeight - R.offsetHeight); if (d < best[1]) best = [n, d]; }
