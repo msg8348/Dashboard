@@ -636,7 +636,7 @@ let RL = null;
 function recOpen() {
   if (!$('rpp')) {
     document.body.insertAdjacentHTML('beforeend', `<div id="rpd"></div><div id="rpp" role="dialog" aria-label="분양기록"><div class="hd"><b>분양기록<i>2020년~ 입주 완료</i></b><button type="button" aria-label="닫기">×</button></div>
-      <label class="bx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="단지명이나 동네 이름" autocomplete="off" enterkeyhint="search"></label><div id="rpl"><div class="em">불러오는 중…</div></div><div class="grab"></div></div>`);
+      <label class="bx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="단지명·동네 (초성도 돼요 ㅂㄴㅂ)" autocomplete="off" enterkeyhint="search"></label><div id="rpl"><div class="em">불러오는 중…</div></div><div class="grab"></div></div>`);
     const close = () => { $('rpp').classList.remove('on'); $('rpd').classList.remove('on'); setTimeout(() => { $('rpp').hidden = $('rpd').hidden = true; }, 260); };
     $('rpd').onclick = close; $('rpp').querySelector('.hd button').onclick = close;
     { let y0 = null; const g = $('rpp'); g.addEventListener('touchstart', e => { y0 = e.target.closest('#rpl') ? null : e.touches[0].clientY; }, { passive: true }); g.addEventListener('touchend', e => { if (y0 != null && y0 - e.changedTouches[0].clientY > 40) close(); y0 = null; }); }   // 위로 밀어 닫기
@@ -648,14 +648,26 @@ function recOpen() {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('rpp').classList.add('on'); $('rpd').classList.add('on'); }));
   if (RL) recList(); else fetch('sub/rec.json?v={{ today }}').then(r => r.json()).then(j => { RL = j; recList(); }).catch(() => { $('rpl').innerHTML = '<div class="em">분양기록을 불러오지 못했어요</div>'; });
 }
+// 초성 검색: 'ㅂㄴㅂ' · 'ㅂ뉴ㅂ' 처럼 초성과 글자를 섞어도 (띄어쓰기·대소문자 무시) → 찾은 [시작, 끝) 또는 null
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const choOf = c => { const n = c.charCodeAt(0) - 0xac00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
+function kfind(t, q) {
+  const P = [], Q = [...q.toLowerCase()]; t = t.toLowerCase();
+  for (let i = 0; i < t.length; i++) if (!/\s/.test(t[i])) P.push(i);
+  outer: for (let s = 0; s + Q.length <= P.length; s++) {
+    for (let j = 0; j < Q.length; j++) { const c = t[P[s + j]], x = Q[j]; if (c !== x && !(CHO.includes(x) && choOf(c) === x)) continue outer; }
+    return [P[s], P[s + Q.length - 1] + 1];
+  }
+  return null;
+}
 function recList() {
   if (!RL) return;
   const raw = $('rpp').querySelector('input').value.trim(), q = raw.replace(/\s/g, '');
-  const k = r => (r[1] + r[3] + r[4]).replace(/\s/g, '');
-  let L = q ? RL.filter(r => k(r).includes(q)) : RL.filter(r => r[8] === S.s);
-  if (q) L = [...L.filter(r => r[8] === S.s), ...L.filter(r => r[8] !== S.s)];
+  let L = q ? RL.filter(r => kfind(`${r[1]} ${r[3]} ${r[4]}`, q)) : RL.filter(r => r[8] === S.s);
+  // 순서: 지금 지역 먼저 → 단지명이 그걸로 시작 → 단지명에 포함 → 구·동만 맞음 (같으면 최근 분양 순 유지)
+  if (q) { const rk = r => (r[8] === S.s ? 0 : 3) + ((m => !m ? 2 : m[0] ? 1 : 0)(kfind(r[1], q))); L = L.map((r, i) => [rk(r), i, r]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); }
   const sido = (SIDOS.find(x => x[1] === S.s) || [''])[0];
-  const hl = n => { const i = raw ? n.indexOf(raw) : -1; return i < 0 ? esc(n) : esc(n.slice(0, i)) + '<em>' + esc(raw) + '</em>' + esc(n.slice(i + raw.length)); };
+  const hl = n => { const m = q ? kfind(n, q) : null; return m ? esc(n.slice(0, m[0])) + '<em>' + esc(n.slice(m[0], m[1])) + '</em>' + esc(n.slice(m[1])) : esc(n); };
   const yy = v => v ? v.slice(2, 4) + '.' + v.slice(4, 6) : '';
   $('rpl').innerHTML = L.length ? (q ? '' : `<div class="hn">${esc(sido)} 최근 분양 순</div>`) + L.slice(0, 60).map(r => `<a href="sub.html?s=${r[8]}#${r[0]}" data-s="${r[8]}" data-id="${r[0]}"><span class="t"><b>${hl(r[1])}</b><small>${esc([r[8] !== S.s ? r[2] : '', r[3], r[4]].filter(Boolean).join(' '))}${r[5] ? ' · ' + r[5].toLocaleString() + '세대' : ''}</small></span><span class="rr"><small>${yy(r[6])} 분양</small><small>${yy(r[7])} 입주</small></span></a>`).join('')
     : `<div class="em">${q ? '찾는 단지가 없어요' : '이 지역 분양기록이 아직 없어요'}</div>`;
