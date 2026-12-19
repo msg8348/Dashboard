@@ -352,3 +352,82 @@ def extra(house, link, cache, today):
         out["err"] = str(e)[:80]
     cache[hid] = out
     return out
+
+
+# ── 지하철 연결 (모집공고문 문장) ─────────────────────────────
+SV = 1   # 읽는 방식 버전 — 올리면 다시 읽음
+SL_BUDGET = [60]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐) — 청약 중인 단지 먼저, 그다음 분양기록 최신순
+STN = re.compile(r"(?:\d\s*호선|도시철도|지하철|경전철|전철)[^.]{0,25}?([가-힣A-Za-z0-9]{2,12}역)(?=$|[^가-힣]|[과와은는이을를으에의까부및])")
+NOT_ST = ("지역", "구역", "권역", "영역", "광역", "전역", "해역", "수역", "무역", "역역", "인근역", "해당역", "철도역")
+
+
+def pdf_texts(data, pages=90):
+    """PDF 쪽별 글자 — 빠른 pypdfium2 먼저, 안 되면 pdfplumber."""
+    try:
+        import pypdfium2 as pdfium
+        doc = pdfium.PdfDocument(data)
+        return [doc[i].get_textpage().get_text_range() for i in range(min(len(doc), pages))]
+    except Exception:
+        import pdfplumber
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            return [(pg.extract_text() or "") for pg in pdf.pages[:pages]]
+
+
+def sublink(texts):
+    """모집공고문에서 지하철역 연결 내용 → {st: 역, m: 거리(m), ug: 지하로 역까지 이동, plan: 연결통로·출입구 협의 중, x: 이동 못 하는 동}.
+    역 이름이 있고 '지하로 이동' 또는 '연결통로·출입구 협의' 문장이 있을 때만 — 없으면 {}"""
+    whole = " ".join(re.sub(r"\s+", " ", t) for t in texts)
+    out, dist = {}, {}
+    for s in re.split(r"[•※■▶◆○●□◦]|(?<=다\.)\s|(?<=요\.)\s|(?<=음\.)\s", whole):
+        if len(s) > 400:
+            continue
+        m = STN.search(s)
+        st = m.group(1) if m else ""
+        if not st or st.endswith(NOT_ST) or len(st) < 3:
+            continue
+        d = re.search(r"(\d{1,4})\s*(?:m|M|미터)(?![a-zA-Z²])", s)
+        if d and int(d.group(1)) <= 1000:
+            dist.setdefault(st, int(d.group(1)))
+        x = re.search(r"(\d{2,4}동)[^.,)]{0,25}?(?:이동\s*불가|불가|제외|이용할\s*수\s*없)", s)
+        s2 = s.replace(x.group(0), "") if x else s
+        ug = bool(re.search(r"지하", s2) and re.search(r"이동할\s*수\s*있|이동\s*가능|연결되어|연결됩니다|직접\s*연결|직결|통하여|통해", s2)
+                  and re.search(r"출입|이동|연결|직결", s2)
+                  and not re.search(r"협의|예정|계획|될\s*수\s*있|확정되지|미정|불가|않|없습니다|없음", s2))
+        plan = bool(re.search(r"연결\s*통로|출입구", s) and re.search(r"협의|예정|계획|진행될\s*수|변경될\s*수|확정되지", s)
+                    and not re.search(r"계획(?:이|은)\s*없|설치되지\s*않|설치하지\s*않|해당\s*없", s))
+        if not (ug or plan):
+            continue
+        out.setdefault("st", st)
+        if ug:
+            out["ug"] = 1
+            if x:
+                out["x"] = x.group(1)
+        if plan:
+            out["plan"] = 1
+    if out and dist.get(out["st"]):
+        out["m"] = dist[out["st"]]
+    return out
+
+
+def sublink_get(house, link, cache, today):
+    """캐시: {주택관리번호: [SV, 날짜, {..}]} — 읽은 단지는 그대로, 못 받은 단지(오류·PDF 없음)는 7일 뒤 다시."""
+    hid = house["id"]
+    c = cache.get(hid)
+    if c and c[0] == SV and (c[2] is not None or (today - datetime.strptime(c[1], "%Y%m%d")).days < 7):
+        return c[2] or {}
+    if not link or SL_BUDGET[0] <= 0:
+        return (c[2] or {}) if c else {}
+    SL_BUDGET[0] -= 1
+    got = None
+    try:
+        s = requests.Session()
+        s.headers.update(UA)
+        r = s.get(link, timeout=120)
+        if r.content[:4] == b"%PDF":
+            got = sublink(pdf_texts(r.content))
+            if got:
+                print(f"🚇 역 연결 {house.get('name')}: {got}")
+    except Exception as e:
+        print(f"🚇 역 연결 {house.get('name')}: 오류 {str(e)[:60]}")
+    cache[hid] = [SV, today.strftime("%Y%m%d"), got]
+    return got or {}

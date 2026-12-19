@@ -171,6 +171,25 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         lc = {}
     import notice
     pdfs = {h["id"]: notice.pdf_url(h, lc, now.replace(tzinfo=None)) for h in mine}
+    spath = os.path.join(store, "sublink.json")   # 모집공고문의 지하철역 연결 문장 (단지마다 한 번) — 청약 중 먼저, 분양기록은 최신 공고부터
+    try:
+        with open(spath, encoding="utf-8") as f:
+            sc = json.load(f)
+    except Exception:
+        sc = {}
+    sls = {}
+    for h in list(mine) + sorted(rec, key=lambda x: x.get("pbl") or "", reverse=True):
+        c = sc.get(h["id"])
+        if c and c[0] == notice.SV and c[2] is not None:
+            sls[h["id"]] = c[2]
+            continue
+        if notice.SL_BUDGET[0] <= 0:
+            continue
+        link = pdfs.get(h["id"]) if h["id"] in pdfs else notice.pdf_url(h, lc, now.replace(tzinfo=None))
+        sls[h["id"]] = notice.sublink_get(h, link, sc, now.replace(tzinfo=None))
+    with open(spath, "w", encoding="utf-8") as f:
+        json.dump(sc, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"🚇 역 연결 {sd['short']}: 읽음 {sum(1 for h in list(mine) + rec if (sc.get(h['id']) or [0, 0, None])[2] is not None)}/{len(mine) + len(rec)} · 찾음 {sum(1 for v in sls.values() if v)}")
     with open(lpath, "w", encoding="utf-8") as f:
         json.dump(lc, f, ensure_ascii=False, separators=(",", ":"))
     kpath = os.path.join(store, "hpkw.json")   # 분양 홈페이지가 내세우는 주변 장소 (카카오로 근처 확인된 이름만)
@@ -237,7 +256,9 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         if bal:
             out[-1]["bal"] = bal   # 타입별 발코니 확장비(만원) 또는 {_in:1} = 분양가에 포함
         if x.get("mid"):
-            out[-1]["mid"] = x["mid"]   # free 무이자 · defer 이자후불제
+            out[-1]["mid"] = x["mid"]
+        if sls.get(h["id"]):
+            out[-1]["sl"] = sls[h["id"]]   # 모집공고문: 지하철역 연결 {st, m, ug, plan, x}   # free 무이자 · defer 이자후불제
         if kws.get(h["id"]):
             out[-1]["hk"] = kws[h["id"]]   # 분양사가 강조하는 곳 (칩)
         if h["id"] in old:
@@ -247,7 +268,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         IDS[h["id"]] = sdir
         if h["id"] not in skip:
             SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])
-    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {}, notices)
+    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {}, notices, sls)
     for o in out:
         ev = events(o["sch"], today)
         if ev:
@@ -289,7 +310,7 @@ def _match(kx, x, y, name, hid, moved):
     return best and best[1]
 
 
-def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None):
+def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None):
     """분양기록 상세 행 — 청약 상세와 같은 모양 + r(분양기록) · now {타입: [1년 최고가, 'yy.mm', 최근 거래가, 'yy.mm']} · ak(단지 페이지)"""
     CX = __import__("complex")
     kx, out, hit = CX.NEARK.get(sd["key"]) or [], [], 0
@@ -315,6 +336,8 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None):
         bal = ((notices or {}).get(h["id"]) or {}).get("bal")
         if bal:
             o["bal"] = bal   # 모집공고문에서 읽은 발코니 확장비 (분양권 페이지 때 읽어 둔 것)
+        if (sls or {}).get(h["id"]):
+            o["sl"] = sls[h["id"]]
         m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
         if m:
             hit += 1
