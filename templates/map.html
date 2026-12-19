@@ -106,7 +106,7 @@
   .stk{flex:none;align-self:center;font-size:11px;font-weight:800;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px;white-space:nowrap}
   .more{display:block;width:100%;height:44px;margin-top:10px;border-radius:13px;border:1px solid #dfe5ea;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer}
   /* 단지 카드: 남색 블록 (앱 시작 화면 색) */
-  .sh.one .hd{display:none}.sh.one .bd{padding-top:14px}   /* 단지 카드: 손잡이 없음 (카드 어디서든 아래로 끌면 닫힘) */
+  .sh.one .hd{display:none}.sh.one .bd{padding-top:14px;padding-bottom:max(10px, calc(env(safe-area-inset-bottom) - 14px))}   /* 단지 카드: 손잡이 없음 (카드 어디서든 아래로 끌면 닫힘) */
   .nv{background:transparent;color:var(--ink);padding:2px 2px 0}   /* 단지 카드 (흰 배경) */
   .nv .h{display:flex;justify-content:flex-start;align-items:flex-start;gap:6px}.nv .h>div{flex:1}
   .pls,.pdt{display:grid;place-items:center;flex:none;height:30px;padding:0 11px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:800;text-decoration:none;margin-top:-2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
