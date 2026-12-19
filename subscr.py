@@ -112,6 +112,24 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             ym = f"{str(ap)[2:4]}.{str(ap)[4:6]}" if ap and len(str(ap)) >= 6 else ""
             near[t.get("c")][ty][k] = [nm, t.get("u", ""), t["p"], str(t["dt"]),
                                       f"{sdir}/apt/{to}.html" if to and to in apt_pages else "", hh or 0, ym]
+    def near_of(p, code):
+        """주변 시세: 좌표가 있으면 반경 2km 안 단지(구가 달라도) 59·84 최고가 Top 5, 없으면 같은 시군구 Top 5"""
+        CX = __import__("complex")
+        nr = CX.near_at(sd["key"], p.get("x"), p.get("y")) if p.get("x") and p.get("y") else None
+        if nr:
+            out = {}
+            for ty in ("59", "84"):
+                rows = []
+                for r in nr.get(ty, []):
+                    hh, ad = CX.PAGE_INFO.get(f"{sdir}/{r[4]}") or (None, None)
+                    ym = f"{ad[2:4]}.{ad[4:6]}" if ad and len(ad) >= 6 else ""
+                    rows.append([r[0], r[1], r[2], r[3], f"{sdir}/apt/{r[4]}.html" if r[4] in apt_pages else "", hh or 0, ym])
+                if rows:
+                    out[ty] = rows
+            if out:
+                return {"near": out, "nrr": 1}
+        return {"near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {}}
+
     # 주변 정보 (카카오)
     ppath = os.path.join(store, "poi.json")
     pc = poi.load(ppath)
@@ -189,7 +207,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
-            "near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {},
+            **near_of(p, code),
         })
         x = xs.get(h["id"]) or {}
         bal = nt.get("bal") or x.get("bal")
