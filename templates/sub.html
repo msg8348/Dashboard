@@ -442,9 +442,9 @@ function briefHTML(h, map) {
 </style>
 <div class="hd"><div class="t"><i class="blk">청약단지</i><b>${esc(h.n)}</b><small>${esc([sido, h.g, h.d].filter(Boolean).join(' '))}</small></div><div class="lg">${LOGO}<div><b>옆집<i>얼마</i></b><small>우리동네 아파트 실거래가 알리미</small></div></div></div>
 <div class="row"><div class="col">${sum}${sch}</div><div class="col">${typ}</div></div><div class="ft">nextdoorprice.com</div>`;
-  // 화면 카드 복제: 한눈에 보기(왼쪽 끝) · 입지(오른쪽 맨 위)
+  // 화면 카드 복제: 한눈에 보기(왼쪽 요약 아래) · 입지(오른쪽 맨 위)
   const [L, R] = el.querySelectorAll('.col');
-  const st = D.querySelector('.story'); if (st) L.appendChild(st.cloneNode(true));
+  const st = D.querySelector('.story'); if (st) L.insertBefore(st.cloneNode(true), L.querySelector('.qsch'));   // 요약 → 한눈에 보기 → 청약 일정
   const lc = D.querySelector('.loc');
   if (lc) {
     const x = lc.cloneNode(true), mm = x.querySelector('.mm');
