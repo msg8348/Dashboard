@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+{% if naver_map_id %}<link rel="preconnect" href="https://oapi.map.naver.com"><link rel="preload" as="script" href="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId={{ naver_map_id|urlencode }}">{% endif %}   {# 네이버 지도 파일: 페이지를 다 읽기 전에 미리 받기 시작 #}
 <style>
   :root { --ink:#17202c; --ink-2:#4a5566; --muted:#8a94a3; --line:#e6eaef; --blue:#2754d6; --teal:#0f8a74; --navy:#171c3b; --red:#e5484d; }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -569,7 +570,7 @@
 
   // ---- 지도
   const ZC = 15, ZD = 13, ZG = 10;   // 15↑ 단지 · 13~14 동 · 10~12 구·군 · 그 아래는 확대 안내
-  let M = null, Z = 16, OV = [], meMk = null;
+  let M = null, Z = 16, OV = [], meMk = null, HOLD = 0;   // HOLD: 처음 열 때 내 위치를 기다리는 동안 다른 동네 단지를 받지 않음
   const CELLS = new Map();
   const cell = k => CELLS.get(k) || (CELLS.set(k, fetch(`geo/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).catch(() => [])), CELLS.get(k));
   const fail = () => { $('fail').hidden = false; $('sh').hidden = true; };
@@ -578,6 +579,8 @@
   const sc = document.createElement('script');
   sc.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(KEY)}`;
   sc.onerror = fail; sc.onload = init; document.head.appendChild(sc);
+  const POS0 = getPos(); POS0.catch(() => {});   // 내 위치 찾기는 지도 파일을 받는 동안 같이 시작
+  const ME = (() => { try { const m = JSON.parse(localStorage.getItem('ndp_map_me')); return m && Date.now() - m[2] < 30 * 864e5 ? m : null; } catch (_) { return null; } })();   // 지난번 내 위치 (30일 안) — 처음부터 그 자리에서 열기
 
   let all = [];
   function inView() { if (!M) return []; const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(); return all.filter(g => g[1] >= sw.lat() && g[1] <= ne.lat() && g[2] >= sw.lng() && g[2] <= ne.lng()); }
@@ -662,15 +665,19 @@
   }
   async function locate(move, tap) {
     try {
-      const c = await getPos(), p = new naver.maps.LatLng(c.latitude, c.longitude);
+      const c = await (tap ? getPos() : POS0), p = new naver.maps.LatLng(c.latitude, c.longitude);
+      try { localStorage.setItem('ndp_map_me', JSON.stringify([c.latitude, c.longitude, Date.now()])); } catch (_) {}
       if (meMk) meMk.setPosition(p); else meMk = new naver.maps.Marker({ position: p, map: M, icon: html('<div class="me"></div>'), zIndex: 5, clickable: false });
-      if (move) M.morph(p, Math.max(M.getZoom(), 16));
+      const cc = M.getCenter(), near = Math.abs(cc.lat() - c.latitude) < 0.003 && Math.abs(cc.lng() - c.longitude) < 0.004;   // 지난번 위치에서 연 지도와 거의 같은 자리(약 300m)면 움직이지 않음
+      if (move && (tap || !near)) { HOLD = 0; M.morph(p, Math.max(M.getZoom(), 16)); } else release();
     } catch (e) {
+      release();
       if (!tap) return;   // 지도를 열 때 자동으로 찾다 실패한 건 조용히 넘어감 (기본 위치 그대로)
       if (await denied(e)) alert('위치 권한이 꺼져 있어요.\n아이폰 설정 → 옆집얼마 → 위치에서 "앱을 사용하는 동안"을 켜 주세요.');
       else alert('지금 위치를 잡지 못했어요. 잠시 후 다시 눌러 주세요.');
     }
   }
+  function release() { if (HOLD) { HOLD = 0; refresh(); } }
   $('bM').onclick = () => M && locate(true, true);
   MF.pull(); addEventListener('ndpauth', () => { MF.sent = null; MF.pull(); if (!$('fs').hidden) fsDraw(); });   // 로그인·로그아웃하면 계정 필터 다시
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
@@ -737,14 +744,17 @@
     let back = false; try { back = performance.getEntriesByType('navigation')[0].type === 'back_forward'; } catch (_) {}
     if (!back) v = null;   // 뒤로 돌아온 때만 보던 자리 그대로 · 새로 열면 내 위치(못 찾으면 관심지역)에서 시작
     if (Q) v = [Q.y, Q.x, 17];
+    const auto = !v;   // 새로 연 지도: 내 위치로
+    if (!v && ME) v = [ME[0], ME[1], 16];
+    else if (!v) { HOLD = 1; setTimeout(release, 2500); }   // 지난번 위치가 없으면 내 위치를 2.5초까지 기다렸다가 받기 (못 찾으면 관심지역)
     let home = null;
     if (!v) { try { home = RC[localStorage.getItem('ndp_region_fav_dir') || ''] || null; } catch (_) {} }
     M = new naver.maps.Map('map', { center: new naver.maps.LatLng(v ? v[0] : home ? home[0] : 37.5665, v ? v[1] : home ? home[1] : 126.978), zoom: v ? v[2] : 14, minZoom: 7, scaleControl: false, mapDataControl: false, logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT } });
     subMark();
-    let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { clearTimeout(tm); tm = setTimeout(refresh, 80); });
+    let tm = 0; naver.maps.Event.addListener(M, 'idle', () => { if (HOLD) return; clearTimeout(tm); tm = setTimeout(refresh, 80); });
     naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
     sheet();
-    locate(!v);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
+    locate(auto);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
   }
 })();
 (function () {   // 앱: 아래 홈 표시줄 칸을 아래 카드 색으로 — 카드가 화면 맨 아래까지 이어져 보이게 (다른 페이지로 가면 원래대로)
