@@ -1279,7 +1279,7 @@ def main():
         home.append({"key": key, "short": sd["short"], "sido": sd["sido"], "href": f"{sdir}/index.html",
                      "ready": ready, "cnt": sale_ctx["cnt"], "high": sale_ctx["high_cnt"], "rent": rent_ctx["cnt"],
                      "avg84": avg84(sdb["sale"]["trades"], now), "l2_word": l2_word, "chips": chips,
-                     "hl": [{"n": c["n"], "gu": c["gu"], "ty": c["ty"] if c["ty"] != "기타" else f"{c.get('py') or round(c.get('a', 0))}{'평' if c.get('py') else '㎡'}",
+                     "hl": [{"n": c["n"], "gu": c["gu"], "ty": f"{int(c['a'])}㎡" if c.get("a") else c["ty"],   # 신고가: 실제 전용면적 (62.19㎡ 를 '59타입'으로 묶지 않게)
                              "p": c["p"], "b": c.get("b"), "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}
                             for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and c.get("up")), key=lambda c: -c["p"])[:8]],
                      "mj": [{"n": c["n"], "p": c["p"], "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}   # 위젯 '오늘 주요거래' (신고가 제외 가격순)
