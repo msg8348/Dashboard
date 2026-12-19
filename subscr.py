@@ -100,9 +100,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     for t in sale:
         if str(t["dt"]) < d1y:
             continue
-        ty = _ty(t["a"])
-        if ty not in ("59", "84"):
-            continue
+        ty = str(int(float(t["a"])))   # 전용 정수 ㎡ (59·84 가 없는 단지는 자기 타입으로 비교)
         s = t.get("s")
         to, nm = alias.get(s, (s, t["n"])) if s else (None, t["n"])
         k = to or nm
@@ -112,13 +110,21 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             ym = f"{str(ap)[2:4]}.{str(ap)[4:6]}" if ap and len(str(ap)) >= 6 else ""
             near[t.get("c")][ty][k] = [nm, t.get("u", ""), t["p"], str(t["dt"]),
                                       f"{sdir}/apt/{to}.html" if to and to in apt_pages else "", hh or 0, ym]
-    def near_of(p, code):
-        """주변 시세: 좌표가 있으면 반경 2km 안 단지(구가 달라도) 59·84 최고가 Top 5, 없으면 같은 시군구 Top 5"""
+    def near_of(p, code, h):
+        """주변 시세: 좌표가 있으면 반경 2km 안 단지(구가 달라도) 최고가 Top 5, 없으면 같은 시군구 Top 5.
+        비교 타입은 59·84 — 이 단지가 둘 다 분양하지 않으면 이 단지의 타입(전용 정수 ㎡, 화면 묶음과 같은 기준)"""
+        grp = set()
+        for t in h.get("types", []):
+            m = re.match(r"\s*0*(\d+(?:\.\d+)?)", str(t[2] if len(t) > 2 else ""))
+            v = float(m.group(1)) if m else (t[0] or 0)
+            if v:
+                grp.add(str(int(v + 0.5)))
+        want = tuple(sorted(grp & {"59", "84"})) or tuple(sorted(grp, key=float)) or ("59", "84")
         CX = __import__("complex")
-        nr = CX.near_at(sd["key"], p.get("x"), p.get("y")) if p.get("x") and p.get("y") else None
+        nr = CX.near_at(sd["key"], p.get("x"), p.get("y"), want) if p.get("x") and p.get("y") else None
         if nr:
             out = {}
-            for ty in ("59", "84"):
+            for ty in want:
                 rows = []
                 for r in nr.get(ty, []):
                     hh, ad = CX.PAGE_INFO.get(f"{sdir}/{r[4]}") or (None, None)
@@ -128,7 +134,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
                     out[ty] = rows
             if out:
                 return {"near": out, "nrr": 1}
-        return {"near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in ("59", "84")} if code else {}}
+        return {"near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in want if near[code].get(ty)} if code else {}}
 
     # 주변 정보 (카카오)
     ppath = os.path.join(store, "poi.json")
@@ -207,7 +213,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,   # 1순위 해당지역 경쟁률 · 당첨 가점
             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None,   # 위 단지정보 카드 '지도' 버튼
-            **near_of(p, code),
+            **near_of(p, code, h),
         })
         x = xs.get(h["id"]) or {}
         bal = nt.get("bal") or x.get("bal")

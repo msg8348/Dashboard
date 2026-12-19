@@ -674,8 +674,8 @@ def near_index(skey, apts, pcache, now):
         for t in a["s"]:
             if t[0] < d1y or not t[4]:
                 continue
-            ty = {59: "59", 84: "84"}.get(int(float(t[4])))
-            if ty and (ty not in best or t[1] > best[ty][2]):
+            ty = str(int(float(t[4])))   # 전용 정수 ㎡ 타입 (59·84 외 타입도 — 청약 단지 비교용)
+            if ty not in best or t[1] > best[ty][2]:
                 best[ty] = [a["n"], a["u"] or "", t[1], str(t[0]), k]
         if best:
             x, y = float(c["x"]), float(c["y"])
@@ -683,8 +683,8 @@ def near_index(skey, apts, pcache, now):
     NEARG[skey] = g
 
 
-def near_at(skey, x, y):
-    """반경 2km 안 단지들의 59·84 최고가 Top 5 (+ 거리 km). 좌표가 없으면 None → 구 기준(near/{시군구}.json)."""
+def near_at(skey, x, y, types=("59", "84")):
+    """반경 2km 안 단지들의 타입별(기본 59·84) 최고가 Top 5 (+ 거리 km). 좌표가 없으면 None → 구 기준(near/{시군구}.json)."""
     g = NEARG.get(skey)
     if not g or not x or not y:
         return None
@@ -696,7 +696,8 @@ def near_at(skey, x, y):
                 d = poi._dist(x, y, px, py)
                 if d <= NEAR_R:
                     for ty, r in best.items():
-                        out.setdefault(ty, []).append(r + [round(d / 1000, 1)])
+                        if ty in types:
+                            out.setdefault(ty, []).append(r + [round(d / 1000, 1)])
     out = {ty: sorted(v, key=lambda r: -r[2])[:5] for ty, v in out.items()}
     return out or None
 
