@@ -438,7 +438,7 @@ function briefHTML(h, map) {
     let mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
     if (h.r) {   // 분양기록: 분양가 · 지금 시세 · 분양가 대비
       const g = recGroups(h).find(x => x.k === main), n = g && g.n, up = n ? n[0] - g.p : 0;
-      tiles = [[main + '타입 분양가', g ? eok(g.p) : '-'], ['지금 시세', n ? eok(n[0]) : '-'], ['분양가 대비', n ? (up < 0 ? '-' : '+') + eok(Math.abs(up)) : '-']];
+      tiles = [[main + (g && g.inc ? '타입 (확장비 포함)' : '타입 분양가'), g ? eok(g.p) : '-'], ['지금 시세', n ? eok(n[0]) : '-'], ['분양가 대비', n ? (up < 0 ? '-' : '+') + eok(Math.abs(up)) : '-']];
       mid = [h.cr ? `1순위 평균 경쟁률 <b>${h.cr} : 1</b>` : '', n ? `${main}타입 <b>${up < 0 ? '' : '+'}${Math.round(up / g.p * 100)}%</b> ${up < 0 ? '내렸어요' : '올랐어요'}.` : ''].filter(Boolean).join(' · ');
     }
     sum = `<div class="sec qsum">${info ? `<div class="qi1">${esc(info)}</div>` : ''}${ln}<div class="qtl">${tiles.map(([a, b], j) => `<div class="${j === 2 ? 'qhl' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>${mid ? `<div class="qms">${mid}</div>` : ''}</div>`;
@@ -454,17 +454,18 @@ function briefHTML(h, map) {
 #np2 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#np2 .col>.sec{margin:0;background:#fff;border:0;border-top:3px solid #2b3a67;border-radius:0;padding:12px 2px 6px}#np2 .col>.sec+.sec{margin-top:12px}
 #np2 .cal .w,#np2 .cal .d{font-size:12px}#np2 .wk .r0,#np2 .wk .r1{fill:none;stroke-width:6}
 #np2 .qi1{font-size:15px;color:#4a5566;font-weight:600}#np2 .qln{font-size:15px;margin-top:6px;color:#4a5566}#np2 .qsg{background:#e3f3ea;color:#1f7a52;font-weight:800;font-size:13px;padding:3px 8px;border-radius:7px;margin-right:6px}.qsg.stg{background:#e7edfd;color:#2754d6}.qsg.stg.s1{background:#2754d6;color:#fff}#np2 .qln b{color:#17202c}#np2 .qln i{color:#c3cad5;margin:0 8px;font-style:normal}
-#np2 .qtl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}#np2 .qtl>div{background:#2b3a67;color:#fff;border-radius:10px;padding:7px 12px 8px}#np2 .qtl span{display:block;font-size:12.5px;color:#b9c3dd;font-weight:700}#np2 .qtl b{display:block;font-size:19px;font-weight:900;line-height:1.3;white-space:nowrap}#np2 .qtl .qhl{background:#ffd76a}#np2 .qtl .qhl span{color:#6b4e00}#np2 .qtl .qhl b{color:#2b3a67}
+#np2 .qtl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}#np2 .qtl>div{background:#2b3a67;color:#fff;border-radius:10px;padding:7px 12px 8px}#np2 .qtl span{display:block;white-space:nowrap;font-size:12.5px;color:#b9c3dd;font-weight:700}#np2 .qtl b{display:block;font-size:19px;font-weight:900;line-height:1.3;white-space:nowrap}#np2 .qtl .qhl{background:#ffd76a}#np2 .qtl .qhl span{color:#6b4e00}#np2 .qtl .qhl b{color:#2b3a67}
 #np2 .qms{margin-top:9px;font-size:15.5px;font-weight:600;color:#4a5566}#np2 .qms b{color:#2754d6;font-weight:900}
 #np2 .qtg{padding:12px 0;border-bottom:1px solid #eceff3}#np2 .qtg:last-child{border:0;padding-bottom:4px}#np2 .qth{display:flex;align-items:center;gap:8px}#np2 .qth>b{font-size:17px;font-weight:900;background:#17202c;color:#fff;padding:3px 10px;border-radius:999px}#np2 .qsb{font-size:13px;font-weight:700;color:#4a5566;background:#eef1f4;padding:3px 8px;border-radius:6px}#np2 .qcn{margin-left:auto;font-size:15px;font-weight:800}#np2 .qcn small{font-size:12.5px;color:#6b7686;font-weight:600}
 #np2 .qln2{margin-top:8px;font-size:15px;color:#4a5566;font-weight:600}#np2 .qln2 b{color:#2754d6;font-weight:900;font-size:17px}#np2 .qln2 small{font-size:14px;color:#6b7686;font-weight:600}
 #np2 .qbr{margin-top:8px}#np2 .qbr p{display:grid;grid-template-columns:150px 1fr 74px;align-items:center;gap:8px;margin:0;padding:3px 0;font-size:13.5px}#np2 .qbr em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a5566}#np2 .qbr span{height:12px;background:#f1f3f6;border-radius:6px;overflow:hidden}#np2 .qbr span i{display:block;height:100%;background:#c9cfd8;border-radius:6px}#np2 .qbr .me em{color:#7048e8;font-weight:800}#np2 .qbr .me span i{background:#7048e8}#np2 .qbr b{text-align:right;font-weight:800}
 #np2 .mimg{position:relative;border-radius:14px;overflow:hidden;margin:2px 0 12px}#np2 .mimg img{display:block;width:100%;height:100%}#np2 .mimg span{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);margin-top:-6px;background:#7048e8;color:#fff;font-weight:800;font-size:13px;padding:5px 10px;border-radius:8px;white-space:nowrap}#np2 .mimg span:after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#7048e8}#np2 .mimg small{position:absolute;right:6px;bottom:4px;font-size:9px;color:#8a94a3}
-#np2 .hd .t .pch{font-style:normal;align-self:center;background:#ffd76a;color:#2b3a67;font-size:18px;font-weight:900;padding:5px 11px;border-radius:8px}
+#np2 .hd .t .pch{font-style:normal;align-self:center;background:#ffd76a;color:#2b3a67;font-size:14px;font-weight:900;padding:3px 8px;border-radius:6px}
+#np2 .qsg.stg{background:#e7edfd;color:#2754d6}#np2 .qsg.stg.s1{background:#2754d6;color:#fff}
 #np2 .cmpt{width:100%;table-layout:fixed;border-collapse:collapse}#np2 .cmpt th,#np2 .cmpt td{text-align:center;font-size:13px;padding:6px 2px}#np2 .cmpt td{border-bottom:1px solid #f1f3f6}#np2 .cmpt th{color:#8a94a3;padding:4px 2px}#np2 .qcmp .note{display:none}#np2 .qcmp .cmp{margin-top:8px;background:#f3f0ff;border-radius:10px;padding:8px 12px;font-size:14px}
 #np2 .ft{display:flex;justify-content:flex-end;margin-top:14px;font-size:12px;color:#2b3a67;font-weight:800}
 </style>
-<div class="hd"><div class="t"><i class="blk">${h.r ? '분양기록' : '청약단지'}</i><b>${esc(h.n)}</b>${h.r ? `<i class="pch">${ymK(h.pbl)} 분양</i>` : ''}<small>${esc([sido, h.g, h.d].filter(Boolean).join(' '))}</small></div><div class="lg">${LOGO}<div><b>옆집<i>얼마</i></b><small>우리동네 아파트 실거래가 알리미</small></div></div></div>
+<div class="hd"><div class="t"><i class="blk">${h.r ? '분양기록' : '청약단지'}</i><b>${esc(h.n)}</b>${h.r ? `<i class="pch">${h.pbl.slice(2, 4)}.${h.pbl.slice(4, 6)} 분양</i>` : ''}<small>${esc([sido, h.g, h.d].filter(Boolean).join(' '))}</small></div><div class="lg">${LOGO}<div><b>옆집<i>얼마</i></b><small>우리동네 아파트 실거래가 알리미</small></div></div></div>
 <div class="row"><div class="col">${sum}${sch}</div><div class="col">${typ}</div></div><div class="ft">nextdoorprice.com</div>`;
   // 화면 카드 복제: 한눈에 보기(왼쪽 요약 아래) · 입지(오른쪽 맨 위)
   const [L, R] = el.querySelectorAll('.col');
@@ -597,19 +598,23 @@ function cmpBox(h, past) {
   return `<div class="sec qcmp"><h2>${past ? '당시 ' : ''}경쟁률 · 당첨 가점<small>1순위 해당지역</small></h2><table class="cmpt"><tr><th>타입</th><th>1순위 공급</th><th>접수</th><th>경쟁률</th><th>가점</th></tr>${rows}</table>
       ${ADD ? '<div class="note">특별공급에서 남은 세대는 1순위로 넘어와요 (특공 +)</div>' : ''}${h.cr ? `<div class="cmp">전체 1순위 평균 <b>${h.cr} : 1</b></div>` : ''}</div>`;
 }
-function recGroups(h) {   // 타입(전용 정수 ㎡)별 최고 분양가 · 지금 시세
+function recGroups(h) {   // 타입(전용 정수 ㎡)별 최고 분양가(확장비를 알면 포함) · 지금 시세
   const g = {};
   (h.ty || []).forEach(t => { const k = String(Math.round(parseFloat(t[0]) || t[1])); (g[k] = g[k] || []).push(t); });
-  return Object.keys(g).sort((a, b) => a - b).map(k => { const p = Math.max(...g[k].map(t => t[4] || 0)), n = (h.now || {})[k]; return { k, p, n }; }).filter(x => x.p);
+  return Object.keys(g).sort((a, b) => a - b).map(k => {
+    const t = g[k].reduce((m, x) => (x[4] || 0) > (m[4] || 0) ? x : m, g[k][0]), bi = !!(h.bal && h.bal._in), b = h.bal && !bi ? h.bal[t[0]] || 0 : 0;
+    return { k, p: (t[4] || 0) + b, inc: bi || b > 0, n: (h.now || {})[k] };
+  }).filter(x => x.p);
 }
 function nowBox(h) {
-  const rows = recGroups(h).filter(x => x.n).map(({ k, p, n }) => {
+  const gs = recGroups(h), inc = gs.some(x => x.inc);
+  const rows = gs.filter(x => x.n).map(({ k, p, n }) => {
     const up = n[0] - p, pc = Math.round(up / p * 100), mx = Math.max(p, n[0]);
     return `<div class="pg"><div class="ph"><b>${k}타입</b><span class="${up < 0 ? 'dn' : ''}">${up < 0 ? '-' : '+'}${eok(Math.abs(up))} <small>(${up < 0 ? '' : '+'}${pc}%)</small></span></div>
       <div class="pb"><span>분양가</span><i><i style="width:${(p / mx * 100).toFixed(1)}%"></i></i><b>${eok(p)}</b><span class="me">지금</span><i class="me"><i style="width:${(n[0] / mx * 100).toFixed(1)}%"></i></i><b class="me">${eok(n[0])}</b></div>
       <div class="pl">최근 거래 ${n[3]} ${eok(n[2])}</div></div>`;
   }).join('');
-  return rows ? `<div class="sec pnw" id="pnow"><h2>분양가 → 지금 시세<small>최고 분양가 · 1년 최고 실거래</small></h2>${rows}<div class="note">분양가는 ${ymK(h.pbl)} 모집공고 기준 (발코니 확장비 제외)</div></div>` : '';
+  return rows ? `<div class="sec pnw" id="pnow"><h2>분양가 → 지금 시세<small>최고 분양가 · 1년 최고 실거래</small></h2>${rows}<div class="note">분양가는 ${ymK(h.pbl)} 모집공고 최고가 기준 (${inc ? '발코니 확장비 포함' : '발코니 확장비 제외'})</div></div>` : '';
 }
 function recDetail(h) {
   const P = h.poi || {};

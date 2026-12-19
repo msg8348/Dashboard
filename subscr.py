@@ -247,7 +247,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         IDS[h["id"]] = sdir
         if h["id"] not in skip:
             SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])
-    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {})
+    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {}, notices)
     for o in out:
         ev = events(o["sch"], today)
         if ev:
@@ -289,7 +289,7 @@ def _match(kx, x, y, name, hid, moved):
     return best and best[1]
 
 
-def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved):
+def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None):
     """분양기록 상세 행 — 청약 상세와 같은 모양 + r(분양기록) · now {타입: [1년 최고가, 'yy.mm', 최근 거래가, 'yy.mm']} · ak(단지 페이지)"""
     CX = __import__("complex")
     kx, out, hit = CX.NEARK.get(sd["key"]) or [], [], 0
@@ -312,6 +312,9 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved):
              "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None}
         if (p.get("as") or [[None, None]])[0][1]:
             o["sca"] = 1; o["poi"]["sc"] = p["as"][0][:2]
+        bal = ((notices or {}).get(h["id"]) or {}).get("bal")
+        if bal:
+            o["bal"] = bal   # 모집공고문에서 읽은 발코니 확장비 (분양권 페이지 때 읽어 둔 것)
         m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
         if m:
             hit += 1
