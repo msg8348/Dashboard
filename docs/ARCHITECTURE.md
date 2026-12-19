@@ -46,7 +46,7 @@ nextdoorprice.com — 국토교통부 아파트 실거래가를 매일 정리해
 | `history.py` | 과거 실거래 수집 (History.yml 이 매일 08:17 이어서 실행) |
 | `kapt.py` · `households.py` | K-apt 단지 기본정보 · 구별 세대수 |
 | `bldg.py` | 건축물대장 — K-apt 에 없는 작은 단지 정보 |
-| `applyhome.py` · `notice.py` · `subscr.py` | 청약홈 분양정보 · 입주자모집공고 PDF 분양가 · 청약단지 메뉴 |
+| `applyhome.py` · `notice.py` · `subscr.py` | 청약홈 분양정보 · 입주자모집공고 PDF 분양가 · 청약단지 메뉴 · 분양기록(2020년~ 입주 끝난 단지: `sub/rec.json` 검색 목록 · `sub/rec_{시도}.json` 상세 · 지난 경쟁률은 store `cmp_past.json`) |
 | `supply.py` | 입주·미분양 메뉴 |
 | `weekly.py` | 주간변동률 (한국부동산원 주간 아파트 가격지수) |
 | `rate.py` | 금리 (한국은행 ECOS) |

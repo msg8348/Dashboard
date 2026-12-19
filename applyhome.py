@@ -185,6 +185,35 @@ def load(path, key, today=None):
     return (st or {}).get("houses", [])
 
 
+def past_cmp(path, key, houses, today=None):
+    """분양기록용 경쟁률·당첨 가점: 2020년부터 한 번 받아 두고(cmp_past.json), 매일 받는 최근 공고 값도 합쳐 계속 보관 →
+    청약홈 정보에 경쟁률이 없는 지난 공고에 채움. 실패하면 다음 실행에서 다시."""
+    st = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            st = {}
+    keep, dirty = st.get("cmp") or {}, False
+    if key and not st.get("v"):
+        c = competition(key, "2020000000")
+        if sum(1 for v in c.values() if v["c"]) > 500:
+            keep.update(c); st["v"] = 1; dirty = True
+    for h in houses:
+        c = h.get("cmp") or {}
+        if c.get("c") and keep.get(h["id"]) != c:
+            keep[h["id"]] = c; dirty = True
+        elif not c.get("c") and keep.get(h["id"]):
+            h["cmp"] = keep[h["id"]]
+    if dirty:
+        st["cmp"], st["date"] = keep, (today or datetime.now()).strftime("%Y%m%d")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"🏆 지난 청약 경쟁률 보관 {sum(1 for v in keep.values() if v.get('c')):,}곳")
+    return houses
+
+
 _OLD = None
 
 

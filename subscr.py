@@ -16,6 +16,8 @@ import poi
 EV = {}
 SEARCH = []   # 검색 목록에 넣을 청약 단지 (단지·분양권 페이지가 없는 것만): [이름, "시도 구 · 분양", 주소, 0]
 IDS = {}   # 주택관리번호 → 시도폴더 (입주물량 목록 링크)
+REC_SKIP = re.compile(r"취소분|잔여|분양전환|추가모집|공가|보류지|자격상실|재공급|무순위|임의공급")   # 본 공고가 아닌 다시 모집 (같은 주소 본 공고가 남도록 먼저 뺌)
+REC = []   # 분양기록 검색 목록 (전 시도): [id, 이름, 시도, 구, 동, 세대수, 분양 'YYYYMM', 입주 'YYYYMM', 시도폴더] (write_map)
 MAP = []   # 지도용 청약 단지: [id, 이름, 위도, 경도, 시도폴더, 일정 끝남 1/0] (write_map)
 EV_KEYS = [("sp1", "특별공급"), ("r1a", "1순위 해당지역"), ("r1b", "1순위 기타지역"), ("r2", "2순위"), ("win", "당첨자 발표"), ("ct1", "계약")]
 
@@ -67,7 +69,7 @@ def hp_url(u):
     return u if re.match(r"https?://", u, re.I) else "http://" + u.lstrip("/")
 
 
-def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=()):
+def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=(), moved=None):
     """반환 (목록에 보이는 단지 수, 전체 단지 수).
     목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(입주 예정월이 다음 달 이후)이고
     분양권·단지 페이지가 없는 단지 — 청약 목록엔 안 보이고 지도 '분양' 마커·검색·입주물량 목록에서 청약 상세로 열림.
@@ -86,7 +88,15 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             mine.append(h); seen.add(ak(h))
         elif ak(h) not in seen and h.get("id") not in skip and nkey(h.get("name")) not in skip_names and len(h.get("mvn") or "") == 6 and h["mvn"] > mv0 and h.get("total"):
             mine.append(h); old.add(h["id"]); seen.add(ak(h))
-    if not mine:
+    # 분양기록: 2020년 이후 공고 중 입주 예정월이 지난 단지 (청약 목록과 겹치지 않게 · 같은 주소는 최근 공고 하나만)
+    rec, mids, rseen = [], {h["id"] for h in mine}, {ak(h) for h in mine}
+    for h in sorted(houses, key=lambda h: h.get("pbl") or "", reverse=True):
+        mv = h.get("mvn") or ""
+        if (sido_of(h.get("addr")) != sd["key"] or h["id"] in mids or (h.get("pbl") or "") < "2020-01-01" or len(mv) != 6 or mv >= mv0
+                or not h.get("types") or (h.get("total") or 0) < 20 or ak(h) in rseen or REC_SKIP.search(h.get("name") or "")):
+            continue
+        rseen.add(ak(h)); rec.append(h)
+    if not mine and not rec:
         return 0, 0
     codes = sd["codes"]
 
@@ -145,10 +155,11 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         return " ".join(a.split())
     keys = [f"sub:{h['id']}" for h in mine]
     poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in mine}, now, budget=300)
+    poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in rec}, now, budget=int(os.environ.get("REC_POI_MAX", "150")))   # 분양기록 (최근 공고부터 조금씩)
     poi.amen(pc, keys, "a1", budget=300)
     try:   # 배정 예정 초등학교: 통학구역(학구도) 안에 들면 — 단지·분양권 페이지와 같은 방식 (입주 때 구역이 바뀔 수 있어 '예정')
         import schoolzone
-        poi.assign(pc, keys, schoolzone.load(store, sd["key"], now.replace(tzinfo=None)), "z3", budget=300)
+        poi.assign(pc, keys + [f"sub:{h['id']}" for h in rec], schoolzone.load(store, sd["key"], now.replace(tzinfo=None)), "z3", budget=300)
     except Exception as e:
         print(f"⚠️ 청약 배정학교 건너뜀: {str(e)[:120]}")
     poi.save(ppath, pc)
@@ -236,6 +247,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         IDS[h["id"]] = sdir
         if h["id"] not in skip:
             SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])
+    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {})
     for o in out:
         ev = events(o["sch"], today)
         if ev:
@@ -247,7 +259,70 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", f"{sdir}.json"), "w", encoding="utf-8") as f:
         json.dump({"today": today, "h": out}, f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(site, "sub", f"rec_{sdir}.json"), "w", encoding="utf-8") as f:   # 분양기록 상세 (검색에서 고를 때만 받음)
+        json.dump({"today": today, "h": rout}, f, ensure_ascii=False, separators=(",", ":"))
     return sum(1 for o in out if not o.get("o")), len(out)
+
+
+def _lab(ty):
+    m = re.match(r"\s*0*(\d+(?:\.\d+)?)", ty)
+    return f"{int(float(m.group(1)))}{re.sub(r'[^A-Za-z]', '', ty[m.end():]).upper()}" if m else ty
+
+
+def _match(kx, x, y, name, hid, moved):
+    """분양기록 단지 → 실거래 단지 (complex.NEARK 행): 분양권에서 옮겨 간 단지번호가 있으면 그것, 없으면 600m 안 이름이 비슷한 가장 가까운 단지."""
+    from difflib import SequenceMatcher
+    if hid in moved:
+        r = next((e for e in kx if e[2] == moved[hid]), None)
+        if r:
+            return r
+    if not x or not y:
+        return None
+    x, y, nk, best = float(x), float(y), nkey(re.sub(r"^\S+[시군구]\s+\S+[동리읍면가]\s+", "", name)), None
+    for e in kx:
+        if abs(e[0] - x) > 0.008 or abs(e[1] - y) > 0.006:
+            continue
+        d = poi._dist(x, y, e[0], e[1])
+        ek = nkey(e[3])
+        if d <= 600 and ek and nk and (min(len(ek), len(nk)) >= 3 and (ek in nk or nk in ek) or SequenceMatcher(None, ek, nk).ratio() >= 0.6) and (not best or d < best[0]):
+            best = (d, e)
+    return best and best[1]
+
+
+def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved):
+    """분양기록 상세 행 — 청약 상세와 같은 모양 + r(분양기록) · now {타입: [1년 최고가, 'yy.mm', 최근 거래가, 'yy.mm']} · ak(단지 페이지)"""
+    CX = __import__("complex")
+    kx, out, hit = CX.NEARK.get(sd["key"]) or [], [], 0
+    ym = lambda d: f"{str(d)[2:4]}.{str(d)[4:6]}"
+    for h in rec:
+        code, gname = gu_of(h["addr"])
+        dong = next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "")
+        cm = h.get("cmp") or {}
+        cmpd = {_lab(k): v for k, v in (cm.get("c") or {}).items()}
+        score = {_lab(k): v for k, v in (cm.get("s") or {}).items()}
+        req = sum((v[1] or 0) for v in cmpd.values()); sup = sum((v[2] or 0) for v in cmpd.values())
+        p = pc.get(f"sub:{h['id']}") or {}
+        o = {"id": h["id"], "n": h["name"], "g": gname.split()[-1] if gname else "", "d": dong, "addr": h["addr"],
+             "tot": h.get("total") or 0, "mv": h.get("mvn") or "", "b": h.get("builder") or "", "kind": h.get("kind") or "",
+             "reg": h.get("reg") or [], "sch": {}, "pbl": (h.get("pbl") or "").replace("-", ""), "url": h.get("url") or "", "r": 1,
+             "avg": {}, "near": {}, "ty": [[t[2], round(t[0], 2), t[1], t[5] if len(t) > 5 else None, t[3], round(t[6], 2) if len(t) > 6 and t[6] else None]
+                                         for t in h.get("types", []) if len(t) >= 4],
+             "cmp": cmpd, "score": score, "cr": round(req / sup, 1) if sup and req else None,
+             "poi": {k: p.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if p.get(k) is not None},
+             "xy": [p["y"], p["x"]] if p.get("x") and p.get("y") else None}
+        if (p.get("as") or [[None, None]])[0][1]:
+            o["sca"] = 1; o["poi"]["sc"] = p["as"][0][:2]
+        m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
+        if m:
+            hit += 1
+            o["now"] = {ty: [v[0], ym(v[1]), v[2], ym(v[3])] for ty, v in m[4].items()}
+            if m[2] in apt_pages:
+                o["ak"] = f"{sdir}/apt/{m[2]}.html"
+        out.append(o)
+        REC.append([h["id"], h["name"], "전남광주" if sd["short"] == "광주전남" else sd["short"], o["g"], dong, o["tot"], o["pbl"][:6], o["mv"], sdir])
+    if rec:
+        print(f"📜 분양기록 {sd['short']}: {len(rec)}곳 (좌표 {sum(1 for o in out if o['xy'])} · 실거래 단지 연결 {hit})")
+    return out
 
 
 def write_map(site, pre=()):   # pre: 분양권 거래(페이지)가 생긴 주택관리번호 → 일정 끝난 단지는 '분양' 마커 빼고 일반 말풍선으로
@@ -255,3 +330,5 @@ def write_map(site, pre=()):   # pre: 분양권 거래(페이지)가 생긴 주�
     os.makedirs(os.path.join(site, "sub"), exist_ok=True)
     with open(os.path.join(site, "sub", "map.json"), "w", encoding="utf-8") as f:
         json.dump([m for m in MAP if not (m[5] and m[0] in pre)], f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(site, "sub", "rec.json"), "w", encoding="utf-8") as f:   # 분양기록 검색 목록 (팝업을 열 때만 받음)
+        json.dump(sorted({r[0]: r for r in REC}.values(), key=lambda r: r[6], reverse=True), f, ensure_ascii=False, separators=(",", ":"))
