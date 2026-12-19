@@ -124,6 +124,9 @@ html.dk #rpp{background:#181f2c}html.dk #rpp .hd b,html.dk #rpl b,html.dk #rpp .
 .pnw .pg{padding:12px 0;border-bottom:1px solid #eef0f3}.pnw .pg:last-of-type{border:0}.pnw .ph{display:flex;align-items:center;gap:8px}.pnw .ph>b{font-size:14px;font-weight:900;background:#17202c;color:#fff;padding:3px 10px;border-radius:999px}.pnw .ph>span{margin-left:auto;font-size:14px;font-weight:900;color:#d6336c}.pnw .ph>span.dn{color:#2754d6}.pnw .ph small{font-size:12.5px;font-weight:800}
 .pnw .pb{display:grid;grid-template-columns:52px 1fr 78px;gap:8px;align-items:center;margin-top:9px;font-size:13px}.pnw .pb>span{color:#6b7686;font-weight:700}.pnw .pb>span.me{color:#7048e8;font-weight:800}.pnw .pb>i{height:12px;background:#f1f3f6;border-radius:6px;overflow:hidden}.pnw .pb>i>i{display:block;height:100%;background:#c9cfd8;border-radius:6px}.pnw .pb>i.me>i{background:#7048e8}.pnw .pb>b{text-align:right;font-weight:800}.pnw .pb>b.me{color:#7048e8}.pnw .pl{font-size:11.5px;color:#8a94a3;margin-top:5px;text-align:right}
 html.dk .pnw .pg{border-color:#283141}html.dk .pnw .ph>b{background:#f2f5fa;color:#17202c}html.dk .pnw .pb>i{background:#2a3342}html.dk .pnw .pb>i>i{background:#56617a}html.dk .pnw .pb>i.me>i,html.dk .pnw .pb>i.me>i{background:#9b87ff}html.dk .pnw .pb>b.me,html.dk .pnw .pb>span.me{color:#b3a4ff}html.dk .pnw .pb>span{color:#c3cad5}
+.ugc{display:inline-block;font-size:11px;font-weight:800;color:#2754d6;background:#fff;border:1.5px solid #2754d6;border-radius:5px;padding:0 5px;margin-left:6px;line-height:17px;vertical-align:1px}.ugc.p{color:#6b7686;border-color:#aab3c2}
+.slk{margin-top:10px;background:#eef3ff;border-radius:11px;padding:10px 13px;font-size:13px;color:#33415c;line-height:1.6}.slk b{color:#2754d6;font-weight:800;margin-right:7px}
+html.dk .ugc{background:none;color:#9db4ff;border-color:#9db4ff}html.dk .slk{background:#1f2b4d;color:#c3cad5}html.dk .slk b{color:#9db4ff}
 </style>
 </head>
 <body><div class="wrap">
@@ -190,6 +193,8 @@ function period(p) {   // 주 = 월~일, 달 = 1일~말일
   return null;
 }
 const stg = (m, c) => m <= 5 ? `<span class="${c} stg s1">초역세</span>` : m <= 10 ? `<span class="${c} stg">역세</span>` : '';   // 역세권 칩 (단지 페이지와 같은 기준: 도보 5분 이내 초역세 · 10분 이내 역세)
+const ugChip = (h, n) => h.sl && h.sl.st && String(n || '').replace(/역$/, '').includes(h.sl.st.replace(/역$/, '')) ? `<span class="ugc${h.sl.ug ? '' : ' p'}">${h.sl.ug ? '지하 연결' : '연결 협의'}</span>` : '';   // 모집공고문: 역과 지하로 이어짐 / 연결통로 협의 중
+const slText = h => { const L = h.sl; return L ? [L.m ? `${esc(L.st)}까지 ${L.m}m` : '', L.ug ? `지하로 역까지 이동할 수 있음${L.x ? ` (${esc(L.x)}은 불가)` : ''}` : '', L.plan ? '역 연결통로·출입구는 관할관청 협의 후 설치' : ''].filter(Boolean).join(' · ') : ''; };
 const bld = h => h.b ? h.b.replace(/\(주\)|주식회사/g, '').trim() : '';
 const BIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21V3l10 5v13M2 21h20M14 11h2M14 15h2"/></svg>';   // 건설사 칩 아이콘
 const tagsOf = h => [bld(h), h.cr ? `1순위 평균 ${h.cr} : 1` : '', ...(h.reg && h.reg.length ? h.reg : ['비규제']), h.kind].filter(Boolean);   // 건설사 맨 앞
@@ -299,6 +304,8 @@ function story(h, mode) {
   if (top && top[1].n && many) out.push(`가장 많이 ${V('나오는', '나온')} 평형은 ${'\u0001' + M(top[0] + '타입')}으로 ${B(top[1].n.toLocaleString() + '세대')}${h.tot ? `(${Math.round(top[1].n / h.tot * 100)}%)` : ''}${V('예요', '였어요')}.${price ? ` 분양가는 최고가 기준 ${'\u0001' + Y(price)}${V('이에요', '이었어요')}.` : ''}${price ? balT : ''}${midT}`);
   else if (top && price) out.push(`${'\u0001' + M(top[0] + '타입')} 분양가는 최고가 기준 ${'\u0001' + Y(price)}${V('이에요', '이었어요')}.${balT}${midT}`);
   const loc = [];
+  if (h.sl && h.sl.ug) loc.push(`모집공고문 기준 ${B(esc(h.sl.st))}${h.sl.m ? `까지 ${B(h.sl.m + 'm')}이고,` : '과'} 지하로 역까지 갈 수 있어요.`);
+  else if (h.sl && h.sl.plan) loc.push(`${B(esc(h.sl.st))} 지하 연결통로는 관할관청과 협의 중이에요.`);
   if (walk.length) loc.push(`걸어서 ${walk.map(w => `\u0001${G(esc(w[0]))} \u0001${B(w[1] + '분')}`).join(', ')} 거리예요.`);
   if (P.mt) loc.push(`${B('대형마트(' + esc(P.mt[0].split(' ')[0]) + ')')}까지 ${B(P.mt[1] + '분')}이에요.`);
   if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && B('학원 ' + P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + P.fd + '곳'].filter(Boolean).join(', ')}이 있어요.`);
@@ -433,7 +440,7 @@ function briefHTML(h, map) {
   let sum = '';
   if (main) {
     const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ');
-    const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">${h.sca ? (h.r ? '배정' : '배정 예정') : '가까운 학교'}</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분` : ''}</div>` : '';
+    const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">${h.sca ? (h.r ? '배정' : '배정 예정') : '가까운 학교'}</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : '';
     let tiles = [[main + '타입 최고', mt[4] ? eok(mt[4]) : '-'], ['확장비', balIn ? '분양가 포함' : mb ? mb.toLocaleString() + '만' : '-'], ['확장비 포함', mt[4] ? eok(mt[4] + mb) : '-']];
     let mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
     if (h.r) {   // 분양기록: 분양가 · 지금 시세 · 분양가 대비
@@ -534,7 +541,7 @@ function locBox(h, P) {
   const R = 22, L = 2 * Math.PI * R;
   const ring = W.length ? `<div class="wk" style="grid-template-columns:repeat(${W.length},1fr)">${W.map(([n, m, c]) => `<div><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${R}" class="r0"/><circle cx="28" cy="28" r="${R}" class="r1" stroke="${c}" stroke-dasharray="${(L * Math.min(1, m / 20)).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">${m}분</text></svg><span>${esc(n)}</span></div>`).join('')}</div>` : '';
   const cnt = C.length ? `<div class="rc">${C.map(([k, q, c]) => `<div><span>${k}</span><b class="${c}">${q.toLocaleString()}곳</b></div>`).join('')}</div>` : '';
-  return `<div class="sec loc"><h2>입지<small>걸어서</small></h2>${map}${ring}${cnt}${C.length || P.mt ? '<div class="note">학원·음식점·카페는 반경 500m, 대형마트는 가장 가까운 곳</div>' : ''}</div>`;
+  return `<div class="sec loc"><h2>입지<small>걸어서</small></h2>${map}${ring}${cnt}${C.length || P.mt ? '<div class="note">학원·음식점·카페는 반경 500m, 대형마트는 가장 가까운 곳</div>' : ''}${h.sl ? `<div class="slk"><b>모집공고문</b>${slText(h)}</div>` : ''}</div>`;
 }
 // 입지 미니 지도 (네이버 지도 · 화면에 보일 때만 불러옴) — 못 불러오면 지도 칸만 숨김
 let NMP = null, MMLOAD = null;
@@ -569,7 +576,7 @@ async function detail(id) {
   const P = h.poi || {};
   $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><button class="fv${favHas(favPath(h)) ? ' on' : ''}" type="button" aria-label="관심 청약"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><h1>${esc(h.n)}</h1><i class="st ${cls}">${lb}</i></div>
       <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
-      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정 예정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
+      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정 예정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : ''}</div>
       ${`<div class="as">${h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}${h.url ? `<a class="ah" href="${esc(h.url)}" target="_blank" rel="noopener">청약홈 공고 ›</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div>`}</section>
     ${ofc}
     <div class="sec" id="sch"><h2>청약 일정</h2>${schBox(h, tl)}</div>
@@ -621,7 +628,7 @@ function recDetail(h) {
   $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><h1>${esc(h.n)}</h1><i class="st x">입주 완료</i></div>
       <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', h.tot ? h.tot.toLocaleString() + '세대' : ''].filter(x => x.trim()).join(' · '))}</div>
       <div class="ad rl"><b>${ymK(h.pbl)} 분양</b>${h.cr ? ` · 1순위 평균 <b>${h.cr} : 1</b>` : ''}</div>
-      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분` : ''}</div>` : ''}</div>
+      ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : ''}</div>
       <div class="as">${h.ak ? `<a class="ah" href="${esc(h.ak)}">단지 시세 ›</a>` : h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div></section>
     ${story(h)}
     ${locBox(h, P)}
