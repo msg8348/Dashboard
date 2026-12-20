@@ -160,7 +160,7 @@ async function run(env) {
   const today = kstDate();
   if (!st.job) {
     if (data.new && data.date && data.date > (st.favDate || '')) st.job = { type: 'fav', date: data.date, cursor: null, sent: 0 };
-    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '')) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };
+    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1) st.job   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 = { type: 'sum', date: today, cursor: null, sent: 0 };
     else if (kstHour() >= SUB_HOUR && today > (st.subDate || '') && data.subs) st.job = { type: 'sub', date: today, cursor: null, sent: 0 };   // 관심 청약: 일정 당일 아침
     else return;
   }
