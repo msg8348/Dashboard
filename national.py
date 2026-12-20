@@ -855,6 +855,9 @@ def main():
     ap.add_argument("--skip-if-done", action="store_true", help="오늘 신규 공개분을 이미 수집했으면 건너뜀 (GitHub 보조 예약 실행용 — 주 실행은 Cloudflare)")
     ap.add_argument("--only", default="", help="시도 코드만 (예: 26,41) — 시험용")
     args = ap.parse_args()
+    if not args.no_fetch and datetime.now(D.KST).weekday() in (6, 0):   # 일·월(KST)은 국토부 새 공개가 거의 없음 → 수집하면 그날이 '신규 공개일'로 잡혀 홈이 1~2건으로 바뀜. 수동 배포라도 화면만
+        args.no_fetch = True
+        print("🗓️ 일·월요일은 실거래를 수집하지 않음 — 저장된 데이터로 화면만 만듦")
     if not args.no_fetch:   # 아침 수집 실행은 빨리 끝나게: 건축물대장 공급면적(카드 평형) 조회는 화면만 다시 만드는 실행(오후 예약·수동 배포)에서만
         os.environ.setdefault("BLDG_SUP_MAX", "0")
     now = datetime.now(D.KST)
