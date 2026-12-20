@@ -201,7 +201,8 @@ const slText = h => { const L = h.sl; return L ? [L.m ? `${esc(L.st)}까지 ${L.
 const hhT = (h, s) => h.hh > h.tot ? (s ? `총 ${h.hh.toLocaleString()}세대(분양 ${h.tot.toLocaleString()})` : `총 ${h.hh.toLocaleString()}세대 (분양 ${h.tot.toLocaleString()}세대)`) : h.tot ? h.tot.toLocaleString() + '세대' : '';   // 단지 전체 세대수를 알면 '총 4,470세대 (분양 2,759세대)'
 const bld = h => h.b ? h.b.replace(/\(주\)|주식회사/g, '').trim() : '';
 const BIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21V3l10 5v13M2 21h20M14 11h2M14 15h2"/></svg>';   // 건설사 칩 아이콘
-const tagsOf = h => [bld(h), h.cr ? `1순위 평균 ${h.cr} : 1` : '', ...(h.reg && h.reg.length ? h.reg : ['비규제']), h.kind].filter(Boolean);   // 건설사 맨 앞
+const kindT = k => ({ '국민': '공공분양', '민영': '민간분양' })[k] || k || '';   // 청약홈 주택구분(국민·민영) → 흔히 쓰는 말
+const tagsOf = h => [bld(h), h.cr ? `1순위 평균 ${h.cr} : 1` : '', ...(h.reg && h.reg.length ? h.reg : ['비규제']), kindT(h.kind)].filter(Boolean);   // 건설사 맨 앞
 async function data(s) { return C[s] = C[s] || await fetch(`sub/${s}.json?v={{ today }}`).then(r => r.json()); }
 async function render() {
   try { sessionStorage.setItem('ndp_sub', JSON.stringify(S)); } catch (e) {}
@@ -263,7 +264,7 @@ function story(h, mode) {
   // 지난 청약(공고 1년 넘음)은 과거형 · 입주가 시작된 단지는 '지은 · 입주했어요'
   const y1 = (+TODAY.slice(0, 4) - 1) + TODAY.slice(4), past = !!(h.pbl && h.pbl < y1), moved = !!(h.mv && h.mv.length === 6 && h.mv <= TODAY.slice(0, 6));
   const V = (now, was) => past ? was : now;
-  const apt = (h.kind ? esc(h.kind) + ' ' : '') + '아파트';
+  const apt = (h.kind ? esc(kindT(h.kind)) + ' ' : '') + '아파트';
   const where = (() => {   // '부산광역시 사상구 엄궁동 …' → '부산시 사상구 엄궁동'
     const t = (h.addr || '').split(/\s+/).filter(Boolean), k = h.d ? t.indexOf(h.d) : -1;
     const w = k > 0 ? t.slice(0, k + 1) : t.slice(0, (t.findIndex((x, i) => i > 0 && /[구군]$/.test(x)) + 1) || 2);
