@@ -73,7 +73,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   .sbm .bx{background:#6b3fc9;color:#fff;border-radius:10px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(60,30,120,.35)}
   .sbm .bx em{font-style:normal;background:#fff;color:#6b3fc9;font-size:10.5px;font-weight:900;border-radius:5px;padding:2px 4px}
   .sbm .bx b{font-size:13.5px;font-weight:800;letter-spacing:-.2px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
-  .sbm.ck{pointer-events:auto;cursor:pointer}.sbm.ck .bx{padding:4px 8px 4px 4px}.sbm.ck .bx b{font-size:12.5px;max-width:140px}
+  .sbm.ck{pointer-events:auto;cursor:pointer}.sbm.ck .bx,.sbm.sm .bx{padding:4px 8px 4px 4px}.sbm.ck .bx b,.sbm.sm .bx b{font-size:12.5px;max-width:140px}
   .sbm.dn .bx{background:#c8102e;box-shadow:0 2px 8px rgba(140,10,30,.35)}.sbm.dn .bx em{color:#c8102e}.sbm.dn i{border-top-color:#c8102e}
   .sbm i{display:block;width:0;height:0;border:6px solid transparent;border-bottom:0;border-top-color:#6b3fc9;margin-top:-1px}
   .mk.h{--c:#e5484d}.mk.s{--c:var(--mc,#171c3b);transform:translate(-50%,-100%) scale(1.1)}
@@ -633,7 +633,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
     const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), q = subPos;
     SUBS.forEach(u => {
       if (u[2] < sw.lat() || u[2] > ne.lat() || u[3] < sw.lng() || u[3] > ne.lng()) return;
-      const me = q && Math.abs(q[0] - u[2]) < 1e-5 && Math.abs(q[1] - u[3]) < 1e-5;   // 청약 상세에서 연 그 단지: 임시 표시는 지우고 이 말풍선을 맨 위에
+      const me = q && ((Math.abs(q[0] - u[2]) < 1e-5 && Math.abs(q[1] - u[3]) < 1e-5) || (subNm && subNm === u[1].replace(/\s/g, '') && Math.abs(q[0] - u[2]) < .01 && Math.abs(q[1] - u[3]) < .01));   // 좌표가 단지 좌표로 바뀐 분양기록도 이름으로   // 청약 상세에서 연 그 단지: 임시 표시는 지우고 이 말풍선을 맨 위에
       if (me && subMk) { subMk.setMap(null); subMk = null; }
       add(new naver.maps.LatLng(u[2], u[3]), `<div class="sbm ck${u[5] ? ' dn' : ''}"><div class="bx"><em>${u[5] ? '분양' : '청약'}</em><b>${esc(u[1])}</b></div><i></i></div>`, me ? 300 : 50, () => subGo(u));
     });
@@ -690,7 +690,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
     gwangju: [35.1595, 126.8526], 'gwangju-jeonnam': [35.1595, 126.8526], jeonnam: [34.8161, 126.4629], daejeon: [36.3504, 127.3845], ulsan: [35.5384, 129.3114], sejong: [36.4800, 127.2890],
     gangwon: [37.8813, 127.7298], chungbuk: [36.6424, 127.4890], chungnam: [36.8151, 127.1139], jeonbuk: [35.8242, 127.1480], gyeongbuk: [36.0190, 129.3435], gyeongnam: [35.2280, 128.6811], jeju: [33.4996, 126.5312] };
   // 단지 페이지 '지도' 버튼: ?c=단지주소&y=위도&x=경도 → 그 자리로 확대하고 단지카드 열기
-  let Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x } : null; } catch (_) { return null; } })();
+  let Q = (() => { try { const u = new URLSearchParams(location.search), c = u.get('c'), y = +u.get('y'), x = +u.get('x'); return c && y && x ? { c, y, x, d: u.get('d') === '1' } : null; } catch (_) { return null; } })();
   // 지도에서 단지 검색: 단지 페이지로 가지 않고 지도 안에서 그 단지로 이동해 카드 열기 (좌표는 단지 페이지의 '지도' 버튼 주소에서)
   window.ndpSearchPick = href => {
     if (!M) return false;
@@ -725,7 +725,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
     return true;
   };
   // 청약 단지 '지도' 버튼: ?c=sub:단지명 → 그 자리에 보라 '청약' 말풍선 (실거래가 없어 단지 말풍선이 안 그려지는 자리)
-  let subMk = null, subPos = null;
+  let subMk = null, subPos = null, subNm = '';
   let SUBS = [];
   fetch(`sub/map.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).then(d => { SUBS = Array.isArray(d) ? d : []; if (M && ready && SUBS.length) draw(); }).catch(() => {});
   function subGo(u) {
@@ -735,11 +735,11 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   }
   function subMark() {
     if (subMk) { subMk.setMap(null); subMk = null; }
-    subPos = null;
+    subPos = null; subNm = '';
     if (!M || !Q || !/^sub(:|$)/.test(Q.c)) return;
     const nm = Q.c.slice(4);
-    subPos = [Q.y, Q.x];
-    subMk = new naver.maps.Marker({ position: new naver.maps.LatLng(Q.y, Q.x), map: M, icon: html(`<div class="sbm"><div class="bx"><em>청약</em>${nm ? `<b>${esc(nm)}</b>` : ''}</div><i></i></div>`), zIndex: 300, clickable: false });
+    subPos = [Q.y, Q.x]; subNm = nm.replace(/\s/g, '');
+    subMk = new naver.maps.Marker({ position: new naver.maps.LatLng(Q.y, Q.x), map: M, icon: html(`<div class="sbm sm${Q.d ? ' dn' : ''}"><div class="bx"><em>${Q.d ? '분양' : '청약'}</em>${nm ? `<b>${esc(nm)}</b>` : ''}</div><i></i></div>`), zIndex: 300, clickable: false });
   }
   function init() {
     if (!window.naver || !naver.maps) return fail();

@@ -234,7 +234,7 @@ async function render() {
   $('cards').querySelectorAll('.fv').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const h = d.h.find(x => x.id === b.dataset.id); if (h) favToggle(h, b); });   // 카드 별: 상세로 안 가고 바로 관심 담기
 }
 let NT = '59', TI = 0, TID = '';
-const mapHref = h => `map.html?c=${encodeURIComponent('sub:' + (h.n || ''))}&y=${h.xy[0]}&x=${h.xy[1]}`;
+const mapHref = h => `map.html?c=${encodeURIComponent('sub:' + (h.n || ''))}&y=${h.xy[0]}&x=${h.xy[1]}${h.r ? '&d=1' : ''}`;
 const telFmt = t => { const d = t.replace(/\D/g, ''); return /-/.test(t) ? t : d.length === 8 ? d.replace(/(\d{4})(\d{4})/, '$1-$2') : d.startsWith('02') ? d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'); };   // 15518567 → 1551-8567
 // 바로가기 (분양 홈페이지 · 모집공고문 PDF · 모델하우스 전화)
 // 모집공고문: 청약홈 주소(다운로드로 열림) → 사이트 /pdf/… (바로 보기)
