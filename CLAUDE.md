@@ -10,3 +10,4 @@
 - 사용자에게는 한국어로, 시각은 KST.
 - 저장소는 공개 — 키·토큰은 GitHub Secrets / Cloudflare 에만. 로그·코드에 남기지 않음.
 - 화면만 고친 배포는 Dashboard.yml `fetch: false`.
+- 일·월요일(KST)은 실거래 수집 안 함 (national.py 가 수동 배포여도 화면만 만듦).
