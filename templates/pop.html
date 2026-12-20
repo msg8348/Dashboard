@@ -141,7 +141,7 @@ function fitSel(x) {   // 선택 상자 폭 = 지금 고른 글자 폭 (가장 �
   FITC.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   x.style.width = Math.ceil(FITC.measureText(o.textContent).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1) + 'px';
 }
-const TOPN = () => document.documentElement.classList.contains('pcl') ? 20 : 10;   // PC 화면 20위 · 폰 10위
+const TOPN = () => 20;   // PC·폰 모두 20위
 async function render() {
   try { sessionStorage.setItem('ndp_pop', JSON.stringify(S)); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.t));
@@ -217,7 +217,7 @@ document.getElementById('save').onclick = async () => {
         const sp = x.querySelector('span'); if (!sp) return; sp.style.textOverflow = 'clip'; const t = sp.textContent; let k = t.length;
         while (sp.scrollWidth > sp.clientWidth + 0.5 && k > 2) { k--; sp.textContent = t.slice(0, k) + '…'; }
       });   // 캡처는 말줄임이 잘려서 줄바꿈으로
-      doc.head.insertAdjacentHTML('beforeend', '<style>#cap .cd .n,#cap .fl .n{font-size:15.5px}</style>');   // 이미지: 2~10위 단지명 2px 크게
+      doc.head.insertAdjacentHTML('beforeend', '<style>#cap .cd .n,#cap .fl .n{font-size:15.5px}</style>');   // 이미지: 2위~ 단지명 2px 크게
       c.querySelectorAll('.note').forEach(x => { x.textContent = x.textContent.replace(/ · 계약 후 30일.*$/, ''); });   // 이미지엔 집계 중 안내 빼고 기간만
       const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
       c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 16px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}</div>${logo}</div>`);
