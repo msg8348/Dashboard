@@ -128,7 +128,14 @@ def assign(rows, types):
     return best
 
 
-BV = 3   # 확장비 읽는 방식 버전 — 올리면 확장비를 못 읽은 단지만 다시 읽음 (3: 무상 제공·기시공 = 분양가 포함)
+BV = 4   # 확장비 읽는 방식 버전 — 올리면 확장비를 못 읽었거나 일부 타입만 읽은 단지만 다시 읽음 (3: 무상 제공·기시공 = 분양가 포함 · 4: 59A1, 59A2 처럼 세부 번호 붙은 타입)
+
+
+def bal_part(bal, house):
+    """확장비를 일부 타입만 읽었는지 (분양가 포함 _in 은 완전)."""
+    if not bal or bal.get("_in"):
+        return False
+    return any(len(t) > 2 and t[2] not in bal for t in house.get("types") or [])
 INCL = re.compile(r"발코니.{0,160}?(?:분양\s*가|공급\s*금액|공급\s*가격|분양\s*금액)\s*에\s*포함(?!\s*(?:되어\s*있지|되지|하지|돼\s*있지)\s*않)", re.S)
 # 확장이 무상(기시공)이라 따로 낼 확장비가 없는 단지 — 금액을 못 읽었을 때만 봄. '확장 시 무상 제공 품목'(확장 선택 세대 혜택)은 제외
 FREE = re.compile(r"발코니\s*비\s*확장[^\n]{0,15}?선택\s*(?:하실\s*|할\s*)?수\s*없|(?:확장형\s*발코니|발코니\s*확장형?)(?!\s*(?:공사\s*)?(?:선택\s*|계약\s*)?(?:시|세대|품목))[^\n\d]{0,40}?(?:기\s*시공\s*되어|무상\s*(?:으로\s*)?(?:제공|시공))")
@@ -163,7 +170,7 @@ def _balcony(texts, types):
         whole, frac = f"{area:.4f}".split(".")
         pats = [rf"0?{whole}\.{frac}\s*{let}(?![A-Za-z])", rf"0?{whole}\.{frac[:2]}\d*\s*{let}(?![A-Za-z])"]
         if let:
-            pats.append(rf"(?<![\d.]){whole}\s*{let}(?![A-Za-z\d])")
+            pats.append(rf"(?<![\d.]){whole}\s*{let}\d?(?![A-Za-z\d])")   # 59A1, 59A2 (세부 타입 번호)
         for pat in pats:
             amt = 0
             for m in re.finditer(pat, text):
@@ -241,7 +248,7 @@ def get(house, cache, today, budget):
     """캐시에 있으면 그대로, 없으면 (budget 남을 때) 받아서 읽는다. budget: [남은 횟수]."""
     hid = house["id"]
     c = cache.get(hid)
-    if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and not c.get("bal") and budget[0] > 0 and house.get("url"):
+    if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house)) and budget[0] > 0 and house.get("url"):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
     if c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
         return c   # 못 읽은 단지는 30일 뒤 한 번만 다시 (두 번 다 못 읽으면 읽는 방식(VER)이 바뀔 때까지 그대로)
@@ -360,11 +367,11 @@ def extra(house, link, cache, today):
 
 
 # ── 지하철 연결 (모집공고문 문장) ─────────────────────────────
-SV = 3   # 읽는 방식 버전 — 올리면 다시 읽음 (2: 발코니 확장비도 같이 · 3: 확장비 못 읽은 단지만 다시 — 무상 제공 = 분양가 포함)
+SV = 4   # 읽는 방식 버전 — 올리면 다시 읽음 (2: 발코니 확장비도 같이 · 3: 확장비 못 읽은 단지만 다시 — 무상 제공 = 분양가 포함 · 4: 못 읽었거나 일부 타입만 읽은 단지 다시 — 59A1 세부 번호)
 
 
-def sl_fresh(c):   # 이 캐시 항목을 그대로 써도 되는지 (2판에서 확장비까지 읽은 단지는 다시 안 읽음)
-    return bool(c) and c[2] is not None and (c[0] == SV or (c[0] == 2 and len(c) > 3 and bool(c[3])))
+def sl_fresh(c, house=None):   # 이 캐시 항목을 그대로 써도 되는지 (예전 판에서 확장비를 모든 타입 읽은 단지는 다시 안 읽음)
+    return bool(c) and c[2] is not None and (c[0] == SV or (c[0] in (2, 3) and len(c) > 3 and bool(c[3]) and not bal_part(c[3], house or {})))
 SL_BUDGET = [150]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐, 한 곳 약 2초) — 청약 중인 단지 먼저, 그다음 분양기록 최신순
 SL_PER = 15   # 시도마다 최대 (한 시도가 다 쓰지 않게)
 STN = re.compile(r"(?:\d\s*호선|도시철도|지하철|경전철|전철)[^.]{0,25}?([가-힣A-Za-z0-9]{2,12}역)(?=$|[^가-힣]|[과와은는이을를으에의까부및])")
@@ -423,7 +430,7 @@ def sublink_get(house, link, cache, today):
     """캐시: {주택관리번호: [SV, 날짜, {역 연결}, {타입별 발코니 확장비(만원) 또는 _in}]} — 읽은 단지는 그대로, 못 받은 단지(오류·PDF 없음)는 7일 뒤 다시."""
     hid = house["id"]
     c = cache.get(hid)
-    if sl_fresh(c) or (c and c[0] == SV and (today - datetime.strptime(c[1], "%Y%m%d")).days < 7):
+    if sl_fresh(c, house) or (c and c[0] == SV and (today - datetime.strptime(c[1], "%Y%m%d")).days < 7):
         return c[2] or {}
     if not link or SL_BUDGET[0] <= 0:
         return (c[2] or {}) if c else {}
