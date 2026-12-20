@@ -314,7 +314,7 @@ function story(h, mode) {
   else if (h.sl && h.sl.plan) loc.push(`${B(esc(h.sl.st))} 지하 연결통로는 관할관청과 협의 중이에요.`);
   if (walk.length) loc.push(`걸어서 ${walk.map(w => `\u0001${G(esc(w[0]))} \u0001${B(w[1] + '분')}`).join(', ')} 거리예요.`);
   if (P.mt) loc.push(`${B('대형마트(' + esc(P.mt[0].split(' ')[0]) + ')')}까지 ${B(P.mt[1] + '분')}이에요.`);
-  if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && B('학원 ' + P.ac + '곳'), P.fd > 0 && '음식점·카페 ' + P.fd + '곳'].filter(Boolean).join(', ')}이 있어요.`);
+  if (P.ac > 0 || P.fd > 0) loc.push(`반경 500m 안에 ${[P.ac > 0 && B('학원 ' + P.ac + '곳'), P.fd > 0 && B('음식점·카페 ' + P.fd + '곳')].filter(Boolean).join(', ')}이 있어요.`);
   if (loc.length) out.push(tags + loc.join(' '));
   out.push(regT);
   let cmpT = '';   // 입주했거나 공고 1년 지난 단지: 당시 청약 결과 한 줄 (평균 경쟁률 · 가장 치열한 타입·가점 · 미달)
