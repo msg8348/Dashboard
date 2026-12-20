@@ -69,7 +69,7 @@ def hp_url(u):
     return u if re.match(r"https?://", u, re.I) else "http://" + u.lstrip("/")
 
 
-def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=(), moved=None):
+def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=(), moved=None, pre_by=None, pre_pages=()):
     """반환 (목록에 보이는 단지 수, 전체 단지 수).
     목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(입주 예정월이 다음 달 이후)이고
     분양권·단지 페이지가 없는 단지 — 청약 목록엔 안 보이고 지도 '분양' 마커·검색·입주물량 목록에서 청약 상세로 열림.
@@ -88,11 +88,12 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             mine.append(h); seen.add(ak(h))
         elif ak(h) not in seen and h.get("id") not in skip and nkey(h.get("name")) not in skip_names and len(h.get("mvn") or "") == 6 and h["mvn"] > mv0 and h.get("total"):
             mine.append(h); old.add(h["id"]); seen.add(ak(h))
-    # 분양기록: 2020년 이후 공고 중 입주 예정월이 지난 단지 (청약 목록과 겹치지 않게 · 같은 주소는 최근 공고 하나만)
+    # 분양기록: 2020년 이후 공고 중 입주 예정월이 지난 단지 + 입주 전이어도 분양권 페이지가 있는 단지 (청약 목록과 겹치지 않게 · 같은 주소는 최근 공고 하나만)
+    pre_by = pre_by or {}
     rec, mids, rseen = [], {h["id"] for h in mine}, {ak(h) for h in mine}
     for h in sorted(houses, key=lambda h: h.get("pbl") or "", reverse=True):
         mv = h.get("mvn") or ""
-        if (sido_of(h.get("addr")) != sd["key"] or h["id"] in mids or (h.get("pbl") or "") < "2020-01-01" or len(mv) != 6 or mv >= mv0
+        if (sido_of(h.get("addr")) != sd["key"] or h["id"] in mids or (h.get("pbl") or "") < "2020-01-01" or len(mv) != 6 or (mv >= mv0 and not (h["id"] in pre_by and h["id"] in pre_pages))
                 or not h.get("types") or (h.get("total") or 0) < 20 or ak(h) in rseen or REC_SKIP.search(h.get("name") or "")):
             continue
         rseen.add(ak(h)); rec.append(h)
@@ -155,7 +156,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         return " ".join(a.split())
     keys = [f"sub:{h['id']}" for h in mine]
     poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in mine}, now, budget=300)
-    poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in rec}, now, budget=int(os.environ.get("REC_POI_MAX", "150")))   # 분양기록 (최근 공고부터 조금씩)
+    poi.update(pc, {f"sub:{h['id']}": (clean(h["addr"]), h["name"]) for h in rec if h["id"] not in pre_by}, now, budget=int(os.environ.get("REC_POI_MAX", "150")))   # 분양기록 (최근 공고부터 조금씩)
     poi.amen(pc, keys, "a1", budget=300)
     try:   # 배정 예정 초등학교: 통학구역(학구도) 안에 들면 — 단지·분양권 페이지와 같은 방식 (입주 때 구역이 바뀔 수 있어 '예정')
         import schoolzone
@@ -272,7 +273,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
         IDS[h["id"]] = sdir
         if h["id"] not in skip:
             SEARCH.append([h["name"], f"{sd['short']} {out[-1]['g']} · 분양".replace("  ", " "), f"sub.html?s={sdir}#{h['id']}", 0])
-    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {}, notices, sls, sbal)
+    rout = recs(rec, pc, sd, sdir, gu_of, apt_pages, moved or {}, notices, sls, sbal, pre_by=pre_by, now=now)
     for o in out:
         ev = events(o["sch"], today)
         if ev:
@@ -314,8 +315,9 @@ def _match(kx, x, y, name, hid, moved):
     return best and best[1]
 
 
-def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None, sbal=None):
-    """분양기록 상세 행 — 청약 상세와 같은 모양 + r(분양기록) · now {타입: [1년 최고가, 'yy.mm', 최근 거래가, 'yy.mm']} · ak(단지 페이지)"""
+def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None, sbal=None, pre_by=None, now=None):
+    """분양기록 상세 행 — 청약 상세와 같은 모양 + r(분양기록) · now {타입: [1년 최고가, 'yy.mm', 최근 거래가, 'yy.mm']} · ak(단지 페이지)
+    입주 전 단지(분양권 페이지 있음): pre=1 · now 는 분양권 실거래 · ak 는 분양권 페이지"""
     CX = __import__("complex")
     kx, out, hit = CX.NEARK.get(sd["key"]) or [], [], 0
     ym = lambda d: f"{str(d)[2:4]}.{str(d)[4:6]}"
@@ -342,6 +344,31 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None, sba
             o["bal"] = bal   # 모집공고문에서 읽은 발코니 확장비 (분양권 페이지 때 읽어 둔 것)
         if (sls or {}).get(h["id"]):
             o["sl"] = sls[h["id"]]
+        mv0 = now.strftime("%Y%m") if now else "999999"
+        if (h.get("mvn") or "") >= mv0 and (pre_by or {}).get(h["id"]):   # 입주 전: 지금 시세 = 분양권 거래 (최근 1년 타입별 최고가 · 최근 거래)
+            d1y = int(f"{now.year - 1}{now:%m%d}")
+            best, last = {}, {}
+            for dt, pr, _f, a in pre_by[h["id"]]:
+                if dt < d1y or not a or not pr:
+                    continue
+                ty = str(int(float(a)))
+                if ty not in best or pr > best[ty][0]:
+                    best[ty] = [pr, dt]
+                if ty not in last or dt >= last[ty][1]:
+                    last[ty] = [pr, dt]
+            o["pre"] = 1
+            q = pc.get(f"pre:{h['id']}") or {}
+            if q.get("x") and q.get("y"):   # 분양권 페이지와 같은 좌표·걸리는 시간
+                o["poi"] = {k: q.get(k) for k in ("sc", "st", "bus", "ac", "fd", "mt") if q.get(k) is not None}
+                o["xy"] = [q["y"], q["x"]]
+                o.pop("sca", None)
+                if (q.get("as") or [[None, None]])[0][1]:
+                    o["sca"] = 1; o["poi"]["sc"] = q["as"][0][:2]
+            o["now"] = {ty: [b[0], ym(b[1]), last[ty][0], ym(last[ty][1])] for ty, b in best.items()}
+            o["ak"] = f"{sdir}/pre/{h['id']}.html"
+            out.append(o)
+            REC.append([h["id"], h["name"], "전남광주" if sd["short"] == "광주전남" else sd["short"], o["g"], dong, o["tot"], o["pbl"][:6], o["mv"], sdir])
+            continue
         m = _match(kx, p.get("x"), p.get("y"), h["name"], h["id"], moved)
         if m:
             hit += 1
@@ -361,7 +388,7 @@ def recs(rec, pc, sd, sdir, gu_of, apt_pages, moved, notices=None, sls=None, sba
         out.append(o)
         REC.append([h["id"], h["name"], "전남광주" if sd["short"] == "광주전남" else sd["short"], o["g"], dong, o["tot"], o["pbl"][:6], o["mv"], sdir])
     if rec:
-        print(f"📜 분양기록 {sd['short']}: {len(rec)}곳 (좌표 {sum(1 for o in out if o['xy'])} · 실거래 단지 연결 {hit})")
+        print(f"📜 분양기록 {sd['short']}: {len(rec)}곳 (입주 전·분양권 {sum(1 for o in out if o.get('pre'))} · 좌표 {sum(1 for o in out if o['xy'])} · 실거래 단지 연결 {hit})")
     return out
 
 

@@ -1048,6 +1048,7 @@ def main():
         aptn = {}   # 단지명 → [(주소 낱말, 단지 페이지)] — 청약홈 공고를 못 찾은 분양권 거래를 같은 이름 단지 페이지로
         if key in APT_SIDOS:   # 단지 페이지 (과거 실거래가 있는 시도)
             pby = PS.group(sd, sdb, HIST, months[-1], houses, match_house)
+            D.PRE_BY[key] = pby
             done, srch, aurls, moved, alias = CX.build(sd, sdir, sdb, HIST, months[-1], now, env, SITE, l2slug, l2_of, ckey, SITE_URL, STORE,
                                                 pre=PS.moving(pby, houses, now), houses=houses, pre_all=pby, pyf=D.TYPE_PY)
             D.APT_PAGES |= done
@@ -1239,7 +1240,7 @@ def main():
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
-                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED), moved=D.PRE_MOVED,
+                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED), moved=D.PRE_MOVED, pre_by=D.PRE_BY.get(key, {}), pre_pages=D.PRE_PAGES,
                             skip_names={subscr.nkey(n) for x in search if x[1].split()[:1] == [sd["short"]] for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}})
         if nsub[1]:
             sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub[0]])

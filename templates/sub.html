@@ -456,7 +456,7 @@ function briefHTML(h, map) {
   // 요약: 시공·입주·세대 / 가까운 학교·역 / 84타입 최고 · 확장비 · 확장비 포함 / 중도금 한 줄
   let sum = '';
   if (main) {
-    const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', hhT(h)].filter(Boolean).join(' · ');
+    const mt = top(grp[main]), mb = balOf(mt), info = [bld(h) ? bld(h) + ' 시공' : '', h.mv && h.mv.length === 6 ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' + (h.pre ? ' 예정' : '') : '', hhT(h)].filter(Boolean).join(' · ');
     const ln = P.sc || P.st ? `<div class="qln">${P.sc ? `<span class="qsg">${h.sca ? (h.r ? '배정' : '배정 예정') : '가까운 학교'}</span><b>${esc(P.sc[0])}</b> ${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'qsg')}<b>${esc(P.st[0])}</b> ${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : '';
     let tiles = [[main + '타입 최고', mt[4] ? eok(mt[4]) : '-'], ['확장비', balIn ? '분양가 포함' : mb ? mb.toLocaleString() + '만' : '-'], ['확장비 포함', mt[4] ? eok(mt[4] + mb) : '-']];
     let mid = h.mid === 'free' ? '중도금은 <b>무이자</b>예요.' : h.mid === 'defer' ? '중도금은 <b>이자후불제</b>예요.' : '';
@@ -638,20 +638,20 @@ function nowBox(h) {
       <div class="pb"><span>분양가</span><i><i style="width:${(p / mx * 100).toFixed(1)}%"></i></i><b>${eok(p)}</b><span class="me">지금</span><i class="me"><i style="width:${(n[0] / mx * 100).toFixed(1)}%"></i></i><b class="me">${eok(n[0])}</b></div>
       <div class="pl">최근 거래 ${n[3]} ${eok(n[2])}</div></div>`;
   }).join('');
-  return rows ? `<div class="sec pnw" id="pnow"><h2>분양가 → 지금 시세<small>최고 분양가 · 1년 최고 실거래</small></h2>${rows}<div class="note">분양가는 ${ymK(h.pbl)} 모집공고 최고가 기준 (${inc ? '발코니 확장비 포함' : '발코니 확장비 제외'})</div></div>` : '';
+  return rows ? `<div class="sec pnw" id="pnow"><h2>분양가 → 지금 시세<small>최고 분양가 · 1년 최고 ${h.pre ? '분양권 거래' : '실거래'}</small></h2>${rows}<div class="note">분양가는 ${ymK(h.pbl)} 모집공고 최고가 기준 (${inc ? '발코니 확장비 포함' : '발코니 확장비 제외'})</div></div>` : '';
 }
 function recDetail(h) {
   const P = h.poi || {};
-  $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><h1>${esc(h.n)}</h1><i class="st x">입주 완료</i></div>
-      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' : '', hhT(h, 1)].filter(x => x.trim()).join(' · '))}</div>
+  $('det').innerHTML = `<section class="sc"><div class="am"><div class="hr"><h1>${esc(h.n)}</h1><i class="st x">${h.pre ? '입주 전' : '입주 완료'}</i></div>
+      <div class="ad">${esc([h.g + (h.d ? ' ' + h.d : ''), h.mv ? h.mv.slice(2, 4) + '년 ' + +h.mv.slice(4) + '월 입주' + (h.pre ? ' 예정' : '') : '', hhT(h, 1)].filter(x => x.trim()).join(' · '))}</div>
       <div class="ad rl"><b>${ymK(h.pbl)} 분양</b>${h.cr ? ` · 1순위 평균 <b>${h.cr} : 1</b>` : ''}</div>
       ${P.sc || P.st ? `<div class="ln">${P.sc ? `<span class="asg">${h.sca ? '배정' : '가까운 학교'}</span><b>${esc(P.sc[0])}</b>&nbsp;${P.sc[1]}분` : ''}${P.sc && P.st ? '<i>|</i>' : ''}${P.st ? `${stg(P.st[1], 'asg')}<b>${esc(P.st[0])}</b>&nbsp;${P.st[1]}분${ugChip(h, P.st[0])}` : ''}</div>` : ''}</div>
-      <div class="as">${h.ak ? `<a class="ah" href="${esc(h.ak)}">단지 시세 ›</a>` : h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div></section>
+      <div class="as">${h.ak ? `<a class="ah" href="${esc(h.ak)}">${h.pre ? '분양권 시세' : '단지 시세'} ›</a>` : h.xy ? `<a class="mp" href="${mapHref(h)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9z"/><path class="w" d="M8.6 10.2 12 7.3l3.4 2.9v3.6H8.6z"/></svg>지도</a>` : ''}<a class="bf" href="#" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg>브리핑</a></div></section>
     ${story(h)}
     ${locBox(h, P)}
     ${nowBox(h)}
     ${cmpBox(h, 1)}
-    <div class="note">청약홈 분양정보 · 지금 시세는 국토부 실거래 (최근 1년 최고가)</div>`;
+    <div class="note">청약홈 분양정보 · 지금 시세는 국토부 ${h.pre ? '분양권 ' : ''}실거래 (최근 1년 최고가)</div>`;
   detailBind(h, []);
   if (h.xy && MAPKEY && $('nm')) miniMap(h);
 }
@@ -659,7 +659,7 @@ function recDetail(h) {
 let RL = null;
 function recOpen() {
   if (!$('rpp')) {
-    document.body.insertAdjacentHTML('beforeend', `<div id="rpd"></div><div id="rpp" role="dialog" aria-label="분양기록"><div class="hd"><b>분양기록<i>2020년~ 입주 완료</i></b><button type="button" aria-label="닫기">×</button></div>
+    document.body.insertAdjacentHTML('beforeend', `<div id="rpd"></div><div id="rpp" role="dialog" aria-label="분양기록"><div class="hd"><b>분양기록<i>2020년~ 분양 단지</i></b><button type="button" aria-label="닫기">×</button></div>
       <label class="bx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="단지명·동네 초성으로 검색" autocomplete="off" enterkeyhint="search"></label><div class="tb" role="tablist"><button type="button" data-t="0"></button><button type="button" data-t="1"></button></div><div id="rpl"><div class="em">불러오는 중…</div></div><div class="grab"></div></div>`);
     const close = () => { $('rpp').classList.remove('on'); $('rpd').classList.remove('on'); setTimeout(() => { $('rpp').hidden = $('rpd').hidden = true; }, 260); };
     $('rpd').onclick = close; $('rpp').querySelector('.hd button').onclick = close;
@@ -714,7 +714,7 @@ function recList() {
       : '<div class="em">아직 본 분양기록이 없어요<br><small style="display:inline">검색해서 단지를 열면 여기에 남아요</small></div>';
     return;
   }
-  $('rpl').innerHTML = L.length ? L.slice(0, 60).map(r => `<a href="sub.html?s=${r[8]}#${r[0]}" data-s="${r[8]}" data-id="${r[0]}"><span class="t"><b>${hl(r[1])}</b><small>${esc([r[8] !== S.s ? r[2] : '', r[3], r[4]].filter(Boolean).join(' '))}${r[5] ? ' · ' + r[5].toLocaleString() + '세대' : ''}</small></span><span class="rr"><small>${yy(r[6])} 분양</small><small>${yy(r[7])} 입주</small></span></a>`).join('')
+  $('rpl').innerHTML = L.length ? L.slice(0, 60).map(r => `<a href="sub.html?s=${r[8]}#${r[0]}" data-s="${r[8]}" data-id="${r[0]}"><span class="t"><b>${hl(r[1])}</b><small>${esc([r[8] !== S.s ? r[2] : '', r[3], r[4]].filter(Boolean).join(' '))}${r[5] ? ' · ' + r[5].toLocaleString() + '세대' : ''}</small></span><span class="rr"><small>${yy(r[6])} 분양</small><small>${yy(r[7])} 입주${r[7] > TODAY.slice(0, 6) ? ' 예정' : ''}</small></span></a>`).join('')
     : `<div class="em">${q ? '찾는 단지가 없어요' : '이 지역 분양기록이 아직 없어요'}</div>`;
 }
 // 관심 청약: 관심단지 목록에 'sub.html?s=시도#번호' 로 함께 저장 → 특별공급·1순위·2순위·발표·계약 당일 아침 알림 (알림 서버)
