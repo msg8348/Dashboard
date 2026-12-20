@@ -180,7 +180,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     sls, nsl = {}, 0
     for h in list(mine) + sorted(rec, key=lambda x: x.get("pbl") or "", reverse=True):
         c = sc.get(h["id"])
-        if c and c[0] == notice.SV and c[2] is not None:
+        if notice.sl_fresh(c):
             sls[h["id"]] = c[2]
             continue
         if notice.SL_BUDGET[0] <= 0 or nsl >= notice.SL_PER:
