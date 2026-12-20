@@ -210,8 +210,12 @@ document.getElementById('save').onclick = async () => {
     const per = on('#per button.on') || ((document.getElementById('yr') || {}).selectedOptions || [{}])[0].textContent || '';
     const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g && S.t === 'buy' ? ' ' + S.g : '');
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
-    const cv = await html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
+    const two = document.querySelectorAll('#list .fl').length > 7;   // 11위~ 있으면 1~10위 · 11~20위 두 장
+    const shot = part => html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
       const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
+      { const fl = [...c.querySelectorAll('#list .fl')];   // 4~10위 = 앞 7줄
+        if (!part) fl.slice(7).forEach(x => x.remove());
+        else { c.querySelectorAll('#list .hero, #list .cards').forEach(x => x.remove()); fl.slice(0, 7).forEach(x => x.remove()); } }
       c.querySelectorAll('.cd .s').forEach(x => { x.style.whiteSpace = 'normal'; });   // 캡처는 말줄임이 잘려서 줄바꿈으로
       c.querySelectorAll('.cd .n, .fl .n').forEach(x => {   // 단지명: 한 줄, 길면 직접 … 으로 줄여 스티커를 옆에 둠
         const sp = x.querySelector('span'); if (!sp) return; sp.style.textOverflow = 'clip'; const t = sp.textContent; let k = t.length;
@@ -220,15 +224,19 @@ document.getElementById('save').onclick = async () => {
       doc.head.insertAdjacentHTML('beforeend', '<style>#cap .cd .n,#cap .fl .n{font-size:15.5px}</style>');   // 이미지: 2위~ 단지명 2px 크게
       c.querySelectorAll('.note').forEach(x => { x.textContent = x.textContent.replace(/ · 계약 후 30일.*$/, ''); });   // 이미지엔 집계 중 안내 빼고 기간만
       const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
-      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 16px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}</div>${logo}</div>`);
+      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 16px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}${two ? (part ? ' 11~20위' : ' 1~10위') : ''}</div>${logo}</div>`);
       const lg = c.querySelector('.brand');
       if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
         if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
       c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:4px 0 0">nextdoorprice.com</div>');   // 다른 이미지와 같은 주소 줄
     } });
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `인기단지_${where}_${per}.png`.replace(/\s+/g, ''), { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    const fs = [];
+    for (const part of two ? [0, 1] : [0]) {
+      const cv = await shot(part), blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      fs.push(new File([blob], `인기단지_${where}_${per}${two ? (part ? '_11-20위' : '_1-10위') : ''}.png`.replace(/\s+/g, ''), { type: 'image/png' }));
+    }
+    if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs }); return; } catch (e) { if (e.name === 'AbortError') return; } }   // 두 장 한 번에 (사진에 저장 → 두 장)
+    for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); }
   } finally { btn.disabled = false; }
 };
 render();
