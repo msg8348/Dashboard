@@ -60,8 +60,8 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   }
   function favCount() {
     var l = (window.NDPFav && NDPFav.get()) || [], q = l.filter(function (x) { return String(x[2]).indexOf('sub.html') === 0; }).length, n = l.length - q;
-    $('favTx').innerHTML = '관심단지에 새 매매 실거래가 올라오면 알려드려요.' + (n ? ' <em>지금 ' + n + '곳</em>' : '<br>단지 페이지의 <span class="fvm">관심</span>로 추가해 주세요.');
-    $('subTx').innerHTML = '관심 청약의 특별공급·1순위·2순위·당첨자 발표·계약 시작일을 알려드려요.' + (q ? ' <em>지금 ' + q + '곳</em>' : '<br>청약단지에서 ☆로 추가해 주세요.');
+    $('favTx').innerHTML = '관심단지에 새 매매 실거래가 올라오면 알려드려요.' + (n ? ' <em>지금 ' + n + '곳</em>' : '<br>단지 페이지의 ☆로 추가해 주세요.');
+    $('subTx').innerHTML = '관심 청약의 접수·발표·계약일을 알려드려요.' + (q ? ' <em>지금 ' + q + '곳</em>' : '<br>청약단지에서 ☆로 추가해 주세요.');
   }
   function load() {
     var v = nGet();
