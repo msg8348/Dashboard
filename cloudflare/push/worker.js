@@ -46,12 +46,13 @@ export default {
           sub: { endpoint: s.endpoint, keys: { p256dh: String(s.keys.p256dh), auth: String(s.keys.auth) } },
           fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
           favOn: !!b.favOn,
+          subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn,   // 관심 청약 (예전 앱·웹은 관심단지 스위치와 같이)
           daily: !!b.daily,
           region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
           rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
           at: Date.now(),
         };
-        if (!rec.favOn && !rec.daily) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
+        if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
         await env.SUBS.put(await subKey(s.endpoint), JSON.stringify(rec));
         return json({ ok: true });
       }
@@ -200,7 +201,7 @@ function favMsg(rec, data) {   // 관심단지 알림: 매매만 — 여러 단�
   return { title: `⭐ 관심단지 ${top.length}곳 오늘의 매매 소식`, body: lines.join('\n'), url: 'fav.html', tag: 'fav-' + data.date };
 }
 function subMsg(rec, data, today) {   // 관심 청약: 오늘이 특별공급·1순위·2순위·발표·계약 날이면 (단지가 여럿이면 한 줄씩)
-  if (!rec.favOn || !rec.fav || !data.subs) return null;
+  if (!(rec.subOn === undefined ? rec.favOn : rec.subOn) || !rec.fav || !data.subs) return null;
   const md = d => `${+d.slice(4, 6)}.${+d.slice(6)}(${'일월화수목금토'[new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))).getUTCDay()]})`;
   const hit = rec.fav.map(p => [p, data.subs[p]]).filter(([, s]) => s && s.ev && s.ev.some(e => e[0] === today));
   if (!hit.length) return null;
@@ -327,15 +328,15 @@ async function subApns(env, b) {   // 앱이 알림 설정을 저장 (POST /sub 
   const rec = {
     apns: tok, sb: old ? !!old.sb : false,
     fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
-    favOn: !!b.favOn, daily: !!b.daily,
+    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily,
     region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
     rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
     at: Date.now(), ...(old && old.hi ? { hi: 1 } : {}),
   };
-  if (!rec.favOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
+  if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
   await env.SUBS.put(kvKey, JSON.stringify(rec));
   if ((b.hello || !rec.hi) && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회 (실제로 보내진 뒤에야 hi 로 기억)
-    const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
+    const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
     if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
     return { ok: true, push: r ? r.status : 0 };
   }
