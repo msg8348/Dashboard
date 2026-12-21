@@ -66,14 +66,13 @@ table{width:100%;border-collapse:collapse}
 .sharebtn svg{width:19px;height:19px}
 .cap-brand{display:flex;margin:0 0 12px}
 .rk{display:flex;gap:8px}
-.rki{text-decoration:none;color:inherit;cursor:pointer;position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;background:#f6f8fa;border-radius:8px;padding:10px 4px 5px}
+.rki{text-decoration:none;color:inherit;cursor:pointer;position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;background:#f6f8fa;border-radius:10px;padding:14px 4px 7px}
 .rty{font-size:12px;font-weight:800;border-radius:6px;padding:2px 6px}
 .rty.t84{background:#ebf1ff;color:var(--blue)}.rty.t59{background:#e5f4f0;color:var(--teal)}.rty.t74{background:#eef1f5;color:var(--ink-2)}
-.rkn{position:relative;font-size:10.5px;font-weight:900;color:var(--ink)}
-.crown{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:11px;height:11px}
-.rkgo{flex:none;color:#9aa4b2;margin-left:3px}
+.rkn{position:relative;font-size:15px;font-weight:900;color:var(--ink)}
+.crown{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:15px;height:15px}
+.rkgo{flex:none;color:#9aa4b2;margin-left:2px}
 .rki .rty,.rkn{white-space:nowrap}
-.rki .rty{font-size:8.5px;padding:1px 4px;border-radius:4px}
 .rkgo{width:6px;height:9px}
 .ppg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ppg>div{background:#f6f8fa;border-radius:12px;padding:12px}
