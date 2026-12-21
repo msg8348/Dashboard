@@ -45,7 +45,30 @@ def balcony(h, nt, types):
                 out[lab] = man[lab]
             elif g in man:
                 out[lab] = man[g]
+    for t in types:   # 공고문 표에서 못 찾은 타입 = 같은 전용 평형(84A ↔ 84B, 차이 1㎡ 미만) 타입의 확장비 (보통 같은 금액)
+        if t[2] not in out:
+            sib = [out[x[2]] for x in types if x[2] in out and int(x[4]) == int(t[4])]
+            if sib and max(sib) - min(sib) <= max(sib) * 0.1:
+                out[t[2]] = round(sum(sib) / len(sib) / 10) * 10
     return out
+
+
+def clean_prices(prices, types):
+    """공고문에서 읽은 층별 분양가 중 그 타입 최고 분양가(청약홈)의 70% 미만·102% 초과 줄은 뺌
+    (대지비·건축비 칸이나 다른 타입 금액이 섞여 읽힌 줄 — 1층도 보통 최고가의 80% 이상)."""
+    tops = {t[2]: t[3] for t in types if len(t) > 3 and t[3]}
+    out = {}
+    for l, rows in prices.items():
+        tp = tops.get(l)
+        kept = [r for r in rows if not tp or tp * 0.7 <= r[2] <= tp * 1.02]
+        if kept:
+            out[l] = kept
+    return out
+
+
+def odd(p, ref):
+    """분양가의 60% 미만 거래 = 일괄 매입·지분 거래 등 특이 거래 → [1] (프리미엄 평균·지도 요약에서 뺌, 목록엔 '특이'로)."""
+    return [1] if ref and p < ref * 0.6 else []
 
 
 def label_of(types, area):
@@ -181,7 +204,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
     # 평균 분양가 ÷ 최고 분양가 비율 (공고문을 읽은 타입들의 중간값) — 못 읽은 타입은 최고 분양가 × 이 비율로 평균 추정
     ratios = []
     for hh in houses:
-        pr = (cache.get(hh["id"]) or {}).get("prices") or {}
+        pr = clean_prices((cache.get(hh["id"]) or {}).get("prices") or {}, hh.get("types", []))
         for t in hh.get("types", []):
             if len(t) >= 4 and t[3] and pr.get(t[2]):
                 ratios.append(sum(r[2] for r in pr[t[2]]) / len(pr[t[2]]) / t[3])
@@ -228,7 +251,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         types = [t for t in h.get("types", []) if len(t) >= 5]
         if not types:
             continue
-        prices = nt.get("prices") or {}   # 읽은 타입만 층별, 나머지는 추정 평균 분양가
+        prices = clean_prices(nt.get("prices") or {}, h.get("types", []))   # 읽은 타입만 층별, 나머지는 추정 평균 분양가
         own = [sum(r[2] for r in prices[t[2]]) / len(prices[t[2]]) / t[3] for t in h.get("types", [])
                if len(t) >= 4 and t[3] and prices.get(t[2])]
         ratio = sorted(own)[len(own) // 2] if own else g_ratio
@@ -242,12 +265,13 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                 continue
             cand = same_area(tys, t)
             if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 평균
-                bs = [notice.price_at(prices, c[2], f) if prices else 0 for c in cand]
+                bs = [notice.price_at(prices, c[2], f, c[3]) if prices else 0 for c in cand]
                 ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
-                trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0])
+                trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0] + odd(p, ref))
                 continue
-            base = notice.price_at(prices, t[2], f) if prices else 0
-            trades.append([dt, p, f, t[2], (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0), 1 if base else 0])
+            base = notice.price_at(prices, t[2], f, t[3]) if prices else 0
+            ref = (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0)
+            trades.append([dt, p, f, t[2], ref, 1 if base else 0] + odd(p, ref))
         if not trades:
             continue
         gu = max((n for c, n in sd["codes"].items() if n.split()[-1] in h["addr"].split()), key=len, default="")   # '강서구'를 '서구'로 오인하지 않게
@@ -292,7 +316,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                 return int(round(ty[6] / 3.3, 1)) if ty and len(ty) > 6 and ty[6] else round(ty[4] / 0.75 / 3.3058) if ty else 0
             _cx.GEO.append([h["name"], round(float(pp["y"]), 5), round(float(pp["x"]), 5), f"{sdir}/{PRE_DIR}/{hid}.html", " ".join(x for x in ((gu.split() or [""])[-1], dong) if x),
                             int(mv[:4]) if len(mv) >= 4 else 0, hh_all, [trades[0][0], trades[0][1], trades[0][2], trades[0][3]], "b",
-                            (_gs := _cx.geo_sum([(int(t[0]), t[1], _ar(t[3])) for t in trades if _ar(t[3])], [], now, _apy) or {}).get("h", 0),   # 같은 전용(84A·84B → 84)으로 묶어서
+                            (_gs := _cx.geo_sum([(int(t[0]), t[1], _ar(t[3])) for t in trades if _ar(t[3]) and len(t) < 7], [], now, _apy) or {}).get("h", 0),   # 같은 전용(84A·84B → 84)으로 묶어서
                             (lambda ty: int(round(ty[6] / 3.3, 1)) if ty and len(ty) > 6 and ty[6] else round(ty[4] / 0.75 / 3.3058) if ty else 0)(next((x for x in types if x[2] == trades[0][3] or (trades[0][3].replace(".", "", 1).isdigit() and abs(x[4] - float(trades[0][3])) < 0.006)), None)), dict(_gs, sd=sd["short"])])   # 평형: 공고 공급면적 · [11] 지도 요약 (같은 타입 1개월·3개월 평균, 최근 1개월 신고가)
         # 주변 시세(반경 2km): 분양권 단지는 매매 단지 목록에 없어서 이 단지 분양권 거래(최근 1년 59·84 최고가)를 직접 넣음
         nearr, selfk = __import__("complex").near_at(sd["key"], pp.get("x"), pp.get("y")), f"../{PRE_DIR}/{hid}"   # near.js 링크: ../apt/ + ../pre/번호

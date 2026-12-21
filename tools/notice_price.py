@@ -15,6 +15,32 @@ def summ(pr):
     return " | ".join(f"{l}:{len(r)}행 {min(x[2] for x in r)}~{max(x[2] for x in r)}" for l, r in sorted(pr.items()))
 
 
+def bal_dump(h, content):   # 확장비: 발코니 쪽 글자 + 지금 방식 결과
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        texts = [(pg.extract_text() or "") for pg in pdf.pages[:notice.BAL_PAGES]]
+    b = notice._balcony(texts, h["types"])
+    print("  예전 확장비:", (old.get(h["id"]) or {}).get("bal"))
+    print("  확장비(지금 방식):", b, "· 쪽", len(texts), "· 타입", [(t[2], t[4]) for t in h["types"] if len(t) > 4])
+    if MODE == "b3":
+        if b:
+            return
+        for i, t in enumerate(texts):
+            for m in re.finditer(r"발코니\s*확장", t):
+                print(f"  --- p{i + 1} @{m.start()}"); print(t[max(0, m.start() - 60): m.start() + 700])
+                break
+        return
+    pr, info = notice.parse(content, h["types"])
+    print("  parse() 확장비:", info.get("bal"), "· 분양가 타입", len(pr), "ok" if notice.check(pr, h["types"]) else "NOT OK")
+    if MODE == "b2":
+        return
+    for i, t in enumerate(texts):
+        if "발코니" in t and "확장" in t:
+            for m in re.finditer(r"발코니\s*확장", t):
+                print(f"  --- p{i + 1} @{m.start()}"); print(t[max(0, m.start() - 100): m.start() + 900])
+                break
+
+
+MODE = sys.argv[2] if len(sys.argv) > 2 else ""
 for hid in sys.argv[1].split(","):
     h = hs.get(hid)
     if not h:
@@ -23,12 +49,17 @@ for hid in sys.argv[1].split(","):
     print(f"\n### {hid} {h['name']}  청약홈 최고가 {tops}")
     print("  예전:", summ((old.get(hid) or {}).get("prices") or {}))
     try:
-        for link in notice.pdf_links(h["url"], s)[:3]:
+        links = notice.pdf_links(h["url"], s)
+        print("  PDF", len(links))
+        for link in links[:3]:
             r = s.get(link, timeout=120)
             if r.content[:4] != b"%PDF":
                 continue
+            if MODE in ("b", "b2", "b3"):
+                bal_dump(h, r.content)
+                break
             pr, info = notice.parse(r.content, h["types"])
-            if os.environ.get("V") or len(sys.argv) > 2:
+            if os.environ.get("V") or MODE == "v":
                 with pdfplumber.open(io.BytesIO(r.content)) as pdf:
                     texts = [(pg.extract_text() or "") for pg in pdf.pages[:30]]
                 idx = [i for i, t in enumerate(texts) if re.search(r"공급\s*금액|분양\s*금액|분양\s*가격|공급\s*가격", t)]

@@ -198,7 +198,10 @@ def assign(rows, types, labs=None):
     return best
 
 
-BV = 4   # 확장비 읽는 방식 버전 — 올리면 확장비를 못 읽었거나 일부 타입만 읽은 단지만 다시 읽음 (3: 무상 제공·기시공 = 분양가 포함 · 4: 59A1, 59A2 처럼 세부 번호 붙은 타입)
+BV = 5   # 확장비 읽는 방식 버전 — 올리면 확장비를 못 읽었거나 일부 타입만 읽은 단지만 다시 읽음 (3: 무상 제공·기시공 = 분양가 포함 · 4: 59A1, 59A2 처럼 세부 번호 붙은 타입 · 5: 40쪽 넘는 뒤쪽(옵션 안내)까지)
+
+
+BAL_PAGES = 60   # 확장비 표를 찾을 쪽 수 (대연 디아이엘 41~45쪽 · 베뉴브 해운대 42~44쪽)
 
 
 def bal_part(bal, house):
@@ -208,7 +211,7 @@ def bal_part(bal, house):
     return any(len(t) > 2 and t[2] not in bal for t in house.get("types") or [])
 INCL = re.compile(r"발코니.{0,160}?(?:분양\s*가|공급\s*금액|공급\s*가격|분양\s*금액)\s*에\s*포함(?!\s*(?:되어\s*있지|되지|하지|돼\s*있지)\s*않)", re.S)
 # 확장이 무상(기시공)이라 따로 낼 확장비가 없는 단지 — 금액을 못 읽었을 때만 봄. '확장 시 무상 제공 품목'(확장 선택 세대 혜택)은 제외
-FREE = re.compile(r"발코니\s*비\s*확장[^\n]{0,15}?선택\s*(?:하실\s*|할\s*)?수\s*없|(?:확장형\s*발코니|발코니\s*확장형?)(?!\s*(?:공사\s*)?(?:선택\s*|계약\s*)?(?:시|세대|품목))[^\n\d]{0,40}?(?:기\s*시공\s*되어|무상\s*(?:으로\s*)?(?:제공|시공))")
+FREE = re.compile(r"발코니\s*비\s*확장[^\n]{0,15}?선택\s*(?:하실\s*|할\s*)?수\s*없|(?:확장형\s*발코니|발코니\s*확장형?)(?!\s*(?:공사\s*)?(?:선택\s*|계약\s*)?(?:시|세대|품목))[^\n\d]{0,40}?(?:기\s*시공\s*되어|무상\s*(?:으로\s*)?(?:일괄\s*)?(?:제공|시공))")
 # 확장비 표 다음에 오는 다른 옵션 표(붙박이장·바닥·중문 등) — 그 금액을 확장비로 잘못 읽지 않게 여기서 끊음
 NEXT = re.compile(r"플러스\s*옵션|가구\s*옵션|인테리어\s*(?:특화|옵션)|붙박이|바닥\s*마감|중문|시스템\s*에어컨|빌트인|가전\s*(?:옵션|제품)|주방\s*(?:마감|특화|옵션)|드레스\s*룸|팬트리")
 
@@ -241,6 +244,9 @@ def _balcony(texts, types):
         pats = [rf"0?{whole}\.{frac}\s*{let}(?![A-Za-z])", rf"0?{whole}\.{frac[:2]}\d*\s*{let}(?![A-Za-z])"]
         if let:
             pats.append(rf"(?<![\d.]){whole}\s*{let}\d?(?![A-Za-z\d])")   # 59A1, 59A2 (세부 타입 번호)
+            pats.append(rf"(?<![\d.]){whole}\s*{let}[A-Z]{{1,3}}\d?(?![A-Za-z\d])")   # 84AL·84AH (저층·고층 등 세부 표기)
+        else:
+            pats.append(rf"(?m)^[ \t]*0?{whole}(?:[ \t]*㎡|형|타입)?(?=[ \t])")   # 줄 맨 앞 '84 12,300,000' (알파벳 없는 타입)
         for pat in pats:
             amt = 0
             for m in re.finditer(pat, text):
@@ -248,8 +254,8 @@ def _balcony(texts, types):
                     if x == "-":
                         continue
                     v = int(x.replace(",", ""))
-                    for unit in (10000, 10):   # 원 · 천원
-                        if 300 <= v / unit <= 6000 and v % unit == 0:
+                    for unit, step in ((10000, 1000), (10, 10)):   # 원(천원 단위까지: 9,685,000원) · 천원
+                        if 300 <= v / unit <= 6000 and v % step == 0 and 4 <= v / unit / area <= 60:   # 전용 1㎡당 4만~60만원만 (계약금 10% 등 오인 방지)
                             amt = round(v / unit)
                             break
                     if amt:
@@ -305,7 +311,7 @@ def parse(data, types):
             got = assign(rows, types, labs)
             if len(got) > len(best):
                 best = got
-        more = [(pg.extract_text() or "") for pg in pdf.pages[30:40]]   # 확장비 표는 뒤쪽에 있는 경우가 많음
+        more = [(pg.extract_text() or "") for pg in pdf.pages[30:BAL_PAGES]]   # 확장비 표는 뒤쪽(옵션 안내, 40쪽 넘는 경우도 많음)에 있음
         info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
         info["bv"] = BV
     return best, info
@@ -375,12 +381,15 @@ def _add_balcony(house, c, budget):
                 continue
             import pdfplumber
             with pdfplumber.open(io.BytesIO(r.content)) as pdf:
-                bal = _balcony([(pg.extract_text() or "") for pg in pdf.pages[:40]], house["types"])
+                bal = _balcony([(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]], house["types"])
             if bal:
                 break
     except Exception as e:
         print(f"📄 확장비 {house['name']}: 오류 {str(e)[:60]}")
         return c   # 다음에 다시
+    old = c.get("bal") or {}
+    if old and not old.get("_in") and not bal.get("_in") and len(bal) < len(old):
+        bal = old   # 새로 읽은 게 더 적으면 예전 값 그대로
     c["bal"] = bal
     c["bv"] = BV
     print(f"📄 확장비 {house['name']}: " + ("분양가에 포함(일괄 확장)" if bal.get("_in") else " · ".join(f"{k} {v:,}만" for k, v in bal.items()) if bal else "못 읽음"))
@@ -399,10 +408,22 @@ def save(path, cache):
         json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def price_at(prices, label, floor):
-    """그 타입·층의 분양가 (동 구분 없이 같은 층 구간들의 평균)."""
-    rows = [r[2] for r in prices.get(label, []) if r[0] <= floor <= r[1]]
-    return round(sum(rows) / len(rows)) if rows else 0
+def price_at(prices, label, floor, top=0):
+    """그 타입·층의 분양가 (동 구분 없이 같은 층 구간들의 평균).
+    공고문 표가 잘려 그 층이 없으면: 표의 가장 높은 층보다 위 = 청약홈 최고 분양가(top, 기준층 금액) · 아래·사이 = 가장 가까운 층 구간."""
+    al = prices.get(label) or []
+    rows = [r[2] for r in al if r[0] <= floor <= r[1]]
+    if rows:
+        return round(sum(rows) / len(rows))
+    if not al or floor <= 0:
+        return 0
+    hi = max(r[1] for r in al)
+    if floor > hi and top and top >= max(r[2] for r in al) * 0.98:
+        return top
+    dist = lambda r: r[0] - floor if floor < r[0] else floor - r[1]
+    dmin = min(dist(r) for r in al)
+    rows = [r[2] for r in al if dist(r) == dmin]
+    return round(sum(rows) / len(rows))
 
 
 # ---- 청약단지 상세: 발코니 확장비 · 중도금 조건 (모집공고문 PDF 에서 — store/subinfo.json 에 한 번만)
@@ -442,7 +463,7 @@ def extra(house, link, cache, today):
         if r.content[:4] == b"%PDF":
             import pdfplumber
             with pdfplumber.open(io.BytesIO(r.content)) as pdf:
-                texts = [(pg.extract_text() or "") for pg in pdf.pages[:45]]
+                texts = [(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]]
             out["bal"] = _balcony(texts, house["types"])
             out["mid"] = mid_terms("\n".join(texts))
             out["ok"] = True
