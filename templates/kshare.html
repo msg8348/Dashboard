@@ -111,6 +111,7 @@
   .au .slot .l{font-size:12.5px;font-weight:800;color:var(--muted);flex:none}
   .au .slot input{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;letter-spacing:-.2px;min-width:0;width:100%;flex:1}
   .au .slot.off input{color:#b0b7c2}
+  .au .slot input{position:relative}.au .slot input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;opacity:0;cursor:pointer;background:none}   /* 시계 아이콘 숨김 (칸 전체를 눌러 시각 고르기) */
   .au .ob{flex:none;font:inherit;font-size:12px;font-weight:900;border:0;border-radius:7px;padding:5px 8px;cursor:pointer;background:#03c75a;color:#fff}
   .au .slot.off .ob{background:#eef1f4;color:#8b95a1}
   .au .gp{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:700;color:var(--ink-2)}
