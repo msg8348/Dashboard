@@ -190,6 +190,7 @@
   D.head.appendChild(st);
   lf.src = isMap || isMajor ? ROOT + 'index.html' : location.href;   // 지도·주요거래 주소로 들어오면 왼쪽은 홈
   lf.addEventListener('load', () => {
+    box.classList.remove('so');   // 검색에서 단지로 넘어간 뒤(검색창을 닫지 않고 페이지가 바뀜) 위 검색칸 다시 보이게
     let d, u; try { d = lf.contentDocument; u = lf.contentWindow.location; } catch (e) { return; }
     if (!d || !u || u.origin !== location.origin) return;
     try { if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
