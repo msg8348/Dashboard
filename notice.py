@@ -311,6 +311,14 @@ def parse(data, types):
     return best, info
 
 
+PV = 2   # 분양가 묶음 배정 방식 버전 — 올리면 타입 하나에 금액이 섞여 보이는(mixed) 단지만 다시 읽음 (2: 동·호별 금액표를 세대수·타입 이름 칸으로 배정)
+
+
+def mixed(prices):
+    """한 타입 안 금액이 20% 넘게 벌어짐 = 다른 타입 금액표가 섞였을 수 있음."""
+    return any(rows and min(r[2] for r in rows) < max(r[2] for r in rows) * 0.8 for rows in (prices or {}).values())
+
+
 def check(prices, types):
     """타입별 최고가가 청약홈 최고 분양가와 맞는 비율로 읽기가 맞았는지 판단."""
     tops = {t[2]: t[3] for t in types if len(t) > 3 and t[3]}
@@ -324,12 +332,13 @@ def get(house, cache, today, budget):
     c = cache.get(hid)
     if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house)) and budget[0] > 0 and house.get("url"):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
-    if c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
+    redo = bool(c and c.get("v") == VER and c.get("ok") and c.get("pv") != PV and mixed(c.get("prices")) and budget[0] > 0 and house.get("url"))
+    if not redo and c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
         return c   # 못 읽은 단지는 30일 뒤 한 번만 다시 (두 번 다 못 읽으면 읽는 방식(VER)이 바뀔 때까지 그대로)
     if budget[0] <= 0 or not house.get("url") or not house.get("types") or len(house["types"][0]) < 4:
         return c
     budget[0] -= 1
-    out = {"v": VER, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}, "n": (c.get("n", 1) + 1) if c and c.get("v") == VER else 1}
+    out = {"v": VER, "pv": PV, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}, "n": (c.get("n", 1) + 1) if c and c.get("v") == VER else 1}
     s = requests.Session()
     s.headers.update(UA)
     try:
@@ -346,6 +355,9 @@ def get(house, cache, today, budget):
                     break
     except Exception as e:
         out["err"] = str(e)[:120]
+    if redo and not out["ok"]:   # 다시 읽기 실패 → 예전 값 그대로 두고 다시 시도 안 함
+        c["pv"] = PV
+        return c
     cache[hid] = out
     print(f"📄 공고문 {house['name']}: {'분양가 읽음' if out['ok'] else '분양가 못 읽음'} · 타입 {len(out['prices'])} · 총 {out.get('total', '-')}세대")
     return out
