@@ -47,6 +47,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   var nperm = '';
   function base() {
     if (!app) return '웹페이지에서는 알림을 받을 수 없어요.';
+    if (native && window.Capacitor.getPlatform && Capacitor.getPlatform() === 'android') return '안드로이드 앱 알림은 준비 중이에요. 곧 열려요.';
     if (native) {   // iOS 앱: Apple 푸시 허용 상태 (nperm)
       var nv = nGet();
       if (!nv.fav && !nv.daily && !subOf(nv)) return '알림이 모두 꺼져 있어요.';

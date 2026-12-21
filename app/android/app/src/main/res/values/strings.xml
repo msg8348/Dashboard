@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">옆집얼마</string>
+    <string name="title_activity_main">옆집얼마</string>
+    <string name="package_name">com.nextdoorprice.app</string>
+    <string name="custom_url_scheme">com.nextdoorprice.app</string>
+</resources>

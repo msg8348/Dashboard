@@ -497,7 +497,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     },
   };
   // iOS 앱: Apple 푸시 (기기 토큰을 알림 서버에 저장 — 웹 알림과 같은 선택·관심단지)
-  Push.pn = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.PushNotifications; };
+  Push.pn = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && !(C.getPlatform && C.getPlatform() === 'android') && C.Plugins && C.Plugins.PushNotifications; };   // 안드로이드 앱 알림(Firebase)은 아직 — 그전엔 꺼 둠
   Push.token = () => new Promise((ok, no) => {   // 애플에서 기기 토큰 받기
     const P = Push.pn(), hs = [], end = () => hs.forEach(h => h && h.remove && h.remove());
     const t = setTimeout(() => { end(); no(new Error('timeout')); }, 15000);

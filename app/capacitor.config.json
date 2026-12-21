@@ -30,7 +30,17 @@
       "showSpinner": false
     },
     "PushNotifications": {
-      "presentationOptions": ["banner", "list", "sound"]
+      "presentationOptions": [
+        "banner",
+        "list",
+        "sound"
+      ]
+    },
+    "SystemBars": {
+      "style": "LIGHT"
     }
+  },
+  "android": {
+    "backgroundColor": "#eef1f4"
   }
 }
