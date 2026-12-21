@@ -600,7 +600,9 @@ def rss_write(home, tot, now, keep):
            "<description>전국 아파트 신규 실거래·신고가를 매일 요약합니다.</description>", "<language>ko</language>",
            f"<lastBuildDate>{pub}</lastBuildDate>"]
     for x in items:
-        out.append(f"<item><title>{escape(x['t'])}</title><link>{escape(x['link'])}</link>"
+        lk = re.sub(r"/index\.html$", "/", x["link"])
+        lk = re.sub(r"\.html$", "", lk)   # 사이트맵과 같은 .html 없는 주소 (.html 주소는 넘겨주기(리다이렉트)가 한 번 더 생겨 네이버 수집이 늦어짐)
+        out.append(f"<item><title>{escape(x['t'])}</title><link>{escape(lk)}</link>"
                    f"<description>{escape(x['s'])}</description><pubDate>{x['pub']}</pubDate>"
                    f'<guid isPermaLink="false">nextdoorprice-{x["id"]}</guid></item>')
     out.append("</channel></rss>")
