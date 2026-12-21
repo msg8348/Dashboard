@@ -34,7 +34,8 @@ jobs:
         env:
           GS: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
         run: |
-          if [ -n "$GS" ]; then printf '%s' "$GS" > android/app/google-services.json && echo "google-services.json 넣음";
+          if [ -n "$GS" ]; then printf '%s' "$GS" > android/app/google-services.json && echo "google-services.json 넣음"
+            node -e "const j=require('./android/app/google-services.json');if(j.type==='service_account'){console.log('::error::ANDROID_GOOGLE_SERVICES 에 서비스 계정 키가 들어 있어요 (FCM_SERVICE_ACCOUNT 와 바뀜)');process.exit(1)}const p=(j.client||[]).map(c=>c.client_info&&c.client_info.android_client_info&&c.client_info.android_client_info.package_name);console.log('Firebase 프로젝트:',j.project_info&&j.project_info.project_id,'· 앱 패키지:',p.join(', ')||'(없음)');if(!p.includes('com.nextdoorprice.app')){console.log('::error::google-services.json 에 com.nextdoorprice.app 이 없어요 — Firebase 에 등록한 패키지 이름을 확인하세요');process.exit(1)}"
           else echo "::warning::ANDROID_GOOGLE_SERVICES 시크릿이 없어 알림 없는 빌드를 만듭니다"; node -e "const f='capacitor.config.json',c=require('./'+f);delete c.android.appendUserAgent;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"; fi
       - name: 준비
         run: |
