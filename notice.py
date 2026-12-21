@@ -16,6 +16,7 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; nextdoorprice-bot)"}
 RETRY_DAYS = 30
 MAX_TRY = 2   # 같은 읽는 방식으로 최대 몇 번 시도 (다시 읽어도 거의 못 읽어서 — 실행 시간 절약)
 VER = 4   # 읽는 방식이 바뀌면 올려서 다시 읽게 함
+FV = 1   # 못 읽은 단지만 한 번 더 읽게 할 때 올림 (1: 층 칸에 '층' 글자 없는 표)
 
 
 def _int(s):
@@ -33,6 +34,7 @@ def pdf_links(url, s):
 
 
 FLOOR = re.compile(r"(?<![\d,.])(\d{1,2})\s*층?\s*(?:[-~∼]\s*(\d{1,2}|최상)\s*층|층\s*(이상)|층)")
+FLOOR2 = re.compile(r"(?<![\d,.])(\d{1,2})(?:\s*[-~∼]\s*(\d{1,2}))?()\s+(?=\d{1,3}\s+\d{1,3}(?:,\d{3}){2,})")   # 층 칸에 '층' 글자 없는 표 (써밋 리미티드 남천: '4~5 4 699,240,000 …' = 층 · 세대수 · 금액)
 NUM = re.compile(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+|-)(?![\d.])")
 
 
@@ -63,8 +65,13 @@ def pdf_url(house, cache, today):
 def _rows(text, pos=False):
     """글자에서 [최저층, 최고층, 합계(원 단위 그대로)] 를 차례로 뽑는다.
     합계 = 앞의 2~3개 금액(대지비 + 건축비 (+ 부가세)) 의 합과 같은 숫자 — 열 순서가 달라도 찾을 수 있게."""
+    out = _rows_by(text, pos, FLOOR)
+    return out or _rows_by(text, pos, FLOOR2)
+
+
+def _rows_by(text, pos, pat):
     out = []
-    marks = list(FLOOR.finditer(text))
+    marks = list(pat.finditer(text))
     for i, m in enumerate(marks):
         seg = text[m.end(): marks[i + 1].start() if i + 1 < len(marks) else m.end() + 400]
         nums = [0 if x == "-" else int(x.replace(",", "")) for x in NUM.findall(seg)[:14]]
@@ -339,12 +346,13 @@ def get(house, cache, today, budget):
     if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house)) and budget[0] > 0 and house.get("url"):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
     redo = bool(c and c.get("v") == VER and c.get("ok") and c.get("pv") != PV and mixed(c.get("prices")) and budget[0] > 0 and house.get("url"))
-    if not redo and c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
+    retry = bool(c and not c.get("ok") and c.get("fv") != FV and budget[0] > 0 and house.get("url"))   # 읽는 방식이 나아진 뒤 못 읽었던 단지 한 번 더
+    if not redo and not retry and c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
         return c   # 못 읽은 단지는 30일 뒤 한 번만 다시 (두 번 다 못 읽으면 읽는 방식(VER)이 바뀔 때까지 그대로)
     if budget[0] <= 0 or not house.get("url") or not house.get("types") or len(house["types"][0]) < 4:
         return c
     budget[0] -= 1
-    out = {"v": VER, "pv": PV, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}, "n": (c.get("n", 1) + 1) if c and c.get("v") == VER else 1}
+    out = {"v": VER, "pv": PV, "date": today.strftime("%Y%m%d"), "ok": False, "prices": {}, "n": (c.get("n", 1) + 1) if c and c.get("v") == VER else 1, "fv": FV}
     s = requests.Session()
     s.headers.update(UA)
     try:
