@@ -555,7 +555,8 @@ function cafeOf(s, d) {   // 두세 단지 글: 고른 거래(순서대로) · �
   return all[k] || (all[k] = { ids: [], cm: {}, t: '', lt: '' });
 }
 function cafeSave(s, d, v) { const all = LS.get('cafe2', {}); all[`${d.d}|${s}`] = v; for (const k of Object.keys(all)) if (k.split('|')[0] < weekRange()[0]) delete all[k]; LS.set('cafe2', all); }
-const tPart = r => `${tnm(r.n)} ${won(r.p)}${r.up ? ' 신고가' : ''}`;
+const wonT = p => p >= 1e4 ? `${+(Math.round(p / 1e3) / 10).toFixed(1)}억` : `${p.toLocaleString()}만`;   // 제목용 짧은 금액: 11억 7,752만 → 11.8억 (소수 둘째 자리에서 반올림 · 9억은 9억)
+const tPart = r => `${tnm(r.n)} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;
 function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순, 같은 단지 빼고 최대 3
   const src = [...d.all.filter(r => r.up), ...d.all.filter(r => !r.up)], out = [], names = new Set();
   for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(tPart(r)); if (out.length === 3) break; }
