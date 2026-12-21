@@ -96,8 +96,10 @@ function draw() {
   const app = (a, i, c) => {   // 앱 다운로드: 하루 늦게 확정 (Apple 보고서)
     if (!D || D.aerr === 'set' || !a) return '<span class="na">준비 중</span>';
     if (D.aerr) return '<span class="na">연결 확인 필요</span>';
-    const n = a.n[i], nn = n == null ? '<span class="na">집계 중</span>' : `<b${i === 0 ? ' class="n"' : ''} style="color:${c}">+${fmt(n)}</b>`;
-    return i === 0 ? `${nn}${n == null ? ' ' : ''}<b>${fmt(a.t)}</b>` : nn;
+    const n = a.n[i];   // 오늘 수는 다음 날 나와서 오늘 칸은 누적만
+    if (n == null) return i === 0 ? `<b>${fmt(a.t)}</b>` : '<span class="na">-</span>';
+    const nn = `<b${i === 0 ? ' class="n"' : ''} style="color:${c}">+${fmt(n)}</b>`;
+    return i === 0 ? `${nn}<b>${fmt(a.t)}</b>` : nn;
   };
   $('k').innerHTML = sites.map(([k, nm, c]) => {
     const x = D && D[k] || {}, i = SEL;
