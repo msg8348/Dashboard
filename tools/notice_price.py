@@ -6,7 +6,7 @@ import notice
 
 HID = sys.argv[1]
 s = requests.Session(); s.headers.update(notice.UA)
-url = sys.argv[2]
+url = f"https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo={HID}&pblancNo={HID}"
 for link in notice.pdf_links(url, s)[:2]:
     r = s.get(link, timeout=120)
     if r.content[:4] != b"%PDF":
