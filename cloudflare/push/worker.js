@@ -40,6 +40,7 @@ export default {
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
         if (b && typeof b.apns === 'string') return json(await subApns(env, b));   // iOS 앱 (Apple 푸시)
+        if (b && typeof b.fcm === 'string') return json(await subFcm(env, b));   // 안드로이드 앱 (Firebase)
         const s = b && b.sub;
         if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ ok: false, error: 'bad subscription' }, 400);
         const rec = {
@@ -60,6 +61,7 @@ export default {
         const b = await req.json();
         if (b && typeof b.endpoint === 'string') await env.SUBS.delete(await subKey(b.endpoint));
         if (b && typeof b.apns === 'string' && /^[0-9a-f]{64,200}$/.test(b.apns)) await env.SUBS.delete(await subKey('apns:' + b.apns));
+        if (b && typeof b.fcm === 'string' && FCM_RE.test(b.fcm)) await env.SUBS.delete(await subKey('fcm:' + b.fcm));
         return json({ ok: true });
       }
       if (url.pathname === '/ev' && req.method === 'POST') {   // 이미지 저장·공유 1회 ('img|화면') · 앱/홈 아이콘 방문 ('src|app|pwa') — 날짜·종류·화면·횟수만
@@ -173,7 +175,7 @@ async function run(env) {
     if (!rec) continue;
     const msg = job.type === 'fav' ? favMsg(rec, data) : job.type === 'sub' ? subMsg(rec, data, job.date) : sumMsg(rec, data);
     if (!msg) continue;
-    const res = rec.apns ? await sendApns(env, rec, msg, k.name).catch(() => null) : await sendPush(rec.sub, msg, keys).catch(() => null);
+    const res = rec.apns ? await sendApns(env, rec, msg, k.name).catch(() => null) : rec.fcm ? await sendFcm(env, rec, msg).catch(() => null) : await sendPush(rec.sub, msg, keys).catch(() => null);
     if (res && (res.status === 404 || res.status === 410)) await env.SUBS.delete(k.name);   // 알림을 끄거나 앱을 지운 기기
     else if (res && res.ok) job.sent++;
   }
@@ -337,6 +339,66 @@ async function subApns(env, b) {   // 앱이 알림 설정을 저장 (POST /sub 
   await env.SUBS.put(kvKey, JSON.stringify(rec));
   if ((b.hello || !rec.hi) && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회 (실제로 보내진 뒤에야 hi 로 기억)
     const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
+    if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
+    return { ok: true, push: r ? r.status : 0 };
+  }
+  return { ok: true };
+}
+
+// ───────── 안드로이드 앱 푸시 (Firebase Cloud Messaging HTTP v1) ─────────
+// secret: FCM_SERVICE_ACCOUNT (Firebase 프로젝트 설정 → 서비스 계정 → 새 비공개 키 JSON 전체)
+// 기기 토큰은 KV 's:'+sha256('fcm:'+토큰) 에 (rec.fcm)
+const FCM_RE = /^[A-Za-z0-9_:\-]{100,400}$/;
+const fcmOn = env => !!env.FCM_SERVICE_ACCOUNT;
+let fcmTok = null;
+async function fcmAccess(env) {   // 서비스 계정으로 구글 접근 토큰 (1시간짜리 → 50분마다 새로)
+  if (fcmTok && Date.now() - fcmTok.at < 50 * 60e3) return fcmTok;
+  const sa = JSON.parse(env.FCM_SERVICE_ACCOUNT);
+  const pem = String(sa.private_key).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const part = o => b64u(enc.encode(JSON.stringify(o)));
+  const now = Math.floor(Date.now() / 1000);
+  const head = part({ alg: 'RS256', typ: 'JWT' }) + '.' + part({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(head));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + b64u(new Uint8Array(sig)) }) });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('fcm token');
+  fcmTok = { t: j.access_token, project: sa.project_id, at: Date.now() };
+  return fcmTok;
+}
+async function sendFcm(env, rec, msg) {   // 결과: 200 성공 · 410 지울 기기 (앱 삭제·잘못된 토큰)
+  if (!fcmOn(env)) return null;
+  const a = await fcmAccess(env);
+  const tag = String(msg.tag || '').slice(0, 64);
+  const body = JSON.stringify({ message: { token: rec.fcm, notification: { title: msg.title, body: msg.body }, data: { url: msg.url || '' },
+    android: { priority: 'high', ttl: '86400s', ...(tag ? { collapse_key: tag } : {}), notification: { channel_id: 'ndp', ...(tag ? { tag } : {}), color: '#171C3B', sound: 'default' } } } });
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project}/messages:send`, { method: 'POST', body, headers: { authorization: 'Bearer ' + a.t, 'Content-Type': 'application/json' } });
+  if (r.status === 404) return new Response(null, { status: 410 });   // UNREGISTERED
+  if (r.status === 400) {
+    const why = JSON.stringify(await r.json().catch(() => ({})));
+    if (/registration token/i.test(why)) return new Response(null, { status: 410 });   // 잘못된 기기 토큰만 (다른 400 은 그대로)
+  }
+  return r;
+}
+async function subFcm(env, b) {   // 안드로이드 앱이 알림 설정을 저장 (POST /sub {fcm, favOn, fav, daily, region, rname, hello})
+  const tok = String(b.fcm);
+  if (!FCM_RE.test(tok)) return { ok: false, error: 'bad token' };
+  const kvKey = await subKey('fcm:' + tok);
+  const old = JSON.parse(await env.SUBS.get(kvKey) || 'null');
+  const rec = {
+    fcm: tok,
+    fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
+    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily,
+    region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
+    rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
+    at: Date.now(), ...(old && old.hi ? { hi: 1 } : {}),
+  };
+  if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
+  await env.SUBS.put(kvKey, JSON.stringify(rec));
+  if ((b.hello || !rec.hi) && fcmOn(env)) {   // 처음 켰을 때 확인 알림 1회
+    const r = await sendFcm(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }).catch(() => null);
     if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
     return { ok: true, push: r ? r.status : 0 };
   }

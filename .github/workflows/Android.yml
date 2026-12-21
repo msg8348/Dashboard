@@ -3,6 +3,7 @@ name: ANDROID
 # 옆집얼마 안드로이드 앱 빌드 — Actions → ANDROID → Run workflow
 # 결과: 구글 플레이 콘솔에 올릴 .aab (이 실행 화면 아래 Artifacts 에서 받기)
 # 서명(업로드 키)은 GitHub Secrets 에만: ANDROID_KEYSTORE(base64) · ANDROID_KEYSTORE_PASS · ANDROID_KEY_ALIAS
+# 알림: ANDROID_GOOGLE_SERVICES (Firebase 의 google-services.json 내용 전체)
 on:
   workflow_dispatch:
     inputs:
@@ -29,6 +30,12 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - name: 알림 설정 (Firebase google-services.json — 없으면 알림 없는 빌드)
+        env:
+          GS: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
+        run: |
+          if [ -n "$GS" ]; then printf '%s' "$GS" > android/app/google-services.json && echo "google-services.json 넣음";
+          else echo "::warning::ANDROID_GOOGLE_SERVICES 시크릿이 없어 알림 없는 빌드를 만듭니다"; node -e "const f='capacitor.config.json',c=require('./'+f);delete c.android.appendUserAgent;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"; fi
       - name: 준비
         run: |
           npm ci

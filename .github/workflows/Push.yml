@@ -73,6 +73,11 @@ jobs:
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — 앱 알림 꺼짐"; fi
           done
+      - name: 안드로이드 앱 푸시 키 (Firebase 서비스 계정 · GitHub Secrets → Worker secret, 없으면 안드로이드 알림만 건너뜀)
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then printf '%s' "$FCM_SERVICE_ACCOUNT" | $WRANGLER secret put FCM_SERVICE_ACCOUNT >/dev/null && echo "FCM_SERVICE_ACCOUNT 설정"; else echo "FCM_SERVICE_ACCOUNT 없음 — 안드로이드 알림 꺼짐"; fi
       - name: 확인
         run: |
           sleep 5

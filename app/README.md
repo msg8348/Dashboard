@@ -140,11 +140,23 @@ GitHub 저장소 → Settings → Secrets and variables → Actions → New repo
 |---|---|
 | 패키지 이름 | `com.nextdoorprice.app` |
 | 최소 안드로이드 | 8.0 (API 26) |
-| 알림 | 아직 꺼 둠 (Firebase 연결 후 켬 — `static/search.js` `Push.pn`) |
+| 알림 | Firebase (FCM) — 앱 빌드에 `google-services.json`, 알림 서버에 서비스 계정 키 |
 
 ### 업로드 키 (처음 한 번)
 
 GitHub 저장소 → Settings → Secrets and variables → Actions 에 3개: `ANDROID_KEYSTORE`(키 파일 base64) · `ANDROID_KEYSTORE_PASS` · `ANDROID_KEY_ALIAS`. 키는 저장소에 넣지 않아요. 잃어버려도 플레이 콘솔(앱 서명 → 업로드 키 재설정)에서 바꿀 수 있어요.
+
+### 알림 (Firebase, 처음 한 번)
+
+1. [Firebase 콘솔](https://console.firebase.google.com) → 프로젝트 만들기 (이름 예: `nextdoorprice`, 애널리틱스 꺼도 됨)
+2. 프로젝트 개요 → **Android 앱 추가** → 패키지 이름 `com.nextdoorprice.app` → 앱 등록 → **google-services.json 다운로드**
+3. 프로젝트 설정(톱니) → **서비스 계정** → **새 비공개 키 생성** → JSON 파일 다운로드
+4. GitHub Secrets 에 2개 (파일을 텍스트 편집기로 열어 내용 전체를 붙여넣기, 채팅에는 붙여넣지 말기):
+   - `ANDROID_GOOGLE_SERVICES` ← google-services.json 내용
+   - `FCM_SERVICE_ACCOUNT` ← 서비스 계정 JSON 내용
+5. Actions → **PUSH** Run workflow (알림 서버에 키 넣기) → Actions → **ANDROID** Run workflow (알림 들어간 앱 빌드)
+
+앱이 알림을 쓸 수 있는 빌드인지는 사용자 에이전트 `ndp-fcm` 으로 사이트가 판단해요 (`capacitor.config.json` `android.appendUserAgent`, google-services.json 없이 빌드하면 자동으로 빠짐).
 
 ### 빌드해서 올리기
 

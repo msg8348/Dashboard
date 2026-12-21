@@ -47,11 +47,11 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   var nperm = '';
   function base() {
     if (!app) return '웹페이지에서는 알림을 받을 수 없어요.';
-    if (native && window.Capacitor.getPlatform && Capacitor.getPlatform() === 'android') return '안드로이드 앱 알림은 준비 중이에요. 곧 열려요.';
+    if (native && Capacitor.getPlatform && Capacitor.getPlatform() === 'android' && !/ndp-fcm/.test(navigator.userAgent)) return '이 버전 앱은 알림을 받을 수 없어요. 앱을 업데이트해 주세요.';
     if (native) {   // iOS 앱: Apple 푸시 허용 상태 (nperm)
       var nv = nGet();
       if (!nv.fav && !nv.daily && !subOf(nv)) return '알림이 모두 꺼져 있어요.';
-      return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
+      return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — ' + (Capacitor.getPlatform && Capacitor.getPlatform() === 'android' ? '휴대폰 설정 → 애플리케이션 → 옆집얼마 → 알림' : '아이폰 설정 → 옆집얼마 → 알림') + '에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
     }
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();

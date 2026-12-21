@@ -41,6 +41,7 @@
     }
   },
   "android": {
-    "backgroundColor": "#eef1f4"
+    "backgroundColor": "#eef1f4",
+    "appendUserAgent": "ndp-fcm"
   }
 }
