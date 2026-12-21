@@ -28,6 +28,20 @@ for hid in sys.argv[1].split(","):
             if r.content[:4] != b"%PDF":
                 continue
             pr, info = notice.parse(r.content, h["types"])
+            if os.environ.get("V") or len(sys.argv) > 2:
+                with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+                    texts = [(pg.extract_text() or "") for pg in pdf.pages[:30]]
+                idx = [i for i, t in enumerate(texts) if re.search(r"공급\s*금액|분양\s*금액|분양\s*가격|공급\s*가격", t)]
+                for st in idx[:4]:
+                    blk = "\n".join(texts[st:st + 12])
+                    rows = notice._rows(blk, pos=True)
+                    if not rows:
+                        continue
+                    lo, hi = rows[0][3], rows[-1][3]
+                    labs = {t[2]: [m.start() for m in re.finditer(rf"(?m)^{re.escape(t[2])}(?=[ \t]|$)", blk) if lo <= m.start() <= hi] for t in h["types"]}
+                    print("  start", st, "labs", {k: v for k, v in labs.items() if v})
+                    for sg in notice._segments([[a, b, round(c / 10000), p] for a, b, c, p in rows]):
+                        print(f"    seg pos {sg[0][3]}-{sg[-1][3]} 행{len(sg)} {sg[0][2]}~{max(x[2] for x in sg)} 층{sg[0][0]}-{sg[-1][1]}")
             print("  새것:", summ(pr), "ok" if notice.check(pr, h["types"]) else "NOT OK")
             break
     except Exception as e:

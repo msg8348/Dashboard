@@ -119,7 +119,10 @@ def _split(run, la, lb, labs, ta, tb, blk):
     pa, pb = _near(labs, la, (a0 + blk[la][1]) / 2), _near(labs, lb, (blk[lb][0] + b1) / 2)
     best, bj = None, len(run)
     for j in range(len(run) + 1):
-        if pa is not None or pb is not None:   # 한쪽 이름만 읽혀도 그쪽 기준으로
+        over = sum(max(0, max(r[2] for r in sg) - ta - 10) for sg in run[:j]) + sum(max(0, max(r[2] for r in sg) - tb - 10) for sg in run[j:])
+        if over:   # 타입 최고가보다 비싼 묶음은 그 타입일 수 없음
+            cost = 1e12 + over
+        elif pa is not None or pb is not None:   # 한쪽 이름만 읽혀도 그쪽 기준으로
             ea = run[j - 1][-1][3] if j else blk[la][1]
             sb = run[j][0][3] if j < len(run) else blk[lb][0]
             cost = (abs((a0 + ea) / 2 - pa) if pa is not None else 0) + (abs((sb + b1) / 2 - pb) if pb is not None else 0)
