@@ -263,15 +263,16 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .stf .sbox{opacity:0;transition:opacity .2s ease .1s}.stf.on .sbox{opacity:1}.stf.off .sbox{opacity:0;transition:opacity .1s}   /* 칸이 펼쳐지는 동안 글자칸은 살짝 늦게 나타남 */
 @media (prefers-reduced-motion:reduce){.stf,.ssheet.top,.stf .sbox{transition:none}}
 /* PC 화면 안쪽: 위 검색칸 자리에서 아래로 펼쳐짐 */
-.sdim.pct{background:rgba(20,28,50,.28)}
-.ssheet.pct{top:14px;bottom:auto;left:14px;right:14px;max-width:none;margin:0;height:auto;max-height:calc(100vh - 28px);border:2px solid #2c3563;border-radius:14px;padding:0 0 6px;transform:translateY(-4px);opacity:0;transition:transform .22s cubic-bezier(.22,.8,.24,1),opacity .16s ease;box-shadow:0 12px 32px rgba(20,30,60,.22)}
-.ssheet.pct.open{transform:none;opacity:1}
-.ssheet.pct::before{content:'';position:absolute;left:-16px;right:-16px;top:-16px;height:14px;background:#eef1f4}html.dk .ssheet.pct::before{background:#0f141d}   /* 위 검색칸이 있던 자리 배경 */
+.sdim.pct{background:linear-gradient(#eef1f4 0 68px,rgba(20,28,50,.28) 68px)}html.dk .sdim.pct{background:linear-gradient(#0f141d 0 68px,rgba(0,0,0,.4) 68px)}   /* 위 검색칸이 있던 줄은 원래 배경 그대로 */
+.ssheet.pct{top:14px;bottom:auto;left:14px;right:14px;max-width:none;margin:0;height:auto;max-height:calc(100vh - 28px);border:2px solid #2c3563;border-radius:14px;padding:0;transform:none;opacity:0;transition:none;box-shadow:0 12px 32px rgba(20,30,60,.2)}
+.ssheet.pct.open{opacity:1}
+@keyframes pctin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}.ssheet.pct.open .sres{animation:pctin .2s cubic-bezier(.22,.8,.24,1)}   /* 검색칸 줄은 위 검색칸과 같은 자리·모양 그대로, 아래 목록만 펼쳐짐 */
+.ssheet.pct{background:#fff;overflow:hidden}html.dk .ssheet.pct{background:#181f2c}
 .ssheet.pct .grab,.ssheet.pct .sback{display:none}
-.ssheet.pct .srow{display:flex!important;height:42px;padding:0 8px 0 2px;gap:0}
-.ssheet.pct .sgo{order:-1;width:38px;height:42px;color:#2c3563}.ssheet.pct .sgo svg{width:21px;height:21px}
-.ssheet.pct .sbox{background:transparent;padding:0 2px 0 4px;border-radius:0}.ssheet.pct .sbox input{font-size:15.5px;padding:10px 0}
-.ssheet.pct .sres{margin:0;padding:8px 12px 4px;border-top:1px solid #eef1f4}
+.ssheet.pct .srow{display:flex!important;height:42px;padding:0 10px 0 14px;gap:10px}   /* 위 검색칸(.sb .in)과 같은 안쪽 여백·간격 */
+.ssheet.pct .sgo{order:-1;width:21px;height:42px;color:#2c3563;pointer-events:none}.ssheet.pct .sgo svg{width:21px;height:21px;stroke-width:2.4}
+.ssheet.pct .sbox{background:transparent;padding:0;border-radius:0}.ssheet.pct .sbox input{font-size:15.5px;padding:10px 0;font-weight:600;color:#17202c}.ssheet.pct .sbox input::placeholder{color:#8a93a3;font-weight:600}
+.ssheet.pct .sres{margin:0;padding:8px 12px 10px;border-top:1px solid #eef1f4}
 html.dk .ssheet.pct{border-color:#6d82d0}html.dk .ssheet.pct .sbox{background:transparent}html.dk .ssheet.pct .sres{border-color:#262f3f}html.dk .ssheet.pct .sgo{color:#c5d0ff}
 .stf .sbox{background:transparent!important;padding:0!important;min-width:0;flex:1;display:flex;align-items:center;height:100%}.stf .sbox input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:0;height:100%;min-width:0;color:#17202c;-webkit-appearance:none;appearance:none}
 .stf .sclr{width:22px;height:22px;border-radius:50%;border:0;background:#8f949c;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;margin-left:4px}.stf .sclr[hidden]{display:none}html.dk .stf .sbox input{color:#e9edf3}
