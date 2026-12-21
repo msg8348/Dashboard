@@ -131,3 +131,25 @@ GitHub 저장소 → Settings → Secrets and variables → Actions → New repo
 | `../static/search.js` 끝부분 | 앱 안에서만: 바깥 링크(네이버 부동산·지도)를 앱 안 브라우저 창으로 열기 |
 
 키·비밀번호는 이 폴더에 넣지 않아요 (공개 저장소). 애플 로그인·푸시 키는 GitHub Secrets / Cloudflare 에만 둬요.
+
+## 안드로이드 (구글 플레이)
+
+`android/` — iOS 와 같은 방식(사이트를 띄움). 맥·안드로이드 스튜디오 없이 GitHub Actions 로 빌드해요.
+
+| 항목 | 값 |
+|---|---|
+| 패키지 이름 | `com.nextdoorprice.app` |
+| 최소 안드로이드 | 8.0 (API 26) |
+| 알림 | 아직 꺼 둠 (Firebase 연결 후 켬 — `static/search.js` `Push.pn`) |
+
+### 업로드 키 (처음 한 번)
+
+GitHub 저장소 → Settings → Secrets and variables → Actions 에 3개: `ANDROID_KEYSTORE`(키 파일 base64) · `ANDROID_KEYSTORE_PASS` · `ANDROID_KEY_ALIAS`. 키는 저장소에 넣지 않아요. 잃어버려도 플레이 콘솔(앱 서명 → 업로드 키 재설정)에서 바꿀 수 있어요.
+
+### 빌드해서 올리기
+
+1. Actions → **ANDROID** → Run workflow (버전 이름 예: `1.0`) → 약 5분
+2. 끝난 실행 화면 아래 **Artifacts** 에서 `.aab` 받기 (zip 풀기)
+3. 플레이 콘솔 → 테스트 → 비공개 테스트(또는 내부 테스트) → 새 버전 만들기 → `.aab` 올리기
+
+버전 코드는 실행 번호로 자동으로 올라가요. 앱 화면은 사이트라서 사이트 배포만으로 바뀌고, 앱 자체를 바꿀 때만 다시 빌드해요.
