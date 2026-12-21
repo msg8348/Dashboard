@@ -497,18 +497,21 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     },
   };
   // iOS 앱: Apple 푸시 (기기 토큰을 알림 서버에 저장 — 웹 알림과 같은 선택·관심단지)
-  Push.pn = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && !(C.getPlatform && C.getPlatform() === 'android') && C.Plugins && C.Plugins.PushNotifications; };   // 안드로이드 앱 알림(Firebase)은 아직 — 그전엔 꺼 둠
+  Push.droid = () => { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'android'); };
+  Push.pn = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && !(Push.droid() && !/ndp-fcm/.test(navigator.userAgent)) && C.Plugins && C.Plugins.PushNotifications; };   // 안드로이드: Firebase 가 들어간 빌드(사용자 에이전트 ndp-fcm)부터
   Push.token = () => new Promise((ok, no) => {   // 애플에서 기기 토큰 받기
     const P = Push.pn(), hs = [], end = () => hs.forEach(h => h && h.remove && h.remove());
     const t = setTimeout(() => { end(); no(new Error('timeout')); }, 15000);
     Promise.all([P.addListener('registration', r => { clearTimeout(t); end(); ok(r.value); }), P.addListener('registrationError', e => { clearTimeout(t); end(); no(e); })])
-      .then(a => { hs.push(...a); return P.register(); }).catch(e => { clearTimeout(t); end(); no(e); });
+      .then(a => { hs.push(...a); return Push.droid() && P.createChannel ? P.createChannel({ id: 'ndp', name: '옆집얼마 알림', description: '관심단지 실거래 · 관심 청약 · 주요거래 소식', importance: 4 }).catch(() => {}) : null; })   // 안드로이드 알림 종류(채널)
+      .then(() => P.register()).catch(e => { clearTimeout(t); end(); no(e); });
   });
   Push.app = async create => {
     const P = Push.pn(), v = nGet(), on = v.fav || v.daily || subOf(v);
     let tok = ''; try { tok = localStorage.getItem('ndp_apns') || ''; } catch (e) {}
     const post = (path, body) => fetch(PUSH_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!on) { if (tok) await post('/unsub', { apns: tok }).catch(() => {}); return 'off'; }
+    const tk = t => Push.droid() ? { fcm: t } : { apns: t };   // 안드로이드는 Firebase 토큰
+    if (!on) { if (tok) await post('/unsub', tk(tok)).catch(() => {}); return 'off'; }
     let perm = (await P.checkPermissions()).receive;
     if (perm !== 'granted') {
       if (!create || perm === 'denied') return perm === 'denied' ? 'denied' : 'none';
@@ -518,7 +521,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const day = new Date().toDateString(); let td = ''; try { td = localStorage.getItem('ndp_apns_d') || ''; } catch (e) {}
     if (!tok || create || td !== day) { tok = await Push.token(); try { localStorage.setItem('ndp_apns', tok); localStorage.setItem('ndp_apns_d', day); } catch (e) {} }   // 토큰은 바뀔 수 있어 하루 한 번 새로 받음
     let hi = false; try { hi = create && !localStorage.getItem('ndp_apns_hi'); } catch (e) {}
-    const r = await post('/sub', { apns: tok, favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, region: v.region || '', rname: v.rname || '', hello: hi });
+    const r = await post('/sub', { ...tk(tok), favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, region: v.region || '', rname: v.rname || '', hello: hi });
     if (r.ok && hi) try { localStorage.setItem('ndp_apns_hi', '1'); } catch (e) {}
     return r.ok ? 'ok' : 'server';
   };
