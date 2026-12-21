@@ -88,7 +88,8 @@ def _rows(text, pos=False):
                     tot = a
                     break
         if tot:
-            out.append([lo, hi, tot, m.start()] if pos else [lo, hi, tot])
+            hh = nums[0] if nums and 0 < nums[0] < 500 and nums[0] != tot else 0   # 층 바로 뒤 작은 수 = 해당 세대수
+            out.append([lo, hi, tot, m.start(), hh] if pos else [lo, hi, tot])
     return out
 
 
@@ -105,43 +106,39 @@ def _segments(rows):
     return segs
 
 
-def _near(labs, lab, at):
-    """그 타입 약식표기가 표 안에 적힌 자리 중 at 에 가장 가까운 곳 (없으면 None)."""
-    ps = labs.get(lab) or []
-    return min(ps, key=lambda p: abs(p - at)) if ps else None
-
-
-def _split(run, la, lb, labs, ta, tb, blk):
-    """두 타입 사이의 주인 없는 묶음들을 앞 타입(la)·뒤 타입(lb)에 나눔 → 앞 타입에 줄 개수.
-    표에서 타입 이름 칸은 그 타입 묶음들의 가운데에 적히므로, 이름 자리가 묶음 가운데에 가장 가깝게 나눔.
-    두 이름 다 모르면 최고가가 더 가까운 타입으로."""
-    a0, b1 = blk[la][0], blk[lb][1]
-    pa, pb = _near(labs, la, (a0 + blk[la][1]) / 2), _near(labs, lb, (blk[lb][0] + b1) / 2)
-    best, bj = None, len(run)
-    for j in range(len(run) + 1):
-        over = sum(max(0, max(r[2] for r in sg) - ta - 10) for sg in run[:j]) + sum(max(0, max(r[2] for r in sg) - tb - 10) for sg in run[j:])
-        if over:   # 타입 최고가보다 비싼 묶음은 그 타입일 수 없음
-            cost = 1e12 + over
-        elif pa is not None or pb is not None:   # 한쪽 이름만 읽혀도 그쪽 기준으로
-            ea = run[j - 1][-1][3] if j else blk[la][1]
-            sb = run[j][0][3] if j < len(run) else blk[lb][0]
-            cost = (abs((a0 + ea) / 2 - pa) if pa is not None else 0) + (abs((sb + b1) / 2 - pb) if pb is not None else 0)
-        else:
-            cost = sum(abs(max(r[2] for r in sg) - ta) for sg in run[:j]) + sum(abs(max(r[2] for r in sg) - tb) for sg in run[j:])
-        if best is None or cost < best:
-            best, bj = cost, j
-    return bj
+def _cost(sgs, lab, top, n, labs, hh_ok):
+    """묶음들(sgs)을 한 타입(lab)으로 볼 때 어색한 정도. 작을수록 그럴듯함.
+    · 타입 최고가보다 비싼 묶음이 있으면 불가능에 가깝게
+    · 세대수가 표에 있으면 묶음 세대수 합 = 청약홈 타입 세대수 (가장 믿을 만함)
+    · 표 안에 타입 이름 칸이 읽히면 이름 자리 ≈ 묶음 가운데 (병합 칸은 가운데에 찍힘)
+    · 둘 다 없으면 묶음 최고가가 타입 최고가에 가까운 쪽"""
+    c = sum(max(0, max(r[2] for r in sg) - top - 10) for sg in sgs) * 1e6
+    rows = [r for sg in sgs for r in sg]
+    used = False
+    if hh_ok and n:
+        c += abs(sum(r[4] for r in rows) - n) / n * 1000
+        used = True
+    if labs.get(lab):
+        mid = (rows[0][3] + rows[-1][3]) / 2
+        c += min(abs(p - mid) for p in labs[lab]) / 2000
+        used = True
+    if not used:
+        c += sum(abs(max(r[2] for r in sg) - top) for sg in sgs) / top
+    return c
 
 
 def assign(rows, types, labs=None):
     """묶음별 최고가 = 청약홈 타입별 최고 분양가 로 타입을 맞추고 단위(원·천원·만원)를 정한다.
-    한 타입에 동·호(라인)별 금액표가 여러 개면 최고가가 안 맞는 묶음이 생김 → 앞뒤 타입 중 어디 것인지 _split 으로 가림.
-    rows 에 글자 위치(4번째 값)와 labs(약식표기 → 표 안 위치들)가 있으면 이름 칸 자리로, 없으면 금액으로."""
+    한 타입에 동·호(라인)별 금액표가 여러 개면 최고가가 안 맞는 묶음이 생김 → 앞뒤 타입 중 어디 것인지
+    _cost 가 가장 작게 나누기 (타입 묶음은 표에서 이어져 있음)."""
     tops = [(t[2], t[3]) for t in types if len(t) > 3 and t[3]]
     if not tops or not rows:
         return {}
     top = dict(tops)
-    labs = labs or {}
+    cnt = {t[2]: t[1] for t in types if len(t) > 3 and t[3]}
+    pos = all(len(r) > 4 for r in rows)
+    labs = (labs or {}) if pos else {}
+    hh_ok = pos and all(r[4] for r in rows) and 0.9 <= sum(r[4] for r in rows) / max(1, sum(cnt.values())) <= 1.15
     best = {}
     for scale in (10000, 10, 1):
         segs = _segments([[a, b, round(c / scale)] + list(r) for a, b, c, *r in rows])
@@ -152,26 +149,47 @@ def assign(rows, types, labs=None):
             if cand:
                 used.add(cand[0])
             own.append(cand[0] if cand else None)
-        if not used:
+        A = [i for i, l in enumerate(own) if l]
+        if not A:
             continue
-        pos = all(len(r) > 3 for sg in segs for r in sg)
-        blk = {l: (segs[i][0][3], segs[i][-1][3]) for i, l in enumerate(own) if l and pos}
-        i = 0
-        while i < len(segs):
-            if own[i]:
-                i += 1
-                continue
-            k = i
-            while k < len(segs) and not own[k]:
-                k += 1
-            la, lb = (own[i - 1] if i else None), (own[k] if k < len(segs) else None)
-            if la and lb:
-                j = _split(segs[i:k], la, lb, labs if pos else {}, top[la], top[lb], blk if pos else {la: (0, 0), lb: (0, 0)})
-            else:
-                j = (k - i) if la else 0
-            for m in range(i, k):
-                own[m] = la if m - i < j else lb
-            i = k
+        n, K = len(segs), len(A)
+        L = [A[k + 1] - A[k] - 1 for k in range(K - 1)]
+
+        def blk(k, jp, jk):
+            s0 = A[k] - (L[k - 1] - jp) if k else 0
+            e0 = A[k] + jk if k < K - 1 else n - 1
+            return segs[s0:e0 + 1]
+
+        def cost(k, jp, jk):
+            if not pos:
+                return sum(abs(max(r[2] for r in sg) - top[own[A[k]]]) for sg in blk(k, jp, jk)) / top[own[A[k]]] \
+                    + sum(max(0, max(r[2] for r in sg) - top[own[A[k]]] - 10) for sg in blk(k, jp, jk)) * 1e6
+            return _cost(blk(k, jp, jk), own[A[k]], top[own[A[k]]], cnt.get(own[A[k]]), labs, hh_ok)
+
+        # 앞에서부터: dp[j] = 앞 타입들 비용 합 (j = 직전 사이 구간에서 앞 타입이 가져간 묶음 수)
+        dp, back = {0: 0.0}, []
+        for k in range(K):
+            nj = range(L[k] + 1) if k < K - 1 else [0]
+            nd, bk = {}, {}
+            for jk in nj:
+                for jp, v in dp.items():
+                    c = v + cost(k, jp, jk)
+                    if jk not in nd or c < nd[jk]:
+                        nd[jk], bk[jk] = c, jp
+            dp = nd
+            back.append(bk)
+        js, j = [], 0
+        for k in range(K - 1, -1, -1):
+            js.append(j)
+            j = back[k][j]
+        js.reverse()   # js[k] = k번째 타입이 뒤 구간에서 가져간 묶음 수
+        for k in range(K - 1):
+            for m in range(L[k]):
+                own[A[k] + 1 + m] = own[A[k]] if m < js[k] else own[A[k + 1]]
+        for m in range(A[0]):
+            own[m] = own[A[0]]
+        for m in range(A[-1] + 1, n):
+            own[m] = own[A[-1]]
         res = {}
         for sg, l in zip(segs, own):
             res.setdefault(l, []).extend([r[:3] for r in sg])

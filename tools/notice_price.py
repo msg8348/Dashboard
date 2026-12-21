@@ -39,9 +39,9 @@ for hid in sys.argv[1].split(","):
                         continue
                     lo, hi = rows[0][3], rows[-1][3]
                     labs = {t[2]: [m.start() for m in re.finditer(rf"(?m)^{re.escape(t[2])}(?=[ \t]|$)", blk) if lo <= m.start() <= hi] for t in h["types"]}
-                    print("  start", st, "labs", {k: v for k, v in labs.items() if v})
-                    for sg in notice._segments([[a, b, round(c / 10000), p] for a, b, c, p in rows]):
-                        print(f"    seg pos {sg[0][3]}-{sg[-1][3]} 행{len(sg)} {sg[0][2]}~{max(x[2] for x in sg)} 층{sg[0][0]}-{sg[-1][1]}")
+                    print("  start", st, "세대합", sum(r[4] for r in rows), "0세대행", sum(1 for r in rows if not r[4]), "labs", {k: v for k, v in labs.items() if v})
+                    for sg in notice._segments([[a, b, round(c / 10000), p, hh] for a, b, c, p, hh in rows]):
+                        print(f"    seg pos {sg[0][3]}-{sg[-1][3]} 세대{sum(x[4] for x in sg)} 행{len(sg)} {sg[0][2]}~{max(x[2] for x in sg)} 층{sg[0][0]}-{sg[-1][1]}")
             print("  새것:", summ(pr), "ok" if notice.check(pr, h["types"]) else "NOT OK")
             break
     except Exception as e:
