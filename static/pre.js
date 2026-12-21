@@ -31,7 +31,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   if (hasBal && $('lgsp')) $('lgsp').textContent = '분양가+확장비 평균';
   $('pcap').textContent = (SCAN.size === TY.length ? '층별 분양가 기준' : SCAN.size ? '층별 · 일부 평균(추정)' : '평균 분양가(추정) 기준') + (hasBal ? ' · 확장비 제외' : '');
   $('ptab').innerHTML = TY.map(([l, n, top]) => {
-    const r = T.filter(t => t[3] === l && t[0] >= d92), m = avg(r.map(t => t[1])), p = avg(r.map(t => t[1] - t[4]));
+    const r = T.filter(t => t[3] === l && t[0] >= d92 && !t[6]), m = avg(r.map(t => t[1])), p = avg(r.map(t => t[1] - t[4]));
     const rg = D.rng[l];
     const sp = rg ? (rg[0] === rg[1] ? eok2(rg[0]) : `${eok2(rg[0])}~${eok2(rg[1])}`) : (D.est && D.est[l] ? '평균 약 ' + eok2(D.est[l]) : top ? '최고 ' + eok2(top) : '-');
     return `<tr><td><b>${l}</b></td><td>${n.toLocaleString()}</td><td>${sp}</td><td>${m ? won(r100(m)) : '-'}</td><td class="pm ${p < 0 ? 'n' : ''}">${r.length ? pm(r100(p)) : '-'}</td></tr>`;
@@ -43,6 +43,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   $('pnote').textContent = (SCAN.size
     ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문)' + (hasBal ? ' − 발코니 확장비' : '') + '. 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
     : '이 단지는 모집공고문의 층별 분양가를 읽지 못해, 프리미엄을 그 타입 평균 분양가(추정) 대비로 계산해요. 평균 분양가는 청약홈 최고 분양가에 다른 단지 공고문의 평균÷최고 비율을 곱해 추정한 값이에요.')
+    + (T.some(t => t[6]) ? ' 분양가의 60%에 못 미치는 거래(일괄 매입·지분 거래 등)는 \'특이\'로 표시하고 평균 프리미엄에서 뺐어요.' : '')
     + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : (D.bin ? ' 이 단지는 발코니 확장이 분양가에 이미 포함돼 있어(일괄 확장) 확장비를 따로 빼지 않았어요.' : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.'));
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
@@ -55,7 +56,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;
-    const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92), ap = avg(rec.map(t => t[1] - t[4]));
+    const last = R[0], max = R.reduce((a, b) => b[1] > a[1] ? b : a), rec = R.filter(t => t[0] >= d92 && !t[6]), ap = avg(rec.map(t => t[1] - t[4]));
     const st = $('stats');   // 한 줄: 최고가 ○억 yy.mm · 평균 프리미엄(최근 3개월) · 손바뀜 n% (넘치면 글자 줄여 한 줄)
     st.style.fontSize = '';
     st.innerHTML = `최고가 <b class="r">${won(max[1])}</b> <i>${String(max[0]).slice(2, 4)}.${String(max[0]).slice(4, 6)}</i><span>·</span>` +
@@ -63,11 +64,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       `손바뀜 <b class="n">${sup ? Math.round(R.length / sup * 100) : 0}%</b>`;
     for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
-    if (!full) chart(R);
+    if (!full) chart(R.filter(t => !t[6]).length ? R.filter(t => !t[6]) : R);
     let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만 (금액순이면 줄마다)
     soHead();
     const KY = t => `${t[0]}|${t[1]}|${t[2]}|${t[3]}`, OK = new Set(R.map(KY)), X = (D.x || []).filter(t => inCur(grp(t[3])) && !OK.has(KY(t))), XS = new Set(X), L = R.concat(X);   // 계약 해제 건 (목록에만, 회색) — 같은 날·금액·층·타입 정상 거래가 있으면 재등록으로 보고 뺌
-    $('rows').innerHTML = L.sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym, x = XS.has(t); pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p${x ? ' xr' : ''}">${won(t[1])}</td><td${x ? ' class="xr"' : ''}>${t[2]}층</td><td class="ty${x ? ' xr' : ''}">${t[3]}</td>` + (x ? '<td class="p pm"><span class="nb xb">해제</span></td></tr>' : `<td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`); }).join('');
+    $('rows').innerHTML = L.sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym, x = XS.has(t); pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p${x ? ' xr' : ''}">${won(t[1])}</td><td${x ? ' class="xr"' : ''}>${t[2]}층</td><td class="ty${x ? ' xr' : ''}">${t[3]}</td>` + (x ? '<td class="p pm"><span class="nb xb">해제</span></td></tr>' : t[6] ? `<td class="p pm xr" title="분양가의 60% 미만 — 일괄 매입·지분 거래 등으로 보여 평균에서 뺐어요">특이</td></tr>` : `<td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`); }).join('');
     const mb = $('more');
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;

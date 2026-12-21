@@ -116,7 +116,7 @@
       else if (ad) o.d = JSON.parse(ad[1]);
       else {   // 분양권 페이지: [계약일, 금액, 층, 약식표기(84A), 분양가, …] → 매매 형식 [계약일, 금액, 층, 동, 면적, 등기, 분양권]
         const pd = t.match(/<script type="application\/json" id="pdata">([\s\S]*?)<\/script>/);
-        if (pd) o.d = { s: (JSON.parse(pd[1]).t || []).map(r => [r[0], r[1], r[2], '', parseFloat(r[3]) || 0, 0, 1]) };
+        if (pd) o.d = { s: (JSON.parse(pd[1]).t || []).filter(r => !r[6]).map(r => [r[0], r[1], r[2], '', parseFloat(r[3]) || 0, 0, 1]) };
       }
     } catch (e) {}
     return (DATA[it[2]] = o);
