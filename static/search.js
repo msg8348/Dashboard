@@ -147,7 +147,7 @@
     try { w && w.focus && w.focus(); } catch (e) {}   // 칸(iframe)에 먼저 초점을 줘야 바로 글자가 쳐짐
     try { w && w.openSearch && w.openSearch(); } catch (e) {}
   };
-  W.NDPPC = { map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, wide, close: closeW, search,
+  W.NDPPC = { sopen: (w, on) => { if (w === lw()) box.classList.toggle('so', !!on); }, map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, wide, close: closeW, search,
     fromW: () => { let h = ''; try { h = lf.contentWindow.location.href; } catch (_) {} ret = { prev: h, cur: null }; },
     list: () => { closeW(); mode = 'list'; cl = false; save(); unpick(); lay(); },   // 카드의 '목록 보기': 왼쪽 칸에 지도 목록
     picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
@@ -174,7 +174,7 @@
     + '#pcs .rl .lg{padding:4px 0 10px}#pcs .rl .lg svg{width:36px;height:27px}#pcs .rl .ln{display:block;height:1px;background:#eceff3;margin:4px 12px}#pcs .rl .sp{flex:1;min-height:8px}'
     + '#pcs .rl .me{width:40px;height:40px;border-radius:50%;background:#eef1f4;margin:4px auto 0;padding:0;justify-content:center;color:#6b7686}#pcs .rl .me svg{width:22px;height:22px}'
     + '#pcs .lc{width:430px;flex:none;height:100%;display:flex;flex-direction:column;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:2}'
-    + '#pcs .l{flex:1;min-height:0;width:100%;border:0;background:#eef1f4}'
+    + '#pcs .l{flex:1;min-height:0;width:100%;border:0;background:#eef1f4}#pcs.so .sb{visibility:hidden}#pcs.so .l{margin-top:-68px}'
     + '#pcs .sb{height:68px;flex:none;padding:14px 14px 8px;background:#eef1f4}'
     + '#pcs .sb .in{width:100%;height:46px;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #2c3563;border-radius:14px;padding:0 14px;font:inherit;font-size:15.5px;color:#8a93a3;font-weight:600;cursor:text;box-shadow:0 2px 8px rgba(20,30,60,.08)}'
     + '#pcs .sb .in svg{width:21px;height:21px;color:#2c3563;flex:none}#pcs .sb kbd{margin-left:auto;font:inherit;font-size:11.5px;color:#9aa3b2;border:1px solid #dfe3ea;border-radius:6px;padding:1px 6px;position:relative}#pcs .sb kbd::after{content:"/ 키로 바로 검색";position:absolute;right:-6px;top:calc(100% + 12px);white-space:nowrap;background:#171c3b;color:#fff;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(20,28,60,.18);opacity:0;visibility:hidden;transition:opacity .15s;z-index:5;pointer-events:none}#pcs .sb kbd:hover::after{opacity:1;visibility:visible;transition-delay:.15s}'
@@ -261,6 +261,17 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setIt
 .stf>svg{width:19px;height:19px;flex:none;color:#17202c}
 .stf .sbox{opacity:0;transition:opacity .2s ease .1s}.stf.on .sbox{opacity:1}.stf.off .sbox{opacity:0;transition:opacity .1s}   /* 칸이 펼쳐지는 동안 글자칸은 살짝 늦게 나타남 */
 @media (prefers-reduced-motion:reduce){.stf,.ssheet.top,.stf .sbox{transition:none}}
+/* PC 화면 안쪽: 위 검색칸 자리에서 아래로 펼쳐짐 */
+.sdim.pct{background:rgba(20,28,50,.28)}
+.ssheet.pct{top:14px;bottom:auto;left:14px;right:14px;max-width:none;margin:0;height:auto;max-height:calc(100vh - 28px);border:2px solid #2c3563;border-radius:14px;padding:0 0 6px;transform:translateY(-4px);opacity:0;transition:transform .22s cubic-bezier(.22,.8,.24,1),opacity .16s ease;box-shadow:0 12px 32px rgba(20,30,60,.22)}
+.ssheet.pct.open{transform:none;opacity:1}
+.ssheet.pct::before{content:'';position:absolute;left:-16px;right:-16px;top:-16px;height:14px;background:#eef1f4}html.dk .ssheet.pct::before{background:#0f141d}   /* 위 검색칸이 있던 자리 배경 */
+.ssheet.pct .grab,.ssheet.pct .sback{display:none}
+.ssheet.pct .srow{display:flex!important;height:42px;padding:0 8px 0 2px;gap:0}
+.ssheet.pct .sgo{order:-1;width:38px;height:42px;color:#2c3563}.ssheet.pct .sgo svg{width:21px;height:21px}
+.ssheet.pct .sbox{background:transparent;padding:0 2px 0 4px;border-radius:0}.ssheet.pct .sbox input{font-size:15.5px;padding:10px 0}
+.ssheet.pct .sres{margin:0;padding:8px 12px 4px;border-top:1px solid #eef1f4}
+html.dk .ssheet.pct{border-color:#6d82d0}html.dk .ssheet.pct .sbox{background:transparent}html.dk .ssheet.pct .sres{border-color:#262f3f}html.dk .ssheet.pct .sgo{color:#c5d0ff}
 .stf .sbox{background:transparent!important;padding:0!important;min-width:0;flex:1;display:flex;align-items:center;height:100%}.stf .sbox input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:16px;padding:0;height:100%;min-width:0;color:#17202c;-webkit-appearance:none;appearance:none}
 .stf .sclr{width:22px;height:22px;border-radius:50%;border:0;background:#8f949c;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;margin-left:4px}.stf .sclr[hidden]{display:none}html.dk .stf .sbox input{color:#e9edf3}
 html.dk .stf{background:#252c3a;border-color:#8ea2ff}html.dk .stf>svg{color:#e9edf3}
@@ -779,6 +790,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   let tf = null, tfW = 0;   // 위에서 연 검색칸 · 접힐 때 돌아갈 너비 (돋보기 버튼 크기)
   function close() {
     dim.hidden = true; sheet.classList.remove('open'); inp.blur(); pickFn = null; inp.placeholder = PH;
+    if (sheet.classList.contains('pct')) { try { window.parent.NDPPC.sopen(window, false); } catch (e) {} setTimeout(() => { if (!sheet.classList.contains('open')) { sheet.classList.remove('pct'); dim.classList.remove('pct'); } }, 230); }
     if (tf) {   // 검색칸을 돋보기 자리로 접고 메뉴 이름 다시
       const f = tf; tf = null; f.classList.remove('on'); f.classList.add('off'); f.style.width = tfW + 'px'; document.documentElement.classList.remove('srch-on');
       setTimeout(() => { srow.insertBefore(sbox, srow.querySelector('.sgo')); f.remove(); sheet.classList.remove('top'); dim.classList.remove('top'); }, 340);
@@ -806,6 +818,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     pickFn = typeof pick === 'function' ? pick : null;
     inp.placeholder = pickFn ? '추가할 단지명 검색' : PH;
     const T = !tf && topRoom();
+    let P = null; try { P = window.parent !== window && window.parent.NDPPC; } catch (e) {}
+    if (P && !T) { sheet.classList.add('pct'); dim.classList.add('pct'); try { P.sopen && P.sopen(window, true); } catch (e) {} }
     if (T) {   // 돋보기 자리에서 검색칸이 왼쪽으로 펼쳐짐 · 아래로 최근 검색
       document.documentElement.style.setProperty('--sb', Math.round(T.tb.bottom) + 'px');
       tf = document.createElement('div'); tf.className = 'stf';
