@@ -30,7 +30,7 @@
   .nts .tg,.grp .row{padding:13px 14px}
   .grp .row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
   .grp .row+.row{border-top:1px solid #eef1f4}
-  .grp .ni{width:34px;height:34px;border-radius:10px;background:#2b3a67;display:grid;place-items:center;font-size:17px;flex:none;line-height:1}
+  .grp .ni{width:34px;height:34px;border-radius:10px;background:#eef1f4;display:grid;place-items:center;font-size:17px;flex:none;line-height:1}
   .grp .t{flex:1;min-width:0}.grp .t b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.2px}.grp .t small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4;word-break:keep-all}
   .grp .val{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
   .grp .sw{position:relative;width:50px;height:30px;flex:none}.grp .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -42,7 +42,7 @@
   .ths .mode{display:block;width:100%;text-align:left;font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:none;border:0;border-top:1px solid #eef1f4;padding:14px 34px 14px 2px;position:relative;cursor:pointer}
   .ths .mode small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
   .ths .mode.on{color:#2754d6}.ths .mode.on::after{content:'✓';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:18px;font-weight:900}
-  html.dk .grp .ni{background:#2f3d6e !important}html.dk .grp .sw i{background:#3a4456 !important}html.dk .grp .sw input:checked+i{background:#4a5fae !important}html.dk .grp .sw i::after{background:#fff !important}
+  html.dk .grp .ni{background:#0e131c !important}html.dk .grp .sw i{background:#3a4456 !important}html.dk .grp .sw input:checked+i{background:#4a5fae !important}html.dk .grp .sw i::after{background:#fff !important}
   html.dk .ths .mode.on{color:#7f9dff !important}
   .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
   .ask-dim{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}.ask{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:20px 18px 16px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -72,7 +72,7 @@
 <h3 class="gh">화면</h3>
 <div class="grp">
   <button type="button" class="row" id="thBtn"><span class="ni" aria-hidden="true">🌗</span><span class="t"><b>화면 모드</b></span><span class="val"><span id="thV">시스템 설정</span> ›</span></button>
-  <label class="row" id="hapRow"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="2.2" fill="#fff"/><rect x="9" y="5.2" width="6" height="12.2" rx=".8" fill="#dfe8ff"/><path d="M4.5 8.5v7M2.3 10.2v3.6M19.5 8.5v7M21.7 10.2v3.6" stroke="#ffd54a" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><span class="t"><b>버튼 진동</b><small>버튼을 누를 때 살짝 진동이 와요</small></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="버튼 진동"><i></i></span></label>
+  <label class="row" id="hapRow"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="2.2" fill="#2b3a67"/><rect x="9" y="5.2" width="6" height="12.2" rx=".8" fill="#141d3b"/><path d="M4.5 8.5v7M2.3 10.2v3.6M19.5 8.5v7M21.7 10.2v3.6" stroke="#f0a800" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><span class="t"><b>버튼 진동</b><small>버튼을 누를 때 살짝 진동이 와요</small></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="버튼 진동"><i></i></span></label>
 </div>
 
 <h3 class="gh">관심</h3>
