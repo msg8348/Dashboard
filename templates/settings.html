@@ -24,25 +24,31 @@
   .sec h2{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
   .sec h2 svg{width:20px;height:20px;color:var(--ink-2)}
   .sec p.d{font-size:13px;color:var(--muted);margin:4px 0 14px;line-height:1.5}
-  #hap{padding:15px 16px 9px}#hap p.d{margin:3px 0 4px}#hap .nts .tg{padding:7px 2px}   /* 진동: 한 줄짜리라 간격·여백 좁게 */
-  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .mode{border:2px solid #e3e8ee;border-radius:16px;background:#fff;padding:10px 8px 10px;cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:8px}
-  .mode.on{border-color:#2754d6;background:#f3f6ff}
-  .mode b{font-size:14px;font-weight:800}
-  .mode .rd{width:18px;height:18px;border-radius:50%;border:2px solid #c3cad5;display:grid;place-items:center}
-  .mode.on .rd{border-color:#2754d6}.mode.on .rd::after{content:'';width:9px;height:9px;border-radius:50%;background:#2754d6}
-  .pv{width:100%;aspect-ratio:1/1.15;border-radius:10px;overflow:hidden;position:relative;border:1px solid #e3e8ee}
-  .pv i{position:absolute;left:12%;right:12%;border-radius:4px}
-  .pv .a{top:12%;height:18%}.pv .b{top:38%;height:12%}.pv .c{top:56%;height:12%}.pv .e{top:74%;height:12%}
-  .pv.s{display:flex}.pv.s>div{flex:1;position:relative}
-  .pv.s>div i{left:20%;right:0;border-radius:4px 0 0 4px}.pv.s>div:last-child i{left:0;right:20%;border-radius:0 4px 4px 0}
-  html:not(.ndp-app) #hap{display:none}
+  html:not(.ndp-app) #hapRow{display:none}
+  .gh{font-size:13px;font-weight:800;color:var(--muted);margin:18px 6px 7px}
+  .nts .ngrp,.grp{background:#fff;border-radius:18px;overflow:hidden}
+  .nts .tg,.grp .row{padding:13px 14px}
+  .grp .row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
+  .grp .row+.row{border-top:1px solid #eef1f4}
+  .grp .ni{width:34px;height:34px;border-radius:10px;background:#2b3a67;display:grid;place-items:center;font-size:17px;flex:none;line-height:1}
+  .grp .t{flex:1;min-width:0}.grp .t b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.2px}.grp .t small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4;word-break:keep-all}
+  .grp .val{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .grp .sw{position:relative;width:50px;height:30px;flex:none}.grp .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .grp .sw i{position:absolute;inset:0;border-radius:999px;background:#d5dbe3;transition:background .2s}.grp .sw i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  .grp .sw input:checked+i{background:#2b3a67}.grp .sw input:checked+i::after{transform:translateX(20px)}
+  .ft{font-size:12.5px;color:var(--muted);margin:8px 6px 0;line-height:1.5}
+  .thd{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}.ths{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;background:#fff;border-radius:24px 24px 0 0;z-index:61;padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
+  .thd[hidden],.ths[hidden]{display:none}.ths .grab{width:44px;height:5px;background:#d9dee6;border-radius:3px;margin:0 auto 12px}.ths .tt{display:block;font-size:18px;font-weight:900;margin-bottom:8px}
+  .ths .mode{display:block;width:100%;text-align:left;font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:none;border:0;border-top:1px solid #eef1f4;padding:14px 34px 14px 2px;position:relative;cursor:pointer}
+  .ths .mode small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
+  .ths .mode.on{color:#2754d6}.ths .mode.on::after{content:'✓';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:18px;font-weight:900}
+  html.dk .grp .ni{background:#2f3d6e !important}html.dk .grp .sw i{background:#3a4456 !important}html.dk .grp .sw input:checked+i{background:#4a5fae !important}html.dk .grp .sw i::after{background:#fff !important}
+  html.dk .ths .mode.on{color:#7f9dff !important}
   .note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
   .ask-dim{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}.ask{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:20px 18px 16px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .ask[hidden],.ask-dim[hidden]{display:none}.ask b{display:block;font-size:17px;font-weight:800}.ask p{font-size:14px;color:var(--ink-2);margin:6px 0 16px;line-height:1.5}
   .ask .bt{display:flex;gap:8px}.ask .bt>*{flex:1;text-align:center;font:inherit;font-size:15px;font-weight:800;border-radius:14px;padding:12px 0;border:1px solid #dfe5ea;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}.ask .bt a{background:#2754d6;border-color:#2754d6;color:#fff}
   html.dk .ask .bt a,html.dk .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
-  html.dk .mode.on{border-color:#7f9dff;background:#1a2340}html.dk .mode.on .rd{border-color:#7f9dff}html.dk .mode.on .rd::after{background:#7f9dff}
 .rgsh-dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:60}
 .rgsh{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;max-height:80vh;background:#fff;border-radius:24px 24px 0 0;z-index:61;padding:10px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;text-align:left}
 .rgsh[hidden],.rgsh-dim[hidden],.rgsh .rgoff[hidden]{display:none}
@@ -59,43 +65,50 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True, True) }}<h1 class="ptl">설정</h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
 
-<section class="sec" id="theme">
-  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>화면 모드</h2>
-  <p class="d">옆집얼마 화면을 밝게 또는 어둡게 볼 수 있어요.</p>
-  <div class="modes" role="radiogroup" aria-label="화면 모드">
-    <button class="mode" type="button" role="radio" data-m="system"><span class="pv s"><div style="background:#eef1f4"><i class="a" style="background:#2c3563"></i><i class="b" style="background:#fff"></i><i class="c" style="background:#fff"></i><i class="e" style="background:#fff"></i></div><div style="background:#0e131c"><i class="a" style="background:#1f2850"></i><i class="b" style="background:#1d2534"></i><i class="c" style="background:#1d2534"></i><i class="e" style="background:#1d2534"></i></div></span><b>시스템 설정</b><span class="rd"></span></button>
-    <button class="mode" type="button" role="radio" data-m="light"><span class="pv l" style="background:#eef1f4"><i class="a" style="background:#2c3563"></i><i class="b" style="background:#fff"></i><i class="c" style="background:#fff"></i><i class="e" style="background:#fff"></i></span><b>밝게</b><span class="rd"></span></button>
-    <button class="mode" type="button" role="radio" data-m="dark"><span class="pv k" style="background:#0e131c;border-color:#283141"><i class="a" style="background:#1f2850"></i><i class="b" style="background:#1d2534"></i><i class="c" style="background:#1d2534"></i><i class="e" style="background:#1d2534"></i></span><b>어둡게</b><span class="rd"></span></button>
-  </div>
-  <p class="note">시스템 설정을 고르면 휴대폰·컴퓨터의 밝은 모드·다크 모드를 그대로 따라가요.</p>
-</section>
+<h3 class="gh">알림</h3>
+<div class="nts">
+{{ noti_body() }}</div>
 
-<section class="sec" id="noti">
-  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>알림</h2>
-  <p class="d">받고 싶은 알림을 켜 주세요. 이 기기에서만 적용돼요.</p>
-  <div class="nts">
-{{ noti_body() }}  </div>
-</section>
-<section class="sec" id="hap">
-  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/></svg>진동</h2>
-  <p class="d">버튼을 누를 때 살짝 진동이 와요. 이 기기에서만 적용돼요.</p>
-  <div class="nts">
-    <label class="tg"><span class="t"><b>햅틱 반응</b></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="햅틱 반응"><i></i></span></label>
+<h3 class="gh">화면</h3>
+<div class="grp">
+  <button type="button" class="row" id="thBtn"><span class="ni" aria-hidden="true">🌗</span><span class="t"><b>화면 모드</b></span><span class="val"><span id="thV">시스템 설정</span> ›</span></button>
+  <label class="row" id="hapRow"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="2.2" fill="#fff"/><rect x="9" y="5.2" width="6" height="12.2" rx=".8" fill="#dfe8ff"/><path d="M4.5 8.5v7M2.3 10.2v3.6M19.5 8.5v7M21.7 10.2v3.6" stroke="#ffd54a" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><span class="t"><b>버튼 진동</b><small>버튼을 누를 때 살짝 진동이 와요</small></span><span class="sw"><input type="checkbox" id="hapOn" aria-label="버튼 진동"><i></i></span></label>
+</div>
+
+<h3 class="gh">관심</h3>
+<div class="grp">
+  <a class="row" href="fav.html"><span class="ni" aria-hidden="true">🏠</span><span class="t"><b>관심단지</b><small>단지 화면·지도에서 ☆를 누르면 추가돼요</small></span><span class="val"><span id="favN"></span> ›</span></a>
+  <a class="row" href="fav.html"><span class="ni" aria-hidden="true">🔑</span><span class="t"><b>관심 청약</b><small>청약단지 화면에서 ☆를 누르면 추가돼요</small></span><span class="val"><span id="subN"></span> ›</span></a>
+</div>
+<p class="ft">담아 두면 새 실거래와 청약 일정을 알림으로 알려드려요.</p>
+
+<div class="thd" id="thDim" hidden></div>
+<div class="ths" id="thSh" role="dialog" aria-label="화면 모드" hidden>
+  <div class="grab"></div><b class="tt">화면 모드</b>
+  <div role="radiogroup" aria-label="화면 모드">
+    <button class="mode" type="button" role="radio" data-m="system">시스템 설정<small>휴대폰·컴퓨터의 밝은 모드·다크 모드를 따라가요</small></button>
+    <button class="mode" type="button" role="radio" data-m="light">밝게</button>
+    <button class="mode" type="button" role="radio" data-m="dark">어둡게</button>
   </div>
-</section>
+</div>
 <div class="ask-dim" id="askDim" hidden></div>
-<div class="ask" id="ask" role="dialog" aria-label="앱 설치 안내" hidden><b>알림은 앱에서 받을 수 있어요</b><p>옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p><div class="bt"><button type="button" id="askNo">닫기</button><a href="index.html#install">앱 설치하기</a></div></div>
+<div class="ask" id="ask" role="dialog" aria-label="앱 설치 안내" hidden><b>알림은 앱에서 받을 수 있어요</b><p>옆집얼마 앱을 설치하면 주요거래 소식·관심단지 실거래·관심 청약 일정을 알림으로 받을 수 있어요.</p><div class="bt"><button type="button" id="askNo">닫기</button><a href="index.html#install">앱 설치하기</a></div></div>
 </div>
 {% include "_rgsheet.html" %}
 <script>NDPRg.init({{ regs|tojson }});</script>
 <script>
 (function () {
-  var bs = document.querySelectorAll('.mode');
+  var bs = document.querySelectorAll('.mode'), sh = document.getElementById('thSh'), dim = document.getElementById('thDim');
+  var NM = { system: '시스템 설정', light: '밝게', dark: '어둡게' };
   function paint() {
     var m = (window.ndpTheme && window.ndpTheme()) || 'system';
     bs.forEach(function (b) { var on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    document.getElementById('thV').textContent = NM[m] || NM.system;
   }
-  bs.forEach(function (b) { b.onclick = function () { if (window.ndpTheme) window.ndpTheme(b.dataset.m); paint(); }; });
+  var shut = function () { sh.hidden = dim.hidden = true; };
+  document.getElementById('thBtn').onclick = function () { paint(); sh.hidden = dim.hidden = false; };
+  dim.onclick = shut;
+  bs.forEach(function (b) { b.onclick = function () { if (window.ndpTheme) window.ndpTheme(b.dataset.m); paint(); setTimeout(shut, 180); }; });
   paint();
 })();
 
