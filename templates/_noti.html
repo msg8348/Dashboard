@@ -1,34 +1,33 @@
 {#- 알림 설정 (설정 페이지 · 홈 '알림 설정' 창이 같이 씀) -#}
 {% macro noti_css() %}
+.nts .ngrp{background:#fff}
 .nts .tg{display:flex;align-items:center;gap:12px;padding:13px 2px;cursor:pointer}
 .nts .tg+.tg{border-top:1px solid #eef1f4}
-.nts .tg{display:grid;grid-template-columns:1fr auto;column-gap:12px}.nts .tg .t{display:contents}.nts .tg b{grid-column:1;grid-row:1;align-self:center}.nts .tg .sw{grid-column:2;grid-row:1}.nts .tg small{grid-column:1/-1;grid-row:2}.nts .tg b{display:block;font-size:15.5px;font-weight:800}.nts .tg small{display:block;word-break:keep-all;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
-.nts .tg small em{font-style:normal;color:#2754d6;font-weight:700}
-.nts .tg small .wh{display:block;margin-top:4px;font-weight:700;color:var(--ink-2)}.nts .tg small .wh::before{content:"⏰ "}
+.nts .ni{width:34px;height:34px;border-radius:10px;background:#2b3a67;display:grid;place-items:center;font-size:17px;flex:none;line-height:1}
+.nts .tg .t{flex:1;min-width:0}.nts .tg b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.2px}.nts .tg small{display:block;word-break:keep-all;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
 .nts .sw{position:relative;width:50px;height:30px;flex:none}.nts .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .nts .sw i{position:absolute;inset:0;border-radius:999px;background:#d5dbe3;transition:background .2s}
 .nts .sw i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .nts .sw input:checked+i{background:#2b3a67}.nts .sw input:checked+i::after{transform:translateX(20px)}
-.nts .rg{display:flex;gap:8px;margin:2px 0 10px}.nts .rg select{flex:1;min-width:0;font:inherit;font-size:14px;font-weight:700;padding:9px 10px;border:1px solid #dfe5ea;border-radius:12px;background:#fff;color:var(--ink)}
-.nts .rg[hidden]{display:none}
-.nts .st{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5;background:#f5f7fa;border-radius:12px;padding:10px 12px}.nts .st b{color:var(--ink-2)}
-.nts .st.ok{color:#1d7a4f;background:#eaf7f0}.nts .st.err{color:#b2341c;background:#fdeeea}
+.nts .rgw[hidden]{display:none}
+.nts .rgbtn{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:14px;font-weight:800;border:0;background:#f0f2f5;border-radius:10px;padding:7px 8px 7px 11px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.nts .rgbtn svg{width:14px;height:14px;flex:none}.nts .rgbtn.off{color:#2754d6}
+.nts .st{font-size:12.5px;color:var(--muted);margin:8px 6px 0;line-height:1.5}.nts .st b{color:var(--ink-2)}
+.nts .st.ok{color:#1d7a4f}.nts .st.err{color:#b2341c}
 .nts .tg.off{opacity:.45}
-.nts .need{display:flex;align-items:center;gap:10px;background:#f3f6ff;border:1px solid #dbe4ff;border-radius:14px;padding:11px 12px;margin:-4px 0 6px;font-size:13px;line-height:1.45;color:#3b4a72}
+.nts .need{display:flex;align-items:center;gap:10px;background:#f3f6ff;border:1px solid #dbe4ff;border-radius:14px;padding:11px 12px;margin:0 0 8px;font-size:13px;line-height:1.45;color:#3b4a72}
 .nts .need[hidden]{display:none}.nts .need span{flex:1}.nts .need a{flex:none;background:#2754d6;color:#fff;font-weight:800;font-size:13.5px;text-decoration:none;border-radius:999px;padding:8px 13px}
 html.dk .nts .sw i{background:#3a4456 !important}html.dk .nts .sw input:checked+i{background:#4a5fae !important}html.dk .nts .sw i::after{background:#fff !important}
-html.dk .nts .fvm{background:#FEE500 !important;color:#191919 !important}
-.nts .fvm{display:inline-block;width:46px;height:26px;line-height:26px;border-radius:7px;background:#FEE500;color:#191919;font-size:13px;font-weight:800;text-align:center;vertical-align:middle;margin:1px 2px}
-.nts .rgbtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13.5px;font-weight:800;border:1.5px solid #d6dce4;background:#fff;border-radius:999px;padding:7px 13px 7px 10px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
-.nts .ndp-st{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:#f5b301;stroke:#f5b301;stroke-width:1.9;stroke-linejoin:round;margin-right:.1em}.nts .rgbtn svg{width:15px;height:15px;flex:none}.nts .rgbtn b{color:#2754d6;font-weight:900}.nts .rgbtn.off b{color:var(--muted);font-weight:800}
+html.dk .nts .ni{background:#2f3d6e !important}
 html.dk .nts .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !important;color:#fff !important}
 {% endmacro %}
 {% macro noti_body() %}
   <div class="need" id="needApp" hidden><span>알림은 <b>옆집얼마 앱</b>에서만 받을 수 있어요. 앱을 설치하면 켤 수 있어요.</span><a href="index.html#install">앱 설치하기</a></div>
-  <label class="tg"><span class="t"><b><svg class="ndp-st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>관심단지 실거래</b><small><span id="favTx"></span><span class="wh">화~토 아침 · 새 매매가 공개된 날만</span></small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
-  <label class="tg"><span class="t"><b>📅 관심 청약 일정</b><small><span id="subTx"></span><span class="wh">일정 당일 아침 8시</span></small></span><span class="sw"><input type="checkbox" id="nSub" aria-label="관심 청약 일정 알림"><i></i></span></label>
-  <label class="tg"><span class="t"><b>🔥 주요거래 소식</b><small>관심지역의 신규 거래·신고가와 상위 실거래를 알려드려요.<span class="wh">화~토 아침 7시</span></small></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
-  <div class="rg" id="rgBox" hidden><button type="button" class="rgbtn" id="nRg"></button></div>
+  <div class="ngrp">
+  <label class="tg"><span class="ni" aria-hidden="true">🔥</span><span class="t"><b>주요거래 소식</b><small>화~토 아침 7시</small></span><span class="rgw" id="rgBox" hidden><button type="button" class="rgbtn" id="nRg"></button></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
+  <label class="tg"><span class="ni" aria-hidden="true">⭐</span><span class="t"><b>관심단지 실거래</b><small>화~토 아침 · 새 매매가 공개된 날만</small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
+  <label class="tg"><span class="ni" aria-hidden="true">📅</span><span class="t"><b>관심 청약 일정</b><small>접수·발표·계약일 당일 아침 8시</small></span><span class="sw"><input type="checkbox" id="nSub" aria-label="관심 청약 일정 알림"><i></i></span></label>
+  </div>
   <p class="st" id="nSt"></p>
 {% endmacro %}
 {% macro noti_js() %}<script>
@@ -43,7 +42,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   function nGet() { try { return JSON.parse(localStorage.getItem(NKEY)) || {}; } catch (e) { return {}; } }
   function subOf(v) { return v.sub === undefined ? !!v.fav : !!v.sub; }   // 관심 청약 (예전엔 관심단지 스위치와 같이)
   function nSet(v) { try { localStorage.setItem(NKEY, JSON.stringify(v)); } catch (e) {} }
-  function say(html, cls) { st.className = 'st' + (cls ? ' ' + cls : ''); st.innerHTML = html; }
+  function say(html, cls) { cls = cls || (/^✓/.test(html) ? 'ok' : ''); st.className = 'st' + (cls ? ' ' + cls : ''); st.innerHTML = html; }
   var app = native || standalone;   // 알림은 앱(홈 화면 앱 포함)에서만
   var nperm = '';
   function base() {
@@ -51,24 +50,29 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     if (native) {   // iOS 앱: Apple 푸시 허용 상태 (nperm)
       var nv = nGet();
       if (!nv.fav && !nv.daily && !subOf(nv)) return '알림이 모두 꺼져 있어요.';
-      return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
+      return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
     }
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();
     if (!v.fav && !v.daily && !subOf(v)) return '알림이 모두 꺼져 있어요.';
-    return { granted: '휴대폰 알림: <b>허용됨</b>', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
+    return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
   }
-  function favCount() {
-    var l = (window.NDPFav && NDPFav.get()) || [], q = l.filter(function (x) { return String(x[2]).indexOf('sub.html') === 0; }).length, n = l.length - q;
-    $('favTx').innerHTML = '관심단지에 새 매매 실거래가 올라오면 알려드려요.' + (n ? ' <em>지금 ' + n + '곳</em>' : '<br>단지 페이지의 ☆로 추가해 주세요.');
-    $('subTx').innerHTML = '관심 청약의 접수·발표·계약일을 알려드려요.' + (q ? ' <em>지금 ' + q + '곳</em>' : '<br>청약단지에서 ☆로 추가해 주세요.');
+  function favCount() {   // 설정 페이지 '관심' 개수 (있을 때만)
+    var l = (window.NDPFav && NDPFav.get()) || [], q = l.filter(function (x) { return String(x[2]).indexOf('sub.html') === 0; }).length;
+    if ($('favN')) $('favN').textContent = (l.length - q) + '곳';
+    if ($('subN')) $('subN').textContent = q + '곳';
   }
+
   function load() {
     var v = nGet();
-    NDPRg.paint(rb);
+    rgPaint();
     fav.checked = !!v.fav; sub.checked = subOf(v); daily.checked = !!v.daily; box.hidden = !v.daily;
     favCount(); say(base());
     if (native && window.NDPPush && NDPPush.perm) NDPPush.perm().then(function (p) { nperm = p; say(base()); }).catch(function () {});
+  }
+  function rgPaint() {   // 주요거래 소식 줄의 지역 버튼: '부산 ▾' (없으면 '지역 선택 ▾')
+    var r = NDPRg.paint(rb);
+    rb.innerHTML = (r ? esc(r[1]) : '지역 선택') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   }
   var busy = false;
   async function save() {
@@ -103,12 +107,12 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     } finally { busy = false; }
   }
   function pickRg() {   // 관심지역 시트 — 고르면 저장, 관심지역 없이 닫으면 주요거래 소식은 끔
-    NDPRg.open(function (r) { NDPRg.paint(rb); if (!r && daily.checked) { daily.checked = false; } save(); });
+    NDPRg.open(function (r) { rgPaint(); if (!r && daily.checked) { daily.checked = false; } save(); });
   }
   rb.onclick = function (e) { e.preventDefault(); pickRg(); };
   fav.onchange = save; sub.onchange = save; daily.onchange = save;
   window.addEventListener('ndpfav', favCount);
-  window.addEventListener('ndprg', function () { NDPRg.paint(rb); });
+  window.addEventListener('ndprg', function () { rgPaint(); });
   window.addEventListener('load', favCount);
   function gate() {   // 웹페이지: 꺼 둔 채로 막고, 누르면 앱 설치 안내 (설정 페이지)
     var ask = $('ask'), dim = $('askDim'); if (app || !ask) return;
