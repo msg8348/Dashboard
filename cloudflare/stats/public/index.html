@@ -108,6 +108,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .lc{position:relative;height:72px;margin-top:20px}.lc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lc .dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#ffd43b;border:2px solid #fff;pointer-events:none}
 .lc .mx{position:absolute;transform:translate(-50%,-150%);font-size:11px;font-weight:800;color:#fff;white-space:nowrap;pointer-events:none}
+.lc .pd{position:absolute;top:0;bottom:0;right:0;border-left:1.5px dashed rgba(255,255,255,.35);background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 6px,transparent 6px 12px);border-radius:0 6px 6px 0;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4px 4px 0;pointer-events:none}.lc .pd span{font-size:10px;font-weight:700;color:rgba(255,255,255,.6);white-space:nowrap}
 .lc .hit{position:absolute;inset:0;display:flex}.lc .hit div{flex:1;cursor:pointer}
 .lc .vl{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.45);pointer-events:none}
 .lc .tip{position:absolute;top:-24px;transform:translateX(-50%);background:#fff;color:#17202c;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:7px;white-space:nowrap;pointer-events:none;z-index:2}.lc .tip.l{transform:none}.lc .tip.r{transform:translateX(-100%)}
@@ -294,23 +295,24 @@ function pill(t, y, pct, unit = '') {   // 큰 카드의 어제 비교
   const up = t > y, v = pct ? (y ? Math.round(Math.abs(t - y) / y * 100) + '%' : '') : fmt(Math.abs(t - y)) + unit;
   return `<i class="pill ${up ? 'up' : 'dn'}">${v ? (up ? '▲ ' : '▼ ') + v + ' · ' : ''}어제 ${fmt(y)}${unit}</i>`;
 }
-function lineChart(d, key, col) {   // d [[라벨, 값]] — 누르면 그 날 숫자
-  const n = d.length, vs = d.map(x => x[1]), m = Math.max(1, ...vs);
-  const X = i => n > 1 ? i / (n - 1) * 100 : 50, Y = v => 96 - v / m * 88;
+function lineChart(d, key, col, pend = 0) {   // d [[라벨, 값]] — 누르면 그 날 숫자 · pend: 오른쪽 끝에 아직 집계 안 된 날 수 (앱 다운로드)
+  const n = d.length, vs = d.map(x => x[1]), m = Math.max(1, ...vs), N = n + pend;
+  const X = i => N > 1 ? i / (N - 1) * 100 : 50, Y = v => 96 - v / m * 88;
   const pts = vs.map((v, i) => `${X(i).toFixed(2)},${Y(v).toFixed(2)}`).join(' ');
   const iHi = vs.indexOf(Math.max(...vs)), ti = TIP[key];
-  let h = `<div class="lc"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,100 ${pts} 100,100" fill="${col}" opacity=".16"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  let h = `<div class="lc"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,100 ${pts} ${X(n - 1).toFixed(2)},100" fill="${col}" opacity=".16"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  if (pend) h += `<div class="pd" style="left:${X(n - 1)}%"><span>집계 전</span></div>`;   // Apple 보고서가 아직 안 나온 날 (어제·오늘)
   h += `<div class="dot" style="left:${X(n - 1)}%;top:${Y(vs[n - 1])}%;background:${col}"></div>`;
   if (vs[iHi] > 0 && iHi !== ti) h += `<div class="mx" style="left:${X(iHi)}%;top:${Y(vs[iHi])}%">${fmt(vs[iHi])}</div>`;
   if (ti >= 0 && ti < n) h += `<div class="vl" style="left:${X(ti)}%"></div><div class="dot" style="left:${X(ti)}%;top:${Y(vs[ti])}%;background:#fff"></div><div class="tip${ti < n * 0.2 ? ' l' : ti > n * 0.8 ? ' r' : ''}" style="left:${X(ti)}%">${d[ti][0]} · ${fmt(vs[ti])}</div>`;
-  return h + `<div class="hit">${d.map((_, i) => `<div data-tip="${key}" data-i="${i}"></div>`).join('')}</div></div>`;
+  return h + `<div class="hit"${pend ? ` style="right:${(100 - X(n - 1) - 50 / Math.max(1, N - 1)).toFixed(2)}%"` : ''}>${d.map((_, i) => `<div data-tip="${key}" data-i="${i}"></div>`).join('')}</div></div>`;
 }
 function hero(o) {   // o: {cls, label, val, pill, metric:[key, [[v,t]...]], range key, d, plus, r(실제 기간), end(축 끝 글자), noH(24시간 없음)}
   const [mk, ms] = o.metric, rk = o.range, r = o.r || ST[rk];
   return `<div class="hero ${o.cls}"><div class="ht"><span>${o.label}</span><span>합계 ${o.plus ? '+' : ''}${fmt(sum(o.d, 1))}<select class="hsel" data-sel="${rk}" aria-label="기간">${RANGES.filter(x => !(o.noH && x[0] === '24h')).map(([v, t]) => `<option value="${v}"${r === v ? ' selected' : ''}>${t}</option>`).join('')}</select></span></div>
   <div class="big"><b>${o.val}</b>${o.pill}</div>
   <div class="hsw">${ms.map(([v, t]) => `<button data-k="${mk}" data-v="${v}" class="${ST[mk] === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-  ${lineChart(o.d, o.key, '#ffd43b')}${axis(o.d, r, o.end)}</div>`;
+  ${lineChart(o.d, o.key, '#ffd43b', o.pend || 0)}${axis(o.d, r, o.end)}</div>`;
 }
 // 앱 다운로드 (Apple 보고서 · 하루 늦게 확정): k = 'nd' | 'jr' → {days [[날짜, 수, 0]] 첫날~마지막 확정일, last, v, tot, week, month}
 function appDl(k, today) {
@@ -319,11 +321,13 @@ function appDl(k, today) {
   const last = ks[ks.length - 1], days = [], val = d => (a.days[d] || {})[k] || 0;
   for (let d = ks[0] < addD(last, -13) ? ks[0] : addD(last, -13); d <= last; d = addD(d, 1)) days.push([d, val(d), 0]);
   const wd = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, from = (f) => ks.filter(d => d >= f).reduce((t, d) => t + val(d), 0);
-  return { days, last, v: val(last), tot: from(''), week: from(addD(today, -wd)), month: from(today.slice(0, 8) + '01'), lab: last === addD(today, -1) ? '어제' : md(last) };
+  return { days, last, v: val(last), tot: from(''), week: from(addD(today, -wd)), month: from(today.slice(0, 8) + '01'), lab: last === addD(today, -1) ? '어제' : md(last), pend: Math.max(0, Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(last + 'T00:00:00Z')) / 864e5)) };
 }
 function dlHero(x, cls, rk, mk, ms) {   // 큰 카드: 앱 다운로드 (24시간 없음 · 마지막 확정일까지)
   const r = ST[rk] === '24h' ? '14d' : ST[rk];
-  return hero({ cls, key: cls, range: rk, r, noH: true, end: x.lab, d: series(x.days, [], r).map(y => [y[0], y[1]]), plus: true,
+  const pend = r === '14d' || r === '30d' ? Math.min(x.pend, 5) : 0;   // 14일·30일: 오늘까지 칸을 두고 아직 안 나온 날은 '집계 전'
+  const d = series(x.days, [], r).map(y => [y[0], y[1]]).slice(pend);
+  return hero({ cls, key: cls, range: rk, r, noH: true, pend, end: pend ? '오늘' : x.lab, d, plus: true,
     label: `${x.lab} 앱 다운로드`, val: plus(x.v), pill: `<i class="pill">누적 ${fmt(x.tot)}</i>`, metric: [mk, ms] });
 }
 const dlTile = (x, col) => tile('앱 다운로드', plus(x.v), `${x.lab} · 누적 ${fmt(x.tot)}`, '', x.days.slice(-14).map(y => y[1]), col);
