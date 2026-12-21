@@ -60,7 +60,7 @@ def pdf_url(house, cache, today):
     return link
 
 
-def _rows(text):
+def _rows(text, pos=False):
     """글자에서 [최저층, 최고층, 합계(원 단위 그대로)] 를 차례로 뽑는다.
     합계 = 앞의 2~3개 금액(대지비 + 건축비 (+ 부가세)) 의 합과 같은 숫자 — 열 순서가 달라도 찾을 수 있게."""
     out = []
@@ -88,7 +88,8 @@ def _rows(text):
                     tot = a
                     break
         if tot:
-            out.append([lo, hi, tot])
+            hh = nums[0] if nums and 0 < nums[0] < 500 and nums[0] != tot else 0   # 층 바로 뒤 작은 수 = 해당 세대수
+            out.append([lo, hi, tot, m.start(), hh] if pos else [lo, hi, tot])
     return out
 
 
@@ -105,24 +106,93 @@ def _segments(rows):
     return segs
 
 
-def assign(rows, types):
-    """묶음별 최고가 = 청약홈 타입별 최고 분양가 로 타입을 맞추고 단위(원·천원·만원)를 정한다."""
+def _cost(sgs, lab, top, n, labs, hh_ok):
+    """묶음들(sgs)을 한 타입(lab)으로 볼 때 어색한 정도. 작을수록 그럴듯함.
+    · 타입 최고가보다 비싼 묶음이 있으면 불가능에 가깝게
+    · 세대수가 표에 있으면 묶음 세대수 합 = 청약홈 타입 세대수 (가장 믿을 만함)
+    · 표 안에 타입 이름 칸이 읽히면 이름 자리 ≈ 묶음 가운데 (병합 칸은 가운데에 찍힘)
+    · 둘 다 없으면 묶음 최고가가 타입 최고가에 가까운 쪽"""
+    c = sum(max(0, max(r[2] for r in sg) - top - 10) for sg in sgs) * 1e6
+    rows = [r for sg in sgs for r in sg]
+    used = False
+    if hh_ok and n:
+        c += abs(sum(r[4] for r in rows) - n) / n * 1000
+        used = True
+    if labs.get(lab):
+        mid = (rows[0][3] + rows[-1][3]) / 2
+        c += min(abs(p - mid) for p in labs[lab]) / 2000
+        used = True
+    if not used:
+        c += sum(abs(max(r[2] for r in sg) - top) for sg in sgs) / top
+    return c
+
+
+def assign(rows, types, labs=None):
+    """묶음별 최고가 = 청약홈 타입별 최고 분양가 로 타입을 맞추고 단위(원·천원·만원)를 정한다.
+    한 타입에 동·호(라인)별 금액표가 여러 개면 최고가가 안 맞는 묶음이 생김 → 앞뒤 타입 중 어디 것인지
+    _cost 가 가장 작게 나누기 (타입 묶음은 표에서 이어져 있음)."""
     tops = [(t[2], t[3]) for t in types if len(t) > 3 and t[3]]
     if not tops or not rows:
         return {}
+    top = dict(tops)
+    cnt = {t[2]: t[1] for t in types if len(t) > 3 and t[3]}
+    pos = all(len(r) > 4 for r in rows)
+    labs = (labs or {}) if pos else {}
+    hh_ok = pos and all(r[4] for r in rows) and 0.9 <= sum(r[4] for r in rows) / max(1, sum(cnt.values())) <= 1.15
     best = {}
     for scale in (10000, 10, 1):
-        segs = _segments([[a, b, round(c / scale)] for a, b, c in rows])
-        used, res, pend = set(), {}, []
+        segs = _segments([[a, b, round(c / scale)] + list(r) for a, b, c, *r in rows])
+        used, own = set(), []
         for sg in segs:
             mx = max(r[2] for r in sg)
             cand = [l for l, tp in tops if abs(tp - mx) <= 10 and l not in used]
             if cand:
                 used.add(cand[0])
-                res[cand[0]] = pend + sg       # 앞의 맞지 않은 작은 묶음(동·호 별도 금액)은 이 타입에 합침
-                pend = []
-            else:
-                pend += sg
+            own.append(cand[0] if cand else None)
+        A = [i for i, l in enumerate(own) if l]
+        if not A:
+            continue
+        n, K = len(segs), len(A)
+        L = [A[k + 1] - A[k] - 1 for k in range(K - 1)]
+
+        def blk(k, jp, jk):
+            s0 = A[k] - (L[k - 1] - jp) if k else 0
+            e0 = A[k] + jk if k < K - 1 else n - 1
+            return segs[s0:e0 + 1]
+
+        def cost(k, jp, jk):
+            if not pos:
+                return sum(abs(max(r[2] for r in sg) - top[own[A[k]]]) for sg in blk(k, jp, jk)) / top[own[A[k]]] \
+                    + sum(max(0, max(r[2] for r in sg) - top[own[A[k]]] - 10) for sg in blk(k, jp, jk)) * 1e6
+            return _cost(blk(k, jp, jk), own[A[k]], top[own[A[k]]], cnt.get(own[A[k]]), labs, hh_ok)
+
+        # 앞에서부터: dp[j] = 앞 타입들 비용 합 (j = 직전 사이 구간에서 앞 타입이 가져간 묶음 수)
+        dp, back = {0: 0.0}, []
+        for k in range(K):
+            nj = range(L[k] + 1) if k < K - 1 else [0]
+            nd, bk = {}, {}
+            for jk in nj:
+                for jp, v in dp.items():
+                    c = v + cost(k, jp, jk)
+                    if jk not in nd or c < nd[jk]:
+                        nd[jk], bk[jk] = c, jp
+            dp = nd
+            back.append(bk)
+        js, j = [], 0
+        for k in range(K - 1, -1, -1):
+            js.append(j)
+            j = back[k][j]
+        js.reverse()   # js[k] = k번째 타입이 뒤 구간에서 가져간 묶음 수
+        for k in range(K - 1):
+            for m in range(L[k]):
+                own[A[k] + 1 + m] = own[A[k]] if m < js[k] else own[A[k + 1]]
+        for m in range(A[0]):
+            own[m] = own[A[0]]
+        for m in range(A[-1] + 1, n):
+            own[m] = own[A[-1]]
+        res = {}
+        for sg, l in zip(segs, own):
+            res.setdefault(l, []).extend([r[:3] for r in sg])
         if len(res) > len(best):
             best = res
     return best
@@ -199,7 +269,7 @@ def parse(data, types):
     import pdfplumber
     info = {}
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        pages = pdf.pages[:24]
+        pages = pdf.pages[:30]
         texts = [(pg.extract_text() or "") for pg in pages]
         whole = "\n".join(texts)
         m = re.search(r"공급\s*규모[^\n]*?총\s*([\d,]+)\s*세대", whole) or re.search(r"총\s*([\d,]+)\s*세대", whole)
@@ -225,13 +295,17 @@ def parse(data, types):
         idx = [i for i, t in enumerate(texts) if re.search(r"공급\s*금액|분양\s*금액|분양\s*가격|공급\s*가격", t)]
         best = {}
         for start in idx[:4]:
-            rows = []
-            for t in texts[start:start + 6]:
-                rows += _rows(t)
-            got = assign(rows, types)
+            blk = "\n".join(texts[start:start + 12])   # 동·호별 표가 길면 10쪽 넘게 이어짐
+            rows = _rows(blk, pos=True)
+            labs = {}
+            if rows:
+                lo, hi = rows[0][3], rows[-1][3]
+                for t in types:
+                    labs[t[2]] = [m.start() for m in re.finditer(rf"(?m)^{re.escape(t[2])}(?=[ \t]|$)", blk) if lo <= m.start() <= hi]
+            got = assign(rows, types, labs)
             if len(got) > len(best):
                 best = got
-        more = [(pg.extract_text() or "") for pg in pdf.pages[24:40]]   # 확장비 표는 뒤쪽에 있는 경우가 많음
+        more = [(pg.extract_text() or "") for pg in pdf.pages[30:40]]   # 확장비 표는 뒤쪽에 있는 경우가 많음
         info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
         info["bv"] = BV
     return best, info
