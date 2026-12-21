@@ -97,27 +97,28 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .lead{font-size:23px;font-weight:900;line-height:1.38;letter-spacing:-.6px;margin:0 2px 16px;word-break:keep-all}
 .lead em{font-style:normal;color:var(--nd);background:linear-gradient(transparent 60%,rgba(255,212,59,.55) 60%)}.lead.jr em{color:var(--jrd)}
 /* 큰 카드: 오늘 숫자 + 선 그래프 */
-.hero{border-radius:22px;padding:18px 16px 12px;color:#fff;background:linear-gradient(160deg,#36417a,#222a52)}
-.hero.jr{background:linear-gradient(160deg,#1f5a44,#0f3326)}
-.hero .ht{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.75);font-weight:700}
-.hero .big{display:flex;align-items:center;gap:10px;margin:2px 0 6px;flex-wrap:wrap}.hero .big b{font-size:46px;font-weight:900;letter-spacing:-1.5px;line-height:1.1;font-variant-numeric:tabular-nums}
-.pill{font-style:normal;font-size:13.5px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.13);color:rgba(255,255,255,.85)}.pill.dn{color:#ffa597}.pill.up{color:#86e3b8}
-.hsw{display:flex;gap:6px;margin:8px 0 10px}.hsw button,.hsw select{height:32px;padding:0 12px;border:0;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.hsw button.on{background:#fff;color:#222a52}.hero.jr .hsw button.on{color:#0f3326}.hsw select{margin-left:auto;-webkit-appearance:none;appearance:none;padding-right:26px;background:rgba(255,255,255,.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='white'/%3E%3C/svg%3E") no-repeat right 11px center}
-.hsw select option{color:#17202c}
-.lc{position:relative;height:120px;margin-top:22px}.lc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero{border-radius:20px;padding:14px 14px 8px;color:#fff;background:#141d3b}
+.hero.jr{background:#0d3b2e}
+.hero .ht{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:rgba(255,255,255,.75);font-weight:700}
+.hero .big{display:flex;align-items:center;gap:10px;margin:0 0 4px;flex-wrap:wrap}.hero .big b{font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pill{font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.13);color:rgba(255,255,255,.85)}.pill.dn{color:#ffa597}.pill.up{color:#86e3b8}
+.hsw{display:flex;gap:5px;margin:4px 0 0;flex-wrap:wrap}.hsw button,.hsel{height:28px;padding:0 11px;border:0;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.hsw button.on{background:#fff;color:#141d3b}.hero.jr .hsw button.on{color:#0d3b2e}.hsel{height:26px;margin-left:8px;-webkit-appearance:none;appearance:none;padding:0 24px 0 10px;color:#fff;background:rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='white'/%3E%3C/svg%3E") no-repeat right 9px center}
+.hsel option{color:#17202c}
+.lc{position:relative;height:72px;margin-top:20px}.lc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lc .dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#ffd43b;border:2px solid #fff;pointer-events:none}
 .lc .mx{position:absolute;transform:translate(-50%,-150%);font-size:11px;font-weight:800;color:#fff;white-space:nowrap;pointer-events:none}
 .lc .hit{position:absolute;inset:0;display:flex}.lc .hit div{flex:1;cursor:pointer}
 .lc .vl{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.45);pointer-events:none}
 .lc .tip{position:absolute;top:-24px;transform:translateX(-50%);background:#fff;color:#17202c;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:7px;white-space:nowrap;pointer-events:none;z-index:2}.lc .tip.l{transform:none}.lc .tip.r{transform:translateX(-100%)}
-.hero .ax{color:rgba(255,255,255,.6);margin-top:6px}
+.hero .ax{color:rgba(255,255,255,.6);margin-top:4px;font-size:10.5px}
 /* 2×2 칸 */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.tile{background:var(--card);border-radius:18px;padding:14px 14px 12px;min-width:0}.tile small{font-size:12.5px;color:var(--ink2);font-weight:800}
-.tile b{display:block;font-size:25px;font-weight:900;letter-spacing:-.6px;margin:2px 0 1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile{background:var(--card);border-radius:18px;padding:12px 13px 11px;min-width:0}.tile small{font-size:12.5px;color:var(--ink2);font-weight:800}
+.tile .tv{display:flex;align-items:baseline;gap:7px;margin-top:2px;min-width:0}.tile .tv em{flex:1;min-width:0}
+.tile b{display:block;flex:none;font-size:25px;font-weight:900;letter-spacing:-.6px;margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile em.up{color:#1f9d6b}.tile em.dn{color:#d2493b}
-.mb{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:10px}.mb i{flex:1;border-radius:3px 3px 1px 1px;background:var(--nd2);min-height:2px}.grid.jr .mb i{background:var(--jrg2)}
+.mb{display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:8px}.mb i{flex:1;border-radius:3px 3px 1px 1px;background:var(--nd2);min-height:2px}.grid.jr .mb i{background:var(--jrg2)}
 .save{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
 .save svg{width:17px;height:17px}
 .err{background:var(--sub);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);font-weight:600;text-align:center}
@@ -203,8 +204,8 @@ function bars(d, c1, c2, key) {   // c2 가 있으면 뒤 막대(b) + 앞 막대
     return `<div ${at} style="height:${Math.max(3, h1)}px;background:${x[1] ? c1 : 'var(--line)'}${last}">${lab}${tip}</div>`;
   }).join('') + '</div>';
 }
-function axis(d, r) {
-  const end = r === '24h' ? '지금' : (r === '14d' || r === '30d') ? '오늘' : d[d.length - 1][0];
+function axis(d, r, endLab) {
+  const end = endLab || (r === '24h' ? '지금' : (r === '14d' || r === '30d') ? '오늘' : d[d.length - 1][0]);
   return `<div class="ax"><span>${d[0][0]}</span><span>${d[Math.floor((d.length - 1) / 2)][0]}</span><span>${end}</span></div>`;
 }
 const sum = (d, i) => d.reduce((t, x) => t + (x[i] || 0), 0);
@@ -273,6 +274,7 @@ const kf = x => { const m = /^([+]?)([\d,]+)$/.exec(String(x)); if (!m) return x
 function tbl(cols, rows) {   // 기간별 요약 표: 첫 칸(오늘)은 파란색
   return `<table class="tbl"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map((x, i) => `<td${i === 0 ? ' class="td"' : ''}>${kf(x)}</td>`).join('')}</tr>`).join('')}</table>`;
 }
+const DLN = '<div class="note">앱 다운로드는 Apple 보고서라 하루 늦게 확정 · 오늘 칸은 내일 채워져요</div>';
 const sec = (title, sub, body) => `<section class="sec"><div class="h2">${title}${sub ? `<span>${sub}</span>` : ''}</div>${body}</section>`;
 const imgDays = (rows, today) => {   // 이미지 저장 [[날짜, 화면, 수]] → 최근 14일 날짜별
   const m = {}; for (const [d, , n] of rows || []) m[d] = (m[d] || 0) + n;
@@ -303,20 +305,35 @@ function lineChart(d, key, col) {   // d [[라벨, 값]] — 누르면 그 날 �
   if (ti >= 0 && ti < n) h += `<div class="vl" style="left:${X(ti)}%"></div><div class="dot" style="left:${X(ti)}%;top:${Y(vs[ti])}%;background:#fff"></div><div class="tip${ti < n * 0.2 ? ' l' : ti > n * 0.8 ? ' r' : ''}" style="left:${X(ti)}%">${d[ti][0]} · ${fmt(vs[ti])}</div>`;
   return h + `<div class="hit">${d.map((_, i) => `<div data-tip="${key}" data-i="${i}"></div>`).join('')}</div></div>`;
 }
-function hero(o) {   // o: {cls, label, val, pill, metric:[key, [[v,t]...]], range key, d, plus}
-  const [mk, ms] = o.metric, rk = o.range;
-  return `<div class="hero ${o.cls}"><div class="ht"><span>${o.label}</span><span>${RLAB[ST[rk]]} 합계 ${o.plus ? '+' : ''}${fmt(sum(o.d, 1))}</span></div>
+function hero(o) {   // o: {cls, label, val, pill, metric:[key, [[v,t]...]], range key, d, plus, r(실제 기간), end(축 끝 글자), noH(24시간 없음)}
+  const [mk, ms] = o.metric, rk = o.range, r = o.r || ST[rk];
+  return `<div class="hero ${o.cls}"><div class="ht"><span>${o.label}</span><span>합계 ${o.plus ? '+' : ''}${fmt(sum(o.d, 1))}<select class="hsel" data-sel="${rk}" aria-label="기간">${RANGES.filter(x => !(o.noH && x[0] === '24h')).map(([v, t]) => `<option value="${v}"${r === v ? ' selected' : ''}>${t}</option>`).join('')}</select></span></div>
   <div class="big"><b>${o.val}</b>${o.pill}</div>
-  <div class="hsw">${ms.map(([v, t]) => `<button data-k="${mk}" data-v="${v}" class="${ST[mk] === v ? 'on' : ''}">${t}</button>`).join('')}<select data-sel="${rk}" aria-label="기간">${RANGES.map(([v, t]) => `<option value="${v}"${ST[rk] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-  ${lineChart(o.d, o.key, '#ffd43b')}${axis(o.d, ST[rk])}</div>`;
+  <div class="hsw">${ms.map(([v, t]) => `<button data-k="${mk}" data-v="${v}" class="${ST[mk] === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+  ${lineChart(o.d, o.key, '#ffd43b')}${axis(o.d, r, o.end)}</div>`;
 }
+// 앱 다운로드 (Apple 보고서 · 하루 늦게 확정): k = 'nd' | 'jr' → {days [[날짜, 수, 0]] 첫날~마지막 확정일, last, v, tot, week, month}
+function appDl(k, today) {
+  const a = S.app; if (!a || !a.days || a.err) return null;
+  const ks = Object.keys(a.days).sort(); if (!ks.length) return null;
+  const last = ks[ks.length - 1], days = [], val = d => (a.days[d] || {})[k] || 0;
+  for (let d = ks[0] < addD(last, -13) ? ks[0] : addD(last, -13); d <= last; d = addD(d, 1)) days.push([d, val(d), 0]);
+  const wd = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, from = (f) => ks.filter(d => d >= f).reduce((t, d) => t + val(d), 0);
+  return { days, last, v: val(last), tot: from(''), week: from(addD(today, -wd)), month: from(today.slice(0, 8) + '01'), lab: last === addD(today, -1) ? '어제' : md(last) };
+}
+function dlHero(x, cls, rk, mk, ms) {   // 큰 카드: 앱 다운로드 (24시간 없음 · 마지막 확정일까지)
+  const r = ST[rk] === '24h' ? '14d' : ST[rk];
+  return hero({ cls, key: cls, range: rk, r, noH: true, end: x.lab, d: series(x.days, [], r).map(y => [y[0], y[1]]), plus: true,
+    label: `${x.lab} 앱 다운로드`, val: plus(x.v), pill: `<i class="pill">누적 ${fmt(x.tot)}</i>`, metric: [mk, ms] });
+}
+const dlTile = (x, col) => tile('앱 다운로드', plus(x.v), `${x.lab} · 누적 ${fmt(x.tot)}`, '', x.days.slice(-14).map(y => y[1]), col);
 function mbars(vals, col) {   // 칸 아래 최근 14일 막대 (오늘만 진하게)
   if (!vals) return '';
   const m = Math.max(1, ...vals);
-  return `<div class="mb">${vals.map((v, i) => `<i style="height:${Math.max(2, v / m * 40)}px${i === vals.length - 1 ? ';background:' + col : ''}"></i>`).join('')}</div>`;
+  return `<div class="mb">${vals.map((v, i) => `<i style="height:${Math.max(2, v / m * 36)}px${i === vals.length - 1 ? ';background:' + col : ''}"></i>`).join('')}</div>`;
 }
 const dcls = (t, y) => t == null || y == null || t === y ? '' : t > y ? 'up' : 'dn';
-function tile(label, val, sub, cls, vals, col) { return `<div class="tile"><small>${label}</small><b>${val}</b><em class="${cls || ''}">${sub}</em>${mbars(vals, col)}</div>`; }
+function tile(label, val, sub, cls, vals, col) { return `<div class="tile"><small>${label}</small><div class="tv"><b>${val}</b><em class="${cls || ''}">${sub}</em></div>${mbars(vals, col)}</div>`; }
 function dlt(t, y, pct, unit = '') {   // 칸 안 비교 글자
   if (t == null || y == null) return '';
   if (t === y) return '― 어제와 같음';
@@ -373,26 +390,33 @@ function ndView(nd) {
   const yv = pr.yday ? pr.yday.v : null, ypv = pr.yday ? pr.yday.pv : null, days = nd.days || nd.d14;
   let h = `<div class="date">${dateLine(S.at)}</div><div class="lead">오늘 옆집얼마에 ${hl(fmt(nd.today.v) + '명')}이 방문했고<br>${nu && nu.today ? `새로 ${hl(fmt(nu.today) + '명')}이 가입했어요` : '아직 새 가입은 없어요'}</div>`;
   // 큰 카드
-  const M = ST.ndM = nu ? (['visit', 'pv', 'join'].includes(ST.ndM) ? ST.ndM : 'visit') : (ST.ndM === 'pv' ? 'pv' : 'visit');
+  const ad = appDl('nd', today), NM = [['visit', '방문자'], ['pv', '페이지뷰']].concat(nu ? [['join', '가입']] : [], ad ? [['dl', '앱 다운로드']] : []);
+  const M = ST.ndM = NM.some(x => x[0] === ST.ndM) ? ST.ndM : 'visit';
+  if (M === 'dl') h += dlHero(ad, 'nd', 'ndR', 'ndM', NM);
+  else {
   const d = M === 'join' ? series(nu.days, nu.h24 || [], ST.ndR).map(x => [x[0], x[1]])
     : series(days, nd.h24 || [], ST.ndR).map(x => [x[0], M === 'pv' ? x[2] : x[1]]);
   const top = M === 'join' ? { label: '오늘 신규 가입', val: plus(nu.today), pill: pill(nu.today, daysAt(nu.days, 1), 0, '명') }
     : M === 'pv' ? { label: '오늘 페이지뷰', val: fmt(nd.today.pv), pill: pill(nd.today.pv, ypv, 1) }
     : { label: '오늘 방문자', val: fmt(nd.today.v), pill: pill(nd.today.v, yv, 1) };
-  h += hero(Object.assign(top, { cls: 'nd', key: 'nd', range: 'ndR', d, plus: M === 'join', metric: ['ndM', [['visit', '방문자'], ['pv', '페이지뷰']].concat(nu ? [['join', '가입']] : [])] }));
-  // 2×2 칸
+  h += hero(Object.assign(top, { cls: 'nd', key: 'nd', range: 'ndR', d, plus: M === 'join', metric: ['ndM', NM] }));
+  }
+  // 2×2 칸: 신규 가입 · 앱 다운로드 · 페이지뷰 · 평균 체류
   const im = imgDays(nd.imgs, today), dw = dwellDays(nd.dwell, today);
-  let t = tile('페이지뷰', fmt(nd.today.pv), dlt(nd.today.pv, ypv, 1), dcls(nd.today.pv, ypv), last14(days, 2), C);
-  if (nu) t += tile('신규 가입', plus(nu.today), `${dlt(nu.today, daysAt(nu.days, 1), 0, '명')} · 누적 ${fmt(nu.total)}`.replace(/^ · /, ''), dcls(nu.today, daysAt(nu.days, 1)), last14(nu.days), C);
+  let t = '';
+  if (nu) t += tile('신규 가입', plus(nu.today), `${dlt(nu.today, daysAt(nu.days, 1), 0, '명')} · 누적 ${fmt(nu.total)}`.replace(/^ · /, '').replace('어제와 같음', '같음'), dcls(nu.today, daysAt(nu.days, 1)), last14(nu.days), C);
   else t += tile('방문자', fmt(nd.today.v), dlt(nd.today.v, yv, 1), dcls(nd.today.v, yv), last14(days), C);
-  if (nd.imgs) t += tile('이미지 저장', fmt(im[13][1]), dlt(im[13][1], im[12][1], 1), dcls(im[13][1], im[12][1]), im.map(x => x[1]), C);
+  if (ad) t += dlTile(ad, C);
+  else if (nd.imgs) t += tile('이미지 저장', fmt(im[13][1]), dlt(im[13][1], im[12][1], 1), dcls(im[13][1], im[12][1]), im.map(x => x[1]), C);
+  t += tile('페이지뷰', fmt(nd.today.pv), dlt(nd.today.pv, ypv, 1), dcls(nd.today.pv, ypv), last14(days, 2), C);
   if (nd.dwell) t += tile('평균 체류', dw[13] ? dur(dw[13]) : '-', dw[12] ? `어제 ${dur(dw[12])}` : '오늘 기준', '', dw, C);
   h += `<div class="grid">${t}</div>`;
   // 기간별
   const R = { month: today.slice(0, 8) + '01' };
   const rows = [['방문자', fmt(nd.today.v), fmt(nd.week.v), fmt(nd.month.v), fmt(nd.total.v)], ['페이지뷰', fmt(nd.today.pv), fmt(nd.week.pv), fmt(nd.month.pv), fmt(nd.total.pv)]];
   if (nu) rows.push(['가입', plus(nu.today), plus(nu.week), plus(sumFrom(nu.days, R.month)), fmt(nu.total)]);
-  h += sec('기간별', '누적 · 11.14부터', tbl(['오늘', '이번 주', '이번 달', '누적'], rows));
+  if (ad) rows.push(['앱 다운로드', '-', plus(ad.week), plus(ad.month), fmt(ad.tot)]);
+  h += sec('기간별', '누적 · 11.14부터', tbl(['오늘', '이번 주', '이번 달', '누적'], rows) + (ad ? DLN : ''));
   h += refView(nd.ref, today);
   // 가입자
   if (nu) {
@@ -473,16 +497,19 @@ function jrView(jr) {
   let h = `<div class="date">${dateLine(S.at)}</div><div class="lead jr">${u ? `오늘 매일자람에 ${u.today ? `새로 ${hl(fmt(u.today) + '명')}이 가입했고` : '새 가입은 아직 없고'}<br>${hl(fmt(jr.familiesToday || 0) + '가족')}이 기록을 남겼어요` : jw.today ? `오늘 매일자람에 ${hl(fmt(jw.today.v) + '명')}이 방문했어요` : '오늘 숫자를 불러오는 중이에요'}</div>`;
   if (!u && jr.error) h += sec('가입자', '', `<div class="err">${esc(jr.error)}</div>`);
   // 큰 카드
-  const M = ST.jrM = ST.jrM === 'visit' || !u ? 'visit' : 'join', ok = M === 'join' ? u && u.days : jw.days;
-  if (ok) {
+  const ad = appDl('jr', today), JM = (u ? [['join', '가입']] : []).concat([['visit', '방문자']], ad ? [['dl', '앱 다운로드']] : []);
+  const M = ST.jrM = JM.some(x => x[0] === ST.jrM) ? ST.jrM : (u ? 'join' : 'visit'), ok = M === 'join' ? u && u.days : jw.days;
+  if (M === 'dl') h += dlHero(ad, 'jr', 'jrR', 'jrM', JM);
+  else if (ok) {
     const d = M === 'join' ? series(u.days, u.h24 || [], ST.jrR).map(x => [x[0], x[1]]) : series(jw.days.map(x => [x[0], x[1]]), (jw.h24 || []).map(x => [x[0], x[1]]), ST.jrR).map(x => [x[0], x[1]]);
     const top = M === 'join' ? { label: '오늘 신규 가입', val: plus(u.today), pill: pill(u.today, daysAt(u.days, 1), 0, '명') } : { label: '오늘 방문자', val: fmt(jw.today ? jw.today.v : null), pill: pill(jw.today ? jw.today.v : null, yv, 1) };
-    h += hero(Object.assign(top, { cls: 'jr', key: 'jr', range: 'jrR', d, plus: M === 'join', metric: ['jrM', (u ? [['join', '가입']] : []).concat([['visit', '방문자']])] }));
+    h += hero(Object.assign(top, { cls: 'jr', key: 'jr', range: 'jrR', d, plus: M === 'join', metric: ['jrM', JM] }));
   } else h += sec('추이', '', '<div class="err">새로고침하면 그래프가 나와요</div>');
   // 2×2 칸
   let t = '';
-  if (u) t += tile('신규 가입', plus(u.today), `${dlt(u.today, daysAt(u.days, 1), 0, '명')} · 누적 ${fmt(u.total)}`.replace(/^ · /, ''), dcls(u.today, daysAt(u.days, 1)), last14(u.days), C);
-  if (jw.today) t += tile('방문자', fmt(jw.today.v), dlt(jw.today.v, yv, 1), dcls(jw.today.v, yv), last14(jw.days), C);
+  if (u) t += tile('신규 가입', plus(u.today), `${dlt(u.today, daysAt(u.days, 1), 0, '명')} · 누적 ${fmt(u.total)}`.replace(/^ · /, '').replace('어제와 같음', '같음'), dcls(u.today, daysAt(u.days, 1)), last14(u.days), C);
+  if (ad) t += dlTile(ad, C);
+  if (jw.today && !(u && ad)) t += tile('방문자', fmt(jw.today.v), dlt(jw.today.v, yv, 1), dcls(jw.today.v, yv), last14(jw.days), C);
   if (u) {
     t += tile('기록한 가족', fmt(jr.familiesToday), `가족 공간 ${f ? fmt(f.total) : '-'}곳`, '', null, C);
     t += tile('기록 수', fmt(jr.logsToday), `가족당 ${jr.familiesToday ? (jr.logsToday / jr.familiesToday).toFixed(1).replace(/\.0$/, '') : '-'}`, '', null, C);
@@ -491,9 +518,10 @@ function jrView(jr) {
   // 기간별
   const rows = [];
   if (u) rows.push(['신규 가입', plus(u.today), plus(u.week), fmt(u.total)]);
+  if (ad) rows.push(['앱 다운로드', '-', plus(ad.week), fmt(ad.tot)]);
   if (u && f) rows.push(['가족 공간', f.today != null ? plus(f.today) : '-', f.week != null ? plus(f.week) : '-', fmt(f.total)]);
   if (jw.today) rows.push(['방문자', fmt(jw.today.v), fmt(jw.week.v), fmt(jw.total.v)]);
-  if (rows.length) h += sec('기간별', '방문 누적 · 11.01부터', tbl(['오늘', '이번 주', '누적'], rows));
+  if (rows.length) h += sec('기간별', '방문 누적 · 11.01부터', tbl(['오늘', '이번 주', '누적'], rows) + (ad ? DLN : ''));
   else if (jw.error) h += sec('방문', '', `<div class="err">${esc(jw.error)}</div>`);
   // 콘텐츠
   h += '<section class="sec"><div class="h2">콘텐츠</div>';

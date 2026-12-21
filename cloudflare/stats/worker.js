@@ -221,7 +221,7 @@ async function stats(req, env, ctx, url) {
     if (hit) return json(await hit.json());
   }
   const now = Date.now();
-  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu, ref, ndSrc, ndDev] = await Promise.all([
+  const [nd, jr, ndImg, ndDw, ndDb, ndMem, cfu, ref, ndSrc, ndDev, dl] = await Promise.all([
     site(env, env.ND_SITE_TAG, ND_START, now, 30, true).catch(e => ({ error: String(e.message || e) })),
     jaram(env, now).catch(e => ({ error: String(e.message || e) })),
     // 옆집얼마 이미지 저장·공유 횟수 [[날짜, 화면, 횟수]] (알림 서버 D1 의 events)
@@ -241,11 +241,13 @@ async function stats(req, env, ctx, url) {
     env.HITS ? env.HITS.prepare("SELECT day, page, SUM(n) AS n FROM events WHERE ev = 'src' GROUP BY day, page").all()
       .then(r => r.results.map(x => [`${x.day.slice(0, 4)}-${x.day.slice(4, 6)}-${x.day.slice(6)}`, x.page, x.n])).catch(() => []) : Promise.resolve(null),
     devices(env, env.ND_SITE_TAG, now).catch(() => null),
+    // 앱 다운로드 {days: {날짜: {nd, jr}}, err} (App Store Connect · 하루 늦게 확정)
+    appDl(env, now).catch(e => ({ days: {}, err: String(e.message || e).slice(0, 60) })),
   ]);
   if (nd && !nd.error) nd.cf = cfu;
   if (nd && !nd.error) nd.ref = ref && !ref.error ? Object.assign(ref, { src: ndSrc || [] }) : ref;
   if (nd && !nd.error) { nd.imgs = ndImg; nd.dwell = ndDw; nd.dwbin = ndDb; nd.users = ndMem ? members(ndMem, now) : null; nd.dev = ndDev; }
-  const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr };
+  const out = { at: new Date(now + KST).toISOString().slice(0, 16).replace('T', ' '), nd, jr, app: dl };
   if ((nd && nd.error) || (jr && jr.error && !jr.users) || (jr && jr.web && jr.web.error)) return json(out);   // 오류 결과는 보관하지 않음 (다음 요청에서 다시)
   LAST = { t: now, out };
   ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'cache-control': 'max-age=60' } })));
