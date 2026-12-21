@@ -78,6 +78,7 @@
   .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #e9edf2;margin-top:4px;clear:both}
   .cal .w{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:6px 0}
   .cal .d{min-height:44px;border-top:1px solid #f0f2f5;padding:3px 2px;font-size:11px;color:var(--ink-2)}.cal .d.su{color:var(--red)}.cal .d.t{background:#f5f2ff}.cal .d.t b{color:var(--vio2)}
+  .cal .gap{grid-column:1/-1;border-top:1px solid #f0f2f5;padding:7px 0;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);background:#fafbfc}html.dk .cal .gap{background:#1b2230;border-color:#283141}
   .cal .d u{display:block;margin-top:3px;text-decoration:none;font-size:10.5px;font-weight:800;border-radius:5px;padding:3px 1px;text-align:center;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip}
   .lg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:11.5px;color:var(--ink-2)}.lg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;background:var(--c);vertical-align:-1px}
   .snx{margin-top:10px;background:#f5f2ff;border-radius:10px;padding:9px 12px;font-size:13px;color:var(--vio2);font-weight:700}
@@ -358,9 +359,18 @@ function schBox(h, tl, fv) {
   if ((en - st) / 864e5 > 55) { const k = ds.find(d => E[d].some(x => x[0] !== 'pb')) || ds[0]; st = dt(k); st.setDate(st.getDate() - 7); }   // 공고가 아주 일찍 났으면 달력은 접수 1주 전부터
   st.setDate(st.getDate() - st.getDay());
   let c = '일월화수목금토'.split('').map(x => `<div class="w">${x}</div>`).join('');
+  const wk = [];   // 주 단위로 모은 뒤, 일정 없는 주가 2주 이상 이어지면 한 줄로 접음 (발표 뒤 계약까지 몇 달 비는 단지)
   for (const d = new Date(st); d <= en || d.getDay() !== 0; d.setDate(d.getDate() + 1)) {
     const k = ymd(d), e = E[k] || [], t = k === TODAY;
-    c += `<div class="d${d.getDay() === 0 ? ' su' : ''}${t ? ' t' : ''}">${d.getDate() === 1 || k === ymd(st) ? `${d.getMonth() + 1}/` : ''}${d.getDate()}${t ? ' <b>오늘</b>' : ''}${e.slice(0, 2).map(x => `<u style="background:${EVC[x[0]][0]}">${x[1]}</u>`).join('')}</div>`;
+    if (d.getDay() === 0) wk.push({ h: '', ev: false, a: new Date(d) });
+    const w = wk[wk.length - 1]; if (e.length || t) w.ev = true; w.b = new Date(d);
+    w.h += `<div class="d${d.getDay() === 0 ? ' su' : ''}${t ? ' t' : ''}">${d.getDate() === 1 || k === ymd(st) ? `${d.getMonth() + 1}/` : ''}${d.getDate()}${t ? ' <b>오늘</b>' : ''}${e.slice(0, 2).map(x => `<u style="background:${EVC[x[0]][0]}">${x[1]}</u>`).join('')}</div>`;
+  }
+  const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  for (let i = 0; i < wk.length;) {
+    let j = i; while (j < wk.length && !wk[j].ev) j++;
+    if (j - i >= 2) { c += `<div class="gap">··· ${md(wk[i].a)} ~ ${md(wk[j - 1].b)} · 일정 없음</div>`; if (j < wk.length) wk[j].h = wk[j].h.replace(/^(<div class="d[^"]*">)(\d+)(?!\/)/, (m, p, n) => p + `${wk[j].a.getMonth() + 1}/` + n); i = j; continue; }
+    for (const e2 = Math.max(j, i + 1); i < e2 && i < wk.length; i++) c += wk[i].h;
   }
   const used = new Set(ds.flatMap(d => E[d].map(x => x[0])));
   return sw + `<div class="cal">${c}</div><div class="lg">${Object.entries(EVC).filter(([k]) => used.has(k)).map(([, [cl, l]]) => `<span style="--c:${cl}">${l}</span>`).join('')}</div>` + nx;
