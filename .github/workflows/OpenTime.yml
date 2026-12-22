@@ -1,12 +1,13 @@
 name: OPEN-TIME
 
 # 국토부 실거래 새벽 공개 시각 기록 (임시 — 1주 정도 기록 후 삭제)
-# 밤 11:58 KST 쯤 한 번 실행하면 00:00~04:30 사이 30분마다 10번 확인만 함 (수집·저장·배포 없음). 결과는 실행 Summary 에 쌓임
-# 외부 예약작업이 저장소 권한 문제로 실패해 GitHub 예약으로 시작 (월~금 23:58 KST = UTC 14:58, 몇 분 늦게 시작할 수 있음)
+# 공개는 새벽 3시 이후로 추정 → 03:00 KST 부터 10분마다 확인, 새 공개가 보이면 그 시각을 남기고 끝남 (수집·저장·배포 없음). 결과는 실행 Summary 에 쌓임
+# GitHub 예약은 몇 시간씩 늦게 시작하기도 해서 밤 11:30(KST)에 미리 시작해 두고 03:00 까지 기다림 (월~금 23:30 KST = UTC 14:30)
+# 작업 한 번은 최대 6시간이라 03:00~05:20 쯤까지 확인 · 03:00 넘어 늦게 시작하면 바로 확인 (첫 확인부터 🔔 면 '그 시각 전에 공개'만 알 수 있음)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '58 14 * * 1-5'
+    - cron: '30 14 * * 1-5'
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +38,14 @@ jobs:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           STORE_DIR: store
         run: |
-          for i in $(seq 1 10); do
-            python tools/open_time.py || true
-            [ "$i" -lt 10 ] && sleep 1800
+          end=$(( $(date +%s) + 335 * 60 ))   # 작업 제한(355분) 전에 끝냄
+          h=$(TZ=Asia/Seoul date +%H)
+          if [ "$h" -ge 12 ]; then at=$(TZ=Asia/Seoul date -d 'tomorrow 03:00' +%s)
+          elif [ "$h" -lt 3 ]; then at=$(TZ=Asia/Seoul date -d 'today 03:00' +%s)
+          else at=$(date +%s); fi
+          w=$(( at - $(date +%s) )); [ "$w" -gt 0 ] && { echo "03:00 KST 까지 $((w / 60))분 대기"; sleep "$w"; }
+          while [ "$(date +%s)" -lt "$end" ]; do
+            rc=0; python tools/open_time.py || rc=$?
+            [ "$rc" -eq 10 ] && { echo "새 공개 확인 — 끝"; break; }
+            sleep 600
           done
