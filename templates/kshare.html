@@ -818,7 +818,7 @@ async function cafeDraw() {
   $('post').innerHTML = `<div class="cf2">${esc(rn)} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
-    ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.<br><a href="${SITE}/${s}/${fromQ()}">옆집얼마 바로가기</a></div>`}`;
+    ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.</div>`}`;
   if (SPL) {   // 개별 글: 고른 건마다 글 하나 (제목 '단지명 N평 X억 (신고가)' + 카드 한 장) — 네이버 연결 뒤 '개별 올리기'로 N개 글이 올라감
     IMGS.length = 0;
     SPL.forEach((r, i) => IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(i + 1).padStart(2, '0')}_${tnm(r.n)}` }));
@@ -975,7 +975,8 @@ async function subDraw(s) {
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
-  p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q); });
+  p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q);
+    if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
@@ -1081,7 +1082,7 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
     if (g.length) ok++; else if (b.length) no++; else wt++;
     const fn = ((NV && NV.fr) || {})[c.f];   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 첫 줄에만)
-    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입 ${(fn || 0).toLocaleString()}명${g.length > 1 ? ' · 합계' : ''})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
+    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입${(fn || 0).toLocaleString()})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
     const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
     const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
     return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 · 글 보기)
