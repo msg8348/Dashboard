@@ -802,6 +802,31 @@ async function naver(req, env, url) {
     return out({ url: 'https://nid.naver.com/oauth2.0/authorize?' + q });
   }
   if (url.pathname === '/naver/off') { await env.HITS.prepare('DELETE FROM naver_tok WHERE id = 1').run(); return out({ ok: true }); }
+  if (url.pathname === '/naver/try') {   // 원인 찾기: 글자만 짧은 글 1개를 방식별로 차례로 (처음 성공하면 멈춤 · 글은 최대 1개)
+    const f = await req.formData().catch(() => null);
+    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || '');
+    if (!/^\d{1,12}$/.test(club) || !/^\d{1,8}$/.test(menu)) return out({ error: 'bad' }, 400);
+    const at = await nvAccess(env);
+    if (!at) return out({ error: 'login' }, 401);
+    const H = { Authorization: 'Bearer ' + at }, res = [];
+    const me = await fetch('https://openapi.naver.com/v1/nid/me', { headers: H }).catch(() => null);
+    res.push({ v: 'token', st: me ? me.status : 0 });
+    const s = '옆집얼마 연결 테스트', c = '연결 테스트 글이에요. 지워도 돼요.';
+    const enc = encodeURIComponent, V = [
+      ['form2', () => ({ body: new URLSearchParams({ subject: enc(s), content: enc(c) }) })],   // 공식 예제 (값을 한 번 인코딩 + 폼 인코딩)
+      ['form1', () => ({ body: new URLSearchParams({ subject: s, content: c }) })],
+      ['multi0', () => { const d = new FormData(); d.append('subject', s); d.append('content', c); return { body: d }; }],
+      ['multi1', () => { const d = new FormData(); d.append('subject', enc(s)); d.append('content', enc(c)); return { body: d }; }],
+    ];
+    for (const [v, mk] of V) {
+      const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, ...mk() }).catch(() => null);
+      const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
+      const e0 = (j.message && j.message.error) || {}, ok = !!(r && r.ok && ((j.message || {}).result || {}).articleId);
+      res.push({ v, st: r ? r.status : 0, code: e0.code || j.errorCode || '', msg: String(e0.msg || j.errorMessage || raw.slice(0, 80)).slice(0, 80), ok });
+      if (ok) break;
+    }
+    return out({ res });
+  }
   if (url.pathname === '/naver/post') {
     const f = await req.formData().catch(() => null);
     const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), content = String(f && f.get('content') || '');
