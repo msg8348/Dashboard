@@ -157,7 +157,7 @@
   .pk{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f2f4f7;font-size:13.5px;cursor:pointer}
   .pk .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk b{color:var(--blue);white-space:nowrap}
   .pk.off{opacity:.4}
-  .post .no{font-size:15.5px;font-weight:900;margin:18px 0 8px}
+  .post .no{font-size:15.5px;font-weight:900;margin:18px 0 8px}.post .no .nl{color:#2754d6;font-weight:900;text-decoration:underline;text-underline-offset:3px}   /* 번호 단지명 = 단지정보 바로가기 */
   .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm .cmx{flex:1;min-width:0;line-height:1.6;font-size:14px;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;word-break:keep-all}.post .cmx:empty::before{content:attr(data-ph);color:#b0b7c2}
   .post .hl{color:#067647;font-weight:700}
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
@@ -781,10 +781,10 @@ function guBlock(s, gus) {   // 📍 구별 상위 거래 (5억 이상 · 구마
 function cardBlock(s, r, v, no) {
   IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(IMGS.length + 1).padStart(2, '0')}_${tnm(r.n)}` });
   const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt(r);   // 고친 코멘트(HTML)는 cm2 에
-  return `${no ? `<div class="no">${no}. ${esc(r.n)}</div>` : ''}
+  return `${no ? `<div class="no">${no}. <a class="nl" href="${esc(href(s, r))}">${esc(r.n)}</a></div>` : ''}
     <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
-    <div class="clw">&nbsp;&nbsp;&nbsp;&nbsp;${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}</div>${no ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}`;   // 단지와 단지 사이 빈 줄 두 번
+    ${no ? '' : `<div class="clw">&nbsp;&nbsp;&nbsp;&nbsp;${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}</div>`}${no ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}`;   // 단지와 단지 사이 빈 줄 두 번
 }
 const DATA_D = {};
 const fitTa = x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; };   // 코멘트 칸: 글자 길이만큼 늘어남
@@ -1011,6 +1011,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
+  p.querySelectorAll('.no .nl').forEach(a => a.setAttribute("style", "color:#2754d6;font-weight:bold;text-decoration:underline"));   // 붙여 넣어도 파란 밑줄
   p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
   p.querySelectorAll('.cl').forEach(a => { if (a.parentNode.classList.contains('clw')) return; const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });
   p.querySelectorAll('.clw').forEach(d => d.replaceWith(Object.assign(document.createElement('p'), { innerHTML: d.innerHTML })));   // 들여쓴 바로가기도 한 줄   // 링크마다 한 줄
