@@ -245,6 +245,7 @@
   <button type="button" class="go" id="rsave">저장</button>
 </div>
 <script>
+const CAFE = location.hash === '#cafe';   // 운영 센터 '카페 공유' 로 열었을 때
 const SIDOS = {{ sidos|tojson }};   // [이름, 폴더]
 const V = '{{ today }}';
 let DATE = V, APTB = '', REGION = '';
@@ -418,7 +419,7 @@ async function draw() {
   const d = await load(s);
   if (s !== ST.s) return;
   const v = selOf(s, d), set = new Set(v.ids);
-  $('dl').innerHTML = `<b>${dday(d.d)}</b> 공개분 · ${esc(nm(s))} 신규 ${d.n.toLocaleString()}건 · 신고가 ${d.hi}건`;
+  if (!CAFE) $('dl').innerHTML = `<b>${dday(d.d)}</b> 공개분 · ${esc(nm(s))} 신규 ${d.n.toLocaleString()}건 · 신고가 ${d.hi}건`;
   let h = d.n ? `<div class="box mj" id="mjrow"><span class="th" id="mjth"></span><div><b>주요거래 이미지</b><small>${esc(nm(s))} 신규 ${d.n}건 · 신고가 ${d.hi}건</small></div><span class="cb${v.mj ? ' on' : ''}">✓</span></div>` : '';
   for (const [k, pc] of TYPES) {
     const rs = d.rows[k], sel = rs.filter(r => set.has(r.id)).length, open = ST.open[k] || rs.length <= SHOWN + 1;
@@ -1006,7 +1007,8 @@ function auDraw() {
   $('aamt').value = AU.am.t; $('agap').value = String(AU.gap);
   const ts = `매일 ${AU.am.t} 한 번`;   // 하루 한 번 (예전 오전·오후 두 칸 중 오전 칸만 씀)
   $('aus').textContent = AU.on ? (ts ? `켜짐 · ${ts}` : '켜짐 · 시각을 하나 이상 켜 주세요') : '꺼짐 · 버튼을 눌러야 올라가요';
-  document.querySelector('#p3 > .sub').innerHTML = `<b>${dday(kst())}</b> · ${AU.on ? (ts || '시각 없음') : '자동 업로드 꺼짐'}`;
+  const au = `<b>${dday(kst())}</b> · ${AU.on ? (ts || '시각 없음') : '자동 업로드 꺼짐'}`;
+  document.querySelector('#p3 > .sub').innerHTML = au; if (CAFE) $('dl').innerHTML = au;   // 카페 공유: 맨 위 제목 아래 줄 하나만
 }
 async function auLoad() {
   try { const r = await fetch(AUTH + '/api/cafe', { headers: { 'x-tok': LS.get('tok', '') } }); if (!r.ok) throw 0; AU = await r.json(); auDraw(); nvDraw(); }
@@ -1056,10 +1058,11 @@ async function unlock() {
 unlock();
 tabs(); draw();
 // 운영 센터에서 나눠 엶: '카톡방 공유'(주소 그대로) = ① 오늘의 공유 · ② 오픈톡 Check List 만, '카페 공유'(#cafe) = ③ 네이버카페만
-const CAFE = location.hash === '#cafe';
 $('pg').querySelector('[data-p="3"]').hidden = !CAFE;
 if (CAFE) {
   $('pg').style.display = 'none';
+  document.querySelector('#p3 > h2').hidden = document.querySelector('#p3 > .sub').hidden = true;   // 제목 중복 — 맨 위 '카페 공유' 만
+  $('dl').textContent = '';
   document.title = '카페 공유'; document.querySelector('.hd h1').textContent = '카페 공유'; document.querySelector('#lock h1').textContent = '카페 공유';
   page(3);
 }
