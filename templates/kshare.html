@@ -1103,11 +1103,11 @@ $('nvadd').onclick = () => {
 };
 $('nvl').addEventListener('click', async e => {   // 테스트: 그 게시판에 글자만 짧은 글 1개 (방식별로 차례로 · 성공하면 멈춤) → 결과를 아래에
   const x = e.target.closest('[data-try]'); if (!x) return; const c = cafesOf()[+x.dataset.try]; if (!c) return;
-  if (!confirm(`'${c.n}' 게시판에 테스트 글(글자만) 1개를 올려 볼까요? 성공하면 그 글은 지워도 돼요.`)) return;
+  if (!confirm(`'${c.n}' 게시판에 사진 위치 테스트 글 1개를 올려 볼까요? (글 사이에 그림 2개) 확인 후 그 글은 지워도 돼요.`)) return;
   $('nvh').textContent = '테스트 중…';
-  try { const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m);
+  try { const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('t', 'img');
     const j = await (await fetch(NVA + '/naver/try', { method: 'POST', headers: nvHd(), body: fd })).json();
-    $('nvh').textContent = j.res ? j.res.map(r => `${r.v} ${r.st}${r.code ? ' ' + r.code : ''}${r.ok ? ' ✓성공' : r.msg ? ' ' + r.msg : ''}`).join(' / ') : '테스트 실패 ' + (j.error || '');
+    $('nvh').textContent = j.res ? j.res.map(r => `${r.v} ${r.st}${r.code ? ' ' + r.code : ''}${r.ok ? ' ✓올라감 — 카페에서 그림이 글 사이에 있는지 봐 주세요' : r.msg ? ' ' + r.msg : ''}`).join(' / ') : '테스트 실패 ' + (j.error || '');
   } catch (er) { $('nvh').textContent = '테스트 요청 실패'; }
 });
 $('nvl').onclick = e => { const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
