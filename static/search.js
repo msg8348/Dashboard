@@ -549,10 +549,13 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     let cafe = false;
     try {   // 카페 글 링크 표시: 주소에서 지움 (복사·공유된 주소로 다시 세지 않게) · 들어온 곳 정보가 없을 때만 셈 (있으면 현황판이 그 주소로 셈)
       const u = new URL(location.href);
-      if (u.searchParams.get('from') === 'cafe') {
+      const fr = u.searchParams.get('from') || '';
+      if (/^cafe(-[a-z0-9-]{1,30})?$/.test(fr)) {   // cafe · cafe-busan 같은 카페별 꼬리표
         u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
         let rh = ''; try { rh = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
         cafe = !rh;
+        // 카페별 유입: 꼬리표마다 세션에 1번 (카페 공유 '현황'에서 카페마다 오늘 들어온 수)
+        try { if (navigator.sendBeacon && !sessionStorage.getItem('ndp_fr_' + fr)) { sessionStorage.setItem('ndp_fr_' + fr, '1'); navigator.sendBeacon(PUSH_API + '/ev', 'fr|' + fr); } } catch (e) {}
       }
     } catch (e) {}
     if (!navigator.sendBeacon) return;
