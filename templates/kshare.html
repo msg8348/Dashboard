@@ -76,6 +76,7 @@
   #rooms.ed .gr2,#rooms.ed .box h3{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
   .grip{flex:none;width:28px;text-align:center;color:#b0b8c1;font-size:20px;line-height:1}.box h3 .grip{margin-left:auto}
   .gr2,.box{position:relative}.drag{z-index:5;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.16);border-radius:12px;transition:box-shadow .15s}.gr2.drag{padding-left:8px;padding-right:8px;margin:0 -8px}
+  .rc{font-style:normal;margin-left:6px;color:var(--ink-2);font-weight:700}
   .gr2{padding:9px 0;border-top:1px solid #f2f4f7}.gr2:first-of-type{border-top:0}
   .hd2{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}.okt{font-weight:700;color:var(--ink-2)}.hd2 .t{flex:1;min-width:0}.hd2 .t small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
   .rn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 방·단지 이름이 길면 … (버튼 자리는 그대로) */
@@ -490,7 +491,7 @@ async function rooms() {
   const G = rgOrder(R);
   G.forEach((s, gi) => {
     const n = nm(s), fs = READY[s];
-    h += `<div class="box" data-s="${s}"><h3><span>${esc(n)}</span>`
+    h += `<div class="box" data-s="${s}"><h3><span>${esc(n)}<em class="rc">${by[s].length}곳</em></span>`
       + (EDIT ? (G.length > 1 ? '<span class="grip">≡</span>' : '')
         : `<span class="cnt">${ERR[s] ? '사진 만들기 실패' : fs ? fs.length + '장' : '준비 중…'}</span>`) + '</h3>'
       + by[s].map((r, ri) => { const st = STEP[r.id], ok = fs && fs.length, pm = parts(s, 'mj'), po = parts(s, 'one'), x = (S.x || {})[r.id] || {};
