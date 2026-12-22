@@ -809,6 +809,16 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const H = { Authorization: 'Bearer ' + at }, res = [];
+    if (String(f.get('t') || '') === 'img') {   // 시험: 사진을 파일로 첨부하지 않고 본문에 인터넷 주소로 넣으면 그 자리에 보이는지 (글 → 그림 → 글 → 링크 건 그림 → 글)
+      const im = "<img src='https://nextdoorprice.com/og.png?v=2' />";
+      const c = `<p>① 첫 번째 글줄이에요.</p><p>${im}</p><p>② 그림 사이 글줄이에요.</p><p><a href='https://nextdoorprice.com'>${im}</a></p><p>③ 마지막 글줄이에요. (옆집얼마 사진 위치 시험 · 지워도 돼요)</p>`;
+      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 위치 테스트')); d.append('content', encodeURIComponent(c));
+      const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, body: d }).catch(() => null);
+      const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
+      const e0 = (j.message && j.message.error) || {}, rs = (j.message || {}).result || {};
+      res.push({ v: 'img', st: r ? r.status : 0, code: e0.code || j.errorCode || '', msg: String(e0.msg || j.errorMessage || raw.slice(0, 80)).slice(0, 80), ok: !!rs.articleId, url: rs.articleUrl || '' });
+      return out({ res });
+    }
     const me = await fetch('https://openapi.naver.com/v1/nid/me', { headers: H }).catch(() => null);
     res.push({ v: 'token', st: me ? me.status : 0 });
     const s = '옆집얼마 연결 테스트', c = '연결 테스트 글이에요. 지워도 돼요.';
