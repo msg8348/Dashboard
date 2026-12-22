@@ -78,6 +78,15 @@ jobs:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
           if [ -n "$FCM_SERVICE_ACCOUNT" ]; then printf '%s' "$FCM_SERVICE_ACCOUNT" | $WRANGLER secret put FCM_SERVICE_ACCOUNT >/dev/null && echo "FCM_SERVICE_ACCOUNT 설정"; else echo "FCM_SERVICE_ACCOUNT 없음 — 안드로이드 알림 꺼짐"; fi
+      - name: 네이버 카페 글쓰기 키 (GitHub Secrets → Worker secret, 없으면 연결 버튼만 안내)
+        env:
+          NAVER_CAFE_CLIENT_ID: ${{ secrets.NAVER_CAFE_CLIENT_ID }}
+          NAVER_CAFE_CLIENT_SECRET: ${{ secrets.NAVER_CAFE_CLIENT_SECRET }}
+        run: |
+          for k in NAVER_CAFE_CLIENT_ID NAVER_CAFE_CLIENT_SECRET; do
+            v="${!k}"
+            if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — 네이버 카페 글쓰기 꺼짐"; fi
+          done
       - name: 확인
         run: |
           sleep 5

@@ -9,6 +9,8 @@
 // - 알림 서명 키(VAPID)는 처음 요청 때 만들어 KV 에 보관 (밖으로 나가는 건 공개키뿐)
 // - 카카오 로그인(/auth/kakao) + 관심단지 저장(/me/fav)·조건 저장(/me/data): 카카오 회원번호는 해시로만, 관심단지·비교 단지 주소와 AI단지추천 입력값만 KV 에 보관
 //   (secret: KAKAO_REST_KEY, 선택 KAKAO_CLIENT_SECRET · 카카오 개발자 콘솔 Redirect URI = 이 Worker 의 /auth/kakao/cb)
+// - 네이버 카페 글쓰기(/naver/…): 운영자(카페 공유 도우미 비밀번호 로그인)만 — 네이버 로그인 토큰은 D1(naver_tok)에만
+//   (secret: NAVER_CAFE_CLIENT_ID · NAVER_CAFE_CLIENT_SECRET · 네이버 개발자센터 Callback URL = 이 Worker 의 /naver/callback)
 // 배포: .github/workflows/Push.yml (wrangler)
 
 const SITE = 'https://nextdoorprice.com';
@@ -34,6 +36,7 @@ export default {
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
+      if (url.pathname.startsWith('/naver/')) return await naver(req, env, url);   // 네이버 카페 글쓰기 (운영자 전용)
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
       if (url.pathname === '/sub' && req.method === 'POST') {   // 알림 켜기·관심단지 변경 저장 (12.13 #693 정리 때 실수로 빠졌던 것 복구)
@@ -684,4 +687,94 @@ async function appleAuth(req, env, url, json) {
     return Response.redirect(SITE + back + '#ndp_login=' + tok + '&p=apple', 303);
   }
   return new Response('not found', { status: 404 });
+}
+
+// ---------- 네이버 카페 글쓰기 (운영자 전용) ----------
+// POST /naver/start   → 네이버 로그인 주소 (state 는 KV 10분)        GET /naver/callback → 토큰 저장 후 '연결됐어요' 창
+// GET  /naver/status  → 연결 여부·별명                              POST /naver/off     → 연결 끊기 (토큰 삭제)
+// POST /naver/post    → 카페 글쓰기 (multipart: club, menu, subject, content, image… · 본문의 <img src='#0'> 자리에 첨부 사진 순서대로)
+// 운영자 확인: 현황 서버와 같은 D1 의 비밀번호 로그인 세션(auth_sess) — 요청 머리글 x-tok
+const NV_ORIGINS = ['https://nextdoorprice.com', 'https://www.nextdoorprice.com'];
+const NV_CB = 'https://nextdoorprice-push.newreds22.workers.dev/naver/callback';
+const nvHex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function nvSess(env, tok) {
+  if (!env.HITS || !/^[\w-]{30,80}$/.test(tok || '')) return false;
+  try { const r = await env.HITS.prepare('SELECT exp FROM auth_sess WHERE h = ?1').bind(await nvHex('s|' + tok)).first(); return !!(r && r.exp > Date.now()); } catch (e) { return false; }
+}
+async function nvDb(env) {
+  await env.HITS.batch([
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS naver_tok (id INTEGER PRIMARY KEY, v TEXT NOT NULL)'),
+    env.HITS.prepare('CREATE TABLE IF NOT EXISTS naver_post (t INTEGER NOT NULL, club TEXT, menu TEXT, subject TEXT, url TEXT, err TEXT)'),
+  ]);
+}
+async function nvGet(env) { const r = await env.HITS.prepare('SELECT v FROM naver_tok WHERE id = 1').first(); return r ? JSON.parse(r.v) : null; }
+const nvPut = (env, v) => env.HITS.prepare('INSERT INTO naver_tok (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
+async function nvAccess(env) {   // 접근 토큰 (만료 5분 전이면 새로 받음)
+  const t = await nvGet(env);
+  if (!t) return null;
+  if (t.exp - Date.now() > 300e3) return t.at;
+  const q = new URLSearchParams({ grant_type: 'refresh_token', client_id: env.NAVER_CAFE_CLIENT_ID, client_secret: env.NAVER_CAFE_CLIENT_SECRET, refresh_token: t.rt });
+  const j = await (await fetch('https://nid.naver.com/oauth2.0/token?' + q)).json().catch(() => ({}));
+  if (!j.access_token) return null;
+  await nvPut(env, { ...t, at: j.access_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 });
+  return j.access_token;
+}
+const nvPage = (msg, ok) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>네이버 연결</title>
+<body style="font-family:-apple-system,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;color:#191f28">
+<div><div style="font-size:44px">${ok ? '✅' : '⚠️'}</div><p style="font-size:17px;font-weight:700">${msg}</p><p style="color:#8b95a1;font-size:14px">이 창을 닫고 카페 공유 화면으로 돌아가세요.</p></div>
+<script>try{opener&&opener.postMessage({naver:${ok ? 1 : 0}},'https://nextdoorprice.com');setTimeout(()=>close(),1200)}catch(e){}</script></body>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+async function naver(req, env, url) {
+  const o = req.headers.get('Origin') || '';
+  const cors = NV_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-tok', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
+  const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const keyOk = !!(env.NAVER_CAFE_CLIENT_ID && env.NAVER_CAFE_CLIENT_SECRET);
+  await nvDb(env);
+  if (url.pathname === '/naver/callback') {
+    if (!keyOk) return nvPage('네이버 키가 아직 서버에 없어요', false);
+    const code = url.searchParams.get('code') || '', st = url.searchParams.get('state') || '';
+    if (!code || !/^[\w-]{20,80}$/.test(st) || !(await env.SUBS.get('nvst:' + st))) return nvPage(url.searchParams.get('error') ? '연결을 취소했어요' : '연결 시간이 지났어요. 다시 눌러 주세요', false);
+    await env.SUBS.delete('nvst:' + st);
+    const q = new URLSearchParams({ grant_type: 'authorization_code', client_id: env.NAVER_CAFE_CLIENT_ID, client_secret: env.NAVER_CAFE_CLIENT_SECRET, code, state: st });
+    const j = await (await fetch('https://nid.naver.com/oauth2.0/token?' + q)).json().catch(() => ({}));
+    if (!j.access_token || !j.refresh_token) return nvPage('네이버 연결에 실패했어요', false);
+    let nick = '';
+    try { const me = await (await fetch('https://openapi.naver.com/v1/nid/me', { headers: { Authorization: 'Bearer ' + j.access_token } })).json(); nick = String((me.response || {}).nickname || '').slice(0, 30); } catch (e) {}
+    await nvPut(env, { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000, nick, t: Date.now() });
+    return nvPage(`네이버 연결됐어요${nick ? ` (${nick})` : ''}`, true);
+  }
+  if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
+  if (url.pathname === '/naver/status') {
+    const t = keyOk ? await nvGet(env) : null;
+    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post ORDER BY t DESC LIMIT 30').all().catch(() => ({ results: [] }));
+    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [] });
+  }
+  if (req.method !== 'POST') return out({ error: 'bad' }, 405);
+  if (!keyOk) return out({ error: 'nokey' }, 503);
+  if (url.pathname === '/naver/start') {
+    const st = crypto.randomUUID().replace(/-/g, '');
+    await env.SUBS.put('nvst:' + st, '1', { expirationTtl: 600 });
+    const q = new URLSearchParams({ response_type: 'code', client_id: env.NAVER_CAFE_CLIENT_ID, redirect_uri: NV_CB, state: st });
+    return out({ url: 'https://nid.naver.com/oauth2.0/authorize?' + q });
+  }
+  if (url.pathname === '/naver/off') { await env.HITS.prepare('DELETE FROM naver_tok WHERE id = 1').run(); return out({ ok: true }); }
+  if (url.pathname === '/naver/post') {
+    const f = await req.formData().catch(() => null);
+    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), content = String(f && f.get('content') || '');
+    if (!/^\d{1,12}$/.test(club) || !/^\d{1,8}$/.test(menu) || !subject.trim() || !content.trim()) return out({ error: 'bad' }, 400);
+    const at = await nvAccess(env);
+    if (!at) return out({ error: 'login' }, 401);
+    const fd = new FormData();   // 네이버 카페 API: 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
+    fd.append('subject', encodeURIComponent(subject));
+    fd.append('content', encodeURIComponent(content));
+    const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
+    ims.forEach((x, i) => fd.append('image', x, x.name || `image${i}.png`));
+    const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
+    const j = await r.json().catch(() => ({}));
+    const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
+    const err = r.ok && link ? '' : String((j.errorMessage || (j.message && j.message.error && j.message.error.msg) || j.message || r.status)).slice(0, 200);
+    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(Date.now(), club, menu, subject, link, err).run();
+    return err ? out({ error: err }, 502) : out({ ok: true, url: link });
+  }
+  return out({ error: 'bad' }, 404);
 }
