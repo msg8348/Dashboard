@@ -167,7 +167,7 @@
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
-  .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}
+  .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}.cfm .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cfm .hd .sub{margin:0;text-align:right;white-space:nowrap}.cfm .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cfm .hd .sub{margin:0;text-align:right;white-space:nowrap}
   .fr{color:var(--teal);font-weight:700}
   a.pl{display:block;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}a.pl:active{color:var(--blue)}
   #csttab{display:grid;grid-template-columns:repeat(4,1fr)}#csttab button{padding-left:0;padding-right:0}
@@ -1000,6 +1000,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q);
+    if (im.classList.contains('mji') && q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));   // 주요거래 큰 사진 위 빈 줄
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
@@ -1218,7 +1219,7 @@ function auDraw() {
   $('aamt').value = AU.am.t; $('agap').value = String(AU.gap);
   const ts = `매일 ${AU.am.t} 한 번`;   // 하루 한 번 (예전 오전·오후 두 칸 중 오전 칸만 씀)
   $('aus').textContent = AU.on ? (ts ? `켜짐 · ${ts}` : '켜짐 · 시각을 하나 이상 켜 주세요') : '꺼짐 · 버튼을 눌러야 올라가요';
-  const au = `<b>${dday(kst())}</b> · ${AU.on ? (ts || '시각 없음') : '자동 업로드 꺼짐'}`;
+  const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · ${AU.am.t}</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
   document.querySelector('#p3 > .sub').innerHTML = au; if (CAFE) $('dl').innerHTML = au;   // 카페 공유: 맨 위 제목 아래 줄 하나만
 }
 async function auLoad() {
