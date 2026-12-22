@@ -70,9 +70,11 @@
   .st{flex:none;font:inherit;font-size:13px;font-weight:800;border:0;border-radius:99px;padding:6px 13px;cursor:pointer}
   .st.todo{background:var(--amber-bg);color:var(--amber)}.st.done{background:var(--teal-bg);color:var(--teal)}.st:disabled{opacity:.5}
   .st.del{background:var(--red-bg);color:var(--red)}
-  .gr .st{padding:9px 13px;font-size:14px}.st.todo.on{background:var(--amber);color:#fff}
+  .gr .st{padding:9px 0;font-size:14px;border-radius:9px;text-align:center;white-space:nowrap}   /* 둥근 직사각형 · 글자가 바뀌어도 같은 폭 */
+  .gr .st.sm{width:106px;background:#e8f0ff;color:#2f5fd0}.gr .st.sm.on{background:#2f5fd0;color:#fff}   /* 주요거래 따로: 파랑 */
+  .gr .st.so{width:76px;background:var(--teal-bg);color:var(--teal)}.gr .st.so.on{background:var(--teal);color:#fff}   /* 하나씩: 초록 */
   .okb{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid #d5dae1;background:#fff;color:transparent;font:inherit;font-size:12px;font-weight:900;cursor:pointer;padding:0}
-  .okb.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .okb.on{background:#4e5968;border-color:#4e5968;color:#fff}
   .btn2{display:block;width:100%;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:12px;padding:13px 0;background:#e9ecf1;color:var(--ink);cursor:pointer;margin-top:10px}
   .note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:12px 4px 0}
   .dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:20}
@@ -475,8 +477,8 @@ async function rooms() {
         const sub = S.r[r.id] ? S.r[r.id] + ' 보냄' : st ? (st.m === 'mj' ? '주요거래 보냄 · 카드 차례' : `${st.i}/${po.length}장 보냄`) : '아직';
         return `<div class="gr"><div class="t">${esc(r.n)}<small>${sub}</small></div>`
         + (EDIT ? `<button type="button" class="st del" data-del="${r.id}">삭제</button>`
-          : `<button type="button" class="st todo${st && st.m === 'mj' ? ' on' : ''}" data-go="${r.id}" data-m="mj"${ok ? '' : ' disabled'}>${st && st.m === 'mj' ? `카드 ${pm[1] ? pm[1].length : 0}장 ›` : '주요거래 따로'}</button>`
-          + `<button type="button" class="st todo${st && st.m === 'one' ? ' on' : ''}" data-go="${r.id}" data-m="one"${ok ? '' : ' disabled'}>${st && st.m === 'one' ? `${st.i + 1}/${po.length}` : '하나씩'}</button>`
+          : `<button type="button" class="st sm${st && st.m === 'mj' ? ' on' : ''}" data-go="${r.id}" data-m="mj"${ok ? '' : ' disabled'}>${st && st.m === 'mj' ? `카드 ${pm[1] ? pm[1].length : 0}장 ›` : '주요거래 따로'}</button>`
+          + `<button type="button" class="st so${st && st.m === 'one' ? ' on' : ''}" data-go="${r.id}" data-m="one"${ok ? '' : ' disabled'}>${st && st.m === 'one' ? `${st.i + 1}/${po.length}` : '하나씩'}</button>`
           + `<button type="button" class="okb${S.r[r.id] ? ' on' : ''}" data-ok="${r.id}" aria-label="완료">✓</button>`) + '</div>'; }).join('') + '</div>';
   }
   $('rooms').innerHTML = h;
