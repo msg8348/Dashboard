@@ -790,7 +790,7 @@ async function naver(req, env, url) {
   if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
   if (url.pathname === '/naver/status') {
     const t = keyOk ? await nvGet(env) : null;
-    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post ORDER BY t DESC LIMIT 30').all().catch(() => ({ results: [] }));
+    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
     return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [] });
   }
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
