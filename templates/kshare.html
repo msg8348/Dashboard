@@ -142,7 +142,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .cbt{display:flex;gap:6px;margin-top:10px}.cbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:11px 0;cursor:pointer}.cbt button:disabled{opacity:.45}
   .cfl{display:block;font-size:13px;font-weight:800;margin-top:12px}.cfl input{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:150px;margin-left:6px}.cfl small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
@@ -528,7 +528,7 @@ function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비
   }
   if (r.k === 'pre' && r.sup && r.pc) b = `손바뀜 ${HL(Math.round(r.pc / r.sup * 100) + '%')} (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
   else if (r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${wonT(r.j)}, 갭 ${wonT(r.p - r.j)} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
-  return [a, b].filter(Boolean).join('<br>');
+  return [a, b].filter(Boolean).map(x => '&nbsp;&nbsp;&nbsp;&nbsp;• ' + x).join('<br>');   // 줄마다 점 · '1. 단지명' 번호 뒤 글자에 맞춰 들여쓰기
 }
 // 주간: 지난주 화~토 공개분 (그 지역 오늘 페이지 + 지난 날짜 페이지를 합침)
 function weekRange() {
@@ -681,7 +681,7 @@ function subBrief(s, h) {   // 청약 페이지의 '이미지 저장'(브리핑)
         const w = f.contentWindow;
         if (w && w.briefFile && (w.document.getElementById('nm') || n > 25)) {
           go = true; await new Promise(r => setTimeout(r, 600));
-          const x = await w.briefFile(h); end(await fit1mb(x).catch(() => x)); return;
+          const x = await w.briefFile(h); end({ b: await fit1mb(x).catch(() => x), m: await subMap(h, w.BRMAP) }); return;
         }
       } catch (e) { end(null, e); return; }
       if (++n > 150) end(null);
@@ -689,6 +689,21 @@ function subBrief(s, h) {   // 청약 페이지의 '이미지 저장'(브리핑)
     document.body.appendChild(f);
   })).catch(e => { IMG.delete(k); throw e; }));
   return IMG.get(k);
+}
+async function subMap(h, mp) {   // 브리핑에 들어간 지도 그림 → 따로 한 장 (단지 이름표 + © NAVER Corp. 표시 그대로)
+  if (!mp) return null;
+  const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = mp[0]; });
+  const W = im.naturalWidth, H = im.naturalHeight, k = W / 400, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
+  c.font = `800 ${13 * k}px Pretendard, sans-serif`; const tw = c.measureText(h.n).width, pw = tw + 20 * k, ph = 26 * k, x = (W - pw) / 2, y = H / 2 - ph - 8 * k;
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.roundRect(x, y + 2 * k, pw, ph, 13 * k); c.fill();
+  c.fillStyle = '#7048e8'; c.beginPath(); c.roundRect(x, y, pw, ph, 13 * k); c.fill();
+  c.beginPath(); c.moveTo(W / 2 - 6 * k, y + ph - 1); c.lineTo(W / 2 + 6 * k, y + ph - 1); c.lineTo(W / 2, y + ph + 7 * k); c.fill();
+  c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(h.n, W / 2, y + ph / 2 + k);
+  c.font = `500 ${10 * k}px Pretendard, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'bottom';
+  c.fillStyle = 'rgba(255,255,255,.85)'; const cw = c.measureText('© NAVER Corp.').width; c.fillRect(W - cw - 12 * k, H - 18 * k, cw + 12 * k, 18 * k);
+  c.fillStyle = '#555'; c.fillText('© NAVER Corp.', W - 6 * k, H - 4 * k);
+  return new Promise(ok => cv.toBlob(b => ok(b ? new File([b], 'map.png', { type: 'image/png' }) : null), 'image/png'));
 }
 async function subDraw(s) {
   $('cpk').querySelector('h3 span').textContent = '올릴 청약 단지 고르기 · 접수 가까운 순';
@@ -717,7 +732,7 @@ async function subDraw(s) {
   const sch = DOT([L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')));
   // 분양가
   const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
-  const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '중도금 무이자' : h.mid === 'defer' ? '중도금 이자후불제' : '';
+  const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '<b class="rd">중도금 무이자</b>' : h.mid === 'defer' ? '<b class="rd">중도금 이자후불제</b>' : '';
   const extra = [sp ? `특공 ${sp.toLocaleString()}세대 · 일반 ${((h.tot || 0) - sp).toLocaleString()}세대` : '', mid].filter(Boolean).join(' · ');
   // 주변 시세: 59 → 84 → 그 밖의 크기 중 분양가 있는 첫 타입
   const near = h.near && typeof h.near === 'object' ? h.near : {};
@@ -731,7 +746,7 @@ async function subDraw(s) {
   const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
   const w1 = [P.st, P.sc, P.mt].filter(x => x && x[0]).map(x => `${esc(nmP(x))} ${x[1]}분`).join(' · ');
   const w2 = [P.ac ? `학원 ${P.ac}곳` : '', P.fd ? `음식점·카페 ${P.fd}곳` : ''].filter(Boolean).join(' · ');
-  IMGS.push({ id: 'brief', f: () => subBrief(s, h), name: `01_${tnm(h.n)}_브리핑` });
+  IMGS.push({ id: 'brief', f: () => subBrief(s, h).then(x => x.b), name: `01_${tnm(h.n)}_브리핑` }, { id: 'map', f: () => subBrief(s, h).then(x => x.m), name: `02_${tnm(h.n)}_지도` });
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약 글</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
@@ -741,20 +756,25 @@ async function subDraw(s) {
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
     ${nb}
     ${w1 || w2 ? `<div class="no">@. 입지 <span class="ft">걸어서</span></div><div class="sv">${DOT([w1, w2 ? '반경 500m ' + w2 : ''])}</div>` : ''}
+    <img class="mji" id="cmp" alt="${esc(h.n)} 위치 지도">
+    <div class="gap"><br></div>
     <a class="cl" href="${esc(sub)}">▶ ${esc(h.n)} 청약 정보 바로가기</a>
     ${h.url ? `<a class="cl" href="${esc(h.url)}">▶ 청약홈 입주자모집공고</a>` : ''}`;
   { let i = 0; $('post').querySelectorAll('.no').forEach(x => { x.firstChild.textContent = x.firstChild.textContent.replace('@.', `${++i}.`); }); }   // 소제목: 아이콘 대신 번호 + 굵게 (있는 칸만 차례로)
-  $('csave').textContent = '사진 저장 (1장)'; $('csave').disabled = false;
+  $('csave').textContent = '사진 저장 (2장)'; $('csave').disabled = false;
   $('cti').onchange = () => { const x = $('cti').value.trim(), p2 = LS.get('csub', {}); p2.t = p2.t || {}; if (x === subTitle(h)) delete p2.t[h.id]; else p2.t[h.id] = x; LS.set('csub', p2); };
   $('post').oninput = null;
   $('post').onclick = e => { if (e.target.closest('a')) e.preventDefault(); };
-  subBrief(s, h).then(f => { const im = $('cbr'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => { const im = $('cbr'); if (im) im.alt = '브리핑 이미지를 못 만들었어요'; });
+  subBrief(s, h).then(({ b: f, m }) => { const im = $('cbr'), mi = $('cmp'); if (!im || CS !== s) return; im.src = URL.createObjectURL(f);
+    if (m) mi.src = URL.createObjectURL(m); else { mi.remove(); IMGS.splice(IMGS.findIndex(x => x.id === 'map'), 1); $('csave').textContent = '사진 저장 (1장)'; } }, () => { const im = $('cbr'); if (im) im.alt = '브리핑 이미지를 못 만들었어요'; });
 }
 // 복사용 본문: 사진 자리는 [사진 N] 으로 표시 (카페 글쓰기에서 같은 순서로 사진을 넣음) · 링크는 살려서 붙여 넣어짐
 function bodyHTML() {
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im; a.replaceWith(Object.assign(document.createElement('p'), { textContent: `[사진 ${++n}]` })); });
+  p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
+  p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold;background-color:#c8f5d8'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
