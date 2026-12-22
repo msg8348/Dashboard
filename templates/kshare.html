@@ -557,14 +557,17 @@ function cafeOf(s, d) {   // 두세 단지 글: 고른 거래(순서대로) · �
 function cafeSave(s, d, v) { const all = LS.get('cafe2', {}); all[`${d.d}|${s}`] = v; for (const k of Object.keys(all)) if (k.split('|')[0] < weekRange()[0]) delete all[k]; LS.set('cafe2', all); }
 const wonT = p => p >= 1e4 ? `${+(Math.round(p / 1e3) / 10).toFixed(1)}억` : `${p.toLocaleString()}만`;   // 제목용 짧은 금액: 11억 7,752만 → 11.8억 (소수 둘째 자리에서 반올림 · 9억은 9억)
 const tPart = r => `${tnm(r.n)} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;
+const hiOk = (d, r) => r.up && (!d.wk || r.p >= 50000);   // 주간 신고가는 5억 이상만 (낮은 금액은 관심 적음)
 function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순, 같은 단지 빼고 최대 3
-  const src = [...d.all.filter(r => r.up), ...d.all.filter(r => !r.up)], out = [], names = new Set();
+  const src = [...d.all.filter(r => hiOk(d, r)), ...d.all.filter(r => !hiOk(d, r))], out = [], names = new Set();
   for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(tPart(r)); if (out.length === 3) break; }
   return out.join(' · ');
 }
 function listPick(d) {
-  const hi = d.all.filter(r => r.up).slice(0, 10);
-  const top = d.all.filter(r => !r.up && (r.ty === '84타입' || r.ty === '59타입')).slice(0, 3);
+  const hi = d.all.filter(r => hiOk(d, r)).slice(0, 10);
+  const top = d.wk   // 주간: 84타입 금액 상위 3 + 59타입 5억 이상 최대 3 (일간: 84·59 합쳐 상위 3)
+    ? [...d.all.filter(r => !r.up && r.ty === '84타입').slice(0, 3), ...d.all.filter(r => !r.up && r.ty === '59타입' && r.p >= 50000).slice(0, 3)]
+    : d.all.filter(r => !r.up && (r.ty === '84타입' || r.ty === '59타입')).slice(0, 3);
   const by = {};
   d.all.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
   const gus = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([g, rs]) => {
@@ -619,7 +622,7 @@ async function cafeDraw() {
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: '00_주요거래' });
     B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(nm(s))} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
-      ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건${d.all.filter(r => r.up).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map(r => cardBlock(s, r, v)).join('') : ''}
+      ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건${d.wk ? ' (5억 이상)' : ''}${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map(r => cardBlock(s, r, v)).join('') : ''}
       ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map(r => cardBlock(s, r, v)).join('') : ''}
       <div class="cap">📍 구별 상위 거래 Top 5</div>
       ${P.gus.map(([g, n, rs]) => `<div class="gu"><b>${esc(g)}</b> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${won(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('')}`;
