@@ -145,6 +145,11 @@
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
   .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
+  .clr{font:inherit;font-size:12px;font-weight:800;color:var(--muted);background:#f2f4f7;border:0;border-radius:7px;padding:3px 9px;margin-left:8px;cursor:pointer}
+  #csp{margin:2px 0 10px}
+  .post .one{padding:12px 0 16px;border-top:1px solid #eef0f3}.post .one:first-of-type{border-top:0}
+  .post .oh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:15.5px}.post .oh b{font-weight:900}.post .oi{flex:none;font-size:12px;font-weight:800;color:#fff;background:var(--ink);border-radius:6px;padding:2px 7px}
+  .post .ob2{display:flex;gap:6px;margin-top:8px}.post .ob2 button{flex:1;font:inherit;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 0;cursor:pointer}
   .cbt{display:flex;gap:6px;margin-top:10px}.cbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:11px 0;cursor:pointer}.cbt button:disabled{opacity:.45}
   .cfl{display:block;font-size:13px;font-weight:800;margin-top:12px}.cfl input{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:150px;margin-left:6px}.cfl small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
   .pk .cb{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #c3cad4;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;color:#fff}.pk .cb.on{background:#03c75a;border-color:#03c75a}
@@ -183,7 +188,7 @@
       <div class="tabs" id="ctabs"></div>
       <div class="sub2" id="cmode"><button type="button" data-m="two">두세 단지 글</button><button type="button" data-m="list">나열형 글</button><button type="button" data-m="sub">청약 글</button></div>
       <div class="sub2" id="cper" hidden><button type="button" data-w="0">일간 (오늘 공개분)</button><button type="button" data-w="1">주간 (지난주 화~토)</button></div>
-      <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt" id="ccnt"></span></h3><div id="cpick"></div></div>
+      <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
       <div class="cbt"><button type="button" id="ccti">제목 복사</button><button type="button" id="cbody">본문 복사</button><button type="button" id="csave">사진 저장</button></div>
       <label class="cfl">링크 꼬리표 <input id="cfrom" maxlength="30" autocomplete="off" spellcheck="false"><small>카페마다 다르게 (예: cafe-busan) → 현황에서 어느 카페로 들어왔는지 보여요</small></label>
@@ -511,7 +516,8 @@ let CS = ST.s;   // 지역
 const SITE = 'https://nextdoorprice.com';
 const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `${e}억 ${m.toLocaleString()}만` : `${e}억`) : `${m.toLocaleString()}만`; };
 const tnm = n => n.replace(/\(([^)]*)\)/g, (m, x) => /\d/.test(x) && /동/.test(x) ? '' : m).trim();   // 제목용: 한양8(81동한개동) → 한양8
-const CF = { m: LS.get('cmode', 'two'), w: null, from: LS.get('cfrom', 'cafe'), more: 30 };   // 글 종류 · 주간 여부 · 링크 꼬리표
+const CF = { m: LS.get('cmode', 'two'), w: null, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
+const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 한 건짜리 글 제목
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
@@ -601,6 +607,7 @@ async function cafeDraw() {
   [...$('cper').children].forEach(b => b.classList.toggle('on', +b.dataset.w === +CF.w));
   $('cper').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
   $('post').innerHTML = '<div class="empty">불러오는 중…</div>';
+  $('cclr').hidden = $('csp').hidden = true; $('ccti').hidden = $('cbody').hidden = false; $('cup').textContent = '카페에 올리기 · 네이버 연결 후 사용';
   if (CF.m === 'sub') return subDraw(s);
   $('cpk').querySelector('h3 span').textContent = '올릴 거래 고르기 · 고른 순서대로 글이 써져요';
   const d0 = await load(s); DATA_D[s] = d0.d;
@@ -609,7 +616,7 @@ async function cafeDraw() {
   IMGS.length = 0;
   if (!d.n) { $('cpick').innerHTML = ''; $('ccnt').textContent = ''; $('post').innerHTML = `<div class="empty">${d.wk ? '지난주 공개분을 못 찾았어요' : '오늘 신규 거래가 없어요'}</div>`; return; }
   const v = cafeOf(s, d), when = d.wk ? `${dday(d.ds[0])}~${dday(d.ds[4])}` : dday(d.d);
-  let T, B;
+  let T, B, SPL = null;
   if (two) {
     // 고르기: 금액순 목록 (신고가 표시) · 누른 순서대로 번호 · 최대 10
     const byId = new Map(d.all.map(r => [r.id, r])); v.ids = v.ids.filter(i => byId.has(i));
@@ -619,9 +626,12 @@ async function cafeDraw() {
       + (d.all.length > CF.more ? `<button type="button" class="more" id="cmore">더 보기 (${(d.all.length - CF.more).toLocaleString()}건 더)</button>` : '');
     $('ccnt').textContent = `${v.ids.length} / 10`;
     const cards = v.ids.map(i => byId.get(i));
+    $('cclr').hidden = !cards.length; $('csp').hidden = cards.length < 2;
+    [...$('csp').children].forEach(b => b.classList.toggle('on', +b.dataset.sp === +CF.sp));
+    if (CF.sp && cards.length > 1) SPL = cards;
     if (cards.length === 1) {   // 1곳만 고르면: 제목 '단지명 33평 11.8억 (신고가)' · 본문은 카드 한 장만
-      const r = cards[0], one = `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;
-      T = v.t || one;
+      const r = cards[0];
+      T = v.t || oneT(r);
       IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `01_${tnm(r.n)}` });
       B = `<a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>`;
     } else {
@@ -644,6 +654,25 @@ async function cafeDraw() {
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
     ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.<br><a href="${SITE}/${s}/${fromQ()}">옆집얼마 바로가기</a></div>`}`;
+  if (SPL) {   // 개별 글: 고른 건마다 글 하나 (제목 '단지명 N평 X억 (신고가)' + 카드 한 장) — 네이버 연결 뒤 '개별 올리기'로 N개 글이 올라감
+    IMGS.length = 0;
+    SPL.forEach((r, i) => IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(i + 1).padStart(2, '0')}_${tnm(r.n)}` }));
+    $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 개별 글 ${SPL.length}개</div>` + SPL.map((r, i) => `<div class="one"><div class="oh"><span class="oi">글 ${i + 1}</span><b>${esc(oneT(r))}</b></div>
+      <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
+      <div class="ob2"><button type="button" data-ct="${i}">제목 복사</button><button type="button" data-cs="${i}">사진 저장</button></div></div>`).join('');
+    $('ccti').hidden = $('cbody').hidden = true;
+    $('csave').textContent = `사진 모두 저장 (${IMGS.length}장)`; $('csave').disabled = false;
+    $('cup').textContent = `카페에 개별 올리기 (글 ${SPL.length}개) · 네이버 연결 후 사용`;
+    $('post').oninput = null;
+    $('post').onclick = e => {
+      const c = e.target.closest('[data-ct]'), sv = e.target.closest('[data-cs]');
+      if (c) return copy('', oneT(SPL[+c.dataset.ct]), c);
+      if (sv) return saveImgs([IMGS[+sv.dataset.cs]], sv);
+      if (e.target.closest('a')) e.preventDefault();
+    };
+    for (const it of IMGS) it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im) im.src = URL.createObjectURL(f); }, () => {});
+    return;
+  }
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = !IMGS.length;
   $('cti').onchange = () => {
     const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d);
@@ -804,10 +833,11 @@ async function copy(html, text, b) {
 }
 $('ccti').onclick = e => copy('', $('cti') ? $('cti').value.trim() : '', e.currentTarget);
 $('cbody').onclick = e => { const h = bodyHTML(), d = document.createElement('div'); d.innerHTML = h; copy(h, d.innerText, e.currentTarget); };
-$('csave').onclick = async e => {   // 글에 들어가는 순서대로 번호 붙여 저장 (아이폰은 사진 앱에 저장할 수 있게 공유창)
-  const b = e.currentTarget, o = b.textContent; b.textContent = '사진 만드는 중…';
+$('csave').onclick = e => saveImgs(IMGS, e.currentTarget);
+async function saveImgs(L, b) {   // 글에 들어가는 순서대로 번호 붙여 저장 (아이폰은 사진 앱에 저장할 수 있게 공유창)
+  const o = b.textContent; b.textContent = '사진 만드는 중…';
   try {
-    const fs = await Promise.all(IMGS.map(async it => { const f = await it.f(); return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type }); }));
+    const fs = await Promise.all(L.map(async it => { const f = await it.f(); return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type }); }));
     if (navigator.canShare && navigator.canShare({ files: fs })) await share(fs);
     else for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await new Promise(r => setTimeout(r, 300)); }
   } catch (e) {}
@@ -815,6 +845,8 @@ $('csave').onclick = async e => {   // 글에 들어가는 순서대로 번호 �
 };
 $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; CS = b.dataset.s; CF.more = 30; cafeDraw(); };
 $('cmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.m = b.dataset.m; LS.set('cmode', CF.m); cafeDraw(); };
+$('cclr').onclick = async () => { const s = CS, d = await load(s), v = cafeOf(s, d); v.ids = []; v.t = ''; cafeSave(s, d, v); CF.more = 30; cafeDraw(); };   // 고른 거래 비우기
+$('csp').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.sp = !!+b.dataset.sp; LS.set('csp', CF.sp); const y = scrollY; cafeDraw().then(() => scrollTo(0, y)); };
 $('cper').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.w = !!+b.dataset.w; cafeDraw(); };
 $('cfrom').onchange = () => { CF.from = $('cfrom').value.trim().replace(/[^\w-]/g, '') || 'cafe'; LS.set('cfrom', CF.from); cafeDraw(); };
 $('cpick').onclick = async e => {
