@@ -141,7 +141,7 @@
   .post .cm textarea:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off textarea{color:#b0b7c2;font-weight:500}.post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .cbt{display:flex;gap:6px;margin-top:10px}.cbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:11px 0;cursor:pointer}.cbt button:disabled{opacity:.45}
   .cfl{display:block;font-size:13px;font-weight:800;margin-top:12px}.cfl input{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:150px;margin-left:6px}.cfl small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
@@ -152,7 +152,7 @@
   /* 카드 이미지를 만드는 곳: 화면 뒤에 깔아 둠 (이미지에는 카드만 찍힘) */
   #rend{position:absolute;left:0;top:0;width:400px;z-index:0;padding:0 10px}
   #rend .tcard{margin:0 0 10px}
-  #mjf{position:absolute;left:0;top:0;width:420px;height:900px;border:0;z-index:0}
+  #mjf,#sbf{position:absolute;left:0;top:0;width:420px;height:900px;border:0;z-index:0}
 </style>
 </head>
 <body>
@@ -179,7 +179,7 @@
     <div class="sub2" id="cfs"><button type="button" class="on" data-c="st">게시 현황</button><button type="button" data-c="pv">지역별 미리보기</button></div>
     <div id="cpv" hidden>
       <div class="tabs" id="ctabs"></div>
-      <div class="sub2" id="cmode"><button type="button" data-m="two">두세 단지 글 (직접 고르기)</button><button type="button" data-m="list">나열형 글 (자동 업로드용)</button></div>
+      <div class="sub2" id="cmode"><button type="button" data-m="two">두세 단지 글</button><button type="button" data-m="list">나열형 글</button><button type="button" data-m="sub">청약 글</button></div>
       <div class="sub2" id="cper" hidden><button type="button" data-w="0">일간 (오늘 공개분)</button><button type="button" data-w="1">주간 (지난주 화~토)</button></div>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt" id="ccnt"></span></h3><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
@@ -200,11 +200,11 @@
     </div>
     <div class="sum"><div><b style="color:var(--teal)">7</b><small>올라감</small></div><div><b style="color:var(--red)">1</b><small>실패</small></div><div><b style="color:var(--muted)">2</b><small>예정</small></div></div>
     <div class="box"><h3><span>카페별 오늘</span><span class="cnt">10건 중 7건</span></h3>
-      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">오후 실패 · 하루 글 수 제한</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="no">오후 ✕</span></div></div>
-      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
-      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
+      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">오후 실패 · 하루 글 수 제한</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="no">오후 ✕</span></div></div>
+      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
+      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
     </div>
     <div class="box"><h3><span>최근 7일</span><span class="cnt">68 / 70건</span></h3>
       <div class="wk"><div><i></i>12</div><div><i></i>13</div><div><i class="p"></i>14</div><div><i></i>15</div><div><i></i>16</div><div><i class="p"></i>17</div><div><i class="z"></i>18</div></div>
@@ -597,8 +597,10 @@ async function cafeDraw() {
   $('ctabs').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${x === s ? 'on' : ''}">${esc(n)}</button>`).join('');
   [...$('cmode').children].forEach(b => b.classList.toggle('on', b.dataset.m === CF.m));
   [...$('cper').children].forEach(b => b.classList.toggle('on', +b.dataset.w === +CF.w));
-  $('cper').hidden = two; $('cpk').hidden = !two; $('cfrom').value = CF.from;
+  $('cper').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
   $('post').innerHTML = '<div class="empty">불러오는 중…</div>';
+  if (CF.m === 'sub') return subDraw(s);
+  $('cpk').querySelector('h3 span').textContent = '올릴 거래 고르기 · 고른 순서대로 글이 써져요';
   const d0 = await load(s); DATA_D[s] = d0.d;
   const d = !two && CF.w ? await loadWeek(s) : d0;
   if (s !== CS) return;
@@ -648,6 +650,103 @@ async function cafeDraw() {
   if ($('cmj')) mjImg(s, d0).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
   for (const it of IMGS) if (it.id !== 'mj') it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im) im.src = URL.createObjectURL(f); }, () => {});
 }
+// ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 세대수 타입 금액 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
+const SUBS = {};
+const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
+const mdW = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${'일월화수목금토'[t.getUTCDay()]})`; };
+const subFirst = h => { const c = h.sch || {}; return c.sp1 || c.r1a || c.rc1 || c.r2 || c.win || ''; };
+const subLast = h => { const c = h.sch || {}; return c.ct2 || c.ct1 || c.win || c.r2 || c.r1b || c.r1a || c.rc1 || ''; };
+function subTypes(h) {   // 크기별(59·84…) 묶음: [[크기, [타입…], 최고가(확장비 포함)]]
+  const bi = h.bal && h.bal._in, tp = t => (t[4] || 0) + (h.bal && !bi ? h.bal[t[0]] || 0 : 0), g = {};
+  (h.ty || []).forEach(t => { const k = String(Math.round(parseFloat(t[0]) || t[1])); (g[k] = g[k] || []).push(t); });
+  return Object.keys(g).sort((a, b) => a - b).map(k => [k, g[k], Math.max(...g[k].map(tp)), tp]);
+}
+function subTitle(h) {
+  const tys = subTypes(h).filter(x => x[2] > 0).map(([k, , p]) => `${k}타입 ${wonT(p)}`);
+  return `[청약정보] ${h.n} ${(h.tot || 0).toLocaleString()}세대${tys.length ? ' ' + tys.join(' · ') : ''}`;
+}
+function subBrief(s, h) {   // 청약 페이지의 '이미지 저장'(브리핑) 그림을 숨은 창에서 그대로 만들어 가져옴
+  const k = `sub|${s}|${h.id}`;
+  if (!IMG.has(k)) IMG.set(k, queue(() => new Promise((ok, no) => {
+    const f = document.createElement('iframe');
+    f.id = 'sbf'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.src = `/sub.html?s=${encodeURIComponent(s)}&ks=1&v=${V}#${encodeURIComponent(h.id)}`;
+    let n = 0, go = false;
+    const end = (x, e) => { clearInterval(t); f.remove(); x ? ok(x) : no(e || new Error('브리핑 이미지 실패')); };
+    const t = setInterval(async () => {
+      if (go) return;
+      try {
+        const w = f.contentWindow;
+        if (w && w.briefFile && (w.document.getElementById('nm') || n > 25)) {
+          go = true; await new Promise(r => setTimeout(r, 600));
+          const x = await w.briefFile(h); end(await fit1mb(x).catch(() => x)); return;
+        }
+      } catch (e) { end(null, e); return; }
+      if (++n > 150) end(null);
+    }, 200);
+    document.body.appendChild(f);
+  })).catch(e => { IMG.delete(k); throw e; }));
+  return IMG.get(k);
+}
+async function subDraw(s) {
+  $('cpk').querySelector('h3 span').textContent = '올릴 청약 단지 고르기 · 접수 가까운 순';
+  const all = await subLoad(s); if (s !== CS) return;
+  const today = kst(), hs = all.filter(h => subFirst(h) && subLast(h) >= today).sort((a, b) => subFirst(a).localeCompare(subFirst(b)));
+  const pick = LS.get('csub', {}), sel = hs.find(h => h.id === pick[s]) || null;
+  $('cpick').innerHTML = hs.length ? hs.map(h => `<div class="pk" data-sid="${esc(h.id)}"><span class="cb${sel && sel.id === h.id ? ' on' : ''}">${sel && sel.id === h.id ? '✓' : ''}</span><span class="n">${esc(h.n)} <span class="tg">${esc(h.g || '')}</span></span><b>${mdW(subFirst(h)).replace(/\(.\)/, '')}</b></div>`).join('') : '<div class="empty">지금 접수 중이거나 앞으로 접수할 청약 단지가 없어요</div>';
+  $('ccnt').textContent = `${hs.length}곳`;
+  IMGS.length = 0;
+  if (!sel) { $('post').innerHTML = '<div class="empty">위에서 청약 단지를 하나 골라 주세요</div>'; $('csave').textContent = '사진 저장'; $('csave').disabled = true; return; }
+  const h = sel, c = h.sch || {}, tys = subTypes(h), bld = String(h.b || '').replace(/\(주\)|㈜|주식회사/g, '').trim();
+  const sub = `${SITE}/sub.html?s=${s}&from=${encodeURIComponent(CF.from || 'cafe')}#${h.id}`;
+  // 소개
+  const kind = h.kind === '민영' ? '민간분양' : h.kind ? '공공분양' : '', mv = /^\d{6}$/.test(h.mv || '') ? `입주는 ${h.mv.slice(0, 4)}년 ${+h.mv.slice(4)}월 예정이고, ` : '';
+  const intro = `${esc(nm(s))} ${esc(h.g || '')} ${esc(h.d || '')}에 ${bld ? esc(josa(bld, '이', '가')) + ' ' : ''}짓는 ${(h.tot || 0).toLocaleString()}세대 ${kind} 아파트예요. ${mv}${h.reg && h.reg.length ? esc(h.reg.join('·')) + ' 지역' : '비규제 지역'}이에요.`;
+  // 일정
+  const r1a = c.r1a || c.rc1, L1 = [];
+  if (c.sp1) L1.push(`특별공급 ${mdW(c.sp1)}`);
+  const L2 = [];
+  if (r1a) L2.push(c.r1b && c.r1b !== r1a ? `1순위 해당지역 ${mdW(r1a)} · 기타지역 ${mdW(c.r1b)}` : `1순위 ${mdW(r1a)}`);
+  if (c.r2) L2.push(`2순위 ${mdW(c.r2)}`);
+  const L3 = [];
+  if (c.win) L3.push(`당첨 발표 ${mdW(c.win)}`);
+  if (c.ct1) L3.push(`계약 ${mdW(c.ct1)}${c.ct2 && c.ct2 !== c.ct1 ? '~' + mdW(c.ct2) : ''}`);
+  const sch = [L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')).join('<br>');
+  // 분양가
+  const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
+  const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '중도금 무이자' : h.mid === 'defer' ? '중도금 이자후불제' : '';
+  const extra = [sp ? `특공 ${sp.toLocaleString()}세대 · 일반 ${((h.tot || 0) - sp).toLocaleString()}세대` : '', mid].filter(Boolean).join(' · ');
+  // 주변 시세: 59 → 84 → 그 밖의 크기 중 분양가 있는 첫 타입
+  const near = h.near && typeof h.near === 'object' ? h.near : {};
+  const cg = ['59', '84', ...tys.map(x => x[0])].find(k => tys.some(x => x[0] === k && x[2] > 0) && (near[k] || []).length);
+  let nb = '';
+  if (cg) {
+    const nr = near[cg].slice(0, 3), my = tys.find(x => x[0] === cg)[2], df = my - nr[0][2];
+    nb = `<div class="cap">📊 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${nr.map((x, i) => `${i + 1}. ${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`).join('<br>')}<br>→ 분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}</div>`;
+  }
+  // 입지
+  const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
+  const w1 = [P.st, P.sc, P.mt].filter(x => x && x[0]).map(x => `${esc(nmP(x))} ${x[1]}분`).join(' · ');
+  const w2 = [P.ac ? `학원 ${P.ac}곳` : '', P.fd ? `음식점·카페 ${P.fd}곳` : ''].filter(Boolean).join(' · ');
+  IMGS.push({ id: 'brief', f: () => subBrief(s, h), name: `01_${tnm(h.n)}_브리핑` });
+  const T = (pick.t && pick.t[h.id]) || subTitle(h);
+  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약 글</div>
+    <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
+    <div class="bd">${intro}</div>
+    <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
+    ${sch ? `<div class="cap">📅 청약 일정</div><div class="sv">${sch}</div>` : ''}
+    ${rows.length ? `<div class="cap">💰 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${rows.join('<br>')}${extra ? '<br>' + extra : ''}</div>` : ''}
+    ${nb}
+    ${w1 || w2 ? `<div class="cap">🚶 입지 <span class="ft">걸어서</span></div><div class="sv">${[w1, w2 ? '반경 500m ' + w2 : ''].filter(Boolean).join('<br>')}</div>` : ''}
+    <a class="cl" href="${esc(sub)}">▶ ${esc(h.n)} 청약 정보 바로가기</a>
+    ${h.url ? `<a class="cl" href="${esc(h.url)}">▶ 청약홈 입주자모집공고</a>` : ''}`;
+  $('csave').textContent = '사진 저장 (1장)'; $('csave').disabled = false;
+  $('cti').onchange = () => { const x = $('cti').value.trim(), p2 = LS.get('csub', {}); p2.t = p2.t || {}; if (x === subTitle(h)) delete p2.t[h.id]; else p2.t[h.id] = x; LS.set('csub', p2); };
+  $('post').oninput = null;
+  $('post').onclick = e => { if (e.target.closest('a')) e.preventDefault(); };
+  subBrief(s, h).then(f => { const im = $('cbr'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => { const im = $('cbr'); if (im) im.alt = '브리핑 이미지를 못 만들었어요'; });
+}
 // 복사용 본문: 사진 자리는 [사진 N] 으로 표시 (카페 글쓰기에서 같은 순서로 사진을 넣음) · 링크는 살려서 붙여 넣어짐
 function bodyHTML() {
   const p = $('post').cloneNode(true); let n = 0;
@@ -660,6 +759,7 @@ function bodyHTML() {
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
   p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
+  p.querySelectorAll('.cl').forEach(a => { const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });   // 링크마다 한 줄
   return p.innerHTML;
 }
 async function copy(html, text, b) {
@@ -689,6 +789,7 @@ $('cfrom').onchange = () => { CF.from = $('cfrom').value.trim().replace(/[^\w-]/
 $('cpick').onclick = async e => {
   if (e.target.id === 'cmore') { CF.more += 30; const y = scrollY; await cafeDraw(); scrollTo(0, y); return; }
   const el = e.target.closest('.pk'); if (!el || el.classList.contains('off')) return;
+  if (el.dataset.sid) { const p2 = LS.get('csub', {}); p2[CS] = p2[CS] === el.dataset.sid ? '' : el.dataset.sid; LS.set('csub', p2); const y = scrollY; await cafeDraw(); scrollTo(0, y); return; }   // 청약 글: 1곳만
   const s = CS, d = await load(s), v = cafeOf(s, d), i = v.ids.indexOf(el.dataset.id);
   if (i >= 0) v.ids.splice(i, 1); else if (v.ids.length < 10) v.ids.push(el.dataset.id);
   cafeSave(s, d, v); const y = scrollY; await cafeDraw(); scrollTo(0, y);

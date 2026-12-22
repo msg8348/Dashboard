@@ -760,7 +760,9 @@ window.addEventListener('ndpfavset', () => document.querySelectorAll('#cards .fv
 route();
 setTimeout(() => { const on = document.querySelector('#rg button.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 300);
 </script>
-<script src="search.js?v={{ today }}{{ AV }}"></script>
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
+<script>   // ?ks=1: 카페 공유 도우미가 브리핑 이미지만 만들려고 숨겨서 연 것 — 방문·체류 집계와 검색 스크립트는 건너뜀
+if (!/[?&]ks=1\b/.test(location.search)) document.write('<script src="search.js?v={{ today }}{{ AV }}"><\/script>'
+  + '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "abacec54a0cc4c2a9c18d8b390e67068"}\'><\/script>');
+</script>
 </body>
 </html>
