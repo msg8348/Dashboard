@@ -910,7 +910,7 @@ function nvDraw() {
   $('nvs').textContent = st;
   $('nvc').disabled = !!NV.err || !NV.key; $('nvc').textContent = NV.on ? '끊기' : '연결하기'; $('nvc').classList.toggle('off', !!NV.on);
   const cs = cafesOf();
-  $('nvl').innerHTML = cs.map((c, i) => `<div class="cf"><div class="t">${esc(c.n || '카페 ' + c.c)}<small>${esc(rgN(c))} · 꼬리표 ${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-del="${i}">삭제</button></div>`).join('');
+  $('nvl').innerHTML = cs.map((c, i) => `<div class="cf"><div class="t">${esc(c.n || '카페 ' + c.c)}<small>${esc(rgN(c))} · 꼬리표 ${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-try="${i}">테스트</button><button type="button" data-del="${i}">삭제</button></div>`).join('');
   $('nvr').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${NVR.has(x) ? 'on' : ''}">${esc(n)}</button>`).join('');
   stDraw();
   const f0 = CF.from; nvSel();
@@ -966,6 +966,15 @@ $('nvadd').onclick = () => {
   $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
   auSave();
 };
+$('nvl').addEventListener('click', async e => {   // 테스트: 그 게시판에 글자만 짧은 글 1개 (방식별로 차례로 · 성공하면 멈춤) → 결과를 아래에
+  const x = e.target.closest('[data-try]'); if (!x) return; const c = cafesOf()[+x.dataset.try]; if (!c) return;
+  if (!confirm(`'${c.n}' 게시판에 테스트 글(글자만) 1개를 올려 볼까요? 성공하면 그 글은 지워도 돼요.`)) return;
+  $('nvh').textContent = '테스트 중…';
+  try { const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m);
+    const j = await (await fetch(NVA + '/naver/try', { method: 'POST', headers: nvHd(), body: fd })).json();
+    $('nvh').textContent = j.res ? j.res.map(r => `${r.v} ${r.st}${r.code ? ' ' + r.code : ''}${r.ok ? ' ✓성공' : r.msg ? ' ' + r.msg : ''}`).join(' / ') : '테스트 실패 ' + (j.error || '');
+  } catch (er) { $('nvh').textContent = '테스트 요청 실패'; }
+});
 $('nvl').onclick = e => { const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
 $('ccafe').onchange = () => { const m = LS.get('ccafe2', {}); m[CS] = $('ccafe').value; LS.set('ccafe2', m); cafeDraw(); };
 let NVF = '';   // 지역으로 자동으로 넣은 꼬리표 (직접 고치면 그대로 둠)
