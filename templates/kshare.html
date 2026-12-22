@@ -244,6 +244,7 @@
       </div>
       <button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button>
       <div class="cupr" id="cupr"></div>
+      <button type="button" class="btn2" id="qtest" hidden style="margin-top:8px">[임시] 주요거래 사진 화질 테스트 올리기</button>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
       <div class="cbt"><button type="button" id="ccti">제목 복사</button><button type="button" id="cbody">본문 복사</button><button type="button" id="csave">사진 저장</button></div>
@@ -799,7 +800,7 @@ async function cafeDraw() {
   $('ctabs').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${x === s ? 'on' : ''}">${esc(n)}</button>`).join('');
   [...$('cmode').children].forEach(b => b.classList.toggle('on', b.dataset.m === CF.m));
   [...$('cper').children].forEach(b => b.classList.toggle('on', +b.dataset.w === +CF.w));
-  $('cper').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
+  $('cper').hidden = CF.m !== 'list'; if ($('qtest')) $('qtest').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
   $('post').innerHTML = '<div class="empty">불러오는 중…</div>';
   $('cclr').hidden = $('csp').hidden = true; $('ccti').hidden = $('cbody').hidden = false; CF.spn = 0; if (!$('cup').dataset.busy) nvSel(); cupState();
   if (CF.m === 'sub') return subDraw(s);
@@ -1186,6 +1187,29 @@ async function nvPost(c, subject, content, files) {
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
 }
+// ---------- [임시 · 12.23] 카페 사진 화질 비교: 주요거래 사진을 크기·형식 5가지로 한 글에 올려 네이버에서 어느 게 선명한지 봄 (고르면 지움) ----------
+async function qVar(bm, w, type, q) {
+  const cv = document.createElement('canvas'); cv.width = Math.min(w, bm.width); cv.height = Math.round(bm.height * cv.width / bm.width);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, cv.width, cv.height);
+  const b = await new Promise(r => cv.toBlob(r, type, q)); return new File([b], 'q.' + (type === 'image/png' ? 'png' : 'jpg'), { type });
+}
+$('qtest').onclick = async () => {
+  const c = selCafes()[0], it = IMGS.find(x => x.id === 'mj');
+  if (!c || !it) return alert('주요거래 미리보기에서 카페를 하나 골라 주세요');
+  if (!confirm(`'${c.n || c.c}' 에 화질 비교 글 1개를 올려요 (사진 5장)`)) return;
+  const st = $('cupr'); st.textContent = '사진 만드는 중…';
+  try {
+    const f = await it.f(), o = f.orig || f, bm = await createImageBitmap(o);
+    const V = [['A. 지금 방식 (1MB 맞춤 JPEG)', f], ['B. 가로 1600 JPEG 92%', await qVar(bm, 1600, 'image/jpeg', .92)], ['C. 가로 1200 JPEG 92%', await qVar(bm, 1200, 'image/jpeg', .92)], ['D. 가로 1600 PNG', await qVar(bm, 1600, 'image/png')], ['E. 원본 크기 JPEG 90%', await qVar(bm, 9999, 'image/jpeg', .9)]];
+    const sz = async g => { const b2 = await createImageBitmap(g); return `${b2.width}px · ${Math.round(g.size / 1024).toLocaleString()}KB`; };
+    let html = `<p>사진 화질 비교 (원본 ${bm.width}px)</p>`;
+    for (let i = 0; i < V.length; i++) html += `<p><br></p><p><b>${V[i][0]} — ${await sz(V[i][1])}</b></p><p><img src='#${i}' /></p>`;
+    st.textContent = '올리는 중…';
+    const fs = V.map(([n, g], i) => new File([g], `q${i}.${g.type === 'image/png' ? 'png' : 'jpg'}`, { type: g.type }));
+    const u = await nvPost(c, '[화질 테스트] 주요거래 사진 5가지', html, fs);
+    st.innerHTML = `화질 테스트 올라감 ✓ <a href="${esc(u)}" target="_blank" rel="noopener">글 보기</a> — A~E 중 가장 선명한 걸 알려 주세요`;
+  } catch (e) { st.innerHTML = `<span class="er">화질 테스트 실패 · ${esc(e.message || String(e))}</span>`; }
+};
 $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 모두)에 차례로 — 카페마다 그 카페 꼬리표로 글을 다시 만들어 올림 · 카페 사이는 자동 업로드 설정의 간격
   const cs = selCafes(), b = $('cup'), out = $('cupr'), f0 = CF.from; if (!cs.length) return;
   const n = CF.spn || 1, gap = Math.max(0, +((AU && AU.gap) || 0)) * 60e3;
