@@ -774,6 +774,12 @@ async function naver(req, env, url) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const keyOk = !!(env.NAVER_CAFE_CLIENT_ID && env.NAVER_CAFE_CLIENT_SECRET);
   await nvDb(env);
+  const mi = url.pathname.match(/^\/naver\/img\/([0-9a-f]{64})\.(png|jpg)$/);
+  if (mi && req.method === 'GET') {   // 카페 글 본문 사진 (네이버 카페가 이 주소로 불러감 · 누구나 볼 수 있는 카드 이미지)
+    const { value, metadata } = await env.SUBS.getWithMetadata('nvimg:' + mi[1], { type: 'arrayBuffer' });
+    if (!value) return new Response('없음', { status: 404 });
+    return new Response(value, { headers: { 'content-type': (metadata && metadata.t) || 'image/png', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
+  }
   if (url.pathname === '/naver/callback') {
     if (!keyOk) return nvPage('네이버 키가 아직 서버에 없어요', false);
     const code = url.searchParams.get('code') || '', st = url.searchParams.get('state') || '';
@@ -844,14 +850,18 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
-    const fn = (x, i) => `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`, bl = x => new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' });
     const c1 = content.replace(/"/g, "'");   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
-    // 사진 자리 <img src='#0' />는 네이버가 반영하지 않음: 파일 칸 이름을 'image' 로 보내도, 자리 번호('0','1'…)로 보내도
-    // 사진은 본문 맨 앞에 순서대로 모이고 자리엔 깨진 그림(?)만 남음 (12.22~23 테스트) → 자리 표시는 지우고 사진은 맨 앞에
+    // 사진: 첨부 파일로 보내면 네이버가 본문 맨 앞에 모으고 자리(<img src='#0' />)는 무시함 (12.22~23 테스트)
+    // → 사진을 이 서버에 저장(같은 사진은 한 번만 · 내용 해시)하고 본문 자리에 그 주소를 넣음 — 주소 그림은 본문 그 자리에 보임 (12.23 테스트 ✓)
+    const urls = [];
+    for (const x of ims) {
+      const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
+      if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
+      urls.push(`${url.origin}/naver/img/${h}.${jp ? 'jpg' : 'png'}`);
+    }
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
-    fd.append('content', encodeURIComponent(c1.replace(/<p>\s*<img src='#\d+'\s*\/?>\s*<\/p>/g, '').replace(/<img src='#\d+'\s*\/?>/g, '')));
-    ims.forEach((x, i) => fd.append('image', bl(x), fn(x, i)));
+    fd.append('content', encodeURIComponent(c1.replace(/<img src='#(\d+)'\s*\/?>/g, (m, k) => urls[+k] ? `<img src='${urls[+k]}' />` : '').replace(/<p>\s*<\/p>/g, '')));
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
     const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
     const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
