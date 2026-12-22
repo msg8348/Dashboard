@@ -505,6 +505,8 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
     nm = card_name(t)   # 합친 단지는 합친 이름 (마포래미안푸르지오3단지 → 마포래미안푸르지오, 세대수도 합친 단지 기준)
     r = {"k": t["src"], "n": nm, "gu": t["d"].split()[-1] if t["src"] else t["d"], "u": t.get("u", ""), "ty": ty,
          "a": int(t["a"] * 100 + 1e-6) / 100, "py": pyeong(t["a"], t), "f": t["f"], "dt": t["dt"], "p": t["p"], "c3": cnt3.get(key, 0)}
+    if len(t["d"].split()) > 1:
+        r["si"] = t["d"].split()[0]   # 구가 있는 시 (창원시 성산구 → 창원시) — 카페 공유 '세부 지역' 거르기
     if t.get("m"):
         r["m"] = t["m"]
     if TYPE_LABEL:
