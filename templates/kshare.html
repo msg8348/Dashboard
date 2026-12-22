@@ -76,6 +76,7 @@
   #rooms.ed .gr2,#rooms.ed .box h3{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
   .grip{flex:none;width:28px;text-align:center;color:#b0b8c1;font-size:20px;line-height:1}.box h3 .grip{margin-left:auto}
   .gr2,.box{position:relative}.drag{z-index:5;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.16);border-radius:12px;transition:box-shadow .15s}.gr2.drag{padding-left:8px;padding-right:8px;margin:0 -8px}
+  .rc{font-style:normal;margin-left:6px;color:var(--ink-2);font-weight:700}
   .gr2{padding:9px 0;border-top:1px solid #f2f4f7}.gr2:first-of-type{border-top:0}
   .hd2{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}.okt{font-weight:700;color:var(--ink-2)}.hd2 .t{flex:1;min-width:0}.hd2 .t small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
   .rn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 방·단지 이름이 길면 … (버튼 자리는 그대로) */
@@ -490,7 +491,7 @@ async function rooms() {
   const G = rgOrder(R);
   G.forEach((s, gi) => {
     const n = nm(s), fs = READY[s];
-    h += `<div class="box" data-s="${s}"><h3><span>${esc(n)}</span>`
+    h += `<div class="box" data-s="${s}"><h3><span>${esc(n)}<em class="rc">${by[s].length}곳</em></span>`
       + (EDIT ? (G.length > 1 ? '<span class="grip">≡</span>' : '')
         : `<span class="cnt">${ERR[s] ? '사진 만들기 실패' : fs ? fs.length + '장' : '준비 중…'}</span>`) + '</h3>'
       + by[s].map((r, ri) => { const st = STEP[r.id], ok = fs && fs.length, pm = parts(s, 'mj'), po = parts(s, 'one'), x = (S.x || {})[r.id] || {};
@@ -659,7 +660,7 @@ $('ck').onclick = () => page(2);
 // ---------- ③ 카페 글 만들기 ----------
 //  개별실거래(예전 두세 단지 글): 내가 고른 1~10건 (고른 순서대로 번호) · 제목 = 처음 고른 3건 · 본문 = 번호. 단지명 + 카드 + 한 줄 코멘트 + 단지정보 바로가기 → 맨 끝 주요거래 1장
 //  주요거래(예전 나열형 글): 평일 일간 · 월요일 주간(지난주 화~토 공개분) · 제목 = 신고가 먼저 최대 3단지
-//                본문 = 주요거래 → 신고가 카드(최대 10) → 신고가 아닌 84·59타입 고가 3 → 구별 상위 거래 (5억 이상 · 구마다 최대 5 · 단지당 1건 · 없는 구는 생략 · 단지명 링크)
+//                본문 = 주요거래 → 카드(84 상위 4 · 59 상위 4 · 기타 상위 2 + 그 밖 신고가 타입마다 1 · 최대 13 · 금액순) → 구별 상위 거래 (5억 이상 · 구마다 최대 5 · 단지당 1건 · 없는 구는 생략 · 단지명 링크)
 let CS = ST.s;   // 지역
 const SITE = 'https://nextdoorprice.com';
 const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `${e}억 ${m.toLocaleString()}만` : `${e}억`) : `${m.toLocaleString()}만`; };
@@ -681,7 +682,7 @@ function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비
     a = q >= 97 ? `🔥 신고가까지 단 ${HL(wonT(r.b - r.p))} 남았어요` : `전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p))} 남았어요 (전고점의 ${HL(Math.floor(q) + '%')})`;
   }
   if (r.k === 'pre' && r.sup && r.pc) b = `손바뀜 ${HL(Math.round(r.pc / r.sup * 100) + '%')} (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
-  else if (r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${HL(wonT(r.j))}, 갭 ${HL(wonT(r.p - r.j))} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
+  else if (0 && r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${HL(wonT(r.j))}, 갭 ${HL(wonT(r.p - r.j))} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
   return [a, b].filter(Boolean).map(x => '&nbsp;&nbsp;&nbsp;&nbsp;• ' + x).join('<br>');   // 줄마다 점 · '1. 단지명' 번호 뒤 글자에 맞춰 들여쓰기
 }
 // 주간: 지난주 화~토 공개분 (그 지역 오늘 페이지 + 지난 날짜 페이지를 합침)
@@ -721,11 +722,14 @@ function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순
   return out.join(' · ');
 }
 function listPick(d) {
-  const hi = d.all.filter(r => hiOk(d, r)).slice(0, 10);
-  const big = r => !r.up && r.p >= 50000;   // 신고가 아닌 카드도 5억 이상만
-  const top = d.wk   // 주간: 84타입 상위 3 + 59타입 최대 3 (일간: 84·59 합쳐 상위 3)
-    ? [...d.all.filter(r => big(r) && r.ty === '84타입').slice(0, 3), ...d.all.filter(r => big(r) && r.ty === '59타입').slice(0, 3)]
-    : d.all.filter(r => big(r) && (r.ty === '84타입' || r.ty === '59타입')).slice(0, 3);
+  // 카드: 84타입 상위 4 · 59타입 상위 4 · 기타 상위 2 (금액순) + 그 밖의 신고가를 타입마다 1건씩(없으면 생략) → 최대 13장 · 전체 금액순
+  const cards = [];
+  for (const [ty, n] of [['84타입', 4], ['59타입', 4], ['기타', 2]]) {
+    const rs = d.all.filter(r => (r.ty === '84타입' || r.ty === '59타입' ? r.ty : '기타') === ty);   // d.all 은 금액순
+    cards.push(...rs.slice(0, n));
+    const up = rs.slice(n).find(r => r.up); if (up) cards.push(up);
+  }
+  cards.sort((a, b) => b.p - a.p);
   const by = {};
   d.all.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
   const gus = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([g, rs]) => {
@@ -733,7 +737,7 @@ function listPick(d) {
     for (const r of rs) { if (r.p < 50000) break; const k = r.h || r.n; if (seen.has(k)) continue; seen.add(k); t5.push(r); if (t5.length === 5) break; }   // 금액순 · 같은 단지는 가장 비싼 1건
     return [g, rs.length, t5];
   }).filter(x => x[2].length);   // 5억 이상 거래가 없는 구는 통째로 생략
-  return { hi, top, gus };
+  return { cards, gus };
 }
 // 미리보기 조각: 카드 사진(누르면 단지 페이지) + 한 줄 코멘트 + 단지정보 바로가기
 const IMGS = [];   // 이번 글에 들어가는 사진 순서 [{k, f(): Promise<File>, name}]
@@ -798,8 +802,7 @@ async function cafeDraw() {
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(rn)} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
-      ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건 (5억 이상)${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : ''}
-      ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map((r, i) => cardBlock(s, r, v, P.hi.length + i + 1)).join('') : ''}
+      ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
       ${guBlock(s, P.gus)}`;
   }
   $('post').innerHTML = `<div class="cf2">${esc(rn)} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
