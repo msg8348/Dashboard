@@ -713,7 +713,7 @@ async function subDraw(s) {
   const L3 = [];
   if (c.win) L3.push(`당첨 발표 ${mdW(c.win)}`);
   if (c.ct1) L3.push(`계약 ${mdW(c.ct1)}${c.ct2 && c.ct2 !== c.ct1 ? '~' + mdW(c.ct2) : ''}`);
-  const DOT = a => a.filter(Boolean).map(x => '• ' + x).join('<br>');   // 청약 글 항목: 줄마다 점
+  const DOT = a => a.filter(Boolean).map(x => '&nbsp;&nbsp;&nbsp;&nbsp;• ' + x).join('<br>');   // 청약 글 항목: 줄마다 점 · 소제목 '2. ' 뒤 글자에 맞춰 들여쓰기 (붙여 넣어도 유지되게 공백 글자로)
   const sch = DOT([L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')));
   // 분양가
   const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
