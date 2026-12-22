@@ -814,9 +814,10 @@ async function naver(req, env, url) {
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
     ims.forEach((x, i) => fd.append('image', x, x.name || `image${i}.png`));
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
-    const j = await r.json().catch(() => ({}));
+    const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
     const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
-    const err = r.ok && link ? '' : String((j.errorMessage || (j.message && j.message.error && j.message.error.msg) || j.message || r.status)).slice(0, 200);
+    const e0 = (j.message && j.message.error) || {};   // 원인 찾기: HTTP 상태 · 네이버 코드 · 보낸 사진 수·본문 길이 (토큰·키는 안 남김)
+    const err = r.ok && link ? '' : `${String(j.errorMessage || e0.msg || (typeof j.message === 'string' ? j.message : '') || raw.slice(0, 120) || '응답 없음').slice(0, 160)} [${r.status}${e0.code || j.errorCode ? ' · ' + (e0.code || j.errorCode) : ''} · 사진 ${ims.length} · 본문 ${content.length}자]`;
     await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(Date.now(), club, menu, subject, link, err).run();
     return err ? out({ error: err }, 502) : out({ ok: true, url: link });
   }
