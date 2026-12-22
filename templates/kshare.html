@@ -170,6 +170,12 @@
   .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}
   .fr{color:var(--teal);font-weight:700}
   a.pl{display:block;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}a.pl:active{color:var(--blue)}
+  #csttab{display:grid;grid-template-columns:repeat(4,1fr)}#csttab button{padding-left:0;padding-right:0}
+  .sxr{display:flex;background:#e4e8ee;border-radius:10px;padding:3px;gap:3px;margin:10px 0}.sxr button{flex:1;border:0;background:none;font:inherit;font-size:13px;font-weight:800;padding:7px;border-radius:8px;color:var(--ink-2)}.sxr .on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .sxc{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.sxc::-webkit-scrollbar{display:none}.sxc button{flex:none;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}.sxc .on{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+  .sxh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.sxh div{background:#fff;border-radius:14px;padding:11px 4px;text-align:center}.sxh small{display:block;font-size:12px;color:var(--muted)}.sxh b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}.sxh .up{color:#0e7c46}.sxh .dn{color:var(--red)}
+  .sxg{position:relative}.sxg svg{display:block;width:100%;overflow:visible}.sxg .tip{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:3px 7px;border-radius:7px;white-space:nowrap;pointer-events:none}
+  .sxt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.sxt th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:right;padding:2px 2px 6px}.sxt th:first-child,.sxt td:first-child{text-align:left}.sxt td{padding:8px 2px;text-align:right;border-top:1px solid #f0f2f5;font-weight:700}.sxt td i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}.sxt tr.tt td{font-weight:900;border-top:1.5px solid var(--ink)}.sxt .up{color:#0e7c46}.sxt .dn{color:var(--red)}.sxt tr[data-k]{cursor:pointer}.sxt tr.on td{background:#f5f8ff}
   .rgc{flex:none;font-size:12px;font-weight:800;padding:3px 7px;border-radius:7px;white-space:nowrap}.cn{display:flex;align-items:center;gap:6px;min-width:0}.cn>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #nvl .cf{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}#nvl .grip{width:22px}
   .nv .cf button{flex:none;font:inherit;font-size:12px;font-weight:800;border:0;border-radius:7px;padding:5px 9px;background:#f2f4f7;color:#8b95a1;cursor:pointer}
@@ -230,7 +236,7 @@
       <p class="note">제목·코멘트는 눌러서 고칠 수 있어요 (코멘트를 비우면 글에 안 들어가요).<br>본문 복사 → 카페 글쓰기에 붙여 넣고, [사진 N] 자리에 저장한 사진을 같은 번호 순서로 넣으면 돼요.</p>
     </div>
     <div id="cst">
-    <div class="sub2" id="csttab"><button type="button" data-t="st">현황</button><button type="button" data-t="au">자동업로드</button><button type="button" data-t="nv">네이버 연결</button></div>
+    <div class="sub2" id="csttab"><button type="button" data-t="st">현황</button><button type="button" data-t="au">자동업로드</button><button type="button" data-t="nv">네이버 연결</button><button type="button" data-t="sx">통계</button></div>
     <div class="box au" id="au">
       <div class="ar"><div class="t"><b>자동 업로드</b><small id="aus">불러오는 중…</small></div><button type="button" class="sw" id="aon" aria-label="자동 업로드 켜기"></button></div>
       <div class="two">
@@ -251,6 +257,14 @@
     <div class="sum" id="nsum"><div><b style="color:var(--teal)">-</b><small>올라감</small></div><div><b style="color:var(--red)">-</b><small>실패</small></div><div><b style="color:var(--muted)">-</b><small>안 올림</small></div></div>
     <div class="box"><h3><span>카페별 오늘</span><span class="cnt" id="ntc"></span></h3><div id="ntoday"><p class="ano">불러오는 중…</p></div></div>
     <div class="box"><h3><span>최근 7일</span><span class="cnt" id="nwc"></span></h3><div class="wk" id="nwk"></div></div>
+    <div id="sx">
+      <div class="sxr" id="sxr"><button type="button" data-r="14">14일</button><button type="button" data-r="30">30일</button><button type="button" data-r="90">90일</button><button type="button" data-r="365">1년</button></div>
+      <div class="sxc" id="sxc"></div>
+      <div class="sxh" id="sxh"></div>
+      <div class="box"><h3><span id="sxt">전체 유입 · 하루씩</span></h3><div class="sxg" id="sxg"></div></div>
+      <div class="box"><div id="sxb"></div></div>
+      <p class="note">유입 = 카페 글 링크(꼬리표 cafe-…)로 옆집얼마에 들어온 방문 (한 사람이 여러 번 눌러도 브라우저 세션마다 1번) · 꼬리표의 지역은 그 꼬리표를 쓰는 카페의 첫 지역 · 12월 23일부터 쌓여요</p>
+    </div>
     <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). 올린 글마다 한 줄씩 — “글 보기”를 누르면 그 글이 열려요. 유입 = 오늘 그 카페 글 링크(꼬리표)로 옆집얼마에 들어온 수 (글이 여러 개면 합계 · 꼬리표가 같은 카페끼리는 같이 셈)<br>실패하면 네이버가 알려준 이유를 같이 보여줘요. 막대: 초록 = 등록한 카페 모두 올라감 · 빨강 섞임 = 일부만 · 회색 = 안 올림</p>
     </div>
   </section>
@@ -1066,7 +1080,7 @@ function nvDraw() {
   const cs = cafesOf();
   $('nvl').innerHTML = cs.map((c, i) => `<div class="cf" data-i="${i}"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div><small>${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-ed="${i}">수정</button><button type="button" data-del="${i}">삭제</button><span class="grip">≡</span></div>`).join('');
   $('nvr').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${NVR.has(x) ? 'on' : ''}">${esc(n)}</button>`).join('');
-  stDraw();
+  stDraw(); sxDraw();
   const f0 = CF.from; nvSel();
   if (CF.from !== f0 && !$('cpv').hidden) cafeDraw();
   cupState();
@@ -1210,10 +1224,69 @@ async function auSave() {
 $('aon').onclick = () => { if (!AU) return; AU.on = !AU.on; auSave(); };
 $('aamt').onchange = () => { if (!AU || !$('aamt').value) return; AU.am.t = $('aamt').value; auSave(); };
 $('agap').onchange = () => { if (!AU) return; AU.gap = +$('agap').value; auSave(); };
+// ---------- 통계 탭: 카페 글 링크 유입 (꼬리표 → 카페 지역) · 지역 골라 선 그래프 + 표 ----------
+let SX = { r: +LS.get('sxr', 14) || 14, k: '' };
+const ymd = d => new Date(Date.now() + 9 * 3600e3 - d * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+function sxData() {
+  const t2r = {}; for (const c of cafesOf()) if (c.f && !(c.f in t2r)) t2r[c.f] = rgOf(c)[0] || '';   // 꼬리표 → 지역 (먼저 나온 카페)
+  const by = {}; for (const [d, tg, n] of (NV && NV.frd) || []) { const r = t2r[tg] ?? '?'; ((by[r] = by[r] || {})[d] = (by[r][d] || 0) + n); }
+  return by;
+}
+const sxNm = r => r === '' ? '전체 지역 카페' : r === '?' ? '기타 꼬리표' : (SIDOS.find(y => y[1] === r) || [r])[0];
+const sxCol = r => { const i = SIDOS.findIndex(y => y[1] === r); return RGC[(i < 0 ? 16 : i) % RGC.length]; };
+function sxDraw() {
+  if (!$('sx') || $('sx').hidden) return;
+  const by = sxData(), R = SX.r;
+  const rs = [...new Set(cafesOf().map(c => rgOf(c)[0] || ''))].concat(Object.keys(by)).filter((x, i, a) => a.indexOf(x) === i && (by[x] || cafesOf().some(c => (rgOf(c)[0] || '') === x)));
+  if (SX.k && !rs.includes(SX.k)) SX.k = '';
+  const days = Array.from({ length: R }, (_, i) => ymd(R - 1 - i));
+  const ser = k => { const m = k ? by[k] || {} : null; return days.map(d => k ? m[d] || 0 : rs.reduce((s, r) => s + ((by[r] || {})[d] || 0), 0)); };
+  const sumD = (k, a, b) => { let s = 0; for (let i = a; i < b; i++) { const d = ymd(i); s += k ? (by[k] || {})[d] || 0 : rs.reduce((x, r) => x + ((by[r] || {})[d] || 0), 0); } return s; };
+  [...$('sxr').children].forEach(b => b.classList.toggle('on', +b.dataset.r === R));
+  $('sxc').innerHTML = `<button type="button" data-k="" class="${SX.k ? '' : 'on'}">전체</button>` + rs.map(r => `<button type="button" data-k="${esc(r)}" class="${SX.k === r ? 'on' : ''}">${esc(sxNm(r))}</button>`).join('');
+  const wk = sumD(SX.k, 0, 7), pw = sumD(SX.k, 7, 14), ch = pw ? Math.round((wk / pw - 1) * 100) : null;
+  $('sxh').innerHTML = `<div><small>오늘 ${SX.k ? esc(sxNm(SX.k)) : '전체'}</small><b>${sumD(SX.k, 0, 1).toLocaleString()}</b></div><div><small>최근 7일</small><b>${wk.toLocaleString()}</b></div><div><small>전주 대비</small><b class="${ch == null ? '' : ch >= 0 ? 'up' : 'dn'}">${ch == null ? '–' : (ch >= 0 ? '+' : '') + ch + '%'}</b></div>`;
+  const wkly = R >= 90;   // 90일·1년은 주별 합계 (하루씩은 너무 들쭉날쭉)
+  $('sxt').textContent = `${SX.k ? sxNm(SX.k) : '전체'} 유입 · ${wkly ? '주별 합계' : '하루씩'}`;
+  // 선 그래프 (SVG · 화면 너비에 맞춤)
+  let v = ser(SX.k), dl = days.map(d => `${+d.slice(4, 6)}.${+d.slice(6)}`), dt = dl;
+  if (wkly) { const nv = [], nl = [], nt = []; for (let e = R; e > 0; e -= 7) { const s = Math.max(0, e - 7); nv.unshift(v.slice(s, e).reduce((a, b) => a + b, 0)); nl.unshift(dl[e - 1]); nt.unshift(`${dl[s]}~${dl[e - 1]}`); } v = nv; dl = nl; dt = nt; }
+  const N = v.length, W = Math.max(260, $('sxg').clientWidth || 340), H = 140, top = 18, mx = Math.max(4, ...v), nice = Math.ceil(mx / 2) * 2;
+  const X = i => N === 1 ? W / 2 : i * (W - 8) / (N - 1) + 4, Y = n => top + (H - top) * (1 - n / nice);
+  const pts = v.map((n, i) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(' ');
+  const lab = dl.map((d, i) => ({ i, d })).filter(({ i }) => i === N - 1 || (N - 1 - i) % Math.ceil(N / 5) === 0 && N - 1 - i >= Math.ceil(N / 10));
+  const col = SX.k ? sxCol(SX.k) : '#2754d6';
+  $('sxg').innerHTML = (v.some(n => n) ? '' : '<p class="ano" style="position:absolute;left:0;right:0;top:56px;text-align:center">아직 유입 기록이 없어요</p>') + `<svg viewBox="0 0 ${W} ${H + 22}" height="${H + 22}">
+    ${[0.5, 1].map(f => `<line x1="0" x2="${W}" y1="${Y(nice * f)}" y2="${Y(nice * f)}" stroke="#eef0f3"/><text x="${W}" y="${Y(nice * f) - 4}" font-size="10" fill="#8a94a3" text-anchor="end">${nice * f}</text>`).join('')}
+    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#dfe3e8"/>
+    <polygon points="${X(0)},${H} ${pts} ${X(N - 1)},${H}" fill="${col}" opacity=".1"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(N - 1)}" cy="${Y(v[N - 1])}" r="4.5" fill="${col}" stroke="#fff" stroke-width="2"/>
+    ${lab.map(({ i, d }) => `<text x="${Math.min(Math.max(X(i), 14), W - 14)}" y="${H + 16}" font-size="10" fill="#8a94a3" text-anchor="middle">${d}</text>`).join('')}
+    <line id="sxx" x1="0" x2="0" y1="${top}" y2="${H}" stroke="#8a94a3" stroke-dasharray="3 3" visibility="hidden"/><circle id="sxp" r="4.5" fill="${col}" stroke="#fff" stroke-width="2" visibility="hidden"/>
+  </svg><div class="tip" id="sxtip" hidden></div>`;
+  const svg = $('sxg').querySelector('svg'), hov = e => {   // 눌러서(끌어서) 그날 숫자 보기
+    const b = svg.getBoundingClientRect(), p = (e.touches ? e.touches[0] : e).clientX - b.left, i = Math.max(0, Math.min(N - 1, Math.round((p * W / b.width - 4) / ((W - 8) / Math.max(1, N - 1)))));
+    const x = X(i); $('sxx').setAttribute('x1', x); $('sxx').setAttribute('x2', x); $('sxx').setAttribute('visibility', 'visible');
+    $('sxp').setAttribute('cx', x); $('sxp').setAttribute('cy', Y(v[i])); $('sxp').setAttribute('visibility', 'visible');
+    const tp = $('sxtip'); tp.hidden = false; tp.textContent = `${dt[i]} · ${v[i].toLocaleString()}명`; tp.style.left = Math.min(Math.max(x * b.width / W, 44), b.width - 44) + 'px';
+  }, out = () => { $('sxx').setAttribute('visibility', 'hidden'); $('sxp').setAttribute('visibility', 'hidden'); $('sxtip').hidden = true; };
+  svg.addEventListener('mousemove', hov); svg.addEventListener('touchstart', hov, { passive: true }); svg.addEventListener('touchmove', hov, { passive: true });
+  svg.addEventListener('mouseleave', out); svg.addEventListener('touchend', () => setTimeout(out, 1500));
+  // 표: 지역별 오늘 · 7일 · 기간 · 전주 대비 (+ 전체) — 줄을 누르면 그 지역 그래프
+  const row = (k, nmx, dot, cls) => { const a = sumD(k, 0, 7), b = sumD(k, 7, 14), dd = a - b;
+    return `<tr${cls ? ` class="${cls}"` : ` data-k="${esc(k)}"${SX.k === k ? ' class="on"' : ''}`}><td>${dot ? `<i style="background:${dot}"></i>` : ''}${esc(nmx)}</td><td>${sumD(k, 0, 1).toLocaleString()}</td><td>${a.toLocaleString()}</td><td>${sumD(k, 0, R).toLocaleString()}</td><td class="${dd > 0 ? 'up' : dd < 0 ? 'dn' : ''}">${dd > 0 ? '▲' : dd < 0 ? '▼' : ''}${Math.abs(dd).toLocaleString()}</td></tr>`; };
+  const ord = rs.slice().sort((a, b) => sumD(b, 0, 7) - sumD(a, 0, 7));
+  $('sxb').innerHTML = `<table class="sxt"><tr><th>지역</th><th>오늘</th><th>7일</th><th>${R === 365 ? '1년' : R + '일'}</th><th>전주 대비</th></tr>${ord.map(r => row(r, sxNm(r), sxCol(r))).join('')}${row('', '전체', '', 'tt')}</table>`;
+}
+$('sxr').onclick = e => { const b = e.target.closest('button'); if (!b) return; SX.r = +b.dataset.r; LS.set('sxr', SX.r); sxDraw(); };
+$('sxc').onclick = e => { const b = e.target.closest('button'); if (!b) return; SX.k = b.dataset.k; sxDraw(); };
+$('sxb').onclick = e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; SX.k = SX.k === tr.dataset.k ? '' : tr.dataset.k; sxDraw(); };
 function cstTab(k) {   // 현황 탭 안: 현황 · 자동업로드 · 네이버 연결 (마지막 탭 기억)
-  k = ['st', 'au', 'nv'].includes(k) ? k : 'st'; LS.set('csttab', k);
+  k = ['st', 'au', 'nv', 'sx'].includes(k) ? k : 'st'; LS.set('csttab', k);
   [...$('csttab').children].forEach(b => b.classList.toggle('on', b.dataset.t === k));
-  [...$('cst').children].forEach(el => { if (el.id === 'csttab') return; el.hidden = (el.id === 'au' ? 'au' : el.id === 'nvb' ? 'nv' : 'st') !== k; });
+  [...$('cst').children].forEach(el => { if (el.id === 'csttab') return; el.hidden = (el.id === 'au' ? 'au' : el.id === 'nvb' ? 'nv' : el.id === 'sx' ? 'sx' : 'st') !== k; });
+  if (k === 'sx') sxDraw();
 }
 $('csttab').onclick = e => { const b = e.target.closest('button'); if (b) cstTab(b.dataset.t); };
 cstTab(LS.get('csttab', 'st'));
