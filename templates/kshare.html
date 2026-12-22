@@ -129,19 +129,19 @@
   .post .ti:focus{outline:0;border-color:#c3cad4;background:#fafbfc}
   .post .mt{font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid #f0f2f5}
   .post .mji{display:block;width:100%;margin:14px 0 4px;border-radius:6px;border:1px solid var(--line)}
-  .post .bd{font-size:14.5px;line-height:1.7;margin-top:10px;word-break:keep-all}.post a{color:#2754d6;font-weight:700;text-decoration:underline}
-  .post .cap{font-size:12px;color:var(--muted);font-weight:700;margin:16px 0 6px}
+  .post .bd{font-size:14.5px;line-height:1.7;margin-top:10px;word-break:keep-all}.post a{color:#2754d6;font-weight:400;text-decoration:underline}.post .cl,.post .end a{font-weight:700}   /* 굵게는 '1. 단지명' 과 바로가기 링크만 */
+  .post .cap{font-size:14.5px;color:var(--ink);font-weight:400;margin:18px 0 6px}
   .post .cd{display:block;width:100%}.post .cl{display:block;font-size:13.5px;margin:4px 0 12px}
   .post .end{margin-top:14px;font-size:14.5px;line-height:1.7}
   .pk{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f2f4f7;font-size:13.5px;cursor:pointer}
   .pk .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk b{color:var(--blue);white-space:nowrap}
   .pk.off{opacity:.4}
   .post .no{font-size:15.5px;font-weight:900;margin:18px 0 8px}
-  .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm textarea{resize:none;overflow:hidden;line-height:1.45;flex:1;min-width:0;font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;background:none}
+  .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm textarea{resize:none;overflow:hidden;line-height:1.45;flex:1;min-width:0;font:inherit;font-size:14px;font-weight:400;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;background:none}
   .post .cm textarea:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off textarea{color:#b0b7c2;font-weight:500}.post .cm.off button{visibility:hidden}
-  .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>b{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red);font-weight:800}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
+  .post .up{color:var(--red)}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .cbt{display:flex;gap:6px;margin-top:10px}.cbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:11px 0;cursor:pointer}.cbt button:disabled{opacity:.45}
   .cfl{display:block;font-size:13px;font-weight:800;margin-top:12px}.cfl input{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:150px;margin-left:6px}.cfl small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
@@ -623,10 +623,10 @@ async function cafeDraw() {
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: '00_주요거래' });
     B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(nm(s))} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
-      ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건${d.wk ? ' (5억 이상)' : ''}${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map(r => cardBlock(s, r, v)).join('') : ''}
-      ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map(r => cardBlock(s, r, v)).join('') : ''}
+      ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건${d.wk ? ' (5억 이상)' : ''}${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : ''}
+      ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map((r, i) => cardBlock(s, r, v, P.hi.length + i + 1)).join('') : ''}
       ${P.gus.length ? '<div class="cap">📍 구별 상위 거래</div>' : ''}
-      ${P.gus.map(([g, n, rs]) => `<div class="gu"><b>${esc(g)}</b> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${wonT(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('')}`;
+      ${P.gus.map(([g, n, rs]) => `<div class="gu"><span class="gn">${esc(g)}</span> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${wonT(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('')}`;
   }
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · ${two ? '두세 단지 글' : d.wk ? '나열형 글 · 주간' : '나열형 글 · 일간'}</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
@@ -654,10 +654,11 @@ function bodyHTML() {
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im; a.replaceWith(Object.assign(document.createElement('p'), { textContent: `[사진 ${++n}]` })); });
   p.querySelectorAll('.cm').forEach(c => { const t = c.querySelector('textarea').value.trim(); c.replaceWith(t ? Object.assign(document.createElement('p'), { textContent: t }) : ''); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
-  p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; x.style.fontWeight = '800'; });
+  p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; });
   p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<b>${esc(x.textContent)}</b>`; x.replaceWith(b); });
-  p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br><b>${esc(x.textContent)}</b>`; x.replaceWith(b); });
+  p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
+  p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
   return p.innerHTML;
 }
 async function copy(html, text, b) {
