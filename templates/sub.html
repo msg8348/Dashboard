@@ -525,6 +525,7 @@ function briefHTML(h, map) {
 async function briefFile(h) {
   await loadH2C();
   const map = await mapShot(h), el = briefHTML(h, map);
+  window.BRMAP = map;   // 카페 공유 도우미(청약 글)가 지도만 따로 한 장으로 씀
   document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, sleep(2000)]);
