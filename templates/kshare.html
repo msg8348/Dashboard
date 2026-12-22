@@ -615,7 +615,7 @@ function cardBlock(s, r, v, no) {
   return `${no ? `<div class="no">${no}. ${esc(r.n)}</div>` : ''}
     <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
-    ${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}`;
+    ${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}${no ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}`;   // 단지와 단지 사이 빈 줄 두 번
 }
 const DATA_D = {};
 const fitTa = x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; };   // 코멘트 칸: 글자 길이만큼 늘어남
