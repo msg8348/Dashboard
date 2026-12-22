@@ -194,7 +194,7 @@
     <div class="sub2" id="cfs"><button type="button" class="on" data-c="st">게시 현황</button><button type="button" data-c="pv">지역별 미리보기</button></div>
     <div id="cpv" hidden>
       <div class="tabs" id="ctabs"></div>
-      <div class="sub2" id="cmode"><button type="button" data-m="two">두세 단지 글</button><button type="button" data-m="list">나열형 글</button><button type="button" data-m="sub">청약 글</button></div>
+      <div class="sub2" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래</button><button type="button" data-m="sub">청약정보</button></div>
       <div class="sub2" id="cper" hidden><button type="button" data-w="0">일간 (오늘 공개분)</button><button type="button" data-w="1">주간 (지난주 화~토)</button></div>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
@@ -526,8 +526,8 @@ function page(n) {
 };
 $('ck').onclick = () => page(2);
 // ---------- ③ 카페 글 만들기 ----------
-//  두세 단지 글: 내가 고른 1~10건 (고른 순서대로 번호) · 제목 = 처음 고른 3건 · 본문 = 번호. 단지명 + 카드 + 한 줄 코멘트 + 단지정보 바로가기 → 맨 끝 주요거래 1장
-//  나열형 글   : 평일 일간 · 월요일 주간(지난주 화~토 공개분) · 제목 = 신고가 먼저 최대 3단지
+//  개별실거래(예전 두세 단지 글): 내가 고른 1~10건 (고른 순서대로 번호) · 제목 = 처음 고른 3건 · 본문 = 번호. 단지명 + 카드 + 한 줄 코멘트 + 단지정보 바로가기 → 맨 끝 주요거래 1장
+//  주요거래(예전 나열형 글): 평일 일간 · 월요일 주간(지난주 화~토 공개분) · 제목 = 신고가 먼저 최대 3단지
 //                본문 = 주요거래 → 신고가 카드(최대 10) → 신고가 아닌 84·59타입 고가 3 → 구별 상위 거래 (5억 이상 · 구마다 최대 5 · 단지당 1건 · 없는 구는 생략 · 단지명 링크)
 let CS = ST.s;   // 지역
 const SITE = 'https://nextdoorprice.com';
@@ -550,7 +550,7 @@ function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비
     a = q >= 97 ? `🔥 신고가까지 단 ${HL(wonT(r.b - r.p))} 남았어요` : `전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p))} 남았어요 (전고점의 ${HL(Math.floor(q) + '%')})`;
   }
   if (r.k === 'pre' && r.sup && r.pc) b = `손바뀜 ${HL(Math.round(r.pc / r.sup * 100) + '%')} (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
-  else if (r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${wonT(r.j)}, 갭 ${wonT(r.p - r.j)} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
+  else if (r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${HL(wonT(r.j))}, 갭 ${HL(wonT(r.p - r.j))} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
   return [a, b].filter(Boolean).map(x => '&nbsp;&nbsp;&nbsp;&nbsp;• ' + x).join('<br>');   // 줄마다 점 · '1. 단지명' 번호 뒤 글자에 맞춰 들여쓰기
 }
 // 주간: 지난주 화~토 공개분 (그 지역 오늘 페이지 + 지난 날짜 페이지를 합침)
@@ -606,6 +606,9 @@ function listPick(d) {
 }
 // 미리보기 조각: 카드 사진(누르면 단지 페이지) + 한 줄 코멘트 + 단지정보 바로가기
 const IMGS = [];   // 이번 글에 들어가는 사진 순서 [{k, f(): Promise<File>, name}]
+function guBlock(s, gus) {   // 📍 구별 상위 거래 (5억 이상 · 구마다 최대 5단지) — 주요거래 글 · 개별실거래 묶은 글 공용
+  return gus.length ? '<div class="cap">📍 구별 상위 거래</div>' + gus.map(([g, n, rs]) => `<div class="gu"><span class="gn">${esc(g)}</span> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${wonT(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('') : '';
+}
 function cardBlock(s, r, v, no) {
   IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(IMGS.length + 1).padStart(2, '0')}_${tnm(r.n)}` });
   const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt(r);   // 고친 코멘트(HTML)는 cm2 에
@@ -654,6 +657,7 @@ async function cafeDraw() {
     } else {
     T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
     B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
+    if (cards.length) B += guBlock(s, listPick(d).gus);   // 묶은 글 후반: 구별 상위 거래 (주요거래 글과 같은 목록)
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(nm(s))} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     }
   } else {
@@ -664,10 +668,9 @@ async function cafeDraw() {
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건 (5억 이상)${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : ''}
       ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map((r, i) => cardBlock(s, r, v, P.hi.length + i + 1)).join('') : ''}
-      ${P.gus.length ? '<div class="cap">📍 구별 상위 거래</div>' : ''}
-      ${P.gus.map(([g, n, rs]) => `<div class="gu"><span class="gn">${esc(g)}</span> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${wonT(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('')}`;
+      ${guBlock(s, P.gus)}`;
   }
-  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · ${two ? '두세 단지 글' : d.wk ? '나열형 글 · 주간' : '나열형 글 · 일간'}</div>
+  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
     ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.<br><a href="${SITE}/${s}/${fromQ()}">옆집얼마 바로가기</a></div>`}`;
@@ -802,7 +805,7 @@ async function subDraw(s) {
   const w2 = [P.ac ? `학원 ${P.ac}곳` : '', P.fd ? `음식점·카페 ${P.fd}곳` : ''].filter(Boolean).join(' · ');
   IMGS.push({ id: 'brief', f: () => subBrief(s, h).then(x => x.b), name: `01_${tnm(h.n)}_브리핑` }, { id: 'map', f: () => subBrief(s, h).then(x => x.m), name: `02_${tnm(h.n)}_지도` });
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
-  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약 글</div>
+  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
     <div class="bd">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
