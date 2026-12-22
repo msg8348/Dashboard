@@ -34,9 +34,11 @@ export default {
       'Vary': 'Origin',
     };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    if (url.pathname.startsWith('/naver/')) {   // 네이버 카페 글쓰기 (운영자 전용) — x-tok 헤더를 허락하는 자체 CORS 라 OPTIONS 보다 먼저
+      try { return await naver(req, env, url); } catch (e) { return new Response(JSON.stringify({ error: 'server' }), { status: 500, headers: { 'content-type': 'application/json', ...(NV_ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}) } }); }
+    }
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
-      if (url.pathname.startsWith('/naver/')) return await naver(req, env, url);   // 네이버 카페 글쓰기 (운영자 전용)
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
       if (url.pathname === '/sub' && req.method === 'POST') {   // 알림 켜기·관심단지 변경 저장 (12.13 #693 정리 때 실수로 빠졌던 것 복구)
