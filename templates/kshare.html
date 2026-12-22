@@ -527,7 +527,7 @@ function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비
     a = q >= 97 ? `🔥 신고가까지 단 ${HL(wonT(r.b - r.p))} 남았어요` : `전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p))} 남았어요 (전고점의 ${HL(Math.floor(q) + '%')})`;
   }
   if (r.k === 'pre' && r.sup && r.pc) b = `손바뀜 ${HL(Math.round(r.pc / r.sup * 100) + '%')} (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
-  else if (r.j && r.k === 'sale' && r.p > r.j) b = `갭투자 ${((r.p - r.j) / 1e4).toFixed(1)}억`;   // 매매가 − 최근 1개월 전세 평균 (카드 아래 줄의 갭)
+  else if (r.j && r.k === 'sale' && r.p > r.j) b = `최근 1개월 전세가 평균 ${wonT(r.j)}, 갭 ${wonT(r.p - r.j)} (${Math.round(r.j / r.p * 100)}%)`;   // 카드 아래 줄과 같은 숫자 (괄호 = 전세가율)
   return [a, b].filter(Boolean).join('<br>');
 }
 // 주간: 지난주 화~토 공개분 (그 지역 오늘 페이지 + 지난 날짜 페이지를 합침)
