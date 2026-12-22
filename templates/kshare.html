@@ -81,7 +81,7 @@
   .chips button{font:inherit;font-size:13.5px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
   .chips button.on{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
   .cf{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f2f4f7}
-  .cf:first-of-type{border-top:0}
+  .cf:first-of-type{border-top:0}a.cf{color:inherit;text-decoration:none}
   .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:700}.cf .t small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sl{display:flex;gap:5px;flex:none}
   .sl span{font-size:12px;font-weight:800;border-radius:8px;padding:5px 8px;white-space:nowrap}
@@ -191,7 +191,7 @@
     <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“보내기”를 누르면 그 방 시·도에서 ①에 체크한 사진으로 공유창이 열려요.<br>카톡에서 실제로 어느 방을 골랐는지는 알 수 없어서 “보냄”은 체크리스트예요. 잘못 눌렸으면 “보냄”을 눌러 되돌려요.<br>①에서 ‘주요거래 따로’를 골라 두면 방마다 ① 주요거래 → ② 카드 순서로 두 번 눌러요.<br>날짜가 바뀌면(0시) 모두 “보내기”로 돌아가요.</p>
   </section>
   <section id="p3" hidden>
-    <h2>네이버카페 자동 글쓰기<span class="mock">시안</span></h2><p class="sub"><b>12월 18일(금)</b> · 매일 09:10 한 번</p>
+    <h2>네이버카페 자동 글쓰기</h2><p class="sub"><b>12월 18일(금)</b> · 매일 09:10 한 번</p>
     <div class="sub2" id="cfs"><button type="button" class="on" data-c="st">게시 현황</button><button type="button" data-c="pv">지역별 미리보기</button></div>
     <div id="cpv" hidden>
       <div class="tabs" id="ctabs"></div>
@@ -223,18 +223,10 @@
         <div class="r2"><input id="nvn" placeholder="카페 이름" maxlength="30"><input id="nvf" placeholder="꼬리표 (예: cafe-busan)" maxlength="30" autocomplete="off" spellcheck="false"><button type="button" id="nvadd">추가</button></div></div>
       <p class="ano" id="nvh">카페에서 글을 올릴 게시판을 열고, 주소를 복사해 붙여 넣어요 (PC: 주소창 · 앱: 공유 → 링크 복사)</p>
     </div>
-    <div class="sum"><div><b style="color:var(--teal)">3</b><small>올라감</small></div><div><b style="color:var(--red)">1</b><small>실패</small></div><div><b style="color:var(--muted)">1</b><small>예정</small></div></div>
-    <div class="box"><h3><span>카페별 오늘</span><span class="cnt">5곳 중 3곳</span></h3>
-      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">실패 · 하루 글 수 제한</small></div><div class="sl"><span class="no">실패 ✕</span></div></div>
-      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판</small></div><div class="sl"><span class="wt">예정</span></div></div>
-    </div>
-    <div class="box"><h3><span>최근 7일</span><span class="cnt">34 / 35곳</span></h3>
-      <div class="wk"><div><i></i>12</div><div><i></i>13</div><div><i class="p"></i>14</div><div><i></i>15</div><div><i></i>16</div><div><i class="p"></i>17</div><div><i class="z"></i>18</div></div>
-    </div>
-    <p class="note">자동 글쓰기가 정해진 시각에 카페마다 글을 올렸는지 보여줘요. ✓ 를 누르면 올라간 글이 열려요.<br>실패하면 이유(로그인 만료·글 수 제한·게시판 권한)를 같이 보여주고 휴대폰 알림도 보내요.<br>글 내용·카페 목록은 회의 후 정해요.</p>
+    <div class="sum" id="nsum"><div><b style="color:var(--teal)">-</b><small>올라감</small></div><div><b style="color:var(--red)">-</b><small>실패</small></div><div><b style="color:var(--muted)">-</b><small>안 올림</small></div></div>
+    <div class="box"><h3><span>카페별 오늘</span><span class="cnt" id="ntc"></span></h3><div id="ntoday"><p class="ano">불러오는 중…</p></div></div>
+    <div class="box"><h3><span>최근 7일</span><span class="cnt" id="nwc"></span></h3><div class="wk" id="nwk"></div></div>
+    <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). ✓ 를 누르면 올라간 글이 열려요.<br>실패하면 네이버가 알려준 이유를 같이 보여줘요. 막대: 초록 = 등록한 카페 모두 올라감 · 빨강 섞임 = 일부만 · 회색 = 안 올림</p>
     </div>
   </section>
 </div>
@@ -908,9 +900,36 @@ function nvDraw() {
   const cs = cafesOf();
   $('nvl').innerHTML = cs.map((c, i) => `<div class="cf"><div class="t">${esc(c.n || '카페 ' + c.c)}<small>${esc(rgN(c))} · 꼬리표 ${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-del="${i}">삭제</button></div>`).join('');
   $('nvr').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${NVR.has(x) ? 'on' : ''}">${esc(n)}</button>`).join('');
+  stDraw();
   const f0 = CF.from; nvSel();
   if (CF.from !== f0 && !$('cpv').hidden) cafeDraw();
   cupState();
+}
+function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오늘 카페별 · 최근 7일
+  if (!$('ntoday')) return;
+  const P = (NV && NV.posts) || [], cs = cafesOf(), kd = t => { const d = new Date(t + 9 * 3600e3); return d.toISOString().slice(0, 10); };
+  const today = kd(Date.now()), mine = c => P.filter(p => String(p.club) === String(c.c) && String(p.menu) === String(c.m));
+  if (!NV || NV.err) { $('ntoday').innerHTML = '<p class="ano">글 기록을 못 불러왔어요</p>'; return; }
+  let ok = 0, no = 0, wt = 0;
+  $('ntoday').innerHTML = cs.length ? cs.map(c => {
+    const ps = mine(c).filter(p => kd(p.t) === today), g = ps.filter(p => p.url && !p.err), b = ps.filter(p => p.err);
+    const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
+    if (g.length) ok++; else if (b.length) no++; else wt++;
+    const sub = g.length ? `${hm(g[0])} · ${esc((g[0].subject || '').slice(0, 24))}${g.length > 1 ? ` 외 ${g.length - 1}개` : ''} · 글 보기 ›` : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : esc(rgN(c));
+    const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
+    const inner = `<div class="t">${esc(c.n || '카페 ' + c.c)}<small>${sub}</small></div><div class="sl">${chip}</div>`;
+    return g.length ? `<a class="cf" href="${esc(g[0].url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="cf">${inner}</div>`;
+  }).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
+  const sm = $('nsum').querySelectorAll('b'); sm[0].textContent = ok; sm[1].textContent = no; sm[2].textContent = wt;
+  sm[2].nextElementSibling.textContent = AU && AU.on ? '예정' : '안 올림';
+  $('ntc').textContent = cs.length ? `${cs.length}곳 중 ${ok}곳` : '';
+  let sOk = 0, sAll = 0;
+  $('nwk').innerHTML = [6, 5, 4, 3, 2, 1, 0].map(n => {
+    const d = kd(Date.now() - n * 864e5), g = cs.filter(c => mine(c).some(p => kd(p.t) === d && p.url && !p.err)).length;
+    sOk += g; sAll += cs.length;
+    return `<div><i class="${!g ? 'z' : g < cs.length ? 'p' : ''}"></i>${+d.slice(8)}</div>`;
+  }).join('');
+  $('nwc').textContent = cs.length ? `${sOk} / ${sAll}곳` : '';
 }
 function cupState() {
   const b = $('cup'); if (!b || b.dataset.busy) return;
