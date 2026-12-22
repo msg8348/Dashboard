@@ -937,7 +937,10 @@ $('nvadd').onclick = () => {
 };
 $('nvl').onclick = e => { const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
 $('ccafe').onchange = () => { const m = LS.get('ccafe2', {}); m[CS] = $('ccafe').value; LS.set('ccafe2', m); cafeDraw(); };
-$('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; NVR.has(b.dataset.s) ? NVR.delete(b.dataset.s) : NVR.add(b.dataset.s); b.classList.toggle('on'); };
+let NVF = '';   // 지역으로 자동으로 넣은 꼬리표 (직접 고치면 그대로 둠)
+$('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; NVR.has(b.dataset.s) ? NVR.delete(b.dataset.s) : NVR.add(b.dataset.s); b.classList.toggle('on');
+  const f = $('nvf'); if (f.value && f.value !== NVF) return;   // 꼬리표 기본값: cafe-지역 (여러 지역이면 cafe-seoul-gyeonggi)
+  const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
 const asFile = async it => { const f = await it.f(); return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
 async function nvPost(c, subject, content, files) {
   const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content);
