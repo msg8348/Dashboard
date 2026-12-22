@@ -275,7 +275,7 @@
       <div class="box"><div id="sxb"></div></div>
       <p class="note">유입 = 카페 글 링크(꼬리표 cafe-…)로 옆집얼마에 들어온 방문 (한 사람이 여러 번 눌러도 브라우저 세션마다 1번) · 꼬리표 하나를 여러 카페가 쓰면 그 카페들을 합쳐서 한 줄 (지역이 다르면 '부산·경남') · 12월 23일부터 쌓여요</p>
     </div>
-    <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). 올린 글마다 한 줄씩 — “글 보기”를 누르면 그 글이 열려요. 유입 = 오늘 그 카페 글 링크(꼬리표)로 옆집얼마에 들어온 수 (글이 여러 개면 합계 · 꼬리표가 같은 카페끼리는 같이 셈)<br>실패하면 네이버가 알려준 이유를 같이 보여줘요. 막대: 초록 = 등록한 카페 모두 올라감 · 빨강 섞임 = 일부만 · 회색 = 안 올림</p>
+    <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). 올린 글마다 한 줄씩 — 제목을 누르면 그 글이 열려요. 유입 = 오늘 그 카페 글 링크(꼬리표)로 옆집얼마에 들어온 수 (카페 이름 옆 · 글이 여러 개면 합계 · 꼬리표가 같은 카페끼리는 같이 셈)</p>
     </div>
   </section>
 </div>
@@ -1107,11 +1107,11 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     const ps = mine(c).filter(p => kd(p.t) === today), g = ps.filter(p => p.url && !p.err), b = ps.filter(p => p.err);
     const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
     if (g.length) ok++; else if (b.length) no++; else wt++;
-    const fn = ((NV && NV.fr) || {})[c.f];   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 첫 줄에만)
-    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입${(fn || 0).toLocaleString()})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
+    const fn = ((NV && NV.fr) || {})[c.f] || 0;   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 카페 이름 옆 · 0이어도)
+    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc(q.subject || '')}</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
     const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
-    const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
-    return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 · 글 보기)
+    const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)} <span class="fr">(유입${fn.toLocaleString()})</span></span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
+    return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 = 글 링크)
   }).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
   const sm = $('nsum').querySelectorAll('b'); sm[0].textContent = ok; sm[1].textContent = no; sm[2].textContent = wt;
   sm[2].nextElementSibling.textContent = AU && AU.on ? '예정' : '안 올림';
