@@ -835,7 +835,7 @@ async function naver(req, env, url) {
     if (!at) return out({ error: 'login' }, 401);
     const fd = new FormData();   // 네이버 카페 API: 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
-    fd.append('content', encodeURIComponent(content));
+    fd.append('content', encodeURIComponent(content.replace(/"/g, "'")));   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
     ims.forEach((x, i) => fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`));   // 파일 이름은 영문으로 (한글 파일 이름이면 네이버가 '오류가 발생하였습니다' 로 거절하는 경우)
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
