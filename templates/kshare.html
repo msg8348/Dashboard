@@ -105,9 +105,10 @@
   .sw.on{background:#03c75a}.sw.on::after{transform:translateX(20px)}
   .sw.sm{width:43px;height:26px}.sw.sm::after{width:22px;height:22px}.sw.sm.on::after{transform:translateX(17px)}
   .au.off .two,.au.off .gp{opacity:.45}
-  /* 오전·오후 나란히: 칸마다 시각 + ON/OFF 버튼 (꺼진 칸은 시각까지 회색) */
+  /* 하루 한 번: 올리는 시각 · 카페 사이 간격 나란히 */
   .au .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .au .slot{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:11px;padding:6px 7px 6px 10px;min-width:0}
+  .au .slot select{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;flex:1;min-width:0;text-align:right}
   .au .slot .l{font-size:12.5px;font-weight:800;color:var(--muted);flex:none}
   .au .slot input{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;letter-spacing:-.2px;min-width:0;width:100%;flex:1}
   .au .slot.off input{color:#b0b7c2}
@@ -176,7 +177,7 @@
     <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“보내기”를 누르면 그 방 시·도에서 ①에 체크한 사진으로 공유창이 열려요.<br>카톡에서 실제로 어느 방을 골랐는지는 알 수 없어서 “보냄”은 체크리스트예요. 잘못 눌렸으면 “보냄”을 눌러 되돌려요.<br>①에서 ‘주요거래 따로’를 골라 두면 방마다 ① 주요거래 → ② 카드 순서로 두 번 눌러요.<br>날짜가 바뀌면(0시) 모두 “보내기”로 돌아가요.</p>
   </section>
   <section id="p3" hidden>
-    <h2>네이버카페 자동 글쓰기<span class="mock">시안</span></h2><p class="sub"><b>12월 18일(금)</b> · 오전 09:10 · 오후 17:10</p>
+    <h2>네이버카페 자동 글쓰기<span class="mock">시안</span></h2><p class="sub"><b>12월 18일(금)</b> · 매일 09:10 한 번</p>
     <div class="sub2" id="cfs"><button type="button" class="on" data-c="st">게시 현황</button><button type="button" data-c="pv">지역별 미리보기</button></div>
     <div id="cpv" hidden>
       <div class="tabs" id="ctabs"></div>
@@ -193,21 +194,20 @@
     <div class="box au" id="au">
       <div class="ar"><div class="t"><b>자동 업로드</b><small id="aus">불러오는 중…</small></div><button type="button" class="sw" id="aon" aria-label="자동 업로드 켜기"></button></div>
       <div class="two">
-        <div class="slot" id="sam"><span class="l">오전</span><input type="time" id="aamt" step="300"><button type="button" class="ob" id="aam" aria-label="오전 켜기·끄기">ON</button></div>
-        <div class="slot" id="spm"><span class="l">오후</span><input type="time" id="apmt" step="300"><button type="button" class="ob" id="apm" aria-label="오후 켜기·끄기">ON</button></div>
+        <div class="slot" id="sam"><span class="l">올리는 시각</span><input type="time" id="aamt" step="300"></div>
+        <div class="slot"><span class="l">카페 사이</span><select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       </div>
-      <div class="gp">카페 사이 간격<select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       <p class="ano">네이버 연결 전이라 설정만 저장돼요</p>
     </div>
-    <div class="sum"><div><b style="color:var(--teal)">7</b><small>올라감</small></div><div><b style="color:var(--red)">1</b><small>실패</small></div><div><b style="color:var(--muted)">2</b><small>예정</small></div></div>
-    <div class="box"><h3><span>카페별 오늘</span><span class="cnt">10건 중 7건</span></h3>
-      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="ok">오후 ✓</span></div></div>
-      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">오후 실패 · 하루 글 수 제한</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="no">오후 ✕</span></div></div>
-      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
-      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판 · 글 보기 ›</small></div><div class="sv"><span class="ok">오전 ✓</span><span class="wt">오후 예정</span></div></div>
+    <div class="sum"><div><b style="color:var(--teal)">3</b><small>올라감</small></div><div><b style="color:var(--red)">1</b><small>실패</small></div><div><b style="color:var(--muted)">1</b><small>예정</small></div></div>
+    <div class="box"><h3><span>카페별 오늘</span><span class="cnt">5곳 중 3곳</span></h3>
+      <div class="cf"><div class="t">예시 카페 A<small>부동산 이야기 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 B<small>지역 소식 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 C<small style="color:var(--red)">실패 · 하루 글 수 제한</small></div><div class="sl"><span class="no">실패 ✕</span></div></div>
+      <div class="cf"><div class="t">예시 카페 D<small>실거래 게시판 · 글 보기 ›</small></div><div class="sl"><span class="ok">올라감 ✓</span></div></div>
+      <div class="cf"><div class="t">예시 카페 E<small>자유 게시판</small></div><div class="sl"><span class="wt">예정</span></div></div>
     </div>
-    <div class="box"><h3><span>최근 7일</span><span class="cnt">68 / 70건</span></h3>
+    <div class="box"><h3><span>최근 7일</span><span class="cnt">34 / 35곳</span></h3>
       <div class="wk"><div><i></i>12</div><div><i></i>13</div><div><i class="p"></i>14</div><div><i></i>15</div><div><i></i>16</div><div><i class="p"></i>17</div><div><i class="z"></i>18</div></div>
     </div>
     <p class="note">자동 글쓰기가 정해진 시각에 카페마다 글을 올렸는지 보여줘요. ✓ 를 누르면 올라간 글이 열려요.<br>실패하면 이유(로그인 만료·글 수 제한·게시판 권한)를 같이 보여주고 휴대폰 알림도 보내요.<br>글 내용·카페 목록은 회의 후 정해요.</p>
@@ -818,15 +818,13 @@ $('cpick').onclick = async e => {
   if (i >= 0) v.ids.splice(i, 1); else if (v.ids.length < 10) v.ids.push(el.dataset.id);
   cafeSave(s, d, v); const y = scrollY; await cafeDraw(); scrollTo(0, y);
 };
-// ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 오전/오후 시각 · 카페 사이 간격 ----------
+// ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 올리는 시각(하루 한 번) · 카페 사이 간격 ----------
 let AU = null;
 function auDraw() {
   if (!AU) return;
   $('au').classList.toggle('off', !AU.on); $('aon').classList.toggle('on', AU.on);
-  $('sam').classList.toggle('off', !AU.am.on); $('spm').classList.toggle('off', !AU.pm.on);
-  $('aam').textContent = AU.am.on ? 'ON' : 'OFF'; $('apm').textContent = AU.pm.on ? 'ON' : 'OFF';
-  $('aamt').value = AU.am.t; $('apmt').value = AU.pm.t; $('agap').value = String(AU.gap);
-  const ts = [AU.am.on && '오전 ' + AU.am.t, AU.pm.on && '오후 ' + AU.pm.t].filter(Boolean).join(' · ');
+  $('aamt').value = AU.am.t; $('agap').value = String(AU.gap);
+  const ts = `매일 ${AU.am.t} 한 번`;   // 하루 한 번 (예전 오전·오후 두 칸 중 오전 칸만 씀)
   $('aus').textContent = AU.on ? (ts ? `켜짐 · ${ts}` : '켜짐 · 시각을 하나 이상 켜 주세요') : '꺼짐 · 버튼을 눌러야 올라가요';
   document.querySelector('#p3 > .sub').innerHTML = `<b>${dday(kst())}</b> · ${AU.on ? (ts || '시각 없음') : '자동 업로드 꺼짐'}`;
 }
@@ -835,15 +833,13 @@ async function auLoad() {
   catch (e) { $('aus').textContent = '설정을 못 불러왔어요 — 잠시 뒤 다시'; }
 }
 async function auSave() {
+  AU.am.on = true; AU.pm.on = false;   // 하루 한 번만
   auDraw(); $('aus').textContent = '저장 중…';
   try { const r = await fetch(AUTH + '/api/cafe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tok': LS.get('tok', '') }, body: JSON.stringify(AU) }); if (!r.ok) throw 0; AU = await r.json(); auDraw(); $('aus').textContent += ' · 저장됨'; }
   catch (e) { $('aus').textContent = '저장 못 했어요 — 다시 눌러 주세요'; }
 }
 $('aon').onclick = () => { if (!AU) return; AU.on = !AU.on; auSave(); };
-$('aam').onclick = () => { if (!AU) return; AU.am.on = !AU.am.on; auSave(); };
-$('apm').onclick = () => { if (!AU) return; AU.pm.on = !AU.pm.on; auSave(); };
 $('aamt').onchange = () => { if (!AU || !$('aamt').value) return; AU.am.t = $('aamt').value; auSave(); };
-$('apmt').onchange = () => { if (!AU || !$('apmt').value) return; AU.pm.t = $('apmt').value; auSave(); };
 $('agap').onchange = () => { if (!AU) return; AU.gap = +$('agap').value; auSave(); };
 $('cfs').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('cfs').children].forEach(x => x.classList.toggle('on', x === b)); $('cst').hidden = b.dataset.c !== 'st'; $('cpv').hidden = b.dataset.c !== 'pv'; if (b.dataset.c === 'pv') cafeDraw(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ST.p === 2) rooms(); });   // 카톡에서 돌아왔을 때 · 0시 지나면 초기화
