@@ -137,9 +137,10 @@
   .pk .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk b{color:var(--blue);white-space:nowrap}
   .pk.off{opacity:.4}
   .post .no{font-size:15.5px;font-weight:900;margin:18px 0 8px}
-  .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm textarea{resize:none;overflow:hidden;line-height:1.45;flex:1;min-width:0;font:inherit;font-size:14px;font-weight:400;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;background:none}
-  .post .cm textarea:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
-  .post .cm.off textarea{color:#b0b7c2;font-weight:500}.post .cm.off button{visibility:hidden}
+  .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm .cmx{flex:1;min-width:0;line-height:1.6;font-size:14px;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;word-break:keep-all}.post .cmx:empty::before{content:attr(data-ph);color:#b0b7c2}
+  .post .hl{color:#067647;font-weight:700;background:#c8f5d8;border-radius:3px;padding:0 2px}
+  .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
+  .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
   .post .up{color:var(--red)}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
@@ -514,19 +515,20 @@ const CF = { m: LS.get('cmode', 'two'), w: null, from: LS.get('cfrom', 'cafe'), 
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
-function cmt(r) {   // 카드 밑 한 줄: 신고가면 직전 최고가 대비, 아니면 전고점까지 남은 금액 · 분양권은 손바뀜 · 전세 있으면 갭 (금액은 11.8억처럼 짧게)
-  let t = '';
+const HL = x => `<span class="hl">${x}</span>`;   // 초록 굵게 + 형광펜 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
+function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비) 또는 전고점까지 남은 금액 ② 분양권은 손바뀜 · 매매는 갭 (금액은 11.8억처럼 짧게)
+  let a = '', b = '';
   if (r.up && r.b && r.p > r.b) {
-    t = `🔺 신고가! 직전 최고 ${wonT(r.b)}보다 +${wonT(r.p - r.b)}`;
-    if (Math.floor(r.p / 1e4) > Math.floor(r.b / 1e4)) t += ` · 처음 ${Math.floor(r.p / 1e4)}억대`;
-  } else if (r.up) t = '🔺 신고가!';
+    a = `🔺 신고가! 직전 최고 ${wonT(r.b)}보다 +${wonT(r.p - r.b)}`;
+    if (Math.floor(r.p / 1e4) > Math.floor(r.b / 1e4)) a += ` · 처음 ${Math.floor(r.p / 1e4)}억대`;
+  } else if (r.up) a = '🔺 신고가!';
   else if (r.b && r.b > r.p) {
     const q = r.p / r.b * 100;
-    t = q >= 97 ? `🔥 신고가까지 단 ${wonT(r.b - r.p)} 남았어요` : `전고점 ${wonT(r.b)}까지 ${wonT(r.b - r.p)} 남았어요 (전고점의 ${Math.floor(q)}%)`;
+    a = q >= 97 ? `🔥 신고가까지 단 ${HL(wonT(r.b - r.p))} 남았어요` : `전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p))} 남았어요 (전고점의 ${HL(Math.floor(q) + '%')})`;
   }
-  if (r.k === 'pre' && r.sup && r.pc) t += (t ? ' · ' : '') + `손바뀜 ${Math.round(r.pc / r.sup * 100)}% (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
-  if (r.j && r.k === 'sale' && r.p > r.j) t += (t ? ' · ' : '') + `갭 ${((r.p - r.j) / 1e4).toFixed(1)}억`;
-  return t;
+  if (r.k === 'pre' && r.sup && r.pc) b = `손바뀜 ${HL(Math.round(r.pc / r.sup * 100) + '%')} (${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} ${r.sup.toLocaleString()}세대 중 ${r.pc.toLocaleString()}건)`;   // 분양권: 분양 세대 대비 거래 건수 (카드 아래 줄과 같은 숫자)
+  else if (r.j && r.k === 'sale' && r.p > r.j) b = `갭투자 ${((r.p - r.j) / 1e4).toFixed(1)}억`;   // 매매가 − 최근 1개월 전세 평균 (카드 아래 줄의 갭)
+  return [a, b].filter(Boolean).join('<br>');
 }
 // 주간: 지난주 화~토 공개분 (그 지역 오늘 페이지 + 지난 날짜 페이지를 합침)
 function weekRange() {
@@ -583,10 +585,10 @@ function listPick(d) {
 const IMGS = [];   // 이번 글에 들어가는 사진 순서 [{k, f(): Promise<File>, name}]
 function cardBlock(s, r, v, no) {
   IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(IMGS.length + 1).padStart(2, '0')}_${tnm(r.n)}` });
-  const c = v && r.id in v.cm ? v.cm[r.id] : cmt(r);
+  const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt(r);   // 고친 코멘트(HTML)는 cm2 에
   return `${no ? `<div class="no">${no}. ${esc(r.n)}</div>` : ''}
     <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
-    <div class="cm${c ? '' : ' off'}"><textarea rows="1" data-cm="${esc(r.id)}" placeholder="코멘트 없음 (비워 두면 안 넣어요)">${esc(c)}</textarea><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
+    <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
     ${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}`;
 }
 const DATA_D = {};
@@ -635,16 +637,15 @@ async function cafeDraw() {
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
     <div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.<br><a href="${SITE}/${s}/${fromQ()}">옆집얼마 바로가기</a></div>`;
-  $('post').querySelectorAll('.cm textarea').forEach(fitTa);
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = !IMGS.length;
   $('cti').onchange = () => {
     const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d);
     v[two ? 't' : 'lt'] = x === auto ? '' : x; cafeSave(s, d, v);
   };
-  $('post').oninput = e => { const id = e.target.dataset.cm; if (!id) return; fitTa(e.target); v.cm[id] = e.target.value; e.target.parentNode.classList.toggle('off', !e.target.value.trim()); cafeSave(s, d, v); };
+  $('post').oninput = e => { const id = e.target.dataset.cm; if (!id) return; const o = !e.target.textContent.trim(); v.cm2 = v.cm2 || {}; v.cm2[id] = o ? '' : e.target.innerHTML; e.target.parentNode.classList.toggle('off', o); cafeSave(s, d, v); };
   $('post').onclick = e => {
     const x = e.target.closest('[data-cx]');
-    if (x) { v.cm[x.dataset.cx] = ''; const i = x.previousElementSibling; i.value = ''; fitTa(i); x.parentNode.classList.add('off'); cafeSave(s, d, v); return; }
+    if (x) { v.cm2 = v.cm2 || {}; v.cm2[x.dataset.cx] = ''; x.previousElementSibling.innerHTML = ''; x.parentNode.classList.add('off'); cafeSave(s, d, v); return; }
     if (e.target.closest('a')) e.preventDefault();   // 미리보기에서는 링크로 안 나감
   };
   if ($('cmj')) mjImg(s, d0).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
@@ -723,7 +724,7 @@ async function subDraw(s) {
   let nb = '';
   if (cg) {
     const nr = near[cg].slice(0, 3), my = tys.find(x => x[0] === cg)[2], df = my - nr[0][2];
-    nb = `<div class="cap">📊 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${nr.map((x, i) => `${i + 1}. ${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`).join('<br>')}<br>→ 분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}</div>`;
+    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${nr.map((x, i) => `${i + 1}. ${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`).join('<br>')}<br>→ 분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}</div>`;
   }
   // 입지
   const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
@@ -735,12 +736,13 @@ async function subDraw(s) {
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
     <div class="bd">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
-    ${sch ? `<div class="cap">📅 청약 일정</div><div class="sv">${sch}</div>` : ''}
-    ${rows.length ? `<div class="cap">💰 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${rows.join('<br>')}${extra ? '<br>' + extra : ''}</div>` : ''}
+    ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
+    ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${rows.join('<br>')}${extra ? '<br>' + extra : ''}</div>` : ''}
     ${nb}
-    ${w1 || w2 ? `<div class="cap">🚶 입지 <span class="ft">걸어서</span></div><div class="sv">${[w1, w2 ? '반경 500m ' + w2 : ''].filter(Boolean).join('<br>')}</div>` : ''}
+    ${w1 || w2 ? `<div class="no">@. 입지 <span class="ft">걸어서</span></div><div class="sv">${[w1, w2 ? '반경 500m ' + w2 : ''].filter(Boolean).join('<br>')}</div>` : ''}
     <a class="cl" href="${esc(sub)}">▶ ${esc(h.n)} 청약 정보 바로가기</a>
     ${h.url ? `<a class="cl" href="${esc(h.url)}">▶ 청약홈 입주자모집공고</a>` : ''}`;
+  { let i = 0; $('post').querySelectorAll('.no').forEach(x => { x.firstChild.textContent = x.firstChild.textContent.replace('@.', `${++i}.`); }); }   // 소제목: 아이콘 대신 번호 + 굵게 (있는 칸만 차례로)
   $('csave').textContent = '사진 저장 (1장)'; $('csave').disabled = false;
   $('cti').onchange = () => { const x = $('cti').value.trim(), p2 = LS.get('csub', {}); p2.t = p2.t || {}; if (x === subTitle(h)) delete p2.t[h.id]; else p2.t[h.id] = x; LS.set('csub', p2); };
   $('post').oninput = null;
@@ -752,10 +754,11 @@ function bodyHTML() {
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im; a.replaceWith(Object.assign(document.createElement('p'), { textContent: `[사진 ${++n}]` })); });
-  p.querySelectorAll('.cm').forEach(c => { const t = c.querySelector('textarea').value.trim(); c.replaceWith(t ? Object.assign(document.createElement('p'), { textContent: t }) : ''); });
+  p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold;background-color:#c8f5d8'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
+  p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
   p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; });
-  p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<b>${esc(x.textContent)}</b>`; x.replaceWith(b); });
+  p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
   p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
