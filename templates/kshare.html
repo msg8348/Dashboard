@@ -713,7 +713,8 @@ async function subDraw(s) {
   const L3 = [];
   if (c.win) L3.push(`당첨 발표 ${mdW(c.win)}`);
   if (c.ct1) L3.push(`계약 ${mdW(c.ct1)}${c.ct2 && c.ct2 !== c.ct1 ? '~' + mdW(c.ct2) : ''}`);
-  const sch = [L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')).join('<br>');
+  const DOT = a => a.filter(Boolean).map(x => '• ' + x).join('<br>');   // 청약 글 항목: 줄마다 점
+  const sch = DOT([L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')));
   // 분양가
   const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
   const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '중도금 무이자' : h.mid === 'defer' ? '중도금 이자후불제' : '';
@@ -724,7 +725,7 @@ async function subDraw(s) {
   let nb = '';
   if (cg) {
     const nr = near[cg].slice(0, 3), my = tys.find(x => x[0] === cg)[2], df = my - nr[0][2];
-    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${nr.map((x, i) => `${i + 1}. ${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`).join('<br>')}<br>→ 분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}</div>`;
+    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${DOT([...nr.map(x => `${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`), `분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}`])}</div>`;
   }
   // 입지
   const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
@@ -737,9 +738,9 @@ async function subDraw(s) {
     <div class="bd">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
-    ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${rows.join('<br>')}${extra ? '<br>' + extra : ''}</div>` : ''}
+    ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
     ${nb}
-    ${w1 || w2 ? `<div class="no">@. 입지 <span class="ft">걸어서</span></div><div class="sv">${[w1, w2 ? '반경 500m ' + w2 : ''].filter(Boolean).join('<br>')}</div>` : ''}
+    ${w1 || w2 ? `<div class="no">@. 입지 <span class="ft">걸어서</span></div><div class="sv">${DOT([w1, w2 ? '반경 500m ' + w2 : ''])}</div>` : ''}
     <a class="cl" href="${esc(sub)}">▶ ${esc(h.n)} 청약 정보 바로가기</a>
     ${h.url ? `<a class="cl" href="${esc(h.url)}">▶ 청약홈 입주자모집공고</a>` : ''}`;
   { let i = 0; $('post').querySelectorAll('.no').forEach(x => { x.firstChild.textContent = x.firstChild.textContent.replace('@.', `${++i}.`); }); }   // 소제목: 아이콘 대신 번호 + 굵게 (있는 칸만 차례로)
