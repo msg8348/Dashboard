@@ -42,3 +42,4 @@ s = os.environ.get("GITHUB_STEP_SUMMARY")
 if s:
     with open(s, "a", encoding="utf-8") as f:
         f.write(f"### {head}\n\n" + "\n".join(f"- {l}" for l in lines) + "\n")
+sys.exit(10 if new else 0)   # 10 = 새 공개 확인 (OpenTime.yml 이 여기서 멈춤)
