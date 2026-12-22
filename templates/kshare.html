@@ -168,6 +168,7 @@
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
   .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}
+  .fr{color:var(--teal);font-weight:700}
   a.pl{display:block;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}a.pl:active{color:var(--blue)}
   .rgc{flex:none;font-size:12px;font-weight:800;padding:3px 7px;border-radius:7px;white-space:nowrap}.cn{display:flex;align-items:center;gap:6px;min-width:0}.cn>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #nvl .cf{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}#nvl .grip{width:22px}
@@ -250,7 +251,7 @@
     <div class="sum" id="nsum"><div><b style="color:var(--teal)">-</b><small>올라감</small></div><div><b style="color:var(--red)">-</b><small>실패</small></div><div><b style="color:var(--muted)">-</b><small>안 올림</small></div></div>
     <div class="box"><h3><span>카페별 오늘</span><span class="cnt" id="ntc"></span></h3><div id="ntoday"><p class="ano">불러오는 중…</p></div></div>
     <div class="box"><h3><span>최근 7일</span><span class="cnt" id="nwc"></span></h3><div class="wk" id="nwk"></div></div>
-    <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). 올린 글마다 한 줄씩 — “글 보기”를 누르면 그 글이 열려요.<br>실패하면 네이버가 알려준 이유를 같이 보여줘요. 막대: 초록 = 등록한 카페 모두 올라감 · 빨강 섞임 = 일부만 · 회색 = 안 올림</p>
+    <p class="note">네이버 연결로 카페에 올린 글을 카페마다 보여줘요 (카페에 올리기 버튼 · 자동 업로드). 올린 글마다 한 줄씩 — “글 보기”를 누르면 그 글이 열려요. 유입 = 오늘 그 카페 글 링크(꼬리표)로 옆집얼마에 들어온 수 (글이 여러 개면 합계 · 꼬리표가 같은 카페끼리는 같이 셈)<br>실패하면 네이버가 알려준 이유를 같이 보여줘요. 막대: 초록 = 등록한 카페 모두 올라감 · 빨강 섞임 = 일부만 · 회색 = 안 올림</p>
     </div>
   </section>
 </div>
@@ -1079,7 +1080,8 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     const ps = mine(c).filter(p => kd(p.t) === today), g = ps.filter(p => p.url && !p.err), b = ps.filter(p => p.err);
     const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
     if (g.length) ok++; else if (b.length) no++; else wt++;
-    const sub = g.length ? g.map(q => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, 22))} · 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
+    const fn = ((NV && NV.fr) || {})[c.f];   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 첫 줄에만)
+    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입 ${(fn || 0).toLocaleString()}명${g.length > 1 ? ' · 합계' : ''})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
     const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
     const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
     return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 · 글 보기)

@@ -79,7 +79,8 @@ export default {
         if (!env.HITS) return json({ ok: false });
         const [ev, page] = String(await req.text()).slice(0, 40).split('|');
         // img: 이미지 저장·공유 / src: 옆집얼마 앱('app')·홈 화면 아이콘('pwa')·네이버 카페 글 링크('cafe', 들어온 곳 정보 없을 때)로 연 방문 (기기 세션마다 1번 — 현황판 '검색 유입')
-        if (!(ev === 'img' && EV_PAGES.includes(page)) && !(ev === 'src' && (page === 'app' || page === 'pwa' || page === 'cafe'))) return json({ ok: false }, 400);
+        // fr: 카페 글 링크 꼬리표(cafe · cafe-busan …)로 들어온 방문 — 꼬리표마다 세션 1번 (카페 공유 현황의 카페별 '유입')
+        if (!(ev === 'img' && EV_PAGES.includes(page)) && !(ev === 'src' && (page === 'app' || page === 'pwa' || page === 'cafe')) && !(ev === 'fr' && /^cafe(-[a-z0-9-]{1,30})?$/.test(page || ''))) return json({ ok: false }, 400);
         await ensureTables(env);
         if (!(await allow(env, req, 'ev', 100))) return json({ ok: false }, 429);   // 한 IP 하루 100번까지
         await env.HITS.prepare('INSERT INTO events (day, ev, page, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ev, page) DO UPDATE SET n = n + 1').bind(kstDate(), ev, page).run();
@@ -797,7 +798,9 @@ async function naver(req, env, url) {
   if (url.pathname === '/naver/status') {
     const t = keyOk ? await nvGet(env) : null;
     const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
-    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [] });
+    let fr = {};   // 오늘(KST) 꼬리표별 유입 수
+    try { const q = await env.HITS.prepare("SELECT page, n FROM events WHERE day = ?1 AND ev = 'fr'").bind(kstDate()).all(); for (const x of q.results || []) fr[x.page] = x.n; } catch (e) {}
+    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr });
   }
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
   if (!keyOk) return out({ error: 'nokey' }, 503);
