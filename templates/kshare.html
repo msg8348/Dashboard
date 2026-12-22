@@ -25,6 +25,11 @@
   .seg{display:flex;background:#e2e6ec;border-radius:12px;padding:3px;gap:3px}
   .seg button{flex:1;font:inherit;font-size:13.5px;white-space:nowrap;font-weight:800;color:var(--ink-2);border:0;background:none;border-radius:9px;padding:9px 4px;cursor:pointer}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+  /* 카톡방 공유: 카페 공유와 같은 모양 — 제목 오른쪽 날짜 · 고른 칸 검정 · 줄 간격 8px */
+  .ktm .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:calc(2px + env(safe-area-inset-top))}.ktm .hd .sub{margin:0;text-align:right;white-space:nowrap;font-size:14.5px}
+  .ktm .top{padding:10px 2px 0}.ktm .seg{border-radius:11px}.ktm .seg button{padding:8px 4px;border-radius:8px}.ktm .seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .ktm #p1 > .tabs{margin-top:8px}
+  .ktm #p2 > h2,.ktm #d2>b{display:none}.ktm #d2{justify-content:flex-end;margin-top:10px}.ktm #d2 .pr b{font-size:18px}   /* 체크리스트: 제목·날짜 빼고 진행률만 (퍼센트 작게) */
   .hd{padding:calc(14px + env(safe-area-inset-top)) 2px 0}
   h1{font-size:24px;font-weight:900;margin:0 0 3px}
   .sub{font-size:12.5px;color:var(--muted);margin:0 2px}.sub b{color:var(--blue);font-weight:800}
@@ -473,7 +478,7 @@ async function draw() {
   const d = await load(s);
   if (s !== ST.s) return;
   const v = selOf(s, d), set = new Set(v.ids);
-  if (!CAFE) $('dl').innerHTML = `<b>${dday(d.d)}</b> 공개분 · ${esc(nm(s))} 신규 ${d.n.toLocaleString()}건 · 신고가 ${d.hi}건`;
+  if (!CAFE) $('dl').innerHTML = `<b>${dday(d.d)}</b> 공개분`;   // 지역별 건수 요약은 빼고 날짜만 (카페 공유와 같은 모양)
   let h = d.n ? `<div class="box mj" id="mjrow"><span class="th" id="mjth"></span><div><b>주요거래 이미지</b><small>${esc(nm(s))} 신규 ${d.n}건 · 신고가 ${d.hi}건</small></div><span class="cb${v.mj ? ' on' : ''}">✓</span></div>` : '';
   for (const [k, pc] of TYPES) {
     const rs = d.rows[k], sel = rs.filter(r => set.has(r.id)).length, open = ST.open[k] || rs.length <= SHOWN + 1;
@@ -1334,6 +1339,7 @@ unlock();
 tabs(); draw();
 // 운영 센터에서 나눠 엶: '카톡방 공유'(주소 그대로) = ① 오늘의 공유 · ② 오픈톡 Check List 만, '카페 공유'(#cafe) = ③ 네이버카페만
 $('pg').querySelector('[data-p="3"]').hidden = !CAFE;
+if (!CAFE) document.body.classList.add('ktm');   // 카톡방 공유: 카페 공유와 같은 위쪽 모양
 if (CAFE) {
   $('pg').style.display = 'none'; document.querySelector('.top').style.display = 'none'; document.body.classList.add('cfm');   // 위 여백 줄임
   document.querySelector('#p3 > h2').hidden = document.querySelector('#p3 > .sub').hidden = true;   // 제목 중복 — 맨 위 '카페 공유' 만
