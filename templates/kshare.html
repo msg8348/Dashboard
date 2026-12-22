@@ -138,7 +138,7 @@
   .pk.off{opacity:.4}
   .post .no{font-size:15.5px;font-weight:900;margin:18px 0 8px}
   .post .cm{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.post .cm .cmx{flex:1;min-width:0;line-height:1.6;font-size:14px;color:var(--ink);border:1px dashed transparent;border-radius:8px;padding:3px 5px;margin-left:-6px;word-break:keep-all}.post .cmx:empty::before{content:attr(data-ph);color:#b0b7c2}
-  .post .hl{color:#067647;font-weight:700;background:#c8f5d8;border-radius:3px;padding:0 2px}
+  .post .hl{color:#067647;font-weight:700}
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
@@ -515,7 +515,7 @@ const CF = { m: LS.get('cmode', 'two'), w: null, from: LS.get('cfrom', 'cafe'), 
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
-const HL = x => `<span class="hl">${x}</span>`;   // 초록 굵게 + 형광펜 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
+const HL = x => `<span class="hl">${x}</span>`;   // 초록 굵게 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
 function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비) 또는 전고점까지 남은 금액 ② 분양권은 손바뀜 · 매매는 갭 (금액은 11.8억처럼 짧게)
   let a = '', b = '';
   if (r.up && r.b && r.p > r.b) {
@@ -775,7 +775,7 @@ function bodyHTML() {
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im; a.replaceWith(Object.assign(document.createElement('p'), { textContent: `[사진 ${++n}]` })); });
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
-  p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold;background-color:#c8f5d8'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
+  p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
   p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; });
