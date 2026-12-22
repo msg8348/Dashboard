@@ -42,6 +42,7 @@ export default {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
       if (url.pathname === '/opentime') {   // 새벽 공개 시각 측정 결과 (최근 14일)
+        if (url.searchParams.get('try') === '1') return json(await openTime(env, Date.now(), true) || { off: 1 });
         const l = await env.SUBS.list({ prefix: 'ot:' }), out = {};
         for (const x of l.keys.map(x => x.name).sort().slice(-14)) out[x.slice(3)] = JSON.parse(await env.SUBS.get(x) || 'null');
         return json({ on: !!env.MOLIT_API_KEY, days: out });
@@ -167,14 +168,14 @@ export default {
 // 결과 보기: GET /opentime (최근 14일 · 건수와 시각만, 키 없음)
 const OT_CODES = ['11680', '41135', '26350', '11650'];   // 강남구 · 성남 분당구 · 해운대구 · 서초구 (national.py PROBE_CODES 와 같음)
 const OT_SLOTS = [235, 240, 255, 270, 285];   // 03:55(기준) · 04:00 · 04:15 · 04:30 · 04:45 (자정부터 분)
-async function openTime(env, t) {
+async function openTime(env, t, dry) {
   if (!env.MOLIT_API_KEY) return;
   const k = new Date((t || Date.now()) + 9 * 3600e3), dow = k.getUTCDay();
-  if (dow < 2 || dow > 6) return;   // 일·월요일(KST)은 새 공개 없음
-  const hm = k.getUTCHours() * 60 + k.getUTCMinutes(), slot = OT_SLOTS.find(s => hm >= s && hm < s + 5);
+  if (!dry && (dow < 2 || dow > 6)) return;   // 일·월요일(KST)은 새 공개 없음
+  const hm = k.getUTCHours() * 60 + k.getUTCMinutes(), slot = dry ? -1 : OT_SLOTS.find(s => hm >= s && hm < s + 5);
   if (slot === undefined) return;
   const day = k.toISOString().slice(0, 10), key = 'ot:' + day;
-  const rec = JSON.parse(await env.SUBS.get(key) || '{"chk":[]}');
+  const rec = dry ? { chk: [] } : JSON.parse(await env.SUBS.get(key) || '{"chk":[]}');
   if (rec.hit || rec.chk.some(c => c.s === slot)) return;
   const yms = [0, 1].map(i => { const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() - i, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; });
   const sk = (() => { try { return decodeURIComponent(env.MOLIT_API_KEY); } catch (e) { return env.MOLIT_API_KEY; } })();
@@ -187,6 +188,7 @@ async function openTime(env, t) {
       if (m) n[c + ':' + ym] = +m[1]; else err.push(c + ':' + ym + ' ' + r.status);
     } catch (e) { err.push(c + ':' + ym + ' 실패'); }
   })));
+  if (dry) return { n, err };   // 지금 국토부에 닿는지만 (저장 안 함)
   const at = k.toISOString().slice(11, 19);
   const base = rec.base || (rec.chk.length ? rec.chk[rec.chk.length - 1].n : null);
   const diff = base ? Object.keys(n).filter(x => x in base && n[x] !== base[x]) : [];
