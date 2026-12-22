@@ -836,17 +836,13 @@ async function naver(req, env, url) {
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
     const fn = (x, i) => `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`, bl = x => new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' });
     const c1 = content.replace(/"/g, "'");   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
-    // 사진 자리 <img src='#0' />: 파일 칸 이름을 'image' 로 보내면 자리가 무시돼 사진이 본문 맨 앞에 몰리고 자리엔 깨진 그림(?)이 남음 (12.22 테스트)
-    // ① 공식 Java 예제처럼 파일 칸 이름을 자리 번호('0','1'…)로 → 안 되면 ② 'image' 로 보내고 깨진 자리 표시는 지움 (사진은 맨 앞에 모임)
-    const send = num => {
-      const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
-      fd.append('subject', encodeURIComponent(subject));
-      fd.append('content', encodeURIComponent(num || !ims.length ? c1 : c1.replace(/<p>\s*<img src='#\d+'\s*\/?>\s*<\/p>/g, '').replace(/<img src='#\d+'\s*\/?>/g, '')));
-      ims.forEach((x, i) => fd.append(num ? String(i) : 'image', bl(x), fn(x, i)));
-      return fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
-    };
-    let r = await send(ims.length > 0);
-    if (!r.ok && ims.length) r = await send(false);
+    // 사진 자리 <img src='#0' />는 네이버가 반영하지 않음: 파일 칸 이름을 'image' 로 보내도, 자리 번호('0','1'…)로 보내도
+    // 사진은 본문 맨 앞에 순서대로 모이고 자리엔 깨진 그림(?)만 남음 (12.22~23 테스트) → 자리 표시는 지우고 사진은 맨 앞에
+    const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
+    fd.append('subject', encodeURIComponent(subject));
+    fd.append('content', encodeURIComponent(c1.replace(/<p>\s*<img src='#\d+'\s*\/?>\s*<\/p>/g, '').replace(/<img src='#\d+'\s*\/?>/g, '')));
+    ims.forEach((x, i) => fd.append('image', bl(x), fn(x, i)));
+    const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
     const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
     const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
     const e0 = (j.message && j.message.error) || {};   // 원인 찾기: HTTP 상태 · 네이버 코드 · 보낸 사진 수·본문 길이 (토큰·키는 안 남김)
