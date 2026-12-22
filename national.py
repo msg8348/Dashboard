@@ -1161,7 +1161,7 @@ def main():
         os.makedirs(os.path.join(SITE, "major"), exist_ok=True)
         with open(os.path.join(SITE, "major", f"{sdir}.json"), "w", encoding="utf-8") as f:
             json.dump({"d": now.strftime("%y.%m.%d"), "c": [[c["n"], c["gu"], c["ty"], c.get("py") or 0, str(c.get("f", "")), c["p"],
-                                                            1 if c["k"] == "pre" else 0, 1 if c.get("up") else 0, c.get("h", "")]
+                                                            1 if c["k"] == "pre" else 0, 1 if c.get("up") else 0, c.get("h", ""), c.get("si", "")]
                                                            for c in sale_ctx["cards"] if c["k"] in ("sale", "pre")]},
                       f, ensure_ascii=False, separators=(",", ":"))
         favc = [dict(c, nw=1) for c in sale_ctx["cards"] if c.get("h")]   # 관심단지 화면용 (최근 7일, 단지 페이지 있는 거래) · nw=오늘 공개분

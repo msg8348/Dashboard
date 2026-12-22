@@ -220,6 +220,7 @@
       <div id="nvl"></div>
       <div class="nva"><input id="nvu" placeholder="글 올릴 게시판 주소 붙여 넣기" autocomplete="off" spellcheck="false">
         <div class="nvr" id="nvr"></div>
+        <input id="nvg" placeholder="세부 지역 (선택 · 예: 창원 / 포항 / 화성 — 여러 곳은 쉼표)" maxlength="40" autocomplete="off" spellcheck="false">
         <div class="r2"><input id="nvn" placeholder="카페 이름" maxlength="30"><input id="nvf" placeholder="꼬리표 (예: cafe-busan)" maxlength="30" autocomplete="off" spellcheck="false"><button type="button" id="nvadd">추가</button></div></div>
       <p class="ano" id="nvh">카페에서 글을 올릴 게시판을 열고, 주소를 복사해 붙여 넣어요 (PC: 주소창 · 앱: 공유 → 링크 복사)</p>
     </div>
@@ -333,12 +334,12 @@ function cardImg(s, d, r) {
   }).catch(e => { IMG.delete(k); throw e; }));
   return IMG.get(k);
 }
-function mjImg(s, d) {
-  const k = `${d.d}|${s}|mj`;
+function mjImg(s, d, g = []) {
+  const k = `${d.d}|${s}|mj|${g.join(',')}`;
   if (!IMG.has(k)) IMG.set(k, queue(() => new Promise((ok, no) => {
     const f = document.createElement('iframe');
     f.id = 'mjf'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-    f.src = `/major.html?s=${encodeURIComponent(s)}&ks=1&v=${V}`;
+    f.src = `/major.html?s=${encodeURIComponent(s)}&ks=1${g.length ? '&g=' + encodeURIComponent(g.join(',')) : ''}&v=${V}`;
     let n = 0;
     const done = (x, e) => { clearInterval(t); f.remove(); x ? ok(x) : no(e || new Error('주요거래 이미지 실패')); };
     const t = setInterval(() => {
@@ -625,11 +626,12 @@ async function cafeDraw() {
   $('cclr').hidden = $('csp').hidden = true; $('ccti').hidden = $('cbody').hidden = false; CF.spn = 0; if (!$('cup').dataset.busy) nvSel(); cupState();
   if (CF.m === 'sub') return subDraw(s);
   $('cpk').querySelector('h3 span').textContent = '올릴 거래 고르기 · 고른 순서대로 글이 써져요';
-  const d0 = await load(s); DATA_D[s] = d0.d;
-  const d = !two && CF.w ? await loadWeek(s) : d0;
+  const g = CF.g || [], rn = nm(s) + (g.length ? ' ' + g.join('·') : '');
+  const d0 = subD(await load(s), g); DATA_D[s] = d0.d;
+  const d = !two && CF.w ? subD(await loadWeek(s), g) : d0;
   if (s !== CS) return;
   IMGS.length = 0;
-  if (!d.n) { $('cpick').innerHTML = ''; $('ccnt').textContent = ''; $('post').innerHTML = `<div class="empty">${d.wk ? '지난주 공개분을 못 찾았어요' : '오늘 신규 거래가 없어요'}</div>`; return; }
+  if (!d.n) { $('cpick').innerHTML = ''; $('ccnt').textContent = ''; $('post').innerHTML = `<div class="empty">${d.wk ? '지난주 공개분을 못 찾았어요' : `오늘 ${g.length ? esc(rn) + ' ' : ''}신규 거래가 없어요`}</div>`; return; }
   const v = cafeOf(s, d), when = d.wk ? `${dday(d.ds[0])}~${dday(d.ds[4])}` : dday(d.d);
   let T, B, SPL = null;
   if (two) {
@@ -652,20 +654,20 @@ async function cafeDraw() {
     } else {
     T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
     B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
-    if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(nm(s))} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
+    if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
   } else {
     const P = listPick(d);
     T = v.lt || listTitle(d);
-    if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: '00_주요거래' });
-    B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(nm(s))} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
+    if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
+    B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(rn)} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.hi.length ? `<div class="cap">🔺 신고가 ${P.hi.length}건 (5억 이상)${d.all.filter(r => hiOk(d, r)).length > 10 ? ' (금액 상위 10)' : ''}</div>` + P.hi.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : ''}
       ${P.top.length ? `<div class="cap">💰 신고가는 아니지만 비싸게 거래된 84·59타입</div>` + P.top.map((r, i) => cardBlock(s, r, v, P.hi.length + i + 1)).join('') : ''}
       ${guBlock(s, P.gus)}`;
   }
-  $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
+  $('post').innerHTML = `<div class="cf2">${esc(rn)} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
     ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.<br><a href="${SITE}/${s}/${fromQ()}">옆집얼마 바로가기</a></div>`}`;
@@ -700,7 +702,7 @@ async function cafeDraw() {
     if (x) { v.cm2 = v.cm2 || {}; v.cm2[x.dataset.cx] = ''; x.previousElementSibling.innerHTML = ''; x.parentNode.classList.add('off'); cafeSave(s, d, v); return; }
     if (e.target.closest('a')) e.preventDefault();   // 미리보기에서는 링크로 안 나감
   };
-  if ($('cmj')) mjImg(s, d0).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
+  if ($('cmj')) mjImg(s, d0, g).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
   for (const it of IMGS) if (it.id !== 'mj') it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im) im.src = URL.createObjectURL(f); }, () => {});
 }
 // ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 세대수 타입 금액 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
@@ -882,7 +884,15 @@ const nvHd = () => ({ 'x-tok': LS.get('tok', '') });
 async function nvLoad() { try { const r = await fetch(NVA + '/naver/status', { headers: nvHd() }); NV = r.ok ? await r.json() : { err: 1 }; } catch (e) { NV = { err: 1 }; } nvDraw(); }
 const cafesOf = () => (AU && AU.cafes) || [];
 const rgOf = c => Array.isArray(c.s) ? c.s : c.s ? [c.s] : [];   // 카페 지역 (여러 개 · 비어 있으면 모든 지역)
-const rgN = c => rgOf(c).length ? rgOf(c).map(x => (SIDOS.find(y => y[1] === x) || [x])[0]).join('·') : '모든 지역';
+const gOf = c => Array.isArray(c.g) ? c.g : [];   // 세부 지역 (시·구 이름 앞부분: 창원 · 포항 · 화성) — 비어 있으면 시·도 전체
+const rgN = c => (rgOf(c).length ? rgOf(c).map(x => (SIDOS.find(y => y[1] === x) || [x])[0]).join('·') : '모든 지역') + (gOf(c).length ? ' ' + gOf(c).join('·') : '');
+const inG = (r, g) => !g.length || g.some(k => (r.si || '').startsWith(k) || (r.gu || '').startsWith(k));
+function subD(d, g) {   // 세부 지역 거래만 (주요거래·신고가·구별 상위·고르기 목록 모두)
+  if (!g.length) return d;
+  const all = d.all.filter(r => inG(r, g)), rows = {};
+  if (d.rows) for (const k in d.rows) rows[k] = d.rows[k].filter(r => inG(r, g));
+  return { ...d, all, rows, n: all.length, hi: all.filter(r => r.up).length };
+}
 const NVR = new Set();   // 카페 추가 때 고른 지역
 function nvSel() {   // 지금 지역(CS)의 카페만 고르기 칸에 · 2곳 이상이면 '전체' · 지역마다 마지막 선택 기억 · 한 곳이면 그 카페 꼬리표를 링크에
   const cs = cafesOf().map((c, i) => [c, i]).filter(([c]) => !rgOf(c).length || rgOf(c).includes(CS)), sel = $('ccafe'), mem = LS.get('ccafe2', {})[CS];
@@ -890,6 +900,7 @@ function nvSel() {   // 지금 지역(CS)의 카페만 고르기 칸에 · 2곳 
     : (cs.length > 1 ? `<option value="all">${esc(nm(CS))} 카페 전체 (${cs.length}곳)</option>` : '') + cs.map(([c, i]) => `<option value="${i}">${esc(c.n || '카페 ' + c.c)}</option>`).join('');
   if (mem && [...sel.options].some(o => o.value === mem)) sel.value = mem;
   const one = cafesOf()[+sel.value];
+  if (!CF.lock) CF.g = sel.value !== 'all' && one ? gOf(one) : [];   // 카페 한 곳을 고르면 그 카페 세부 지역으로 미리보기
   if (sel.value !== 'all' && one && CF.from !== one.f) { CF.from = one.f; LS.set('cfrom', CF.from); $('cfrom').value = CF.from; }
 }
 const selCafes = () => { const v = $('ccafe').value; return v === 'all' ? cafesOf().filter(c => !rgOf(c).length || rgOf(c).includes(CS)) : cafesOf()[+v] ? [cafesOf()[+v]] : []; };
@@ -951,8 +962,8 @@ $('nvadd').onclick = () => {
   const u = $('nvu').value.trim(), c = (u.match(/cafes\/(\d+)/) || u.match(/clubid=(\d+)/i) || [])[1], m = (u.match(/menus\/(\d+)/) || u.match(/menuid=(\d+)/i) || [])[1];
   if (!c || !m) { $('nvh').textContent = '카페 번호·게시판 번호를 못 찾았어요 — 게시판을 연 상태의 주소를 붙여 넣어 주세요 (…/cafes/숫자/menus/숫자)'; return; }
   if (!AU) return;
-  AU.cafes = [...cafesOf().filter(x => !(x.c === c && x.m === m)), { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR] }];   // 같은 게시판을 다시 넣으면 고쳐짐
-  $('nvu').value = $('nvn').value = $('nvf').value = ''; NVR.clear(); $('nvh').textContent = '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
+  AU.cafes = [...cafesOf().filter(x => !(x.c === c && x.m === m)), { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR], g: $('nvg').value.split(/[,\s·]+/).map(x => x.replace(/(특례)?시$|군$/, '').trim()).filter(Boolean).slice(0, 5) }];   // 같은 게시판을 다시 넣으면 고쳐짐
+  $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
   auSave();
 };
 $('nvl').onclick = e => { const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
@@ -979,7 +990,8 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
     for (let k = 0; k < cs.length; k++) {
       const c = cs[k], tag = cs.length > 1 ? `[${c.n}] ` : '';
       if (k && gap) for (let w = gap; w > 0; w -= 1e3) { b.textContent = `다음 카페까지 ${Math.ceil(w / 1e3)}초`; await new Promise(r => setTimeout(r, 1e3)); }
-      CF.from = c.f; await cafeDraw(); b.disabled = true;   // 링크 꼬리표를 이 카페 것으로
+      CF.from = c.f; CF.lock = 1; CF.g = gOf(c); await cafeDraw(); b.disabled = true;   // 링크 꼬리표 · 세부 지역을 이 카페 것으로
+      if (!IMGS.length) { done.push([tag + '(건너뜀)', '', `오늘 ${gOf(c).join('·') || nm(CS)} 신규 거래가 없어요`]); show(); continue; }
       const spl = CF.spn ? CF.spl.slice() : null, imgs = IMGS.slice();
       if (spl) for (let i = 0; i < spl.length; i++) {
         b.textContent = `올리는 중… ${tag}(${i + 1}/${spl.length})`;
@@ -996,7 +1008,7 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
       }
     }
   } catch (e) {} finally {
-    CF.from = f0; delete b.dataset.busy; await cafeDraw(); show();
+    CF.from = f0; CF.lock = 0; delete b.dataset.busy; nvSel(); await cafeDraw(); show();
   }
 };
 // ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 올리는 시각(하루 한 번) · 카페 사이 간격 ----------

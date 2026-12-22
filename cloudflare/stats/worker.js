@@ -202,7 +202,7 @@ async function cafeCfg(req, env) {
   const b = await req.json().catch(() => ({}));
   const tm = (x, d) => (x && typeof x === 'object') ? { on: !!x.on, t: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) ? x.t : d.t } : d;
   const cafes = Array.isArray(b.cafes) ? b.cafes.filter(c => c && /^\d{1,12}$/.test(c.c) && /^\d{1,8}$/.test(c.m)).slice(0, 30)   // 올릴 카페 목록: 이름 · 카페 번호 · 게시판 번호 · 링크 꼬리표 · 자동 업로드 대상 · 지역(여러 개)
-    .map(c => ({ n: String(c.n || '').slice(0, 30), c: String(c.c), m: String(c.m), f: String(c.f || 'cafe').replace(/[^\w-]/g, '').slice(0, 30) || 'cafe', a: !!c.a, s: (Array.isArray(c.s) ? c.s : c.s ? [c.s] : []).map(x => String(x).replace(/[^a-z]/g, '').slice(0, 12)).filter(Boolean).slice(0, 20) })) : (cur.cafes || []);
+    .map(c => ({ n: String(c.n || '').slice(0, 30), c: String(c.c), m: String(c.m), f: String(c.f || 'cafe').replace(/[^\w-]/g, '').slice(0, 30) || 'cafe', a: !!c.a, s: (Array.isArray(c.s) ? c.s : c.s ? [c.s] : []).map(x => String(x).replace(/[^a-z]/g, '').slice(0, 12)).filter(Boolean).slice(0, 20) , g: (Array.isArray(c.g) ? c.g : []).map(x => String(x).replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 10)).filter(Boolean).slice(0, 5) })) : (cur.cafes || []);
   const v = { on: !!b.on, am: tm(b.am, cur.am), pm: tm(b.pm, cur.pm), gap: [0, 1, 3, 5, 10].includes(+b.gap) ? +b.gap : cur.gap, cafes };
   await env.HITS.prepare('INSERT INTO cafe_cfg (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
   return out(v);
