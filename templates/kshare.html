@@ -1000,7 +1000,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q);
-    if (im.classList.contains('mji') && q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));   // 주요거래 큰 사진 위 빈 줄
+    if (im.classList.contains('mji')) { if (q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); if (q.nextElementSibling) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); }   // 주요거래 큰 사진 위·아래 빈 줄
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
