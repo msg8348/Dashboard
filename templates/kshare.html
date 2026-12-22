@@ -361,7 +361,7 @@ function picked(s, d) {   // 보낼 순서: 주요거래 → 84 → 59 → 기�
 }
 
 // ---------- 1MB 넘으면 JPEG 고화질로 다시 저장 (넘을 때만 · 그래도 크면 조금씩 줄임) ----------
-async function fit1mb(f) {   // 카톡 공유용 (1MB 제한) · 카페 글도 이걸로 (원본 큰 PNG는 네이버가 다시 줄이며 더 흐려짐 — 12.23 확인)
+async function fit1mb(f) {   // 카톡 공유용 (1MB 제한) — 카페 글은 지금 원본(.orig) · 12.23 화질 테스트 뒤 정함
   const MAX = 1000 * 1000;
   if (!f || f.size <= MAX) return f;
   const bm = await createImageBitmap(f);
@@ -1179,7 +1179,7 @@ let NVF = '';   // 지역으로 자동으로 넣은 꼬리표 (직접 고치면 
 $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; NVR.has(b.dataset.s) ? NVR.delete(b.dataset.s) : NVR.add(b.dataset.s); b.classList.toggle('on');
   const f = $('nvf'); if (f.value && f.value !== NVF) return;   // 꼬리표 기본값: cafe-지역 (여러 지역이면 cafe-seoul-gyeonggi)
   const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
-const asFile = async it => { const f = await it.f(); return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
+const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0; return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
 async function nvPost(c, subject, content, files) {
   const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content);
   files.forEach(f => fd.append('image', f, f.name));
@@ -1196,18 +1196,18 @@ async function qVar(bm, w, type, q) {
 $('qtest').onclick = async () => {
   const c = selCafes()[0], it = IMGS.find(x => x.id === 'mj');
   if (!c || !it) return alert('주요거래 미리보기에서 카페를 하나 골라 주세요');
-  if (!confirm(`'${c.n || c.c}' 에 화질 비교 글 1개를 올려요 (사진 5장)`)) return;
+  if (!confirm(`'${c.n || c.c}' 에 화질 비교 글 1개를 올려요 (사진 6장)`)) return;
   const st = $('cupr'); st.textContent = '사진 만드는 중…';
   try {
     const f = await it.f(), o = f.orig || f, bm = await createImageBitmap(o);
-    const V = [['A. 지금 방식 (1MB 맞춤 JPEG)', f], ['B. 가로 1600 JPEG 92%', await qVar(bm, 1600, 'image/jpeg', .92)], ['C. 가로 1200 JPEG 92%', await qVar(bm, 1200, 'image/jpeg', .92)], ['D. 가로 1600 PNG', await qVar(bm, 1600, 'image/png')], ['E. 원본 크기 JPEG 90%', await qVar(bm, 9999, 'image/jpeg', .9)]];
+    const V = [['A. 1MB 맞춤 JPEG (어젯밤 방식)', f], ['B. 가로 1600 JPEG 92%', await qVar(bm, 1600, 'image/jpeg', .92)], ['C. 가로 1200 JPEG 92%', await qVar(bm, 1200, 'image/jpeg', .92)], ['D. 가로 1600 PNG', await qVar(bm, 1600, 'image/png')], ['E. 원본 크기 JPEG 90%', await qVar(bm, 9999, 'image/jpeg', .9)], ['F. 원본 PNG (지금 방식)', o]];
     const sz = async g => { const b2 = await createImageBitmap(g); return `${b2.width}px · ${Math.round(g.size / 1024).toLocaleString()}KB`; };
     let html = `<p>사진 화질 비교 (원본 ${bm.width}px)</p>`;
     for (let i = 0; i < V.length; i++) html += `<p><br></p><p><b>${V[i][0]} — ${await sz(V[i][1])}</b></p><p><img src='#${i}' /></p>`;
     st.textContent = '올리는 중…';
     const fs = V.map(([n, g], i) => new File([g], `q${i}.${g.type === 'image/png' ? 'png' : 'jpg'}`, { type: g.type }));
-    const u = await nvPost(c, '[화질 테스트] 주요거래 사진 5가지', html, fs);
-    st.innerHTML = `화질 테스트 올라감 ✓ <a href="${esc(u)}" target="_blank" rel="noopener">글 보기</a> — A~E 중 가장 선명한 걸 알려 주세요`;
+    const u = await nvPost(c, '[화질 테스트] 주요거래 사진 6가지', html, fs);
+    st.innerHTML = `화질 테스트 올라감 ✓ <a href="${esc(u)}" target="_blank" rel="noopener">글 보기</a> — A~F 중 가장 선명한 걸 알려 주세요`;
   } catch (e) { st.innerHTML = `<span class="er">화질 테스트 실패 · ${esc(e.message || String(e))}</span>`; }
 };
 $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 모두)에 차례로 — 카페마다 그 카페 꼬리표로 글을 다시 만들어 올림 · 카페 사이는 자동 업로드 설정의 간격
