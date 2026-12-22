@@ -1081,7 +1081,7 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
     if (g.length) ok++; else if (b.length) no++; else wt++;
     const fn = ((NV && NV.fr) || {})[c.f];   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 첫 줄에만)
-    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입 ${(fn || 0).toLocaleString()}명${g.length > 1 ? ' · 합계' : ''})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
+    const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener">${hm(q)} · ${esc((q.subject || '').slice(0, k ? 24 : 13))}${(q.subject || '').length > (k ? 24 : 13) ? '…' : ''} ${k ? '' : `<span class="fr">(유입${(fn || 0).toLocaleString()})</span> `}· 글 보기 ›</a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
     const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
     const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
     return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 · 글 보기)
