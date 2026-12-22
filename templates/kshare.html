@@ -70,6 +70,21 @@
   .st{flex:none;font:inherit;font-size:13px;font-weight:800;border:0;border-radius:99px;padding:6px 13px;cursor:pointer}
   .st.todo{background:var(--amber-bg);color:var(--amber)}.st.done{background:var(--teal-bg);color:var(--teal)}.st:disabled{opacity:.5}
   .st.del{background:var(--red-bg);color:var(--red)}
+  .gr .st{padding:9px 0;font-size:14px;border-radius:9px;text-align:center;white-space:nowrap}   /* 둥근 직사각형 · 글자가 바뀌어도 같은 폭 */
+  .gr .st.sm{width:106px;background:#e8f0ff;color:#2f5fd0}.gr .st.sm.on{background:#2f5fd0;color:#fff}   /* 주요거래 따로: 파랑 */
+  .gr .st.so{width:76px;background:var(--teal-bg);color:var(--teal)}.gr .st.so.on{background:var(--teal);color:#fff}   /* 하나씩: 초록 */
+  .gr2{padding:9px 0;border-top:1px solid #f2f4f7}.gr2:first-of-type{border-top:0}
+  .hd2{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}.okt{font-weight:700;color:var(--ink-2)}.hd2 .t{flex:1;min-width:0}.hd2 .t small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .rn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 방·단지 이름이 길면 … (버튼 자리는 그대로) */
+  .bt4{flex:none;display:grid;grid-template-columns:38px 40px 152px;gap:5px;align-items:center}.okx{display:grid;grid-template-columns:60px 50px 30px;gap:4px;align-items:center;border-radius:11px;padding:0}.okc{display:flex;flex-direction:column;align-items:center;gap:0;height:32px;justify-content:center}.okc .okt{font-size:10px;line-height:1}.bt4 .st{width:auto;padding:9px 0;font-size:11.5px;border-radius:9px;text-align:center;white-space:nowrap}
+  .bt4 .st.sm{background:#e8f0ff;color:#2f5fd0;box-shadow:inset 0 0 0 1.5px #2f5fd0}.bt4 .st.sm.on{background:#2f5fd0;color:#fff}.bt4 .st.so{background:var(--teal-bg);color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal)}.bt4 .st.so.on{background:var(--teal);color:#fff}
+  .st.ss{background:#f3ecff;color:#6b3fd1;border-radius:9px}.st.ss.on{background:#6b3fd1;color:#fff}.st.swk{background:#fff1ec;color:#c2410c;border-radius:9px}
+  #ssl .st{width:84px;padding:8px 0;text-align:center}.sl2{max-height:55vh;overflow:auto}
+  .pgs{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px;font-size:13.5px;color:var(--muted)}.pgs>b{color:var(--blue)}
+  .pgs .pr{color:var(--ink);display:flex;align-items:baseline;gap:8px}.pgs .pr b{font-size:26px;font-weight:900;color:var(--ink);letter-spacing:-.5px}
+  .bt4 .st,.okb,#ssl .st{transition:transform .08s ease}.bt4 .st:active:not(:disabled),.okb:active,#ssl .st:active:not(:disabled){transform:scale(.9)}   /* 누르면 90% 로 살짝 눌림 */
+  .okb{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid #d5dae1;background:#fff;color:transparent;font:inherit;font-size:12px;font-weight:900;cursor:pointer;padding:0}
+  .okb.on{background:#4e5968;border-color:#4e5968;color:#fff}
   .btn2{display:block;width:100%;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:12px;padding:13px 0;background:#e9ecf1;color:var(--ink);cursor:pointer;margin-top:10px}
   .note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:12px 4px 0}
   .dim{position:fixed;inset:0;background:rgba(15,22,40,.45);z-index:20}
@@ -184,11 +199,11 @@
     <div id="list"></div>
   </section>
   <section id="p2" hidden>
-    <h2>오픈톡 Check List</h2><p class="sub" id="d2"></p>
+    <h2>오픈톡 Check List</h2><div class="pgs" id="d2"></div>
     <div id="rooms"></div>
     <button type="button" class="btn2" id="addb">+ 방 추가</button>
     <button type="button" class="btn2" id="edb">방 편집</button>
-    <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“보내기”를 누르면 그 방 시·도에서 ①에 체크한 사진으로 공유창이 열려요.<br>카톡에서 실제로 어느 방을 골랐는지는 알 수 없어서 “보냄”은 체크리스트예요. 잘못 눌렸으면 “보냄”을 눌러 되돌려요.<br>①에서 ‘주요거래 따로’를 골라 두면 방마다 ① 주요거래 → ② 카드 순서로 두 번 눌러요.<br>날짜가 바뀌면(0시) 모두 “보내기”로 돌아가요.</p>
+    <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“주요거래”: 누를 때마다 ① 주요거래 → ② 카드 묶음 순서로 공유창이 열려요.<br>“하나씩”: 누를 때마다 한 장씩 (1/11 → 2/11 …).<br>“청약”: 그 방 시·도의 청약 단지(접수 가까운 순)가 뜨고, 단지를 누르면 브리핑을 만들어 보내요.<br>“변동”: 주간변동률 매매 전국 지도 1장 (화면을 열면 미리 만들어 둬요).<br>“주요거래”·“하나씩” 중 하나를 끝까지 보내면 오른쪽 완료 칸에 ✓와 시각 (청약·변동은 완료와 별개) — 카톡에서 실제로 어느 방을 골랐는지는 알 수 없어 체크리스트예요. 완료 칸을 눌러 직접 표시·되돌리기도 돼요.<br>날짜가 바뀌면(0시) 모두 처음으로 돌아가요.</p>
   </section>
   <section id="p3" hidden>
     <h2>네이버카페 자동 글쓰기</h2><p class="sub"><b>12월 18일(금)</b> · 매일 09:10 한 번</p>
@@ -234,7 +249,7 @@
 <div class="foot" id="foot">
   <div class="in">
     <div class="stat" id="stat"></div>
-    <div class="mode" id="mode"><button type="button" class="on" data-m="mj">주요거래 따로</button><button type="button" data-m="all">묶어 보내기</button><button type="button" data-m="one">하나씩 보내기</button></div>
+    <div class="mode" id="mode"><button type="button" class="on" data-m="mj">주요거래 따로</button><button type="button" data-m="one">하나씩</button></div>
     <div class="gos"><button type="button" class="go" id="go" disabled>바로 공유</button><button type="button" class="go ck" id="ck">체크리스트 확인</button></div>
   </div>
 </div>
@@ -244,6 +259,11 @@
   <label for="rn">방 이름 (메모용)</label><input id="rn" type="text" maxlength="40" placeholder="예: 부산 아파트 실거래방" autocomplete="off">
   <label>어느 시·도 사진을 보낼까요?</label><div class="chips" id="rs"></div>
   <button type="button" class="go" id="rsave">저장</button>
+</div>
+<div class="sheet" id="ssh" hidden>
+  <h4 id="ssht">청약 단지</h4>
+  <div class="sl2" id="ssl"></div>
+  <p class="note" style="margin:8px 0 0">단지를 누르면 브리핑 이미지를 만들고, 다 되면 <b>보내기</b>가 나와요.</p>
 </div>
 <script>
 const CAFE = location.hash === '#cafe';   // 운영 센터 '카페 공유' 로 열었을 때
@@ -261,7 +281,7 @@ const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).r
 const TYPES = [['84타입', 'p84'], ['59타입', 'p59'], ['기타', 'px']];
 const MAXN = 15, SHOWN = 7;
 const nm = s => (SIDOS.find(x => x[1] === s) || [s])[0];
-const ST = { s: LS.get('sido', SIDOS[0] && SIDOS[0][1]), p: 1, mode: LS.get('mode', 'mj'), open: {} };
+const ST = { s: LS.get('sido', SIDOS[0] && SIDOS[0][1]), p: 1, mode: LS.get('mode', 'mj') === 'one' ? 'one' : 'mj', open: {} };   // 보내기: 주요거래 따로 · 하나씩 (묶어 보내기는 뺌)
 if (!SIDOS.some(x => x[1] === ST.s)) ST.s = SIDOS[0][1];
 
 // ---------- 데이터: 그 시·도 실거래 페이지의 오늘 신규 매매·분양권 (주요거래와 같은 목록) ----------
@@ -373,9 +393,10 @@ async function prep(s) {
 // ---------- 공유 ----------
 let oneI = 0;
 // '주요거래 따로' 모드: 첫 터치에 주요거래 1장, 다음 터치에 카드 묶음 (아이폰은 터치 1번에 공유창 1번만 열 수 있음)
-function parts(s) {
+function parts(s, m = ST.mode) {   // 보낼 묶음: 주요거래 따로 = [주요거래] → [카드 묶음] · 하나씩 = 한 장씩
   const fs = READY[s]; if (!fs || !fs.length) return [];
-  return ST.mode === 'mj' && HASMJ[s] && fs.length > 1 ? [fs.slice(0, 1), fs.slice(1)] : [fs];
+  if (m === 'one') return fs.map(f => [f]);
+  return HASMJ[s] && fs.length > 1 ? [fs.slice(0, 1), fs.slice(1)] : [fs];
 }
 async function share(files) {
   if (!(navigator.canShare && navigator.canShare({ files }))) { alert('이 브라우저는 사진 공유를 지원하지 않아요 (아이폰 사파리에서 열어 주세요)'); return false; }
@@ -385,7 +406,6 @@ async function share(files) {
 $('go').onclick = async () => {
   const fs = READY[ST.s];
   if (!fs || !fs.length) return;
-  if (ST.mode === 'all') { await share(fs); return; }
   if (ST.mode === 'mj') { const ps = parts(ST.s), i = Math.min(oneI, ps.length - 1); if (await share(ps[i])) { oneI = i + 1 >= ps.length ? 0 : i + 1; status(); } return; }
   const i = Math.min(oneI, fs.length - 1);
   if (await share([fs[i]])) { oneI = i + 1 >= fs.length ? 0 : i + 1; status(); }
@@ -454,26 +474,79 @@ $('list').onclick = async e => {
 
 // ---------- ② 오늘 보낼 방 (체크리스트) ----------
 let EDIT = false;
-const STEP = {};   // 방 id → 1 (주요거래는 보냈고 카드 차례)
+const STEP = {};   // 방 id → {m: 'mj'|'one', i: 다음에 보낼 묶음 번호}
 function sentOf() { const x = LS.get('sent', {}); return x.d === kst() ? x : { d: kst(), r: {} }; }
 async function rooms() {
   const R = LS.get('rooms', []), S = sentOf();
   const by = {};
   R.forEach(r => (by[r.s] = by[r.s] || []).push(r));
   const done = R.filter(r => S.r[r.id]).length;
-  $('d2').innerHTML = `<b>${dday(kst())}</b> · ${R.length}곳 중 ${done}곳 보냈어요`;
+  $('d2').innerHTML = `<b>${dday(kst())}</b><span class="pr">${R.length}곳 중 ${done}곳 보냈어요<b>${R.length ? Math.round(done / R.length * 100) : 0}%</b></span>`;
   if (!R.length) { $('rooms').innerHTML = '<div class="box"><div class="empty">아직 등록한 방이 없어요<br>아래 “+ 방 추가”로 넣어 주세요</div></div>'; return; }
   let h = '';
   for (const [n, s] of SIDOS) {
     if (!by[s]) continue;
     const fs = READY[s];
     h += `<div class="box"><h3><span>${esc(n)}</span><span class="cnt">${ERR[s] ? '사진 만들기 실패' : fs ? fs.length + '장' : '준비 중…'}</span></h3>`
-      + by[s].map(r => `<div class="gr"><div class="t">${esc(r.n)}<small>${S.r[r.id] ? S.r[r.id] + ' 보냄' : '아직'}</small></div>`
-        + (EDIT ? `<button type="button" class="st del" data-del="${r.id}">삭제</button>` : S.r[r.id] ? `<button type="button" class="st done" data-un="${r.id}">보냄</button>` : `<button type="button" class="st todo" data-go="${r.id}"${fs && fs.length ? '' : ' disabled'}>${parts(s).length > 1 ? (STEP[r.id] ? '② 카드' : '① 주요거래') : '보내기'}</button>`) + '</div>').join('') + '</div>';
+      + by[s].map(r => { const st = STEP[r.id], ok = fs && fs.length, pm = parts(s, 'mj'), po = parts(s, 'one'), x = (S.x || {})[r.id] || {};
+        return `<div class="gr2"><div class="hd2"><div class="t"><span class="rn">${esc(r.n)}</span></div>`
+        + (EDIT ? `<button type="button" class="st del" data-del="${r.id}">삭제</button>` : '')
+        + (EDIT ? '' : '<div class="bt4">'
+          + `<button type="button" class="st ss" data-sub="${r.id}">청약</button>`
+          + `<button type="button" class="st swk" data-wk="${r.id}"${WKF ? '' : ' disabled'}>${WKF ? '변동' : '준비'}</button>`
+          + '<div class="okx">'   // 완료 묶음: 주요거래 따로 · 하나씩 · 완료 칸(+시각)
+          + `<button type="button" class="st sm${st && st.m === 'mj' ? ' on' : ''}" data-go="${r.id}" data-m="mj"${ok ? '' : ' disabled'}>${st && st.m === 'mj' ? `카드 ${pm[1] ? pm[1].length : 0}장` : '주요거래'}</button>`
+          + `<button type="button" class="st so${st && st.m === 'one' ? ' on' : ''}" data-go="${r.id}" data-m="one"${ok ? '' : ' disabled'}>${st && st.m === 'one' ? `${st.i + 1}/${po.length}` : '하나씩'}</button>`
+          + `<span class="okc"><button type="button" class="okb${S.r[r.id] ? ' on' : ''}" data-ok="${r.id}" aria-label="완료">✓</button><span class="okt">${S.r[r.id] || ''}</span></span></div></div>`) + '</div></div>'; }).join('') + '</div>';
   }
   $('rooms').innerHTML = h;
 }
+// 주간변동률(매매): 주간변동률 화면을 숨은 창에서 띄워 '이미지 저장'과 같은 이미지를 미리 만들어 둠 (공유는 터치 한 번에 바로 열려야 해서)
+let WKF = null, WKP = null;
+function weeklyPrep() {
+  if (WKP) return WKP;
+  try { sessionStorage.setItem('ndp_weekly', JSON.stringify({ t: 'all', k: 's', s: '' })); } catch (e) {}
+  return WKP = new Promise(ok => {
+    const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.style.cssText = 'position:fixed;left:-1200px;top:0;width:960px;height:1800px;border:0;pointer-events:none';
+    let n = 0; const t = setInterval(async () => {
+      try { const w = f.contentWindow; if (w && w.makeImage && w.document.getElementById('mapc')) { clearInterval(t); const x = await w.makeImage(); WKF = await fit1mb(x).catch(() => x); f.remove(); ok(WKF); if (ST.p === 2) rooms(); return; } } catch (e) {}
+      if (++n > 150) { clearInterval(t); f.remove(); WKP = null; ok(null); }
+    }, 200);
+    f.src = `/weekly.html?ks=1&v=${V}`; document.body.appendChild(f);
+  });
+}
+// 청약: 그 방 시·도의 청약 단지(접수 가까운 순) 팝업 → 단지를 누르면 브리핑 이미지 만들기 → 보내기
+let SSR = null; const SBF = {};   // 단지 id → 브리핑 File (만들어진 것)
+async function subSheet(r) {
+  if (!r) return; SSR = r;
+  $('ssht').textContent = `${nm(r.s)} 청약 단지 · ${r.n}`; $('ssl').innerHTML = '<div class="empty">불러오는 중…</div>';
+  $('dim').hidden = $('ssh').hidden = false;
+  const today = kst(), hs = (await subLoad(r.s)).filter(h => subFirst(h) && subLast(h) >= today).sort((a, b) => subFirst(a).localeCompare(subFirst(b)));
+  if (SSR !== r) return;
+  SSR.hs = hs; subRows();
+}
+function subRows() {
+  const hs = (SSR && SSR.hs) || [];
+  $('ssl').innerHTML = hs.length ? hs.map(h => { const f = SBF[h.id];
+    return `<div class="gr"><div class="t"><span class="rn">${esc(h.n)}</span><small>${esc(h.g || '')} · 접수 ${esc(mdW(subFirst(h)))}${h.tot ? ` · ${h.tot.toLocaleString()}세대` : ''}</small></div>`
+      + `<button type="button" class="st ss${f ? ' on' : ''}" data-sid="${esc(h.id)}"${f === 0 ? ' disabled' : ''}>${f ? '보내기' : f === 0 ? '만드는 중…' : '브리핑'}</button></div>`; }).join('')
+    : '<div class="empty">지금 접수 중이거나 예정인 청약 단지가 없어요</div>';
+}
+$('ssl').onclick = async e => {
+  const b = e.target.closest('[data-sid]'); if (!b || !SSR) return;
+  const h = (SSR.hs || []).find(x => x.id === b.dataset.sid); if (!h) return;
+  if (SBF[h.id]) {
+    if (!(await share([SBF[h.id]]))) return;
+    const S2 = sentOf(); (S2.x = S2.x || {})[SSR.id] = { ...(S2.x[SSR.id] || {}), sub: 1 }; LS.set('sent', S2);
+    $('dim').hidden = $('ssh').hidden = true; return rooms();
+  }
+  SBF[h.id] = 0; subRows();
+  try { SBF[h.id] = (await subBrief(SSR.s, h)).b; } catch (er) { delete SBF[h.id]; alert('브리핑 이미지를 만들지 못했어요'); }
+  subRows();
+};
 async function prepRooms() {
+  weeklyPrep();
   const ss = [...new Set(LS.get('rooms', []).map(r => r.s))];
   for (const s of ss) { if (!READY[s]) { prep(s).then(() => ST.p === 2 && rooms()); } }
 }
@@ -481,13 +554,23 @@ $('rooms').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const R = LS.get('rooms', []), S = sentOf();
   if (b.dataset.del) { const r = R.find(x => x.id === b.dataset.del); if (r && confirm(`“${r.n}” 방을 지울까요?`)) LS.set('rooms', R.filter(x => x !== r)); return rooms(); }
-  if (b.dataset.un) { if (confirm('“보냄” 표시를 되돌릴까요?')) { delete S.r[b.dataset.un]; LS.set('sent', S); } return rooms(); }
-  if (b.dataset.go) {
-    const r = R.find(x => x.id === b.dataset.go), ps = r ? parts(r.s) : [];
+  if (b.dataset.wk) {   // 주간변동률 (매매 · 전국 지도) 이미지 1장
+    if (!WKF || !(await share([WKF]))) return;
+    const S2 = sentOf(); (S2.x = S2.x || {})[b.dataset.wk] = { ...(S2.x[b.dataset.wk] || {}), wk: 1 }; LS.set('sent', S2); return rooms();
+  }
+  if (b.dataset.sub) return subSheet(R.find(x => x.id === b.dataset.sub));
+  if (b.dataset.ok) {   // 완료 칸: 누르면 직접 표시 · 되돌리기
+    const id = b.dataset.ok;
+    if (S.r[id]) { if (!confirm('완료 표시를 되돌릴까요?')) return; delete S.r[id]; }
+    else { S.r[id] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16); delete STEP[id]; }
+    LS.set('sent', S); return rooms();
+  }
+  if (b.dataset.go) {   // 주요거래 따로: ① 주요거래 → ② 카드 묶음 · 하나씩: 한 장씩 — 끝까지 보내면 완료에 ✓
+    const r = R.find(x => x.id === b.dataset.go), m = b.dataset.m, ps = r ? parts(r.s, m) : [];
     if (!ps.length) return;
-    const i = Math.min(STEP[r.id] || 0, ps.length - 1);
+    const cur = STEP[r.id] && STEP[r.id].m === m ? STEP[r.id].i : 0, i = Math.min(cur, ps.length - 1);
     if (await share(ps[i])) {
-      if (i + 1 < ps.length) { STEP[r.id] = i + 1; return rooms(); }
+      if (i + 1 < ps.length) { STEP[r.id] = { m, i: i + 1 }; return rooms(); }
       delete STEP[r.id];
       const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
       const S2 = sentOf(); S2.r[r.id] = t; LS.set('sent', S2);
@@ -502,7 +585,7 @@ $('addb').onclick = () => {
   $('dim').hidden = $('sheet').hidden = false; setTimeout(() => $('rn').focus(), 50);
 };
 $('rs').onclick = e => { const b = e.target.closest('button'); if (!b) return; RS = b.dataset.s; [...$('rs').children].forEach(x => x.classList.toggle('on', x === b)); };
-$('dim').onclick = () => { $('dim').hidden = $('sheet').hidden = true; };
+$('dim').onclick = () => { $('dim').hidden = $('sheet').hidden = $('ssh').hidden = true; };
 $('rsave').onclick = () => {
   const n = $('rn').value.trim(); if (!n) { $('rn').focus(); return; }
   const R = LS.get('rooms', []); R.push({ id: Date.now().toString(36), n, s: RS }); LS.set('rooms', R);
