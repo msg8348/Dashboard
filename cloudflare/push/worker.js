@@ -41,6 +41,11 @@ export default {
     try {
       if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/')) return await auth(req, env, url, json);
       if (url.pathname === '/vapid') return json({ key: (await vapid(env)).pub });
+      if (url.pathname === '/opentime') {   // 새벽 공개 시각 측정 결과 (최근 14일)
+        const l = await env.SUBS.list({ prefix: 'ot:' }), out = {};
+        for (const x of l.keys.map(x => x.name).sort().slice(-14)) out[x.slice(3)] = JSON.parse(await env.SUBS.get(x) || 'null');
+        return json({ on: !!env.MOLIT_API_KEY, days: out });
+      }
       if (url.pathname === '/sub' && req.method === 'POST') {   // 알림 켜기·관심단지 변경 저장 (12.13 #693 정리 때 실수로 빠졌던 것 복구)
         if (!(await allow(env, req, 'sub', 30))) return json({ ok: false, error: 'too many' }, 429);   // 한 IP 하루 30번까지
         const b = await req.json();
@@ -153,8 +158,43 @@ export default {
     ctx.waitUntil(run(env));
     ctx.waitUntil(cleanup(env).catch(() => {}));
     ctx.waitUntil(memberBackfill(env).catch(() => {}));
+    ctx.waitUntil(openTime(env, event.scheduledTime).catch(() => {}));
   },
 };
+
+// ───────── 국토부 실거래 새벽 공개 시각 측정 (12.22 — GitHub OpenTime.yml 대신, Actions 사용량 0) ─────────
+// 화~토 KST 03:55 기준 건수 → 04:00·04:15·04:30·04:45 에 몇 개 구만 다시 세어 늘었으면 그 시각을 KV 'ot:날짜' 에 남기고 그날은 끝
+// 결과 보기: GET /opentime (최근 14일 · 건수와 시각만, 키 없음)
+const OT_CODES = ['11680', '41135', '26350', '11650'];   // 강남구 · 성남 분당구 · 해운대구 · 서초구 (national.py PROBE_CODES 와 같음)
+const OT_SLOTS = [235, 240, 255, 270, 285];   // 03:55(기준) · 04:00 · 04:15 · 04:30 · 04:45 (자정부터 분)
+async function openTime(env, t) {
+  if (!env.MOLIT_API_KEY) return;
+  const k = new Date((t || Date.now()) + 9 * 3600e3), dow = k.getUTCDay();
+  if (dow < 2 || dow > 6) return;   // 일·월요일(KST)은 새 공개 없음
+  const hm = k.getUTCHours() * 60 + k.getUTCMinutes(), slot = OT_SLOTS.find(s => hm >= s && hm < s + 5);
+  if (slot === undefined) return;
+  const day = k.toISOString().slice(0, 10), key = 'ot:' + day;
+  const rec = JSON.parse(await env.SUBS.get(key) || '{"chk":[]}');
+  if (rec.hit || rec.chk.some(c => c.s === slot)) return;
+  const yms = [0, 1].map(i => { const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() - i, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; });
+  const sk = (() => { try { return decodeURIComponent(env.MOLIT_API_KEY); } catch (e) { return env.MOLIT_API_KEY; } })();
+  const n = {}, err = [];
+  await Promise.all(OT_CODES.flatMap(c => yms.map(async ym => {
+    const q = new URLSearchParams({ serviceKey: sk, LAWD_CD: c, DEAL_YMD: ym, pageNo: '1', numOfRows: '1' });
+    try {
+      const r = await fetch('https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?' + q, { cf: { cacheTtl: 0 } });
+      const m = (await r.text()).match(/<totalCount>(\d+)<\/totalCount>/);
+      if (m) n[c + ':' + ym] = +m[1]; else err.push(c + ':' + ym + ' ' + r.status);
+    } catch (e) { err.push(c + ':' + ym + ' 실패'); }
+  })));
+  const at = k.toISOString().slice(11, 19);
+  const base = rec.base || (rec.chk.length ? rec.chk[rec.chk.length - 1].n : null);
+  const diff = base ? Object.keys(n).filter(x => x in base && n[x] !== base[x]) : [];
+  if (slot === 235) rec.base = n;
+  else if (diff.length) rec.hit = at;
+  rec.chk.push({ s: slot, at, n, ...(diff.length ? { diff } : {}), ...(err.length ? { err } : {}) });
+  await env.SUBS.put(key, JSON.stringify(rec), { expirationTtl: 40 * 86400 });
+}
 
 // ───────── 발송 작업 ─────────
 async function run(env) {

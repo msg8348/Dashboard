@@ -87,7 +87,13 @@ jobs:
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | $WRANGLER secret put $k >/dev/null && echo "$k 설정"; else echo "$k 없음 — 네이버 카페 글쓰기 꺼짐"; fi
           done
+      - name: 국토부 키 (새벽 공개 시각 측정용 · GitHub Secrets → Worker secret, 값은 출력 안 함)
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+        run: |
+          if [ -n "$MOLIT_API_KEY" ]; then printf '%s' "$MOLIT_API_KEY" | $WRANGLER secret put MOLIT_API_KEY >/dev/null && echo "MOLIT_API_KEY 설정"; else echo "MOLIT_API_KEY 없음 — 공개 시각 측정 꺼짐"; fi
       - name: 확인
         run: |
           sleep 5
           curl -sS https://nextdoorprice-push.newreds22.workers.dev/vapid | head -c 200; echo
+          curl -sS https://nextdoorprice-push.newreds22.workers.dev/opentime | head -c 600; echo
