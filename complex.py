@@ -962,7 +962,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     import applyhome
     by_id = {h["id"]: h for h in list(houses or []) + applyhome.old_houses()}
     old_lab = {(c, "".join(sorted(n))): v for (c, n), v in type_labels(sd, applyhome.old_houses(), ckey).items()}   # 2020년 이전 분양 단지 — 글자 순서만 달라도 (명지 더샵 ↔ 더샵명지)
-    recent2 = int(f"{now.year - 2}{now:%m%d}")   # 최근 2년 거래 면적만 찾음 (카드는 새 거래)
+    recent2 = int(f"{now.year - int(os.environ.get('BLDG_SUP_YEARS', '2'))}{now:%m%d}")   # 최근 2년 거래 면적만 찾음 (카드는 새 거래) · 전수조사 실행은 10년 (BLDG_SUP_YEARS)
     # 공급면적(카드 평형) — 청약홈 공고가 없는 단지만 건축물대장 전유공용면적으로 (거래 많은 단지부터, 한 번 찾으면 계속 씀)
     bldg.fill_sup(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"], {round(x[4], 4) for x in apts[k]["s"] + apts[k]["r"] if x[4] and x[0] >= recent2})
                            for k in order if apts[k]["j"] and not apts[k].get("mem") and not tlab.get((apts[k]["c"], ckey(apts[k]["n"])))

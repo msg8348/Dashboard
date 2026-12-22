@@ -335,13 +335,23 @@ def fill_sup(c, want, key, now, budget=600):
 
     from concurrent.futures import ThreadPoolExecutor
     want = list(want)
+
+    def left(item):   # 아직 못 찾은 면적이 있는 단지 (캐시만 봄 · 호출 없음) — 다 읽었고 반년 안 된 단지는 뺌
+        sig, bname, jibun, areas = item
+        k = lot_key(sig, c["bjd"].get(bname, ""), jibun)
+        e = c["sup"].get(k) if k else None
+        if not e:
+            return bool(areas)
+        if not [a for a in areas if not (_near(e["a"], a, 0.00006) or _near(e["a"], a, 0.006))]:
+            return False
+        return not (e["n"] and sum(1 for x in e["pg"] if isinstance(x, int)) >= min(SUP_PAGES, e["n"]) and _days(e.get("t", ""), today) < 180)
     with ThreadPoolExecutor(SUP_THREADS) as ex:   # 호출마다 1초쯤 걸려 여러 단지를 함께
         for i in range(0, len(want), SUP_THREADS * 4):
             if st["calls"] >= budget or st["fails"] >= 20 or late():
                 break
             list(ex.map(one, want[i:i + SUP_THREADS * 4]))
     if st["calls"]:
-        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳)")
+        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳 · 남은 {sum(1 for x in want if left(x))}곳)")
     return st["calls"]
 
 
