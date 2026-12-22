@@ -812,7 +812,7 @@ async function naver(req, env, url) {
     fd.append('subject', encodeURIComponent(subject));
     fd.append('content', encodeURIComponent(content));
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
-    ims.forEach((x, i) => fd.append('image', x, x.name || `image${i}.png`));
+    ims.forEach((x, i) => fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`));   // 파일 이름은 영문으로 (한글 파일 이름이면 네이버가 '오류가 발생하였습니다' 로 거절하는 경우)
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
     const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
     const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
