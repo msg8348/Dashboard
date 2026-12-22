@@ -167,6 +167,8 @@
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .rgc{flex:none;font-size:12px;font-weight:800;padding:3px 7px;border-radius:7px;white-space:nowrap}.cn{display:flex;align-items:center;gap:6px;min-width:0}.cn>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nvl .cf{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}#nvl .grip{width:22px}
   .nv .cf button{flex:none;font:inherit;font-size:12px;font-weight:800;border:0;border-radius:7px;padding:5px 9px;background:#f2f4f7;color:#8b95a1;cursor:pointer}
   .nva{margin-top:8px;display:grid;gap:6px}.nva input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink)}
   .nva .r2{display:flex;gap:6px}.nva .r2 input{flex:1;min-width:0}.nva button{flex:none;font:inherit;font-size:13.5px;font-weight:900;border:0;border-radius:9px;padding:0 14px;background:var(--ink);color:#fff;cursor:pointer}
@@ -241,7 +243,7 @@
         <div class="nvr" id="nvr"></div>
         <input id="nvg" placeholder="세부 지역 (선택 · 예: 창원 / 포항 / 화성 — 여러 곳은 쉼표)" maxlength="40" autocomplete="off" spellcheck="false">
         <div class="r2"><input id="nvn" placeholder="카페 이름" maxlength="30"><input id="nvf" placeholder="꼬리표 (예: cafe-busan)" maxlength="30" autocomplete="off" spellcheck="false"><button type="button" id="nvadd">추가</button></div></div>
-      <p class="ano" id="nvh">카페에서 글을 올릴 게시판을 열고, 주소를 복사해 붙여 넣어요 (PC: 주소창 · 앱: 공유 → 링크 복사)</p>
+      <p class="ano" id="nvh">카페에서 글을 올릴 게시판을 열고, 주소를 복사해 붙여 넣어요 (PC: 주소창 · 앱: 공유 → 링크 복사)<br>카페를 꾹 눌러 끌면 순서가 바뀌어요 · ‘수정’으로 지역·세부 지역·이름·꼬리표를 고쳐요</p>
     </div>
     <div class="sum" id="nsum"><div><b style="color:var(--teal)">-</b><small>올라감</small></div><div><b style="color:var(--red)">-</b><small>실패</small></div><div><b style="color:var(--muted)">-</b><small>안 올림</small></div></div>
     <div class="box"><h3><span>카페별 오늘</span><span class="cnt" id="ntc"></span></h3><div id="ntoday"><p class="ano">불러오는 중…</p></div></div>
@@ -517,8 +519,8 @@ function rgOrder(R) {
 let DG = null, DGX = 0;
 const dgY = e => (e.touches ? e.touches[0] || e.changedTouches[0] : e).clientY;
 function dgStart(e) {
-  if (!EDIT || DG || e.target.closest('button')) return;
-  const h3 = e.target.closest('#rooms .box h3'), el = h3 ? h3.parentNode : e.target.closest('#rooms .gr2');
+  if (DG || e.target.closest('button')) return;
+  const h3 = e.target.closest('#rooms .box h3'), el = e.target.closest('#nvl .cf') || (EDIT && (h3 ? h3.parentNode : e.target.closest('#rooms .gr2')));
   if (!el) return;
   const y = dgY(e);
   DG = { el, y0: y, on: false, tm: setTimeout(() => { if (!DG) return; DG.on = true; el.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 350) };
@@ -528,7 +530,7 @@ function dgMove(e) {
   const y = dgY(e);
   if (!DG.on) { if (Math.abs(y - DG.y0) > 8) { clearTimeout(DG.tm); DG = null; } return; }
   if (e.cancelable) e.preventDefault();
-  const el = DG.el, sel = el.classList.contains('box') ? '.box' : '.gr2';
+  const el = DG.el, sel = el.classList.contains('box') ? '.box' : el.classList.contains('cf') ? '.cf' : '.gr2';
   let pv = el.previousElementSibling, nx = el.nextElementSibling;
   while (pv && !pv.matches(sel)) pv = pv.previousElementSibling;
   while (nx && !nx.matches(sel)) nx = nx.nextElementSibling;
@@ -540,16 +542,21 @@ function dgMove(e) {
 }
 function dgEnd() {
   if (!DG) return;
-  clearTimeout(DG.tm); const on = DG.on; DG.el.classList.remove('drag'); DG.el.style.transform = ''; DG = null;
+  clearTimeout(DG.tm); const on = DG.on, el0 = DG.el; DG.el.classList.remove('drag'); DG.el.style.transform = ''; DG = null;
   if (!on) return;
   DGX = Date.now();   // 끌고 난 뒤 손 뗄 때 버튼이 눌리지 않게
+  if (el0.classList.contains('cf')) {   // 카페 순서 (네이버 연결 목록) → 저장하면 현황·고르기 칸도 이 순서
+    const cs = cafesOf(), o = [...document.querySelectorAll('#nvl .cf[data-i]')].map(x => cs[+x.dataset.i]).filter(Boolean);
+    if (AU && o.length === cs.length) { AU.cafes = o; NVE = -1; $('nvadd').textContent = '추가'; auSave(); }
+    return;
+  }
   const R = LS.get('rooms', []), ids = [...document.querySelectorAll('#rooms .gr2[data-id]')].map(x => x.dataset.id);
   R.sort((a, b) => (ids.indexOf(a.id) + 1 || 1e9) - (ids.indexOf(b.id) + 1 || 1e9));
   LS.set('rooms', R); LS.set('rgo', [...document.querySelectorAll('#rooms .box[data-s]')].map(x => x.dataset.s));
   rooms();
 }
-$('rooms').addEventListener('touchstart', dgStart, { passive: true });
-$('rooms').addEventListener('mousedown', dgStart);
+['rooms', 'nvl'].forEach(k => { $(k).addEventListener('touchstart', dgStart, { passive: true }); $(k).addEventListener('mousedown', dgStart); });
+$('nvl').addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', dgMove, { passive: false });
 document.addEventListener('mousemove', dgMove);
 ['touchend', 'touchcancel', 'mouseup'].forEach(k => document.addEventListener(k, dgEnd));
@@ -1024,6 +1031,9 @@ async function nvLoad() { try { const r = await fetch(NVA + '/naver/status', { h
 const cafesOf = () => (AU && AU.cafes) || [];
 const rgOf = c => Array.isArray(c.s) ? c.s : c.s ? [c.s] : [];   // 카페 지역 (여러 개 · 비어 있으면 모든 지역)
 const gOf = c => Array.isArray(c.g) ? c.g : [];   // 세부 지역 (시·구 이름 앞부분: 창원 · 포항 · 화성) — 비어 있으면 시·도 전체
+const RGC = ['#2f5fd0', '#0e7c66', '#7b4bd6', '#c2410c', '#0f766e', '#be185d', '#1d4ed8', '#a16207', '#047857', '#9333ea', '#b91c1c', '#0369a1', '#4d7c0f', '#c026d3', '#0891b2', '#ea580c', '#475569'];
+const rgChip = c => { const i = SIDOS.findIndex(y => y[1] === rgOf(c)[0]), k = RGC[(i < 0 ? 16 : i) % RGC.length], tx = (rgOf(c).length ? rgOf(c).map(x => (SIDOS.find(y => y[1] === x) || [x])[0]).join('·') : '전체') + (gOf(c).length ? ' · ' + gOf(c).join('·') : '');
+  return `<span class="rgc" style="background:${k}1a;color:${k}">${esc(tx)}</span>`; };   // 카페 지역 칩 (지역마다 색 · 세부 지역은 ' · 창원')
 const rgN = c => (rgOf(c).length ? rgOf(c).map(x => (SIDOS.find(y => y[1] === x) || [x])[0]).join('·') : '모든 지역') + (gOf(c).length ? ' ' + gOf(c).join('·') : '');
 const inG = (r, g) => !g.length || g.some(k => (r.si || '').startsWith(k) || (r.gu || '').startsWith(k));
 function subD(d, g) {   // 세부 지역 거래만 (주요거래·신고가·구별 상위·고르기 목록 모두)
@@ -1033,6 +1043,7 @@ function subD(d, g) {   // 세부 지역 거래만 (주요거래·신고가·구
   return { ...d, all, rows, n: all.length, hi: all.filter(r => r.up).length };
 }
 const NVR = new Set();   // 카페 추가 때 고른 지역
+let NVE = -1;   // 수정 중인 카페 번호 (-1 = 새로 추가)
 function nvSel() {   // 지금 지역(CS)의 카페만 고르기 칸에 · 2곳 이상이면 '전체' · 지역마다 마지막 선택 기억 · 한 곳이면 그 카페 꼬리표를 링크에
   const cs = cafesOf().map((c, i) => [c, i]).filter(([c]) => !rgOf(c).length || rgOf(c).includes(CS)), sel = $('ccafe'), mem = LS.get('ccafe2', {})[CS];
   sel.innerHTML = !cs.length ? '<option value="">이 지역 카페 없음</option>'
@@ -1049,7 +1060,7 @@ function nvDraw() {
   $('nvs').textContent = st;
   $('nvc').disabled = !!NV.err || !NV.key; $('nvc').textContent = NV.on ? '끊기' : '연결하기'; $('nvc').classList.toggle('off', !!NV.on);
   const cs = cafesOf();
-  $('nvl').innerHTML = cs.map((c, i) => `<div class="cf"><div class="t">${esc(c.n || '카페 ' + c.c)}<small>${esc(rgN(c))} · 꼬리표 ${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-try="${i}">테스트</button><button type="button" data-del="${i}">삭제</button></div>`).join('');
+  $('nvl').innerHTML = cs.map((c, i) => `<div class="cf" data-i="${i}"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div><small>꼬리표 ${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-try="${i}">테스트</button><button type="button" data-ed="${i}">수정</button><button type="button" data-del="${i}">삭제</button><span class="grip">≡</span></div>`).join('');
   $('nvr').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${NVR.has(x) ? 'on' : ''}">${esc(n)}</button>`).join('');
   stDraw();
   const f0 = CF.from; nvSel();
@@ -1066,9 +1077,9 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     const ps = mine(c).filter(p => kd(p.t) === today), g = ps.filter(p => p.url && !p.err), b = ps.filter(p => p.err);
     const hm = p => new Date(p.t + 9 * 3600e3).toISOString().slice(11, 16);
     if (g.length) ok++; else if (b.length) no++; else wt++;
-    const sub = g.length ? `${hm(g[0])} · ${esc((g[0].subject || '').slice(0, 24))}${g.length > 1 ? ` 외 ${g.length - 1}개` : ''} · 글 보기 ›` : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : esc(rgN(c));
+    const sub = g.length ? `${hm(g[0])} · ${esc((g[0].subject || '').slice(0, 24))}${g.length > 1 ? ` 외 ${g.length - 1}개` : ''} · 글 보기 ›` : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
     const chip = g.length ? `<span class="ok">올라감 ✓${g.length > 1 ? ' ' + g.length : ''}</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
-    const inner = `<div class="t">${esc(c.n || '카페 ' + c.c)}<small>${sub}</small></div><div class="sl">${chip}</div>`;
+    const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
     return g.length ? `<a class="cf" href="${esc(g[0].url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="cf">${inner}</div>`;
   }).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
   const sm = $('nsum').querySelectorAll('b'); sm[0].textContent = ok; sm[1].textContent = no; sm[2].textContent = wt;
@@ -1101,8 +1112,11 @@ $('nvadd').onclick = () => {
   const u = $('nvu').value.trim(), c = (u.match(/cafes\/(\d+)/) || u.match(/clubid=(\d+)/i) || [])[1], m = (u.match(/menus\/(\d+)/) || u.match(/menuid=(\d+)/i) || [])[1];
   if (!c || !m) { $('nvh').textContent = '카페 번호·게시판 번호를 못 찾았어요 — 게시판을 연 상태의 주소를 붙여 넣어 주세요 (…/cafes/숫자/menus/숫자)'; return; }
   if (!AU) return;
-  AU.cafes = [...cafesOf().filter(x => !(x.c === c && x.m === m)), { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR], g: $('nvg').value.split(/[,\s·]+/).map(x => x.replace(/(특례)?시$|군$/, '').trim()).filter(Boolean).slice(0, 5) }];   // 같은 게시판을 다시 넣으면 고쳐짐
-  $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
+  const nc = { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR], g: $('nvg').value.split(/[,\s·]+/).map(x => x.replace(/(특례)?시$|군$/, '').trim()).filter(Boolean).slice(0, 5) };
+  const cs = cafesOf(), at = NVE >= 0 && cs[NVE] ? NVE : cs.findIndex(x => x.c === c && x.m === m);   // 수정 중인 카페 · 같은 게시판이면 그 자리에서 고침 (순서 유지)
+  AU.cafes = at >= 0 ? cs.map((x, k) => k === at ? nc : x).filter((x, k) => k === at || !(x.c === c && x.m === m)) : [...cs, nc];
+  const was = at >= 0; NVE = -1; $('nvadd').textContent = '추가';
+  $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = was ? '고쳤어요 ✓' : '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
   auSave();
 };
 $('nvl').addEventListener('click', async e => {   // 테스트: 그 게시판에 글자만 짧은 글 1개 (방식별로 차례로 · 성공하면 멈춤) → 결과를 아래에
@@ -1114,7 +1128,15 @@ $('nvl').addEventListener('click', async e => {   // 테스트: 그 게시판에
     $('nvh').textContent = j.res ? j.res.map(r => `${r.v} ${r.st}${r.code ? ' ' + r.code : ''}${r.ok ? ' ✓올라감 — 카페에서 그림이 글 사이에 있는지 봐 주세요' : r.msg ? ' ' + r.msg : ''}`).join(' / ') : '테스트 실패 ' + (j.error || '');
   } catch (er) { $('nvh').textContent = '테스트 요청 실패'; }
 });
-$('nvl').onclick = e => { const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
+$('nvl').addEventListener('click', e => {   // 수정: 그 카페 내용을 아래 입력칸에 불러옴 → 고치고 '수정 저장'
+  const x = e.target.closest('[data-ed]'); if (!x) return; const c = cafesOf()[+x.dataset.ed]; if (!c) return;
+  NVE = +x.dataset.ed; $('nvu').value = `https://cafe.naver.com/ca-fe/cafes/${c.c}/menus/${c.m}`; $('nvn').value = c.n || ''; $('nvf').value = c.f || ''; $('nvg').value = gOf(c).join(', ');
+  NVR.clear(); rgOf(c).forEach(s => NVR.add(s)); NVF = '';
+  $('nvr').innerHTML = SIDOS.map(([n, s]) => `<button type="button" data-s="${s}" class="${NVR.has(s) ? 'on' : ''}">${esc(n)}</button>`).join('');
+  $('nvadd').textContent = '수정 저장'; $('nvh').textContent = `'${c.n}' 수정 중 — 지역·세부 지역·이름·꼬리표를 고치고 '수정 저장'을 눌러요`;
+  $('nvu').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('nvl').onclick = e => { if (Date.now() - DGX < 400) return; const x = e.target.closest('[data-del]'); if (!x || !AU) return; const c = cafesOf()[+x.dataset.del]; if (!c || !confirm(`'${c.n}' 을(를) 목록에서 뺄까요?`)) return; AU.cafes = cafesOf().filter((_, i) => i !== +x.dataset.del); auSave(); };
 $('ccafe').onchange = () => { const m = LS.get('ccafe2', {}); m[CS] = $('ccafe').value; LS.set('ccafe2', m); cafeDraw(); };
 let NVF = '';   // 지역으로 자동으로 넣은 꼬리표 (직접 고치면 그대로 둠)
 $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; NVR.has(b.dataset.s) ? NVR.delete(b.dataset.s) : NVR.add(b.dataset.s); b.classList.toggle('on');
