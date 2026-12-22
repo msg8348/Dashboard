@@ -607,7 +607,7 @@ function listPick(d) {
 // 미리보기 조각: 카드 사진(누르면 단지 페이지) + 한 줄 코멘트 + 단지정보 바로가기
 const IMGS = [];   // 이번 글에 들어가는 사진 순서 [{k, f(): Promise<File>, name}]
 function guBlock(s, gus) {   // 📍 구별 상위 거래 (5억 이상 · 구마다 최대 5단지) — 주요거래 글 · 개별실거래 묶은 글 공용
-  return gus.length ? '<div class="cap">📍 구별 상위 거래</div>' + gus.map(([g, n, rs]) => `<div class="gu"><span class="gn">${esc(g)}</span> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <span class="ft">${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}${r.f ? ` · ${esc(r.f)}층` : ''}</span> ${wonT(r.p)}${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('') : '';
+  return gus.length ? '<div class="cap">📍 구별 상위 거래</div>' + gus.map(([g, n, rs]) => `<div class="gu"><span class="gn">${esc(g)}</span> <small>${n}건</small>${rs.map((r, i) => `<div>${i + 1}. ${lnk(s, r)} <b>${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}</b>${r.f ? ` <span class="ft">· ${esc(r.f)}층</span>` : ''} <b>${wonT(r.p)}</b>${r.up ? ' <span class="up">신고가</span>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('') : '';
 }
 function cardBlock(s, r, v, no) {
   IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(IMGS.length + 1).padStart(2, '0')}_${tnm(r.n)}` });
@@ -657,8 +657,8 @@ async function cafeDraw() {
     } else {
     T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
     B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
-    if (cards.length) B += guBlock(s, listPick(d).gus);   // 묶은 글 후반: 구별 상위 거래 (주요거래 글과 같은 목록)
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(nm(s))} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
+    if (cards.length) B += guBlock(s, listPick(d).gus);   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
   } else {
     const P = listPick(d);
