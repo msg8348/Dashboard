@@ -1,9 +1,9 @@
 name: OPEN-TIME
 
 # 국토부 실거래 새벽 공개 시각 기록 (임시 — 1주 정도 기록 후 삭제)
-# 공개는 새벽 3시 이후로 추정 → 03:05 KST 부터 30분마다 확인, 새 공개가 보이면 그 시각을 남기고 끝남 (수집·저장·배포 없음). 결과는 실행 Summary 에 쌓임
-# GitHub 예약은 몇 시간씩 늦게 시작하기도 해서 밤 11:30(KST)에 미리 시작해 두고 03:05 까지 기다림 (월~금 23:30 KST = UTC 14:30)
-# 작업 한 번은 최대 6시간이라 03:05~05:05 쯤까지 확인 · 03:05 넘어 늦게 시작하면 바로 확인 (첫 확인부터 🔔 면 '그 시각 전에 공개'만 알 수 있음)
+# 04:00 · 04:15 · 04:30 · 04:45 KST 네 번만 확인, 새 공개가 보이면 그 시각을 남기고 끝남 (수집·저장·배포 없음). 결과는 실행 Summary 에 쌓임
+# GitHub 예약은 몇 시간씩 늦게 시작하기도 해서 밤 11:30(KST)에 미리 시작해 두고 04:00 까지 기다림 (월~금 23:30 KST = UTC 14:30)
+# 늦게 시작해 이미 10분 넘게 지난 시각은 건너뜀 (그 시각 기록은 없음)
 on:
   workflow_dispatch:
   schedule:
@@ -29,23 +29,11 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 저장된 매매 건수 (data 브랜치 일부만)
         run: |
-          mkdir -p store
-          git fetch --depth 1 origin data
-          git --work-tree=store checkout FETCH_HEAD -- sale/11.json.gz sale/41.json.gz sale/26.json.gz
-          git reset -q
-      - name: 공개 확인
-        env:
-          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
-          STORE_DIR: store
-        run: |
-          end=$(( $(date +%s) + 335 * 60 ))   # 작업 제한(355분) 전에 끝냄
-          h=$(TZ=Asia/Seoul date +%H)
-          if [ "$h" -ge 12 ]; then at=$(TZ=Asia/Seoul date -d 'tomorrow 03:05' +%s)
-          elif [ "$(TZ=Asia/Seoul date +%H%M)" -lt 0305 ]; then at=$(TZ=Asia/Seoul date -d 'today 03:05' +%s)
-          else at=$(date +%s); fi
-          w=$(( at - $(date +%s) )); [ "$w" -gt 0 ] && { echo "03:05 KST 까지 $((w / 60))분 대기"; sleep "$w"; }
-          while [ "$(date +%s)" -lt "$end" ]; do
+          if [ "$(TZ=Asia/Seoul date +%H)" -ge 12 ]; then day=tomorrow; else day=today; fi
+          for hm in 04:00 04:15 04:30 04:45; do
+            at=$(TZ=Asia/Seoul date -d "$day $hm" +%s); now=$(date +%s)
+            if [ "$now" -lt "$at" ]; then echo "$hm KST 까지 $(( (at - now) / 60 ))분 대기"; sleep $(( at - now )); fi
+            if [ "$(date +%s)" -gt $(( at + 600 )) ]; then echo "$hm 지남 — 건너뜀"; continue; fi
             rc=0; python tools/open_time.py || rc=$?
-            [ "$rc" -eq 10 ] && { echo "새 공개 확인 — 끝"; break; }
-            sleep 1800
+            if [ "$rc" -eq 10 ]; then echo "새 공개 확인 — 끝"; break; fi
           done
