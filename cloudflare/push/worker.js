@@ -800,7 +800,9 @@ async function naver(req, env, url) {
     const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
     let fr = {};   // 오늘(KST) 꼬리표별 유입 수
     try { const q = await env.HITS.prepare("SELECT page, n FROM events WHERE day = ?1 AND ev = 'fr'").bind(kstDate()).all(); for (const x of q.results || []) fr[x.page] = x.n; } catch (e) {}
-    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr });
+    let frd = [];   // 통계 탭: 최근 1년 날짜·꼬리표별 유입 [날짜, 꼬리표, 수]
+    try { const q = await env.HITS.prepare("SELECT day, page, n FROM events WHERE ev = 'fr' AND day >= ?1").bind(kstDate(-366)).all(); frd = (q.results || []).map(x => [x.day, x.page, x.n]); } catch (e) {}
+    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr, frd });
   }
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
   if (!keyOk) return out({ error: 'nokey' }, 503);
