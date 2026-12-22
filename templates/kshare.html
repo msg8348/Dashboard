@@ -978,6 +978,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
   p.querySelectorAll('.cl').forEach(a => { if (a.parentNode.classList.contains('clw')) return; const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });
   p.querySelectorAll('.clw').forEach(d => d.replaceWith(Object.assign(document.createElement('p'), { innerHTML: d.innerHTML })));   // 들여쓴 바로가기도 한 줄   // 링크마다 한 줄
+  if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
   return p.innerHTML;
 }
 async function copy(html, text, b) {
