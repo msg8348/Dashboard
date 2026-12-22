@@ -74,7 +74,7 @@
   .gr .st.sm{width:106px;background:#e8f0ff;color:#2f5fd0}.gr .st.sm.on{background:#2f5fd0;color:#fff}   /* 주요거래 따로: 파랑 */
   .gr .st.so{width:76px;background:var(--teal-bg);color:var(--teal)}.gr .st.so.on{background:var(--teal);color:#fff}   /* 하나씩: 초록 */
   .gr2{padding:11px 0;border-top:1px solid #f2f4f7}.gr2:first-of-type{border-top:0}
-  .hd2{display:flex;align-items:center;gap:10px;font-size:14.5px}.hd2 .t{flex:1;min-width:0}.hd2 .t small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .hd2{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:700}.okt{flex:none;font-size:13px;font-weight:700;color:var(--ink-2)}.hd2 .t{flex:1;min-width:0}.hd2 .t small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
   .rn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 방·단지 이름이 길면 … (버튼 자리는 그대로) */
   .bt4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.bt4 .st{width:auto;padding:9px 0;font-size:13px;border-radius:9px;text-align:center;white-space:nowrap}
   .bt4 .st.sm{background:#e8f0ff;color:#2f5fd0}.bt4 .st.sm.on{background:#2f5fd0;color:#fff}.bt4 .st.so{background:var(--teal-bg);color:var(--teal)}.bt4 .st.so.on{background:var(--teal);color:#fff}
@@ -202,7 +202,7 @@
     <div id="rooms"></div>
     <button type="button" class="btn2" id="addb">+ 방 추가</button>
     <button type="button" class="btn2" id="edb">방 편집</button>
-    <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“주요거래 따로”: 누를 때마다 ① 주요거래 → ② 카드 묶음 순서로 공유창이 열려요.<br>“하나씩”: 누를 때마다 한 장씩 (1/11 → 2/11 …).<br>“청약”: 그 방 시·도의 청약 단지(접수 가까운 순)가 뜨고, 단지를 누르면 브리핑을 만들어 보내요.<br>“주간변동률”: 매매 전국 지도 1장 (화면을 열면 미리 만들어 둬요).<br>둘 중 하나를 끝까지 보내면 오른쪽 완료 칸에 ✓ — 카톡에서 실제로 어느 방을 골랐는지는 알 수 없어 체크리스트예요. 완료 칸을 눌러 직접 표시·되돌리기도 돼요.<br>날짜가 바뀌면(0시) 모두 처음으로 돌아가요.</p>
+    <p class="note">방 이름과 시·도는 이 폰에만 저장돼요. 카톡 계정은 연결하지 않아요.<br>“주요거래 따로”: 누를 때마다 ① 주요거래 → ② 카드 묶음 순서로 공유창이 열려요.<br>“하나씩”: 누를 때마다 한 장씩 (1/11 → 2/11 …).<br>“청약”: 그 방 시·도의 청약 단지(접수 가까운 순)가 뜨고, 단지를 누르면 브리핑을 만들어 보내요.<br>“주간변동률”: 매매 전국 지도 1장 (화면을 열면 미리 만들어 둬요).<br>“주요거래 따로”·“하나씩” 중 하나를 끝까지 보내면 오른쪽 완료 칸에 ✓와 시각 (청약·주간변동률은 완료와 별개) — 카톡에서 실제로 어느 방을 골랐는지는 알 수 없어 체크리스트예요. 완료 칸을 눌러 직접 표시·되돌리기도 돼요.<br>날짜가 바뀌면(0시) 모두 처음으로 돌아가요.</p>
   </section>
   <section id="p3" hidden>
     <h2>네이버카페 자동 글쓰기</h2><p class="sub"><b>12월 18일(금)</b> · 매일 09:10 한 번</p>
@@ -488,9 +488,8 @@ async function rooms() {
     const fs = READY[s];
     h += `<div class="box"><h3><span>${esc(n)}</span><span class="cnt">${ERR[s] ? '사진 만들기 실패' : fs ? fs.length + '장' : '준비 중…'}</span></h3>`
       + by[s].map(r => { const st = STEP[r.id], ok = fs && fs.length, pm = parts(s, 'mj'), po = parts(s, 'one'), x = (S.x || {})[r.id] || {};
-        const sub = [S.r[r.id] ? S.r[r.id] + ' 보냄' : st ? (st.m === 'mj' ? '주요거래 보냄 · 카드 차례' : `${st.i}/${po.length}장 보냄`) : '아직', x.sub ? '청약 ✓' : '', x.wk ? '주간 ✓' : ''].filter(Boolean).join(' · ');
-        return `<div class="gr2"><div class="hd2"><div class="t"><span class="rn">${esc(r.n)}</span><small>${sub}</small></div>`
-        + (EDIT ? `<button type="button" class="st del" data-del="${r.id}">삭제</button>` : `<button type="button" class="okb${S.r[r.id] ? ' on' : ''}" data-ok="${r.id}" aria-label="완료">✓</button>`) + '</div>'
+        return `<div class="gr2"><div class="hd2"><div class="t"><span class="rn">${esc(r.n)}</span></div>`
+        + (EDIT ? `<button type="button" class="st del" data-del="${r.id}">삭제</button>` : `<span class="okt">${S.r[r.id] || ''}</span><button type="button" class="okb${S.r[r.id] ? ' on' : ''}" data-ok="${r.id}" aria-label="완료">✓</button>`) + '</div>'
         + (EDIT ? '' : '<div class="bt4">'
           + `<button type="button" class="st sm${st && st.m === 'mj' ? ' on' : ''}" data-go="${r.id}" data-m="mj"${ok ? '' : ' disabled'}>${st && st.m === 'mj' ? `카드 ${pm[1] ? pm[1].length : 0}장 ›` : '주요거래 따로'}</button>`
           + `<button type="button" class="st so${st && st.m === 'one' ? ' on' : ''}" data-go="${r.id}" data-m="one"${ok ? '' : ' disabled'}>${st && st.m === 'one' ? `${st.i + 1}/${po.length}` : '하나씩'}</button>`
