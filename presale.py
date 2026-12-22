@@ -245,6 +245,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                      types=[t for x in hs for t in x.get("types", [])])
             nt = dict(nt, prices={k: v for x in reversed(nts) for k, v in (x.get("prices") or {}).items()},
                       bal={k: v for x in reversed(nts) for k, v in (x.get("bal") or {}).items()},
+                      air={k: v for x in reversed(nts) for k, v in (x.get("air") or {}).items()},
                       total=sum(x.get("total") or 0 for x in nts) if all(x.get("total") for x in nts) else 0,
                       pk=sum(x.get("pk") or 0 for x in nts) if all(x.get("pk") for x in nts) else 0,
                       bd=sum(x.get("bd") or 0 for x in nts), fl=max(x.get("fl") or 0 for x in nts))
@@ -257,6 +258,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         ratio = sorted(own)[len(own) // 2] if own else g_ratio
         est = {t[2]: round(t[3] * ratio / 10) * 10 for t in h.get("types", []) if len(t) >= 4 and t[3]}
         bal = balcony(h, nt, types)   # 타입별 발코니 확장비(만원) — 분양권 거래가에 포함돼 프리미엄에서 뺌
+        air = {k: v for k, v in (nt.get("air") or {}).items() if 100 <= v <= 3000}   # 시스템 에어컨(가장 많이 다는 안, 만원) — 거래가에 포함되는 경우가 많아 같이 뺌
         trades = []
         for dt, p, f, a in sorted(rows, key=lambda r: -r[0]):
             tys = own_ty.get((dt, p, f, a)) or types
@@ -266,11 +268,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             cand = same_area(tys, t)
             if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 평균
                 bs = [notice.price_at(prices, c[2], f, c[3]) if prices else 0 for c in cand]
-                ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
+                ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) + air.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
                 trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0] + odd(p, ref))
                 continue
             base = notice.price_at(prices, t[2], f, t[3]) if prices else 0
-            ref = (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0)
+            ref = (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0) + air.get(t[2], 0)
             trades.append([dt, p, f, t[2], ref, 1 if base else 0] + odd(p, ref))
         if not trades:
             continue
@@ -291,7 +293,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         hh_all = total or gen_n
         pk = round(nt["pk"] / hh_all, 1) if nt.get("pk") and hh_all and 0.3 <= nt["pk"] / hh_all <= 4 else 0
         # ty: [타입, 세대, 최고 분양가, 평, 전용] — 지도 카드는 같은 전용(84A·84B)을 한 평형으로 묶음
-        data = {"ty": [[t[2], t[1], t[3], int(round(t[6] / 3.3, 1)) if len(t) > 6 and t[6] else round(t[4] / 0.75 / 3.3058), t[4]] for t in types], "t": trades, "bal": bal, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
+        data = {"ty": [[t[2], t[1], t[3], int(round(t[6] / 3.3, 1)) if len(t) > 6 and t[6] else round(t[4] / 0.75 / 3.3058), t[4]] for t in types], "t": trades, "bal": bal, "air": air, "bin": 1 if (nt.get("bal") or {}).get("_in") and not bal else 0, "scan": sorted(prices), "est": est, "hh": hh_all, "gen": gen_n,
                 "rng": {l: [min(r[2] for r in v), max(r[2] for r in v)] for l, v in (prices or {}).items()}}
         xs = [[dt, p, f, t[2]] for dt, p, f, a in sorted(xby.get(hid, []), key=lambda r: -r[0]) for t0 in [label_of(types, a)] if t0 for t in [t0 if len(same_area(types, t0)) == 1 else [0, 0, f"{int(a * 100 + 1e-6) / 100:g}"]]]
         if xs:

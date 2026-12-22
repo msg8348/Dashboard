@@ -12,7 +12,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 // 분양권 페이지: 타입별 분양가·프리미엄 표 · 평형 선택 · 월평균 그래프(분양가 점선) · 거래표
 (function () {
   const D = JSON.parse(document.getElementById('pdata').textContent);
-  const TY = D.ty, T = D.t, SCAN = new Set(D.scan || []), BAL = D.bal || {};   // BAL: 타입별 발코니 확장비(만원) — T 의 분양가(t[4])에 이미 더해져 있음                 // TY: [약식표기, 세대수, 최고분양가]  T: [계약일, 금액, 층, 약식표기, 분양가, 상세여부]
+  const TY = D.ty, T = D.t, SCAN = new Set(D.scan || []), BAL = D.bal || {}, AIR = D.air || {};   // AIR: 시스템 에어컨(가장 많이 다는 안) — 확장비처럼 분양가(t[4])에 이미 더해져 있음
+    // BAL: 타입별 발코니 확장비(만원) — T 의 분양가(t[4])에 이미 더해져 있음                 // TY: [약식표기, 세대수, 최고분양가]  T: [계약일, 금액, 층, 약식표기, 분양가, 상세여부]
   const $ = id => document.getElementById(id);
   const won = v => { const e = Math.floor(v / 10000), r = v % 10000; return (e ? e + '억' : '') + (r ? (e ? ' ' : '') + r.toLocaleString() : '') || '0'; };
   const pm = v => (v >= 0 ? '+' : '-') + (Math.abs(v) >= 10000 ? parseFloat((Math.abs(v) / 10000).toFixed(2)) + '억' : Math.abs(v).toLocaleString() + '만');
@@ -27,24 +28,26 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const grp = l => l.replace(/[A-Za-z]+$/, '').replace(/\.\d+$/, '');   // 84A → 84, 타입을 못 가른 면적 84.98 → 84
 
   // 타입별 분양가·프리미엄 표
-  const hasBal = Object.keys(BAL).length > 0;
-  if (hasBal && $('lgsp')) $('lgsp').textContent = '분양가+확장비 평균';
-  $('pcap').textContent = (SCAN.size === TY.length ? '층별 분양가 기준' : SCAN.size ? '층별 · 일부 평균(추정)' : '평균 분양가(추정) 기준') + (hasBal ? ' · 확장비 제외' : '');
+  const hasBal = Object.keys(BAL).length > 0, hasAir = Object.keys(AIR).length > 0;
+  if ((hasBal || hasAir) && $('lgsp')) $('lgsp').textContent = '분양가+' + [hasBal && '확장비', hasAir && '에어컨'].filter(Boolean).join('·') + ' 평균';
+  $('pcap').textContent = (SCAN.size === TY.length ? '층별 분양가 기준' : SCAN.size ? '층별 · 일부 평균(추정)' : '평균 분양가(추정) 기준') + (hasBal || hasAir ? ' · ' + [hasBal && '확장비', hasAir && '에어컨'].filter(Boolean).join('·') + ' 제외' : '');
   $('ptab').innerHTML = TY.map(([l, n, top]) => {
     const r = T.filter(t => t[3] === l && t[0] >= d92 && !t[6]), m = avg(r.map(t => t[1])), p = avg(r.map(t => t[1] - t[4]));
     const rg = D.rng[l];
     const sp = rg ? (rg[0] === rg[1] ? eok2(rg[0]) : `${eok2(rg[0])}~${eok2(rg[1])}`) : (D.est && D.est[l] ? '평균 약 ' + eok2(D.est[l]) : top ? '최고 ' + eok2(top) : '-');
     return `<tr><td><b>${l}</b></td><td>${n.toLocaleString()}</td><td>${sp}</td><td>${m ? won(r100(m)) : '-'}</td><td class="pm ${p < 0 ? 'n' : ''}">${r.length ? pm(r100(p)) : '-'}</td></tr>`;
   }).join('');
-  const balTxt = (() => {   // '84A·84B 2,200만 · 59A 1,650만' 처럼 같은 금액은 묶어서
-    const by = {}; Object.entries(BAL).forEach(([l, v]) => (by[v] = by[v] || []).push(l));
+  const grpTxt = O => {   // '84A·84B 2,200만 · 59A 1,650만' 처럼 같은 금액은 묶어서
+    const by = {}; Object.entries(O).forEach(([l, v]) => (by[v] = by[v] || []).push(l));
     return Object.entries(by).map(([v, ls]) => `${ls.join('·')} ${(+v).toLocaleString()}만`).join(' · ');
-  })();
+  };
+  const balTxt = grpTxt(BAL);
   $('pnote').textContent = (SCAN.size
-    ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문)' + (hasBal ? ' − 발코니 확장비' : '') + '. 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
+    ? '프리미엄 = 거래가 − 그 타입·층의 분양가(모집공고문)' + (hasBal ? ' − 발코니 확장비' : '') + (hasAir ? ' − 시스템 에어컨' : '') + '. 분양권 거래에는 동이 없어 같은 층 구간 분양가의 평균으로 계산해요.'
     : '이 단지는 모집공고문의 층별 분양가를 읽지 못해, 프리미엄을 그 타입 평균 분양가(추정) 대비로 계산해요. 평균 분양가는 청약홈 최고 분양가에 다른 단지 공고문의 평균÷최고 비율을 곱해 추정한 값이에요.')
     + (T.some(t => t[6]) ? ' 분양가의 60%에 못 미치는 거래(일괄 매입·지분 거래 등)는 \'특이\'로 표시하고 평균 프리미엄에서 뺐어요.' : '')
-    + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : (D.bin ? ' 이 단지는 발코니 확장이 분양가에 이미 포함돼 있어(일괄 확장) 확장비를 따로 빼지 않았어요.' : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.'));
+    + (hasBal ? ` 분양권 거래가에는 발코니 확장비가 포함돼 있어 빼고 계산했어요 (확장비 ${balTxt}).` : (D.bin ? ' 이 단지는 발코니 확장이 분양가에 이미 포함돼 있어(일괄 확장) 확장비를 따로 빼지 않았어요.' : ' 발코니 확장비 정보가 없어 프리미엄에 확장비가 포함돼 있을 수 있어요.'))
+    + (hasAir ? ` 시스템 에어컨도 분양권 거래가에 포함되는 경우가 많아, 가장 많이 다는 안(전체 설치) 금액을 같이 뺐어요 (${grpTxt(AIR)}).` : '');
 
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = 'all';   // 처음엔 전체 평형

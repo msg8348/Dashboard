@@ -277,6 +277,72 @@ def _balcony(texts, types):
     return out
 
 
+AV = 1   # 시스템 에어컨 읽는 방식 버전 — 올리면 분양가를 읽은 단지도 에어컨 금액만 다시 읽음
+AIR_HEAD = re.compile(r"시스템\s*에어\s*컨")
+AIR_END = re.compile(r"(?m)^\s*(?:※|•|□|\d\)\s*(?!.*에어\s*컨)|\d\)\s*시스템\s*에어\s*컨\s*\(?\s*고급)")   # 표가 끝나는 줄: 주의 문구·다음 표(□ 고급형 등)·다음 번호 옵션
+
+
+def _air_rows(line):
+    """한 줄에서 옵션 금액(원 또는 천원): '6,200,000 620,000 5,580,000' 처럼 금액·계약금·잔금이 나란히 있는 것만 → 만원."""
+    nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])", line)]
+    for i in range(len(nums) - 1):
+        v, d = nums[i], nums[i + 1]
+        if v and any(abs(d - v * r) <= max(10, v * 0.002) for r in (0.05, 0.1, 0.2, 0.3)) and (i + 2 >= len(nums) or abs(nums[i + 2] - (v - d)) <= max(10, v * 0.002)):
+            man = v / 10000 if v >= 100000 else v / 10   # 원 · 천원
+            if 100 <= man <= 3000:
+                return round(man)
+    return 0
+
+
+def _aircon(texts, types):
+    """'시스템 에어컨' 유상옵션 첫 표(일반형)에서 타입별 가장 많이 다는 안(가장 비싼 금액, 만원).
+    분양권 거래가에 포함되는 경우가 많아 프리미엄 계산 때 확장비처럼 뺀다. 무상 제공이면 {} (뺄 것 없음).
+    표 모양: 타입 이름이 금액 줄과 같은 줄이거나, 여러 금액 줄(기본·전실)의 가운데 줄에 따로 있음 → 금액 줄마다 가장 가까운 타입 줄에 배정."""
+    text = "\n".join(t for t in texts if AIR_HEAD.search(t))
+    out = {}
+    for m in AIR_HEAD.finditer(text):
+        lines = text[m.start():m.start() + 4000].splitlines()
+        if re.search(r"무상\s*(?:제공|설치)|기본\s*(?:제공|설치)", lines[0]):
+            return {}
+        blk = []
+        for i, ln in enumerate(lines[1:60]):
+            if AIR_END.search(ln) and i > 2:
+                break
+            blk.append(ln)
+        rows = [(i, _air_rows(ln)) for i, ln in enumerate(blk)]
+        rows = [(i, v) for i, v in rows if v]
+        if len(rows) < 2:
+            continue
+        labs = []   # (줄, 타입 이름, 그 줄에 금액도 있는지)
+        for t in types:
+            if len(t) < 5:
+                continue
+            lab, area = t[2], t[4]
+            whole = str(int(area))
+            let = lab[len(whole):] if lab[:len(whole)].isdigit() else ""
+            pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
+            for i, ln in enumerate(blk):
+                if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)):
+                    labs.append((i, lab, any(r[0] == i for r in rows)))
+        if not labs:
+            continue
+        for i, v in rows:
+            same = [l for l in labs if l[0] == i]
+            if same:
+                cand = same
+            else:
+                dmin = min(abs(l[0] - i) for l in labs)
+                cand = [l for l in labs if abs(l[0] - i) == dmin]
+                cand.sort(key=lambda l: (l[2], l[0]))   # 같은 거리면 금액 없는 타입 줄(가운데 이름 칸) 먼저 · 그다음 위쪽
+            for l in cand[:1] if not same else cand:
+                area = next((t[4] for t in types if t[2] == l[1]), 0)
+                if area and 1.5 <= v / area <= 40:   # 전용 1㎡당 1.5만~40만원
+                    out[l[1]] = max(out.get(l[1], 0), v)
+        if out:
+            break   # 첫 표(일반형)만
+    return out
+
+
 def parse(data, types):
     """PDF → (가격표 {약식표기: [[최저층, 최고층, 만원]]}, 세대 정보)."""
     import pdfplumber
@@ -321,6 +387,8 @@ def parse(data, types):
         more = [(pg.extract_text() or "") for pg in pdf.pages[30:BAL_PAGES]]   # 확장비 표는 뒤쪽(옵션 안내, 40쪽 넘는 경우도 많음)에 있음
         info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
         info["bv"] = BV
+        info["air"] = _aircon(texts + more, types)   # 시스템 에어컨 (타입별 가장 많이 다는 안, 만원) — 무상·못 읽으면 {}
+        info["av"] = AV
     return best, info
 
 
@@ -343,8 +411,9 @@ def get(house, cache, today, budget):
     """캐시에 있으면 그대로, 없으면 (budget 남을 때) 받아서 읽는다. budget: [남은 횟수]."""
     hid = house["id"]
     c = cache.get(hid)
-    if c and c.get("v") == VER and c.get("ok") and c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house)) and budget[0] > 0 and house.get("url"):
-        return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비만 더 읽음 (분양가는 그대로)
+    if c and c.get("v") == VER and c.get("ok") and budget[0] > 0 and house.get("url") and (
+            (c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house))) or c.get("av") != AV):
+        return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비·시스템 에어컨만 더 읽음 (분양가는 그대로)
     redo = bool(c and c.get("v") == VER and c.get("ok") and c.get("pv") != PV and mixed(c.get("prices")) and budget[0] > 0 and house.get("url"))
     retry = bool(c and not c.get("ok") and c.get("fv") != FV and budget[0] > 0 and house.get("url"))   # 읽는 방식이 나아진 뒤 못 읽었던 단지 한 번 더
     if not redo and not retry and c and c.get("v") == VER and (c.get("ok") or c.get("n", 1) >= MAX_TRY or (today - datetime.strptime(c["date"], "%Y%m%d")).days < RETRY_DAYS):
@@ -381,7 +450,7 @@ def _add_balcony(house, c, budget):
     budget[0] -= 1
     s = requests.Session()
     s.headers.update(UA)
-    bal = {}
+    bal, air = {}, {}
     try:
         for link in pdf_links(house["url"], s)[:3]:
             r = s.get(link, timeout=120)
@@ -389,8 +458,10 @@ def _add_balcony(house, c, budget):
                 continue
             import pdfplumber
             with pdfplumber.open(io.BytesIO(r.content)) as pdf:
-                bal = _balcony([(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]], house["types"])
-            if bal:
+                texts = [(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]]
+            bal = _balcony(texts, house["types"])
+            air = _aircon(texts, house["types"])
+            if bal or air:
                 break
     except Exception as e:
         print(f"📄 확장비 {house['name']}: 오류 {str(e)[:60]}")
@@ -400,6 +471,9 @@ def _add_balcony(house, c, budget):
         bal = old   # 새로 읽은 게 더 적으면 예전 값 그대로
     c["bal"] = bal
     c["bv"] = BV
+    c["air"] = air
+    c["av"] = AV
+    print(f"📄 에어컨 {house['name']}: " + (" · ".join(f"{k} {v:,}만" for k, v in air.items()) if air else "없음(무상·못 읽음)"))
     print(f"📄 확장비 {house['name']}: " + ("분양가에 포함(일괄 확장)" if bal.get("_in") else " · ".join(f"{k} {v:,}만" for k, v in bal.items()) if bal else "못 읽음"))
     return c
 
