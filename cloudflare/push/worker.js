@@ -820,10 +820,22 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const H = { Authorization: 'Bearer ' + at }, res = [];
-    if (String(f.get('t') || '') === 'img') {   // 시험 (12.23): 주소로 넣은 사진을 네이버가 가로 420 으로 줄임(type=cafe_wa420) — 사진 태그에 폭을 적으면 더 크게 보여 주는지 방식별로 한 글에
-      const u = 'https://nextdoorprice.com/og.png?v=', V = [['A 그대로', ''], ['B 폭 740', " width='740'"], ['C 폭 740 높이 388', " width='740' height='388'"], ['D 스타일 폭 740', " style='width:740px'"], ['E 에디터 크기 정보', " data-width='1200' data-height='630'"], ['F 폭 1200', " width='1200'"]];   // 퍼센트 기호는 999 거절 의심이라 뺌
-      const c = V.map(([n, a], i) => `<p><b>${n}</b></p><p><img src='${u}${i + 3}'${a} /></p><p><br></p>`).join('') + `<p><b>G 사진에 링크 (누르면 옆집얼마로 가는지)</b></p><p><a href='https://nextdoorprice.com/?from=cafe'><img src='${u}20' /></a></p><p><br></p>` + '<p>옆집얼마 사진 폭 테스트 · 사진을 길게 눌러 주소 끝 type 값을 봐 주세요 · 지워도 돼요</p>';
-      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 폭 테스트')); d.append('content', encodeURIComponent(c));
+    if (String(f.get('t') || '') === 'img') {   // 시험 (12.23): 주소 사진을 네이버가 가로 420 으로 줄임(type=cafe_wa420) — 실제 사진(주요거래 · 카드)으로 태그에 폭·링크를 적으면 더 크게 보여 주는지 방식별로 한 글에
+      const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 2), wh = String(f.get('wh') || '').split(','), base = [];
+      for (const x of ims) {
+        const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
+        if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
+        base.push([`${url.origin}/naver/img/${h}.${jp ? 'jpg' : 'png'}`, `https://nextdoorprice.com/ci/${h}.${jp ? 'jpg' : 'png'}`]);
+      }
+      if (!base.length) return out({ res: [{ v: 'img', st: 0, msg: '사진 없음' }] });
+      const nm = ['주요거래', '카드'];
+      let c = '<p>옆집얼마 사진 폭 테스트 · 사진마다 선명한지 · 링크 없는 사진은 길게 눌러 주소 끝 type 값 · 지워도 돼요</p>';
+      base.forEach(([u, us], k) => {
+        const [w, hh] = (wh[k] || '').split('x').map(Number), h7 = w && hh ? Math.round(hh * 740 / w) : 0;
+        const V = [['A 그대로', u, ''], ['B 폭 740', u, " width='740'"], ['C 폭 740 높이', u, h7 ? ` width='740' height='${h7}'` : " width='740'"], ['D 스타일 폭 740', u, " style='width:740px'"], ['E 에디터 크기 정보', u, w ? ` data-width='${w}' data-height='${hh}'` : ''], ['F 폭 1200', u, " width='1200'"], ['G 링크 건 사진 · 누르면 옆집얼마', u, '', 1], ['H 사이트 주소 사진', us, '']];
+        c += `<p><br></p><p><b>━━ ${nm[k] || '사진'} ━━</b></p>` + V.map(([n, src, a, ln], i) => { const im = `<img src='${src}?v=${k}${i}'${a} />`; return `<p><b>${nm[k] || ''} ${n}</b></p><p>${ln ? `<a href='https://nextdoorprice.com/?from=cafe'>${im}</a>` : im}</p><p><br></p>`; }).join('');
+      });
+      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 폭 테스트 주요거래 카드')); d.append('content', encodeURIComponent(c));
       const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, body: d }).catch(() => null);
       const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
       const e0 = (j.message && j.message.error) || {}, rs = (j.message || {}).result || {};
