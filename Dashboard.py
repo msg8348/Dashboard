@@ -39,6 +39,7 @@ SOURCES = {
     "pre": (f"{API}/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade", "data/presale_db.json", "분양권 전매"),
     "rent": (f"{API}/RTMSDataSvcAptRent/getRTMSDataSvcAptRent", "data/rent_db.json", "아파트 전월세"),
 }
+PAGE_EXTRA = None   # (거래) → {rk, sc, st} 단지 페이지 순위·초등학교·역 (national.py 가 설정 · 카페 글) (12.24)
 MAX_FLOOR = None   # (거래) → 단지 최고층수 (national.py 가 시도마다 설정 · 카페 글 저층·중층·고층) (12.24)
 HIGH_DT = {}   # 신고가 비교 단위 → (역대 최고가, 그 계약일 YYYYMMDD) — national.hist_highs 가 채움 (카페 글 '○년 ○월에 거래된 전고점')
 TYPE_LABEL = None   # (거래) → '84A' 같은 청약홈 약식표기 (national.py 가 시도마다 설정)
@@ -536,6 +537,19 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
         mf = MAX_FLOOR(t)
         if mf:
             r["mf"] = mf   # 단지 최고층수 (카페 글 저층·중층·고층 · 12.24)
+    if PAGE_EXTRA and t["src"] != "rent":
+        x = PAGE_EXTRA(t)
+        if x:
+            if x.get("rk"):
+                g = {"84타입": "84", "59타입": "59"}.get(ty) or ("74" if 70 <= int(t["a"]) <= 77 else "")
+                if x["rk"].get(g):
+                    r["rk"] = [g, x["rk"][g]]   # [타입, 이 타입 시도 매매가 순위]
+            if x.get("sc"):
+                r["sc"] = x["sc"]
+            if x.get("st"):
+                r["st"] = x["st"]
+            if x.get("pp") and ty in ("84타입", "59타입"):
+                r["pp"] = x["pp"]   # 59·84 평당가 비교 [더 비싼 타입, %]
     ck = comp_type(t["a"])
     if t["src"] != "rent" and jeon1.get((key, ck)):
         r["j"] = jeon1[(key, ck)]
