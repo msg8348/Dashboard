@@ -1277,12 +1277,11 @@ async function tPost(no) {
       for (const [i, r] of rs.entries()) files.push(await ccCompose(await asFile(cds[i]), r, i));
       att = files.map((_, i) => i);
       body = P('사진 순서대로 단지정보를 볼 수 있어요.') + '<p><br></p>' + rs.map((r, i) => P(`${NO10[i]} ${esc(r.n)} <a href='${esc(href(s, r))}'><b>▶ 단지정보 바로가기</b></a>`)).join('') + '<p><br></p>' + P(`<a href='${esc(SITE + '/' + s + '/' + fromQ())}'><b>▶ ${esc(nm(s))} 오늘 실거래 전체 보기</b></a>`);
-    } else if (no === 4) {   // 본문 사진 두 장을 나란히 — 같은 줄 · 표 두 칸 (앱이 한 장씩 화면 폭으로 늘리는지 확인)
+    } else if (no === 4) {   // 본문 사진 두 장을 같은 줄에 (앱이 한 장씩 화면 폭으로 늘리는지 확인)
       if (rs.length < 2) return alert('카드가 두 장 이상 있어야 해요'), st.textContent = '';
       files = [mf, await asFile(cds[0]), await asFile(cds[1])]; att = [0];
       const A = (k) => `<a href='${esc(href(s, rs[k - 1]))}'><img src='#${k}' /></a>`;
-      body = P(`${t1} · ${t2}`) + '<p><br></p>' + P('<b>가. 같은 줄에 두 장</b>') + `<p>${A(1)} ${A(2)}</p><p><br></p>`
-        + P('<b>나. 표 두 칸</b>') + `<table style='width:100%'><tr><td style='width:50%'>${A(1)}</td><td style='width:50%'>${A(2)}</td></tr></table><p><br></p>`;
+      body = P(`${t1} · ${t2}`) + '<p><br></p>' + P('<b>가. 같은 줄에 두 장</b>') + `<p>${A(1)} ${A(2)}</p><p><br></p>`;   // 표(table)는 카페 API 가 403 으로 막음
     } else if (no === 3) {
       const cf = await asFile(cds[0]), ms = [0.10, 0.15, 0.20];
       files = [mf]; for (const [i, m] of ms.entries()) files.push(await padCard(cf, m, i + 1)); att = [0];
