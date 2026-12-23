@@ -711,7 +711,15 @@ const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${f
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
 const HL = x => `<span class="hl">${x}</span>`;   // 초록 굵게 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
 function cmt(r) { return cmt1(r); }   // 여러 건 글도 1건 글과 같은 문장형 (12.23 시안 가)
-function cmt1(r) { return cmt1a(r) + pcS(r); }
+function cmt1(r) { return cmt1a(r) + pcS(r) + locS(r); }
+function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페이지와 같은 값 · 12.24)
+  const w = m => m ? `(도보 ${m}분)` : '', sc = r.sc, st = r.st && r.st[1] <= 25 ? r.st : null, out = [];
+  const a = sc ? (sc[2] ? `초등학교는 ${esc(sc[0])} 배정${w(sc[1])}` : `가까운 초등학교는 ${esc(sc[0])}${w(sc[1])}`) : '';
+  const b = st ? (st[1] <= 10 ? `${esc(st[0])} ${st[1] <= 5 ? '초역세권' : '역세권'}${w(st[1])}` : `가까운 역은 ${esc(st[0])}${w(st[1])}`) : '';
+  if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
+  if (r.rk) out.push(`${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위 단지입니다.`);
+  return out.length ? ' ' + out.join(' ') : '';
+}
 function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 숫자) (12.23)
   return r.k === 'pre' && r.sup && r.pc ? ` ${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} 분양 ${r.sup.toLocaleString()}세대 중 ${HL(`${r.pc.toLocaleString()}건(${Math.round(r.pc / r.sup * 100)}%)`)}이 손바뀜됐습니다.` : '';
 }
@@ -848,7 +856,7 @@ async function cafeDraw() {
     const P = listPick(d);
     T = v.lt || listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
-    const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구' : '곳'}은 ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
+    const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
     B = `<div class="bd">${HELLO}</div><div class="gap"><br></div><div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}

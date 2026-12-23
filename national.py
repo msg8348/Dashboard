@@ -1167,6 +1167,7 @@ def main():
             cinfo(t)   # mcache 채움
             return mcache.get((l2_of.get(t.get("c")), ckey(t["n"]), t.get("u") or ""), 0)
         D.MAX_FLOOR = max_floor
+        D.PAGE_EXTRA = lambda t, sdir=sdir: (CX.PAGE_X.get(f"{sdir}/{D.APT_ALIAS[t['s']][0] if t['s'] in D.APT_ALIAS else t['s']}") if t.get("s") and t.get("src") != "pre" else None)   # 카페 글: 순위·초등학교·역
 
         hh_all = hist_highs(sd)   # 역대 최고가를 신고가 기준값에 더함 (오늘·지난 날짜 화면 모두) — 저장할 때는 다시 뺌(매번 history 에서 읽음)
         for h in [sdb["sale"].setdefault("highs3", {})] + list((sdb["sale"].get("highs3_by") or {}).values()):
