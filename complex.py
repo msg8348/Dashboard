@@ -713,6 +713,43 @@ PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (�
 PAGE_HH = {}   # 단지 페이지 세대수 {"시도/단지번호": 세대수} — 거래활발도 단지별이 같은 세대수를 쓰도록
 
 
+def pp5984(S, PY, now):
+    """59·84 평당가 비교 — static/apt.js pp() 와 같은 계산: 최근 92일 매매, 공급면적 평형(모르면 둘 다 전용÷0.75 추정).
+    → [더 비싼 타입(59/84), 몇 % (소수 첫째 자리)] · 둘 중 하나라도 거래가 없거나 같으면 None"""
+    import datetime as _dt
+    t = now - _dt.timedelta(days=92)
+    d92 = t.year * 10000 + t.month * 100 + t.day
+
+    def py_of(a):
+        for k, v in PY.items():
+            if abs(float(k) - float(a)) < 0.006:
+                return v
+        return 0
+
+    def est(a):
+        return round(float(a) / 0.75 / 3.3058)
+
+    def pick(f):
+        g = {59: [], 84: []}
+        for x in S:
+            if not x[4]:
+                continue
+            ty, py = int(float(x[4])), f(x[4])
+            if int(x[0]) >= d92 and py and ty in g:
+                g[ty].append((x[1], py))
+        return g
+    g = pick(py_of)
+    if not g[59] or not g[84]:
+        g = pick(est)
+    if not g[59] or not g[84]:
+        return None
+    u = {ty: round(sum(p / py for p, py in v) / len(v)) for ty, v in g.items()}
+    if u[59] == u[84]:
+        return None
+    hi = 59 if u[59] > u[84] else 84
+    return [hi, round((max(u.values()) / min(u.values()) - 1) * 100, 1)]
+
+
 def price_ranks(apts, now, pre_rows=None):
     """59·74(70~77㎡)·84 타입별 시도 내 매매가 순위 (최근 1년 개별 거래 최고가 기준, 20위까지) — 분양권 포함.
     pre_rows {주택관리번호: [[계약일, 금액, 층, 면적]]}: 매매 단지로 합쳐지지 않은 분양권 단지 (키 ('pre', 주택관리번호)).
@@ -1094,6 +1131,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                     pyd[str(ar)] = py
             if pyd:
                 data["py"] = pyd
+        pp = pp5984(a["s"], data.get("py") or {}, now)   # 59·84 평당가 비교 (단지 페이지 apt.js 와 같은 계산) — 카페 글
         pg = {}   # 평형 묶기 (단지 페이지 평형 버튼): 전용 정수 → 평 — 지도 단지 카드와 같은 계산 (확인된 공급면적, 없으면 전용 ÷ 0.75)
         for x in a["s"] + a["r"]:
             if x[4] and str(int(x[4])) not in pg:
@@ -1138,6 +1176,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             "rk": {g: rk for g, rk, *_ in ranks.get(k, [])},   # 시도 매매가 순위 (타입별 · 20위까지) — 카페 글 (12.24)
             "sc": [_sc[0], _sc[1] or 0, 1 if _pc.get("as") else 0] if _sc and _sc[0] else None,   # 초등학교 [이름, 걸어서 분, 배정 여부]
             "st": [_pc["st"][0], _pc["st"][1]] if _pc.get("st") else None,   # 가까운 역 [이름, 걸어서 분]
+            "pp": pp,   # [더 비싼 타입, 평당 몇 % 비싼지] (최근 3개월 매매 평균)
         }.items() if v}
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}

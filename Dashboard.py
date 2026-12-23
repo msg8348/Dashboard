@@ -548,6 +548,8 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
                 r["sc"] = x["sc"]
             if x.get("st"):
                 r["st"] = x["st"]
+            if x.get("pp") and ty in ("84타입", "59타입"):
+                r["pp"] = x["pp"]   # 59·84 평당가 비교 [더 비싼 타입, %]
     ck = comp_type(t["a"])
     if t["src"] != "rent" and jeon1.get((key, ck)):
         r["j"] = jeon1[(key, ck)]

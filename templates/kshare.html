@@ -717,7 +717,8 @@ function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페�
   const a = sc ? (sc[2] ? `초등학교는 ${esc(sc[0])} 배정${w(sc[1])}` : `가까운 초등학교는 ${esc(sc[0])}${w(sc[1])}`) : '';
   const b = st ? (st[1] <= 10 ? `${esc(st[0])} ${st[1] <= 5 ? '초역세권' : '역세권'}${w(st[1])}` : `가까운 역은 ${esc(st[0])}${w(st[1])}`) : '';
   if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
-  if (r.rk) out.push(`${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위 단지입니다.`);
+  if (r.rk) out.push(`${esc(josa(r.n, '은', '는'))} 현재 ${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위 단지입니다.`);
+  if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 ${r.pp[0]}타입이 ${r.pp[0] === 59 ? 84 : 59}타입보다 평당 ${(+r.pp[1]).toFixed(1)}% 비싸게 거래되고 있습니다.`);
   return out.length ? ' ' + out.join(' ') : '';
 }
 function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 숫자) (12.23)
@@ -725,7 +726,7 @@ function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 �
 }
 function cmt1a(r) {   // 1건짜리 글 카드 밑 설명 — 문장형 '가. 차분한 설명형' (12.23): 층·타입·가격 → 신고가 / 전고점 대비
   const ty = r.ty === '84타입' || r.ty === '59타입' ? (r.tl ? `${r.tl}타입` : r.ty) : r.py ? `${r.py}평` : `${Math.round(r.a)}㎡`, fl = tFl(r.f);   // 층만 (저층·중층·고층은 빼기로 · 12.24)
-  const W = wonS, who = `${esc(r.n)}의 ${fl}, ${ty}`, at = `${who}이 ${W(r.p)} 원에 거래`;   // 59·84 는 타입만 · 그 밖은 평수만 · 금액은 억 소수 둘째 자리 (12.24)
+  const W = wonS, who = `${r.gu ? esc(r.gu) + ' ' : ''}${esc(r.n)}의 ${ty} ${fl}`, at = `${who}이 ${W(r.p)} 원에 거래`;   // '수영구 삼익비치의 84타입 3층이' (12.24)   // 59·84 는 타입만 · 그 밖은 평수만 · 금액은 억 소수 둘째 자리 (12.24)
   if (r.up && r.b && r.p > r.b) {
     const up = Math.floor(r.p / 1e4) > Math.floor(r.b / 1e4);
     return `${at}되며 신고가를 새로 썼습니다. 직전 최고가보다 ${HL(W(r.p - r.b) + ' 원')} 오른 가격${up ? `으로, 처음 ${Math.floor(r.p / 1e4)}억대에 올라섰습니다` : '입니다'}.`;
