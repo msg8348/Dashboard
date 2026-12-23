@@ -761,9 +761,9 @@ function cafeSave(s, d, v) { const all = LS.get('cafe2', {}); all[`${d.d}|${s}`]
 const wonT = p => p >= 1e4 ? `${+(Math.round(p / 1e3) / 10).toFixed(1)}억` : `${p.toLocaleString()}만`;   // 제목용 짧은 금액: 11억 7,752만 → 11.8억 (소수 둘째 자리에서 반올림 · 9억은 9억)
 const tPart = r => `${tnm(r.n)} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 제목: 카페 검색에 걸리게 '신고가' 글자로 (🔥 는 검색 안 됨)
 const hiOk = (d, r) => r.up && r.p >= 50000;   // 나열형 신고가 카드는 5억 이상만 (낮은 금액은 관심 적음)
-function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순, 같은 단지 빼고 최대 3
+function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순, 같은 단지 빼고 최대 4 (앞 2곳만 금액)
   const src = [...d.all.filter(r => hiOk(d, r)), ...d.all.filter(r => !hiOk(d, r))], out = [], names = new Set();
-  for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(tPart(r)); if (out.length === 3) break; }
+  for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; }   // 최대 4곳 · 세 번째부터는 금액 없이 단지명만 (12.24)
   return out.join(' · ');
 }
 function listPick(d) {
