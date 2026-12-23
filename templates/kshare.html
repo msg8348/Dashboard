@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
@@ -709,16 +709,17 @@ const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? 
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
-const HL = x => `<span class="hl">${x}</span>`;   // 초록 굵게 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
+const HL = x => `<span class="hl">${x}</span>`;
+const BL = x => `<span class="bl">${x}</span>`, RD = x => `<span class="rd">${x}</span>`, OG = x => `<span class="og">${x}</span>`;   // 카페 글 문장 색: 거래가·역세권 파랑 · 신고가·59·84 비교 빨강 · 순위 주황 (12.24)   // 초록 굵게 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
 function cmt(r) { return cmt1(r); }   // 여러 건 글도 1건 글과 같은 문장형 (12.23 시안 가)
 function cmt1(r) { return cmt1a(r) + pcS(r) + locS(r); }
 function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페이지와 같은 값 · 12.24)
   const w = m => m ? `(도보 ${m}분)` : '', sc = r.sc, st = r.st && r.st[1] <= 25 ? r.st : null, out = [];
   const a = sc ? (sc[2] ? `초등학교는 ${esc(sc[0])} 배정${w(sc[1])}` : `가까운 초등학교는 ${esc(sc[0])}${w(sc[1])}`) : '';
-  const b = st ? (st[1] <= 10 ? `${esc(st[0])} ${st[1] <= 5 ? '초역세권' : '역세권'}${w(st[1])}` : `가까운 역은 ${esc(st[0])}${w(st[1])}`) : '';
+  const b = st ? (st[1] <= 10 ? `${esc(st[0])} ${BL(st[1] <= 5 ? '초역세권' : '역세권')}${w(st[1])}` : `가까운 역은 ${esc(st[0])}${w(st[1])}`) : '';
   if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
-  if (r.rk) out.push(`${esc(josa(r.n, '은', '는'))} 현재 ${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위 단지입니다.`);
-  if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 ${r.pp[0]}타입이 ${r.pp[0] === 59 ? 84 : 59}타입보다 평당 ${(+r.pp[1]).toFixed(1)}% 비싸게 거래되고 있습니다.`);
+  if (r.rk) out.push(`${esc(josa(r.n, '은', '는'))} 현재 ${OG(`${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위`)} 단지입니다.`);
+  if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 ${RD(r.pp[0] + '타입이')} ${r.pp[0] === 59 ? 84 : 59}타입보다 ${RD(`평당 ${(+r.pp[1]).toFixed(1)}% 비싸게`)} 거래되고 있습니다.`);
   return out.length ? ' ' + out.join(' ') : '';
 }
 function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 숫자) (12.23)
@@ -726,16 +727,16 @@ function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 �
 }
 function cmt1a(r) {   // 1건짜리 글 카드 밑 설명 — 문장형 '가. 차분한 설명형' (12.23): 층·타입·가격 → 신고가 / 전고점 대비
   const ty = r.ty === '84타입' || r.ty === '59타입' ? (r.tl ? `${r.tl}타입` : r.ty) : r.py ? `${r.py}평` : `${Math.round(r.a)}㎡`, fl = tFl(r.f);   // 층만 (저층·중층·고층은 빼기로 · 12.24)
-  const W = wonS, who = `${r.gu ? esc(r.gu) + ' ' : ''}${esc(r.n)}의 ${ty} ${fl}`, at = `${who}이 ${W(r.p)} 원에 거래`;   // '수영구 삼익비치의 84타입 3층이' (12.24)   // 59·84 는 타입만 · 그 밖은 평수만 · 금액은 억 소수 둘째 자리 (12.24)
+  const W = wonS, who = `${r.gu ? esc(r.gu) + ' ' : ''}${esc(r.n)}의 ${ty} ${fl}`, at = `${who}이 ${BL(W(r.p) + ' 원')}에 거래`;   // '수영구 삼익비치의 84타입 3층이' (12.24)   // 59·84 는 타입만 · 그 밖은 평수만 · 금액은 억 소수 둘째 자리 (12.24)
   if (r.up && r.b && r.p > r.b) {
     const up = Math.floor(r.p / 1e4) > Math.floor(r.b / 1e4);
-    return `${at}되며 신고가를 새로 썼습니다. 직전 최고가보다 ${HL(W(r.p - r.b) + ' 원')} 오른 가격${up ? `으로, 처음 ${Math.floor(r.p / 1e4)}억대에 올라섰습니다` : '입니다'}.`;
+    return `${at}되며 ${RD('신고가')}를 새로 썼습니다. 직전 최고가보다 ${RD('+' + W(r.p - r.b) + ' 원')} 오른 가격${up ? `으로, 처음 ${Math.floor(r.p / 1e4)}억대에 올라섰습니다` : '입니다'}.`;
   }
-  if (r.up) return `${at}되며 신고가를 새로 썼습니다.`;
+  if (r.up) return `${at}되며 ${RD('신고가')}를 새로 썼습니다.`;
   if (r.b && r.b > r.p) {
     const q = r.p / r.b * 100;
     return q >= 97 ? `${at}됐습니다. 신고가까지 이제 ${HL(W(r.b - r.p) + ' 원')}밖에 남지 않았습니다.`
-      : `${at}됐습니다. ${/^\d{6}$/.test(r.bd || '') ? `${r.bd.slice(2, 4)}년 ${+r.bd.slice(4)}월에 거래된 ` : ''}전고점 ${HL(W(r.b))}까지 ${HL(W(r.b - r.p) + ' 원')} 남아, 전고점의 ${HL(Math.floor(q) + '%')}에 거래되었습니다.`;   // '올라왔습니다'는 빼기 (떨어진 거래일 수도 · 12.23)
+      : `${at}됐습니다. ${/^\d{6}$/.test(r.bd || '') ? `${r.bd.slice(2, 4)}년 ${+r.bd.slice(4)}월에 거래된 ` : ''}${HL('전고점 ' + W(r.b))}까지 ${HL(W(r.b - r.p) + ' 원')} 남아, 전고점의 ${HL(Math.floor(q) + '%')}에 거래되었습니다.`;   // '올라왔습니다'는 빼기 (떨어진 거래일 수도 · 12.23)
   }
   return `${at}됐습니다.`;
 }
@@ -1035,7 +1036,7 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
   }
 }
 function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
-  const st = "style='font-size:15px'", c = cmt(r).replace(/<span class="hl">/g, "<span style='color:#067647;font-weight:bold;font-size:15px'>");
+  const st = "style='font-size:15px'", CC = { hl: '#067647', bl: '#2754d6', rd: '#e5484d', og: '#c46a1c' }, c = cmt(r).replace(/<span class="(hl|bl|rd|og)">/g, (m, k) => `<span style='color:${CC[k]};font-weight:bold;font-size:15px'>`);
   const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
   return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px;text-decoration:none'><b ${st}>${ln}</b></a></p>`;
 }
@@ -1047,7 +1048,8 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
-  p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));   // 중도금 무이자 = 파란 굵게 (12.24)
+  p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));
+  p.querySelectorAll('.og').forEach(x => x.setAttribute('style', 'color:#c46a1c;font-weight:bold'));   // 순위 = 주황 굵게 (12.24)   // 중도금 무이자 = 파란 굵게 (12.24)
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
