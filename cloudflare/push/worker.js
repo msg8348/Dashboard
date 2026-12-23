@@ -864,7 +864,7 @@ async function naver(req, env, url) {
       fd.append('subject', encodeURIComponent(subject));
       const c1a = c1.replace(/(?:<p[^>]*><br><\/p>\s*)*<p[^>]*><img src='#(\d+)'\s*\/?><\/p>(?:\s*<p[^>]*><br><\/p>)*/g, (m, k) => att.has(+k) ? '' : m);   // 첨부로 빠진 사진 자리는 위아래 빈 줄까지 지움 — 첨부 다음 한 줄은 아래에서 한 번만 (12.23)
       const c2 = c1a.replace(/(<a\s[^>]*>\s*)?<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, la, k, wa) => att.has(+k) || !urls[+k] ? (la || '') : la || !wrap ? `${la || ''}<img src='${urls[+k]}'${wa || ''} />` : `<a href='${urls[+k]}'><img src='${urls[+k]}'${wa || ''} /></a>`);   // 링크 없는 본문 사진은 누르면 원본(선명한 사진)이 열리게 — 길게 눌러 저장 (12.23) · 빈 줄 정리는 하지 않음 (단지 사이 빈 줄 두 번을 살림)
-      const c3 = att.size ? (ims.length === 1 ? '' : '<p><br></p>') + c2.trim() : c2.trim();   // 1건 글(카드 한 장): 빈 줄 없이 — 앱이 첨부 사진 아래 여백을 따로 줘서, 작은 빈 줄(7px)도 한 줄로 보였음 (12.23)   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
+      const c3 = c2.trim();   // 첨부 사진 아래 빈 줄은 안 넣음 — 앱이 첨부 사진 아래 여백을 따로 줘서 빈 줄이 있으면 너무 넓음 (1건 글 12.23 · 주요거래 글도 12.24)   // 1건 글(카드 한 장): 빈 줄 없이 — 앱이 첨부 사진 아래 여백을 따로 줘서, 작은 빈 줄(7px)도 한 줄로 보였음 (12.23)   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
       fd.append('content', encodeURIComponent(c3 || '<p><br></p>'));
       ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
       const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
