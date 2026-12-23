@@ -19,7 +19,7 @@ for d in (out, r2):
     shutil.rmtree(d, ignore_errors=True)
 
 sidos = sorted(d for d in os.listdir(src) if os.path.isdir(os.path.join(src, d, "apt")) or os.path.isdir(os.path.join(src, d, "pre")))
-skip = {os.path.join(src, s, k) for s in sidos for k in ("apt", "pre")}
+skip = {os.path.join(src, s, k) for s in sidos for k in ("apt", "pre")} | {os.path.join(src, "ks")}   # ks/: 카페 공유 도우미 본문 (R2 · Kshare.yml 빠른 배포)
 shutil.copytree(src, out, ignore=lambda d, names: [n for n in names if os.path.join(d, n) in skip])
 
 today, av = "", ""
@@ -48,6 +48,8 @@ for s in sidos:
                 f.write(html)
             n += 1
 
+if os.path.isdir(os.path.join(src, "ks")):   # 카페 공유 도우미 본문 → R2 pages/ks/ (자리표시 없이 그대로)
+    shutil.copytree(os.path.join(src, "ks"), os.path.join(r2, "pages", "ks"), dirs_exist_ok=True)
 with open(os.path.join(out, "today.txt"), "w") as f:
     f.write(today)
 with open(os.path.join(out, "av.txt"), "w") as f:
@@ -63,7 +65,7 @@ SEC_HEADERS = {   # 보안 헤더 (정적 파일). 단지·분양권 페이지�
 with open(os.path.join(out, "_headers"), "w") as f:
     f.write("/*\n" + "".join(f"  {k}: {v}\n" for k, v in SEC_HEADERS.items()))
 with open(os.path.join(out, "_routes.json"), "w") as f:   # Function 은 단지·분양권 주소에서만 (시도별 규칙, 100개 한도 안)
-    json.dump({"version": 1, "include": [f"/{s}/{k}/*" for s in sidos for k in ("apt", "pre")] + ["/pdf/*", "/ci/*"], "exclude": []}, f)
+    json.dump({"version": 1, "include": [f"/{s}/{k}/*" for s in sidos for k in ("apt", "pre")] + ["/pdf/*", "/ci/*", "/ks/*"], "exclude": []}, f)
 cnt = sum(len(fs) for _, _, fs in os.walk(out))
 print(f"☁️ Cloudflare Pages: 정적 파일 {cnt:,}개 · R2 단지·분양권 페이지 {n:,}개 · 기준일 {today}")
 if cnt > 19000:
