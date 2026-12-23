@@ -415,7 +415,7 @@ function openExternal() {   // 앱 안 브라우저 → Safari/Chrome 으로 바
   return false;
 }
 // 스토어 주소 — 앱이 출시되면 채우기. 비어 있으면 홈 화면 추가 안내로 대신함
-const STORE = { ios: '', android: '' };   // 예: 'https://apps.apple.com/kr/app/id1234567890', 'https://play.google.com/store/apps/details?id=com.nextdoorprice.app'
+const STORE = { ios: 'https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219', android: '' };   // 안드로이드는 구글플레이 출시 뒤에 채움 (그 전에는 홈 화면 추가 안내)   // 예: 'https://apps.apple.com/kr/app/id1234567890', 'https://play.google.com/store/apps/details?id=com.nextdoorprice.app'
 async function addHome() {
   if (standalone()) return toast('이미 홈 화면 앱으로 보고 있어요');
   const st = isIOS ? STORE.ios : isAndroid ? STORE.android : '';
@@ -454,7 +454,7 @@ const isApp = () => standalone() || !!(window.Capacitor && Capacitor.isNativePla
 function notiNeedApp() {
   const el = document.getElementById('ah');
   el.innerHTML = `<div class="grab"></div><h3><img src="apple-touch-icon.png" alt="">알림은 앱에서 받을 수 있어요</h3><p class="d">옆집얼마 앱을 설치하면 관심단지 실거래와 주요거래 소식을 알림으로 받을 수 있어요.</p>`
-    + `<div class="row2"><button type="button" onclick="closeAH()">닫기</button><button type="button" class="p" onclick="addHome()">앱 설치하기</button></div>`;
+    + `<div class="row2"><button type="button" onclick="closeAH()">닫기</button><button type="button" class="p" onclick="addHome()">${isIOS && STORE.ios ? 'App Store에서 받기' : '앱 설치하기'}</button></div>`;
   el.hidden = false; document.getElementById('ahDim').hidden = false;
 }
 if (location.hash === '#install') setTimeout(() => { history.replaceState(null, '', location.pathname + location.search); addHome(); }, 700);   // 설정 페이지 '앱 설치하기'

@@ -121,6 +121,13 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     $('needApp').hidden = false;
     [fav, sub, daily].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
     box.hidden = true; $('askNo').onclick = shut; dim.onclick = shut;
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))   // 아이폰: 앱스토어로 바로 (12.24)
+      document.querySelectorAll('#needApp a, #ask .bt a').forEach(function (x) { x.href = 'https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219'; x.setAttribute('aria-label', 'App Store에서 받기'); x.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#111;border-color:#111;color:#fff;line-height:1.1;text-align:left;padding-top:7px;padding-bottom:7px'; x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z"/></svg><span style="display:flex;flex-direction:column"><small style="font-size:10px;font-weight:600;opacity:.85">Download on the</small><b style="font-size:15px;font-weight:800">App Store</b></span>'; });
+    else if (/Android/i.test(navigator.userAgent)) {   // 안드로이드: 구글플레이 출시 전엔 홈 화면 추가 (GP 에 주소를 넣으면 'Google Play에서 받기')
+      var GP = '';
+      document.querySelectorAll('#needApp a, #ask .bt a').forEach(function (x) { if (GP) x.href = GP; x.textContent = GP ? 'Google Play에서 받기' : '홈 화면에 추가'; });
+      if (!GP) { var t = $('needApp').querySelector('span'); if (t) t.innerHTML = '구글플레이 앱은 <b>출시 준비 중</b>이에요. 지금은 홈 화면에 추가하면 알림을 켤 수 있어요.'; }
+    }
   }
   return { load: function () { load(); gate(); } };
 })();
