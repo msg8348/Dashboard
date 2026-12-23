@@ -858,7 +858,7 @@ async function naver(req, env, url) {
     }
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
-    const c2 = c1.replace(/<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, k, wa) => urls[+k] ? `<img src='${urls[+k]}'${wa || ''} />` : '')   // 폭·높이 속성은 그대로 (12.23 카드 폭 테스트).replace(/<p>\s*<\/p>/g, '').replace(/(<p><br><\/p>\s*){2,}/g, '<p><br></p>').replace(/^\s*<p><br><\/p>/, '');   // 첨부로 빠진 사진 자리의 빈 줄 겹침 정리
+    const c2 = c1.replace(/(<a\s[^>]*>\s*)?<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, la, k, wa) => !urls[+k] ? (la || '') : la ? `${la}<img src='${urls[+k]}'${wa || ''} />` : `<a href='${urls[+k]}'><img src='${urls[+k]}'${wa || ''} /></a>`);   // 링크 없는 본문 사진은 누르면 원본(선명한 사진)이 열리게 — 길게 눌러 저장 (12.23) · 폭·높이 속성은 그대로 · 빈 줄 정리는 하지 않음 (단지 사이 빈 줄 두 번을 살림)
     const c3 = att.size ? '<p><br></p>' + c2.trim() : c2.trim();   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
     fd.append('content', encodeURIComponent(c3 || '<p><br></p>'));
     ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
