@@ -901,7 +901,7 @@ async function cafeDraw() {
   if ($('cmj')) mjImg(s, d0, g).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
   for (const it of IMGS) if (it.id !== 'mj') it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im) im.src = URL.createObjectURL(f); }, () => {});
 }
-// ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 세대수 타입 금액 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
+// ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [분양정보] 단지명 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
 const SUBS = {};
 const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
@@ -915,7 +915,7 @@ function subTypes(h) {   // 크기별(59·84…) 묶음: [[크기, [타입…], 
 }
 function subTitle(h) {
   const tys = subTypes(h).filter(x => x[2] > 0).map(([k, , p]) => `${k}타입 ${wonT(p)}`);
-  return `[청약정보] ${h.n} ${(h.tot || 0).toLocaleString()}세대${tys.length ? ' ' + tys.join(' · ') : ''}`;
+  return `[분양정보] ${h.n}`;   // 제목은 단지명만 (12.23)
 }
 function subBrief(s, h) {   // 청약 페이지의 '이미지 저장'(브리핑) 그림을 숨은 창에서 그대로 만들어 가져옴
   const k = `sub|${s}|${h.id}`;
@@ -1198,10 +1198,10 @@ $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
   const f = $('nvf'); if (f.value && f.value !== NVF) return;   // 꼬리표 기본값: cafe-지역 (여러 지역이면 cafe-seoul-gyeonggi)
   const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
 const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0; return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
-async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래만)
+async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래 · 청약 브리핑 · 한 장뿐인 글)
   const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content);
   files.forEach(f => fd.append('image', f, f.name));
-  fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
+  fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래|_브리핑/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
   const r = await fetch(NVA + '/naver/post', { method: 'POST', headers: nvHd(), body: fd }), j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
