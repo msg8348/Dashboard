@@ -858,15 +858,19 @@ async function naver(req, env, url) {
     const c1 = content.replace(/"/g, "'");   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
     // 사진: 첨부 파일로 보내면 네이버가 본문 맨 앞에 모으고 자리(<img src='#0' />)는 무시함 (12.22~23 테스트)
     // → 사진을 이 서버에 저장(같은 사진은 한 번만 · 내용 해시)하고 본문 자리에 그 주소를 넣음 — 주소 그림은 본문 그 자리에 보임 (12.23 테스트 ✓)
+    const att = new Set(String(f.get('attach') || '').split(',').filter(x => /^\d{1,2}$/.test(x)).map(Number));   // 첨부로 보낼 사진 번호 (주요거래 큰 사진) — 네이버 사진 서버에 올라가 고화질 · 글 맨 앞에 감 (12.23)
     const urls = [];
-    for (const x of ims) {
+    for (const [i, x] of ims.entries()) {
+      if (att.has(i)) { urls.push(''); continue; }
       const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
       if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
       urls.push(`${url.origin}/naver/img/${h}.${jp ? 'jpg' : 'png'}`);
     }
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
-    fd.append('content', encodeURIComponent(c1.replace(/<img src='#(\d+)'\s*\/?>/g, (m, k) => urls[+k] ? `<img src='${urls[+k]}' />` : '').replace(/<p>\s*<\/p>/g, '')));
+    const c2 = c1.replace(/<img src='#(\d+)'\s*\/?>/g, (m, k) => urls[+k] ? `<img src='${urls[+k]}' />` : '').replace(/<p>\s*<\/p>/g, '').replace(/(<p><br><\/p>\s*){2,}/g, '<p><br></p>').replace(/^\s*<p><br><\/p>/, '');   // 첨부로 빠진 사진 자리의 빈 줄 겹침 정리
+    fd.append('content', encodeURIComponent(c2.trim() || '<p><br></p>'));
+    ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
     const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
     const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
