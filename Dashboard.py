@@ -39,6 +39,8 @@ SOURCES = {
     "pre": (f"{API}/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade", "data/presale_db.json", "분양권 전매"),
     "rent": (f"{API}/RTMSDataSvcAptRent/getRTMSDataSvcAptRent", "data/rent_db.json", "아파트 전월세"),
 }
+MAX_FLOOR = None   # (거래) → 단지 최고층수 (national.py 가 시도마다 설정 · 카페 글 저층·중층·고층) (12.24)
+HIGH_DT = {}   # 신고가 비교 단위 → (역대 최고가, 그 계약일 YYYYMMDD) — national.hist_highs 가 채움 (카페 글 '○년 ○월에 거래된 전고점')
 TYPE_LABEL = None   # (거래) → '84A' 같은 청약홈 약식표기 (national.py 가 시도마다 설정)
 TYPE_PY = None      # (거래) → 청약홈 공고 공급면적으로 구한 평형 (national.py 가 시도마다 설정, 모르면 None)
 APT_PAGES = set()   # 단지 페이지가 만들어진 단지번호 (national.py 가 채움)
@@ -438,15 +440,18 @@ def todays(trades, today):
     return [t for t in trades if t.get("seen") == today_s]
 
 
-def mark_highs(new, history, prior, value=lambda t: t["p"], eligible=lambda t: True):
+def mark_highs(new, history, prior, value=lambda t: t["p"], eligible=lambda t: True, seed=None):
     """new 각 거래에 'up'(신고가 여부)을 붙이고, 갱신된 최고가 맵을 돌려줌."""
     new_ids = {id(t) for t in new}
     base = high_fold(prior)
+    hv = dict(seed or {})   # 최고가가 나온 계약일: {키: (금액, 계약일)} — 금액이 전고점과 같을 때만 날짜를 씀
     for t in history:
         if id(t) in new_ids or not eligible(t):
             continue
         k = high_key(t)
         base[k] = max(base.get(k, 0), value(t))
+        if value(t) > hv.get(k, (0,))[0]:
+            hv[k] = (value(t), t["dt"])
     baseline = dict(base)   # 오늘 거래를 반영하기 전 기준 (같은 날 다시 실행해도 결과가 같도록 이 값을 저장)
     for t in sorted(new, key=lambda x: (x["dt"], value(x))):
         t["up"] = False
@@ -454,6 +459,10 @@ def mark_highs(new, history, prior, value=lambda t: t["p"], eligible=lambda t: T
             continue
         k, v = high_key(t), value(t)
         t["prev"] = base.get(k)   # 이 거래 직전까지의 최고가 (카드: 신고가 +금액 / 신고가까지 금액)
+        if t["prev"] and hv.get(k, (0,))[0] == t["prev"]:
+            t["prev_dt"] = str(hv[k][1])
+        if v > hv.get(k, (0,))[0]:
+            hv[k] = (v, t["dt"])
         if base.get(k) and v > base[k]:
             t["up"] = True
         base[k] = max(base.get(k, 0), v)
@@ -521,6 +530,12 @@ def trade_card(t, cnt3, jeon1, cinfo, sale1=None):
         r["up"] = 1
     if t.get("prev"):
         r["b"] = t["prev"]
+        if t.get("prev_dt") and len(t["prev_dt"]) >= 6:
+            r["bd"] = t["prev_dt"][:6]   # 전고점 계약 연월 YYYYMM (카페 글 · 12.24)
+    if MAX_FLOOR and t["src"] != "rent":
+        mf = MAX_FLOOR(t)
+        if mf:
+            r["mf"] = mf   # 단지 최고층수 (카페 글 저층·중층·고층 · 12.24)
     ck = comp_type(t["a"])
     if t["src"] != "rent" and jeon1.get((key, ck)):
         r["j"] = jeon1[(key, ck)]
@@ -549,7 +564,7 @@ def build_trades(dbs, today, cinfo=None):
 
     # 매매 + 분양권 (신고가도 함께 비교)
     new_s = new_sale + new_pre
-    highs_s = mark_highs(new_s, sale + pre, dbs["sale"].get("highs3", {}))
+    highs_s = mark_highs(new_s, sale + pre, dbs["sale"].get("highs3", {}), seed=HIGH_DT)
     is_jeonse = lambda t: not t.get("m")
     highs_r = mark_highs(new_rent, rent, dbs["rent"].get("highs3", {}), eligible=is_jeonse)
 

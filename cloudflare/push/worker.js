@@ -871,10 +871,10 @@ async function naver(req, env, url) {
       return { link, err, st: r.status };
     };
     // 403 · 999 가 가끔 남 (같은 글을 다시 보내면 올라간 적 있음 · 12.23) → 한 번 더 → 첨부 없이 → 사진 링크 없이. 어느 방법으로 올라갔는지 기록
-    const tries = [[att, true, ''], [att, true, '다시'], [new Set(), true, '첨부 없이'], [new Set(), false, '사진 링크 없이']].filter((t, k) => k < 2 || att.size || !t[1]);
+    const tries = [[att, true, ''], [att, true, '다시'], [att, true, '세 번째'], [new Set(), true, '첨부 없이'], [new Set(), false, '사진 링크 없이']].filter((t, k) => k < 3 || att.size || !t[1]);
     let link = '', err = '', how = '', errs = [];
     for (const [k, [a, w, h]] of tries.entries()) {
-      if (k) await new Promise(ok => setTimeout(ok, 1500));
+      if (k) await new Promise(ok => setTimeout(ok, k === 2 ? 4000 : 1500));   // 첨부 사진은 화질이 좋아서 세 번까지 (세 번째는 4초 쉬고 · 12.24)
       const o = await send(a, w); if (o.link) { link = o.link; how = h; err = ''; break; }
       err = o.err; errs.push(o.err); if (o.st !== 403) break;   // 403 만 다시 (로그인 풀림 · 횟수 초과 · 서버 오류는 다시 보내도 같거나 두 번 올라갈 수 있음)
     }

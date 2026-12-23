@@ -521,6 +521,8 @@ def hist_highs(sd, src="sale"):
             k = D.high_key({"d": d, "n": a["n"], "a": x[4]})
             if x[1] > out.get(k, 0):
                 out[k] = x[1]
+                if src == "sale":
+                    D.HIGH_DT[k] = (x[1], x[0])   # 역대 최고가의 계약일 (카페 글 전고점 시기)
     return out
 
 
@@ -1101,6 +1103,8 @@ def main():
         # --- 레벨1
         kapt_l2 = kapt_rows_by_l2(sd)
         ccache = {}
+        mcache = {}   # 단지 최고층수 (K-apt) — cinfo 가 채움
+        D.HIGH_DT = {}
 
         pre_hist = pre_history(key)
         pre_now = defaultdict(list)
@@ -1108,7 +1112,7 @@ def main():
             pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
         pcache = {}
 
-        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache, aptn=aptn):
+        def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, mcache=mcache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache, aptn=aptn):
             """실거래 카드용 단지 세대수·사용승인일 (K-apt). 분양권은 청약홈 입주예정월·공급세대수 + 분양 이후 누적 거래."""
             if t.get("src") == "pre":
                 ck = (t.get("c"), ckey(t["n"]), D.area_type(t["a"]) if D.area_type(t["a"]) != "기타" else round(t["a"]))
@@ -1145,11 +1149,24 @@ def main():
                     cand = [r for r in rows if ck[1] and (ck[1] in ckey(r["name"]) or ckey(r["name"]) in ck[1])]
                     cand.sort(key=lambda r: (r.get("dongri") != t.get("u"), abs(len(ckey(r["name"])) - len(ck[1]))))
                     same = cand[:1]
+                mcache[ck] = max((CX._int(r.get("max_floor")) for r in same), default=0)   # 최고층 (카페 글)
                 ccache[ck] = ((sum(r["households"] for r in same) or None),
                               (min((r.get("approval_date") or "9") for r in same) if same else None)) if same else (None, None)
                 if ccache[ck][1] == "9":
                     ccache[ck] = (ccache[ck][0], None)
             return ccache[ck]
+
+        def max_floor(t, mcache=mcache, l2_of=l2_of, sdir=sdir):
+            """실거래 카드용 단지 최고층수: 단지 페이지(K-apt 지번 기준) → K-apt 이름 맞춤. 분양권은 없음 (0)."""
+            if t.get("src") == "pre":
+                return 0
+            pk = t.get("s")
+            mf = CX.PAGE_MF.get(f"{sdir}/{D.APT_ALIAS[pk][0] if pk in D.APT_ALIAS else pk}") if pk else 0
+            if mf:
+                return mf
+            cinfo(t)   # mcache 채움
+            return mcache.get((l2_of.get(t.get("c")), ckey(t["n"]), t.get("u") or ""), 0)
+        D.MAX_FLOOR = max_floor
 
         hh_all = hist_highs(sd)   # 역대 최고가를 신고가 기준값에 더함 (오늘·지난 날짜 화면 모두) — 저장할 때는 다시 뺌(매번 history 에서 읽음)
         for h in [sdb["sale"].setdefault("highs3", {})] + list((sdb["sale"].get("highs3_by") or {}).values()):
