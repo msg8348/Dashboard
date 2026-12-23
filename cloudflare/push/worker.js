@@ -849,26 +849,36 @@ async function naver(req, env, url) {
     // 사진: 첨부 파일로 보내면 네이버가 본문 맨 앞에 모으고 자리(<img src='#0' />)는 무시함 (12.22~23 테스트)
     // → 사진을 이 서버에 저장(같은 사진은 한 번만 · 내용 해시)하고 본문 자리에 그 주소를 넣음 — 주소 그림은 본문 그 자리에 보임 (12.23 테스트 ✓)
     const att = new Set(String(f.get('attach') || '').split(',').filter(x => /^\d{1,2}$/.test(x)).map(Number));   // 첨부로 보낼 사진 번호 (주요거래 큰 사진) — 네이버 사진 서버에 올라가 고화질 · 글 맨 앞에 감 (12.23)
-    const urls = [];
-    for (const [i, x] of ims.entries()) {
-      if (att.has(i)) { urls.push(''); continue; }
+    const urls = [];   // 모든 사진을 이 서버에도 저장 (첨부가 거절되면 주소 사진으로 다시 보내려고)
+    for (const x of ims) {
       const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
       if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
       urls.push(`https://nextdoorprice.com/ci/${h}.${jp ? 'jpg' : 'png'}`);   // 사이트 주소로 (카페 글에 알림 서버 주소가 안 보이게 · Pages Function /ci/ 가 꺼내 줌) — 12.23 실제 사진 테스트 H 에서 네이버가 이 주소 사진을 잘 가져가는 것 확인 (curl 기본 UA 만 403)
     }
-    const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
-    fd.append('subject', encodeURIComponent(subject));
-    const c2 = c1.replace(/(<a\s[^>]*>\s*)?<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, la, k, wa) => !urls[+k] ? (la || '') : la ? `${la}<img src='${urls[+k]}'${wa || ''} />` : `<a href='${urls[+k]}'><img src='${urls[+k]}'${wa || ''} /></a>`);   // 링크 없는 본문 사진은 누르면 원본(선명한 사진)이 열리게 — 길게 눌러 저장 (12.23) · 폭·높이 속성은 그대로 · 빈 줄 정리는 하지 않음 (단지 사이 빈 줄 두 번을 살림)
-    const c3 = att.size ? '<p><br></p>' + c2.trim() : c2.trim();   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
-    fd.append('content', encodeURIComponent(c3 || '<p><br></p>'));
-    ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
-    const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
-    const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
-    const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
-    const e0 = (j.message && j.message.error) || {};   // 원인 찾기: HTTP 상태 · 네이버 코드 · 보낸 사진 수·본문 길이 (토큰·키는 안 남김)
-    const err = r.ok && link ? '' : `${String(j.errorMessage || e0.msg || (typeof j.message === 'string' ? j.message : '') || raw.slice(0, 120) || '응답 없음').slice(0, 160)} [${r.status}${e0.code || j.errorCode ? ' · ' + (e0.code || j.errorCode) : ''} · 사진 ${ims.length} · 본문 ${content.length}자]`;
-    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(Date.now(), club, menu, subject, link, err).run();
-    return err ? out({ error: err }, 502) : out({ ok: true, url: link });
+    const send = async (att, wrap) => {   // att: 첨부로 보낼 번호 · wrap: 링크 없는 본문 사진을 원본 주소로 감쌀지
+      const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
+      fd.append('subject', encodeURIComponent(subject));
+      const c2 = c1.replace(/(<a\s[^>]*>\s*)?<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, la, k, wa) => att.has(+k) || !urls[+k] ? (la || '') : la || !wrap ? `${la || ''}<img src='${urls[+k]}'${wa || ''} />` : `<a href='${urls[+k]}'><img src='${urls[+k]}'${wa || ''} /></a>`);   // 링크 없는 본문 사진은 누르면 원본(선명한 사진)이 열리게 — 길게 눌러 저장 (12.23) · 빈 줄 정리는 하지 않음 (단지 사이 빈 줄 두 번을 살림)
+      const c3 = att.size ? '<p><br></p>' + c2.trim() : c2.trim();   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
+      fd.append('content', encodeURIComponent(c3 || '<p><br></p>'));
+      ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
+      const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
+      const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
+      const res = ((j.message || {}).result) || {}, link = res.articleUrl || (res.articleId ? `https://cafe.naver.com/ca-fe/cafes/${club}/articles/${res.articleId}` : '');
+      const e0 = (j.message && j.message.error) || {};   // 원인 찾기: HTTP 상태 · 네이버 코드 · 보낸 사진 수·본문 길이 (토큰·키는 안 남김)
+      const err = r.ok && link ? '' : `${String(j.errorMessage || e0.msg || (typeof j.message === 'string' ? j.message : '') || raw.slice(0, 120) || '응답 없음').slice(0, 160)} [${r.status}${e0.code || j.errorCode ? ' · ' + (e0.code || j.errorCode) : ''} · 사진 ${ims.length} · 본문 ${content.length}자]`;
+      return { link, err, st: r.status };
+    };
+    // 403 · 999 가 가끔 남 (같은 글을 다시 보내면 올라간 적 있음 · 12.23) → 한 번 더 → 첨부 없이 → 사진 링크 없이. 어느 방법으로 올라갔는지 기록
+    const tries = [[att, true, ''], [att, true, '다시'], [new Set(), true, '첨부 없이'], [new Set(), false, '사진 링크 없이']].filter((t, k) => k < 2 || att.size || !t[1]);
+    let link = '', err = '', how = '', errs = [];
+    for (const [k, [a, w, h]] of tries.entries()) {
+      if (k) await new Promise(ok => setTimeout(ok, 1500));
+      const o = await send(a, w); if (o.link) { link = o.link; how = h; err = ''; break; }
+      err = o.err; errs.push(o.err); if (o.st !== 403) break;   // 403 만 다시 (로그인 풀림 · 횟수 초과 · 서버 오류는 다시 보내도 같거나 두 번 올라갈 수 있음)
+    }
+    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(Date.now(), club, menu, how ? `${subject} · (${how} 올라감)` : subject, link, err).run();   // 다시 보내서 올라갔으면 게시 현황에 방법 표시 — 원인 찾기
+    return link ? out({ ok: true, url: link, how }) : out({ error: err }, 502);
   }
   return out({ error: 'bad' }, 404);
 }
