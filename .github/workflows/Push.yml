@@ -99,3 +99,6 @@ jobs:
           curl -sS https://nextdoorprice-push.newreds22.workers.dev/opentime | head -c 600; echo
           curl -sS 'https://nextdoorprice-push.newreds22.workers.dev/opentime?try=1' | head -c 600; echo   # 국토부에 닿는지 (건수만)
           curl -sS -o /dev/null -w 'ci %{http_code} %{content_type} %{size_download}\n' https://nextdoorprice.com/ci/e129637fe19506d02f073874e724f9196ecb8bf2ef9a5f7e94dbc3902860c623.png   # 카페 사진 사이트 주소 확인
+          curl -sS -o /dev/null -w 'cipd %{http_code} %{content_type} %{size_download}\n' https://nextdoorprice.pages.dev/ci/e129637fe19506d02f073874e724f9196ecb8bf2ef9a5f7e94dbc3902860c623.png
+          curl -sS -o /dev/null -A 'Mozilla/5.0' -w 'ciua %{http_code} %{content_type} %{size_download}\n' https://nextdoorprice.com/ci/e129637fe19506d02f073874e724f9196ecb8bf2ef9a5f7e94dbc3902860c623.png
+          curl -sS -o /dev/null -A 'Mozilla/5.0' -w 'og %{http_code} %{content_type} %{size_download}\n' 'https://nextdoorprice.com/og.png?v=3'
