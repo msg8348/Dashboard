@@ -1005,7 +1005,7 @@ async function subDraw(s) {
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
-    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="gap"><br></div><div class="bd">${intro}</div>
+    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
