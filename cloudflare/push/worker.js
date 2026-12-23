@@ -820,14 +820,14 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const H = { Authorization: 'Bearer ' + at }, res = [];
-    if (String(f.get('t') || '') === 'img') {   // 시험: 사진을 파일로 첨부하지 않고 본문에 인터넷 주소로 넣으면 그 자리에 보이는지 (글 → 그림 → 글 → 링크 건 그림 → 글)
-      const im = "<img src='https://nextdoorprice.com/og.png?v=2' />";
-      const c = `<p>① 첫 번째 글줄이에요.</p><p>${im}</p><p>② 그림 사이 글줄이에요.</p><p><a href='https://nextdoorprice.com'>${im}</a></p><p>③ 마지막 글줄이에요. (옆집얼마 사진 위치 시험 · 지워도 돼요)</p>`;
-      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 위치 테스트')); d.append('content', encodeURIComponent(c));
+    if (String(f.get('t') || '') === 'img') {   // 시험 (12.23): 주소로 넣은 사진을 네이버가 가로 420 으로 줄임(type=cafe_wa420) — 사진 태그에 폭을 적으면 더 크게 보여 주는지 방식별로 한 글에
+      const u = 'https://nextdoorprice.com/og.png?v=', V = [['A 그대로', ''], ['B 폭 740', " width='740'"], ['C 폭 740 높이 388', " width='740' height='388'"], ['D 스타일 폭 740', " style='width:740px'"], ['E 에디터 크기 정보', " data-width='1200' data-height='630'"], ['F 폭 1200', " width='1200'"]];   // 퍼센트 기호는 999 거절 의심이라 뺌
+      const c = V.map(([n, a], i) => `<p><b>${n}</b></p><p><img src='${u}${i + 3}'${a} /></p><p><br></p>`).join('') + '<p>옆집얼마 사진 폭 테스트 · 사진을 길게 눌러 주소 끝 type 값을 봐 주세요 · 지워도 돼요</p>';
+      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 폭 테스트')); d.append('content', encodeURIComponent(c));
       const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, body: d }).catch(() => null);
       const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
       const e0 = (j.message && j.message.error) || {}, rs = (j.message || {}).result || {};
-      res.push({ v: 'img', st: r ? r.status : 0, code: e0.code || j.errorCode || '', msg: String(e0.msg || j.errorMessage || raw.slice(0, 80)).slice(0, 80), ok: !!rs.articleId, url: rs.articleUrl || '' });
+      res.push({ v: 'img', st: r ? r.status : 0, code: e0.code || j.errorCode || '', msg: String(e0.msg || j.errorMessage || raw.slice(0, 80)).slice(0, 80), ok: !!rs.articleId, url: rs.articleUrl || '', keys: Object.keys(rs).join(',') });
       return out({ res });
     }
     const me = await fetch('https://openapi.naver.com/v1/nid/me', { headers: H }).catch(() => null);
