@@ -864,7 +864,7 @@ async function naver(req, env, url) {
       if (att.has(i)) { urls.push(''); continue; }
       const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
       if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
-      urls.push(`https://nextdoorprice.com/ci/${h}.${jp ? 'jpg' : 'png'}`);   // 사이트 주소로 (카페 글에 알림 서버 주소가 안 보이게 · Pages Function /ci/ 가 /naver/img 에서 꺼내 줌 · 12.23)
+      urls.push(`${url.origin}/naver/img/${h}.${jp ? 'jpg' : 'png'}`);   // (12.23 nextdoorprice.com/ci/ 로 바꿨다가 되돌림 — 사이트 주소는 봇 차단(403)에 걸려 네이버가 못 가져갈 수 있음)
     }
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
