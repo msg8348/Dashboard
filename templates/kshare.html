@@ -1194,7 +1194,7 @@ const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0;
 async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래만)
   const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content);
   files.forEach(f => fd.append('image', f, f.name));
-  fd.append('attach', (att || files.map((f, i) => /주요거래/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 주요거래 큰 사진은 첨부로 — 주소로 넣은 사진은 네이버가 줄여 흐림 (12.23 화질 테스트) · 첨부는 글 맨 앞에 감
+  fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
   const r = await fetch(NVA + '/naver/post', { method: 'POST', headers: nvHd(), body: fd }), j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
