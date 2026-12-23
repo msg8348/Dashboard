@@ -155,7 +155,7 @@
   .post .ti:focus{outline:0;border-color:#c3cad4;background:#fafbfc}
   .post .mt{font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid #f0f2f5}
   .post .mji{display:block;width:100%;margin:14px 0 4px;border-radius:6px;border:1px solid var(--line)}
-  .post .bd{font-size:14.5px;line-height:1.7;margin-top:10px;word-break:keep-all}.post a{color:#2754d6;font-weight:400;text-decoration:underline;text-underline-offset:3px}.post .cl,.post .end a{font-weight:700}   /* 굵게는 '1. 단지명' 과 바로가기 링크만 */
+  .post .bd{font-size:14.5px;line-height:1.7;margin-top:10px;word-break:keep-all}.post .bd.sp{margin-top:18px}.post a{color:#2754d6;font-weight:400;text-decoration:underline;text-underline-offset:3px}.post .cl,.post .end a{font-weight:700}   /* 굵게는 '1. 단지명' 과 바로가기 링크만 */
   .post .cap{font-size:14.5px;color:var(--ink);font-weight:400;margin:18px 0 6px}
   .post .cd{display:block;width:100%}.post .cl{display:block;font-size:13.5px;margin:4px 0 12px}.post .clw{font-size:14px;margin:4px 0 12px}.post .clw .cl{display:inline;margin:0}   /* 카드 바로가기: 코멘트 점과 같은 들여쓰기 */
   .post .end{margin-top:14px;font-size:14.5px;line-height:1.7}
@@ -973,13 +973,15 @@ async function subDraw(s) {
   const h = sel, c = h.sch || {}, tys = subTypes(h), bld = String(h.b || '').replace(/\(주\)|㈜|주식회사/g, '').trim();
   const sub = `${SITE}/sub.html?s=${s}&from=${encodeURIComponent(CF.from || 'cafe')}#${h.id}`;
   // 소개
-  const kind = h.kind === '민영' ? '민간분양' : h.kind ? '공공분양' : '', mv = /^\d{6}$/.test(h.mv || '') ? `입주는 ${h.mv.slice(0, 4)}년 ${+h.mv.slice(4)}월 예정이고, ` : '';
-  const intro = `${esc(nm(s))} ${esc(h.g || '')} ${esc(h.d || '')}에 ${bld ? esc(josa(bld, '이', '가')) + ' ' : ''}짓는 ${(h.tot || 0).toLocaleString()}세대 ${kind} 아파트입니다. ${mv}${h.reg && h.reg.length ? esc(h.reg.join('·')) + ' 지역' : '비규제 지역'}입니다.`;
+  const kind = h.kind === '민영' ? '민간분양' : h.kind ? '공공분양' : '', mv = /^\d{6}$/.test(h.mv || '') ? `입주는 <span class="hl">${h.mv.slice(0, 4)}년 ${+h.mv.slice(4)}월</span> 예정이고, ` : '';   // 입주년월 색 (12.24)
+  const HH = h.hh && h.hh > (h.tot || 0) ? h.hh : 0;   // 단지 전체 세대수가 분양 세대보다 많으면 '전체 N세대 중 M세대 분양'
+  const BJ = (x, a, b) => `<b>${esc(x)}</b>${josa(x, a, b).slice(x.length)}`;   // 단지명·건설사 검정 굵게 + 조사 (12.24)
+  const intro = `${BJ(h.n, '은', '는')} ${esc(nm(s))} ${esc(h.g || '')} ${esc(h.d || '')}에 ${bld ? BJ(bld, '이', '가') + ' ' : ''}짓는 전체 <span class="bl">${(HH || h.tot || 0).toLocaleString()}세대</span> ${kind} 아파트${HH ? `로, 이 중 <span class="bl">${(h.tot || 0).toLocaleString()}세대</span>를 분양합니다` : '입니다'}. ${mv}${h.reg && h.reg.length ? `<span class="rd">${esc(h.reg.join('·'))} 지역</span>` : '비규제 지역'}입니다.`;   // 규제지역 빨강 굵게 (12.24)
   // 일정
   const r1a = c.r1a || c.rc1, L1 = [];
   if (c.sp1) L1.push(`특별공급 ${mdW(c.sp1)}`);
   const L2 = [];
-  if (r1a) L2.push(c.r1b && c.r1b !== r1a ? `1순위 해당지역 ${mdW(r1a)} · 기타지역 ${mdW(c.r1b)}` : `1순위 ${mdW(r1a)}`);
+  if (r1a) L2.push(HL(c.r1b && c.r1b !== r1a ? `1순위 해당지역 ${mdW(r1a)} · 기타지역 ${mdW(c.r1b)}` : `1순위 ${mdW(r1a)}`));   // 1순위 초록 굵게 (12.24)
   if (c.r2) L2.push(`2순위 ${mdW(c.r2)}`);
   const L3 = [];
   if (c.win) L3.push(`당첨 발표 ${mdW(c.win)}`);
@@ -987,7 +989,8 @@ async function subDraw(s) {
   const DOT = a => a.filter(Boolean).map(x => '&nbsp;&nbsp;&nbsp;&nbsp;• ' + x).join('<br>');   // 청약 글 항목: 줄마다 점 · 소제목 '2. ' 뒤 글자에 맞춰 들여쓰기 (붙여 넣어도 유지되게 공백 글자로)
   const sch = DOT([L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')));
   // 분양가
-  const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
+  const mx = Math.max(0, ...tys.flatMap(([, ts]) => ts.map(t => +t[2] || 0))), mxN = tys.flatMap(([, ts]) => ts).filter(t => (+t[2] || 0) === mx).length;
+  const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대${mx && mxN === 1 && (+t[2] || 0) === mx ? ' <b>(가장 많은 분양 세대)</b>' : ''}`));   // 세대 가장 많은 타입 하나만 (같은 수가 여럿이면 안 붙임) (12.24)
   const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '<b class="bl">중도금 무이자</b>' : h.mid === 'defer' ? '<b class="rd">중도금 이자후불제</b>' : '';
   const extra = [sp ? `특공 ${sp.toLocaleString()}세대 · 일반 ${((h.tot || 0) - sp).toLocaleString()}세대` : '', mid].filter(Boolean).join(' · ');
   // 주변 시세: 59 → 84 → 그 밖의 크기 중 분양가 있는 첫 타입
@@ -996,7 +999,7 @@ async function subDraw(s) {
   let nb = '';
   if (cg) {
     const nr = near[cg].slice(0, 3), my = tys.find(x => x[0] === cg)[2], df = my - nr[0][2];
-    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${DOT([...nr.map(x => `${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}">${esc(x[0])}</a>` : esc(x[0])} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`), `분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}`])}</div>`;
+    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${DOT([...nr.map(x => `${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}"><b>${esc(x[0])}</b></a>` : `<b>${esc(x[0])}</b>`} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`), `분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}`])}</div>`;
   }
   // 입지
   const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
@@ -1006,7 +1009,7 @@ async function subDraw(s) {
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
-    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd">${intro}</div>
+    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
@@ -1047,6 +1050,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q);
     if (im.classList.contains('mji')) { if (q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); if (q.nextElementSibling) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); }   // 주요거래 큰 사진 위·아래 빈 줄
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 카드 사진과 아래 문장 사이 빈 줄
+  p.querySelectorAll('.bd.sp').forEach(x => x.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 청약 글 인사↔소개: 소제목 앞과 같은 빈 줄 한 번 (12.24)
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));
