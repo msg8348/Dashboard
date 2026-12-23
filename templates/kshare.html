@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .jv{color:#7c3aed;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
@@ -710,6 +710,7 @@ const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
 const HL = x => `<span class="hl">${x}</span>`;
+const JV = x => `<span class="jv">${x}</span>`;
 const BL = x => `<span class="bl">${x}</span>`, RD = x => `<span class="rd">${x}</span>`, OG = x => `<span class="og">${x}</span>`;   // 카페 글 문장 색: 거래가·역세권 파랑 · 신고가·59·84 비교 빨강 · 순위 주황 (12.24)   // 초록 굵게 (전고점까지 남은 금액·퍼센트 · 손바뀜 퍼센트)
 function cmt(r) { return cmt1(r); }   // 여러 건 글도 1건 글과 같은 문장형 (12.23 시안 가)
 function cmt1(r) { return cmt1a(r) + pcS(r) + locS(r); }
@@ -717,6 +718,7 @@ function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페�
   const w = m => m ? `(도보 ${m}분)` : '', sc = r.sc, st = r.st && r.st[1] <= 25 ? r.st : null, out = [];
   const a = sc ? (sc[2] ? `초등학교는 ${BL(esc(sc[0]))} 배정${w(sc[1])}` : `가까운 초등학교는 ${BL(esc(sc[0]))}${w(sc[1])}`) : '';
   const b = st ? (st[1] <= 10 ? `${BL(esc(st[0]))} ${BL(st[1] <= 5 ? '초역세권' : '역세권')}${w(st[1])}` : `가까운 역은 ${BL(esc(st[0]))}${w(st[1])}`) : '';
+  if (r.j && r.k !== 'pre') out.push(`최근 1개월 ${JV('전세 평균가 ' + wonS(r.j))}입니다.`);   // 카드 아래 줄과 같은 값 (12.24)
   if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
   if (r.rk) out.push(`${esc(josa(r.n, '은', '는'))} 현재 ${OG(`${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위`)} 단지입니다.`);
   if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 ${HL(r.pp[0] + '타입이')} ${r.pp[0] === 59 ? 84 : 59}타입보다 ${HL(`평당 ${(+r.pp[1]).toFixed(1)}% 비싸게`)} 거래되고 있습니다.`);
@@ -1036,7 +1038,7 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
   }
 }
 function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
-  const st = "style='font-size:15px'", CC = { hl: '#067647', bl: '#2754d6', rd: '#e5484d', og: '#c46a1c' }, c = cmt(r).replace(/<span class="(hl|bl|rd|og)">/g, (m, k) => `<span style='color:${CC[k]};font-weight:bold;font-size:15px'>`);
+  const st = "style='font-size:15px'", CC = { hl: '#067647', bl: '#2754d6', rd: '#e5484d', og: '#c46a1c', jv: '#7c3aed' }, c = cmt(r).replace(/<span class="(hl|bl|rd|og|jv)">/g, (m, k) => `<span style='color:${CC[k]};font-weight:bold;font-size:15px'>`);
   const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
   return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px'><b ${st}>${ln}</b></a></p>`;
 }
@@ -1049,6 +1051,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));
+  p.querySelectorAll('.jv').forEach(x => x.setAttribute('style', 'color:#7c3aed;font-weight:bold'));   // 전세 평균 (12.24)
   p.querySelectorAll('.og').forEach(x => x.setAttribute('style', 'color:#c46a1c;font-weight:bold'));   // 순위 = 주황 굵게 (12.24)   // 중도금 무이자 = 파란 굵게 (12.24)
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
