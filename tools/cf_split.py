@@ -63,7 +63,7 @@ SEC_HEADERS = {   # 보안 헤더 (정적 파일). 단지·분양권 페이지�
 with open(os.path.join(out, "_headers"), "w") as f:
     f.write("/*\n" + "".join(f"  {k}: {v}\n" for k, v in SEC_HEADERS.items()))
 with open(os.path.join(out, "_routes.json"), "w") as f:   # Function 은 단지·분양권 주소에서만 (시도별 규칙, 100개 한도 안)
-    json.dump({"version": 1, "include": [f"/{s}/{k}/*" for s in sidos for k in ("apt", "pre")] + ["/pdf/*"], "exclude": []}, f)
+    json.dump({"version": 1, "include": [f"/{s}/{k}/*" for s in sidos for k in ("apt", "pre")] + ["/pdf/*", "/ci/*"], "exclude": []}, f)
 cnt = sum(len(fs) for _, _, fs in os.walk(out))
 print(f"☁️ Cloudflare Pages: 정적 파일 {cnt:,}개 · R2 단지·분양권 페이지 {n:,}개 · 기준일 {today}")
 if cnt > 19000:
