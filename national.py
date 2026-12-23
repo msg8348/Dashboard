@@ -1562,7 +1562,6 @@ def main():
     parts = [allu[i:i + 20000] for i in range(0, len(allu), 20000)]   # 사이트맵 한 파일 2만 개씩 (네이버·구글 한도 5만 개 아래로)
     # 단지·분양권 페이지의 '최종 수정일'은 페이지 내용이 실제로 바뀐 날 (매일 오늘 날짜를 붙이면 검색엔진이 무시함).
     # store/page_mod.json: {주소: [내용 해시, 바뀐 날]} — 홈·메뉴·지역 페이지는 매일 바뀌므로 오늘
-    import hashlib
     mpath = os.path.join(STORE, "page_mod.json")
     try:
         with open(mpath, encoding="utf-8") as f:
