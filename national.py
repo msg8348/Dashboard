@@ -14,6 +14,7 @@
 import argparse
 import theme
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -32,6 +33,11 @@ import complex as CX
 import presale as PS
 import kapt
 import regions
+
+KS_STUB = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>옆집얼마</title></head><body><script>
+fetch('/ks/__KEY__.html', { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(h => { document.open(); document.write(h); document.close(); })
+  .catch(e => { document.body.textContent = '불러오지 못했어요 (' + e + ') — 새로고침해 주세요'; });
+</script></body></html>"""   # 카페 공유 도우미 껍데기 — 본문은 R2 (빠른 배포 Kshare.yml)
 
 STORE = os.environ.get("STORE_DIR", "store")
 SITE = "site"
@@ -1413,9 +1419,16 @@ def main():
     share_dir = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("SHARE_PATH", ""))   # 카톡 공유 도우미 (운영자 전용): 주소는 GitHub Secrets 에만 — 코드·로그에 남기지 않음
     if len(share_dir) >= 12:
         os.makedirs(os.path.join(SITE, share_dir), exist_ok=True)
+        # 본문은 R2(/ks/{해시}.html)에 두고 숨은 주소엔 불러오는 껍데기만 — 카페 공유 화면만 고친 날 전체 배포(30분) 없이 Kshare.yml 이 1~2분에 올림 (12.23)
+        ks_sidos = [["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]
+        ks_key = hashlib.sha256(share_dir.encode()).hexdigest()[:24]   # 숨은 주소를 되돌릴 수 없는 이름
+        os.makedirs(os.path.join(SITE, "ks"), exist_ok=True)
+        with open(os.path.join(SITE, "ks", f"{ks_key}.html"), "w", encoding="utf-8") as f:
+            f.write(env.get_template("kshare.html").render(today=now.strftime("%Y%m%d"), sidos=ks_sidos))
+        with open(os.path.join(SITE, "ks", f"{ks_key}.json"), "w", encoding="utf-8") as f:   # 빠른 배포가 같은 값으로 다시 그리도록
+            json.dump({"sidos": ks_sidos}, f, ensure_ascii=False)
         with open(os.path.join(SITE, share_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(env.get_template("kshare.html").render(today=now.strftime("%Y%m%d"),
-                    sidos=[["전남광주" if h["short"] == "광주전남" else h["short"], h["href"].split("/")[0]] for h in home]))
+            f.write(KS_STUB.replace("__KEY__", ks_key))
         os.makedirs(os.path.join(SITE, share_dir, "home"), exist_ok=True)   # 운영 센터: 지표 요약 + 운영 도구 바로가기 (같은 비밀번호)
         with open(os.path.join(SITE, share_dir, "home", "index.html"), "w", encoding="utf-8") as f:
             f.write(env.get_template("ops.html").render(today=now.strftime("%Y%m%d")))

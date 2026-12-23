@@ -108,6 +108,7 @@ nextdoorprice.com — 국토교통부 아파트 실거래가를 매일 정리해
 ## 배포·운영 규칙
 
 - 화면만 고친 수동 배포는 Dashboard.yml `fetch: false` (국토부 수집은 평일 자동 실행에만).
+- 카페 공유 도우미(`templates/kshare.html`)만 고쳤으면 전체 배포 불필요: main 에 들어가면 **Kshare.yml 이 1~2분에 자동 반영** (R2 `pages/ks/{해시}.html` 만 바꿈 · 숨은 주소엔 불러오는 껍데기만 있음). 껍데기·지역 목록은 전체 배포(national.py → cf_split)가 만듦.
 - Dashboard.yml 은 한 번에 하나(`concurrency: pages`). 빌드 약 45~50분. 새 요청이 오면 대기 중인 이전 요청은 취소됨.
 - Worker 들(push·stats)은 해당 폴더가 main 에 들어오면 각자 워크플로로 몇 분 안에 배포.
 - 저장소는 공개 → 키·비밀 주소는 GitHub Secrets / Cloudflare 에만. 로그에 찍지 않음.

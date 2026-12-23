@@ -1,0 +1,34 @@
+name: KSHARE
+
+# 카페 공유 도우미(templates/kshare.html)만 고쳤을 때 빠른 배포 (1~2분) — 전체 배포(Dashboard.yml · 30분) 없이 R2 본문만 바꿈
+# 숨은 주소의 껍데기와 지역 목록은 전체 배포가 만듦 (national.py · tools/cf_split.py)
+on:
+  push:
+    branches: [main]
+    paths: ['templates/kshare.html']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 'kshare'
+  cancel-in-progress: true   # 연달아 고치면 마지막 것만
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install -q jinja2 boto3
+      - name: 카페 공유 도우미 다시 그려 R2 에 올리기
+        env:
+          SHARE_PATH: ${{ secrets.SHARE_PATH }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python tools/ks_fast.py
