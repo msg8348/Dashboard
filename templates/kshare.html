@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
@@ -973,7 +973,7 @@ async function subDraw(s) {
   const sch = DOT([L1, L2, L3].filter(x => x.length).map(x => x.join(' · ')));
   // 분양가
   const rows = tys.flatMap(([, ts, , tp]) => ts.map(t => `${esc(t[0])} ${tp(t) ? wonT(tp(t)) : '분양가 미정'} · ${(t[2] || 0).toLocaleString()}세대`));
-  const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '<b class="rd">중도금 무이자</b>' : h.mid === 'defer' ? '<b class="rd">중도금 이자후불제</b>' : '';
+  const sp = (h.ty || []).reduce((a, t) => a + (+t[3] || 0), 0), mid = h.mid === 'free' ? '<b class="bl">중도금 무이자</b>' : h.mid === 'defer' ? '<b class="rd">중도금 이자후불제</b>' : '';
   const extra = [sp ? `특공 ${sp.toLocaleString()}세대 · 일반 ${((h.tot || 0) - sp).toLocaleString()}세대` : '', mid].filter(Boolean).join(' · ');
   // 주변 시세: 59 → 84 → 그 밖의 크기 중 분양가 있는 첫 타입
   const near = h.near && typeof h.near === 'object' ? h.near : {};
@@ -1029,6 +1029,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
+  p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));   // 중도금 무이자 = 파란 굵게 (12.24)
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
