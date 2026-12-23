@@ -1,0 +1,56 @@
+name: CRON
+
+# 예약 실행 Worker(cloudflare/cron-worker.js) 배포 — KST 05:00 수집 · 11:00 전수조사를 GitHub 예약 대신 Cloudflare 가 정시에 요청
+# 대시보드에서 만든 그 Worker(예약 '0 20 * * 1-5' 가 걸린 것)를 이름으로 찾아 같은 이름으로 배포 → GH_TOKEN 비밀값은 그대로 남음
+on:
+  push:
+    branches: [main]
+    paths: ['cloudflare/cron-worker.js', '.github/workflows/Cron.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: 'cron-worker'
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@3.114.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 예약 Worker 찾기 (05:00 예약이 걸린 Worker)
+        id: find
+        run: |
+          A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          names=$(curl -sS -H "$H" "$A" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.success){console.error("목록 실패",JSON.stringify(j.errors));process.exit(1)}console.log((j.result||[]).map(x=>x.id).join("\n"))})')
+          hit=""
+          for n in $names; do
+            c=$(curl -sS -H "$H" "$A/$n/schedules" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(((j.result||{}).schedules||[]).map(x=>x.cron).join(","))}catch(e){console.log("")}})')
+            echo "$n: ${c:-(예약 없음)}"
+            case ",$c," in *",0 20 * * 1-5,"*) hit="$hit $n";; esac
+          done
+          set -- $hit
+          [ "$#" = 1 ] || { echo "05:00 예약 Worker 가 1개가 아님 ($#개) — 배포 안 함"; exit 1; }
+          echo "name=$1" >> "$GITHUB_OUTPUT"; echo "→ $1"
+      - name: 배포 (05:00 · 11:00 예약)
+        working-directory: cloudflare
+        run: |
+          cat > wrangler.cron.toml <<TOML
+          name = "${{ steps.find.outputs.name }}"
+          main = "cron-worker.js"
+          compatibility_date = "2024-09-23"
+          [triggers]
+          crons = ["0 20 * * 1-5", "0 2 * * *"]
+          TOML
+          $WRANGLER deploy -c wrangler.cron.toml
+      - name: 확인
+        run: |
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/${{ steps.find.outputs.name }}/schedules" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("예약:",((j.result||{}).schedules||[]).map(x=>x.cron).join(" | "))})'
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/${{ steps.find.outputs.name }}/secrets" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("비밀값 이름:",(j.result||[]).map(x=>x.name).join(", ")||"(없음/확인 불가)")})'
