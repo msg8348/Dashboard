@@ -872,6 +872,12 @@ def geo_sum(sale, rent, now, pyc=None, top=6):
     return o
 
 
+def _sup_budget(key):
+    """시도별 건축물대장 공급면적 조회 한도 — BLDG_SUP_BY='11=4000,41=4000' 이 있으면 그 시도는 그 값 (남은 단지가 몰린 서울·경기에 하루 한도 몰아주기 · 12.23)."""
+    by = dict(x.split("=", 1) for x in os.environ.get("BLDG_SUP_BY", "").split(",") if "=" in x)
+    return int(by.get(str(key), os.environ.get("BLDG_SUP_MAX", "250")))
+
+
 def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None, pyf=None):
     """pre {주택관리번호: (청약홈 단지, 분양권 거래)}: 입주예정월이 지난 분양권 — 같은 시군구·같은 이름의 매매 단지가
     있으면 그 단지 거래에 분양권 거래를 합친다. 반환: (단지번호 집합, 검색 목록, 주소 목록, {주택관리번호: 단지번호})."""
@@ -967,7 +973,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bldg.fill_sup(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"], {round(x[4], 4) for x in apts[k]["s"] + apts[k]["r"] if x[4] and x[0] >= recent2})
                            for k in order if apts[k]["j"] and not apts[k].get("mem") and not tlab.get((apts[k]["c"], ckey(apts[k]["n"])))
                            and not old_lab.get((apts[k]["c"], "".join(sorted(ckey(applyhome.name_alias(apts[k]["n"]))))))],
-                  os.environ.get("MOLIT_API_KEY", ""), now, budget=int(os.environ.get("BLDG_SUP_MAX", "250")))
+                  os.environ.get("MOLIT_API_KEY", ""), now, budget=_sup_budget(sd["key"]))
     bldg.save(bpath, bcache)
     BLDG.update(cache=bcache, name=bname)
     tpl = env.get_template("apt.html")
