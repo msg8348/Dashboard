@@ -782,7 +782,7 @@ function listPick(d) {
 // 미리보기 조각: 카드 사진(누르면 단지 페이지) + 한 줄 코멘트 + 단지정보 바로가기
 const IMGS = [];   // 이번 글에 들어가는 사진 순서 [{k, f(): Promise<File>, name}]
 function guBlock(s, gus) {   // 📍 구별 상위 거래 (5억 이상 · 구마다 최대 5단지) — 주요거래 글 · 개별실거래 묶은 글 공용
-  return gus.length ? '<div class="cap">📍 구별 상위 거래</div>' + gus.map(([g, n, rs]) => `<div class="gu"><b class="gn">${esc(g)}</b> <small>${n}건</small>${rs.map((r, i) => `<div>&nbsp;&nbsp;&nbsp;&nbsp;${i + 1}. ${lnk(s, r)} <b>${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}</b>${r.f ? ` <span class="ft">· ${esc(r.f)}층</span>` : ''} <b>${wonT(r.p)}</b>${r.up ? ' <b class="up">신고가</b>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('') : '';
+  return gus.length ? gus.map(([g, n, rs]) => `<div class="gu"><b class="gn">${esc(g)}</b> <small>${n}건</small>${rs.map((r, i) => `<div>&nbsp;&nbsp;&nbsp;&nbsp;${i + 1}. ${lnk(s, r)} <b>${esc(r.ty === '기타' ? (r.py ? r.py + '평' : '') : r.ty)}</b>${r.f ? ` <span class="ft">· ${esc(r.f)}층</span>` : ''} <b>${wonT(r.p)}</b>${r.up ? ' <b class="up">신고가</b>' : ''}${r.k === 'pre' ? ' <span class="pre">분양권</span>' : ''}</div>`).join('')}</div>`).join('') : '';
 }
 function cardBlock(s, r, v, no) {
   IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(IMGS.length + 1).padStart(2, '0')}_${tnm(r.n)}` });
@@ -843,7 +843,7 @@ async function cafeDraw() {
     B = `<div class="bd">${when} 국토부에 새로 공개된 ${esc(rn)} 아파트 매매(분양권 포함) 실거래 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가 ${d.all.filter(r => r.up).length}건` : ''}이에요.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
-      ${guBlock(s, P.gus)}`;
+      ${P.gus.length ? '<div class="gap"><br></div>' : ''}${guBlock(s, P.gus)}`;   // 구별 상위 앞 빈 줄 (제목 대신)
   }
   $('post').innerHTML = `<div class="cf2">${esc(rn)} · ${two ? '개별실거래' : d.wk ? '주요거래 · 주간' : '주요거래 · 일간'}</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
@@ -1022,7 +1022,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.cl').forEach(a => { if (a.parentNode.classList.contains('clw')) return; const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });
   p.querySelectorAll('.clw').forEach(d => d.replaceWith(Object.assign(document.createElement('p'), { innerHTML: d.innerHTML })));   // 들여쓴 바로가기도 한 줄   // 링크마다 한 줄
   if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
-  return p.innerHTML;
+  return api ? p.innerHTML.replace(/(?:&nbsp;|\u00a0){4}/g, '\u3000') : p.innerHTML;   // 들여쓰기: 네이버 글쓰기 API 는 줄 앞 &nbsp; 를 지워서 전각 공백(　) 한 칸으로 (12.23 · 붙여 넣기용은 그대로)
 }
 async function copy(html, text, b) {
   const o = b.textContent;
