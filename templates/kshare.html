@@ -863,6 +863,7 @@ async function cafeDraw() {
     SPL.forEach((r, i) => IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(i + 1).padStart(2, '0')}_${tnm(r.n)}` }));
     $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 개별 글 ${SPL.length}개</div>` + SPL.map((r, i) => `<div class="one"><div class="oh"><span class="oi">글 ${i + 1}</span><b>${esc(oneT(r))}</b></div>
       <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
+      ${cmt(r) ? `<div class="cmx">${cmt(r)}</div>` : ''}<div class="clw"><a class="cl" href="${esc(href(s, r))}">${r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`}</a></div>
       <div class="ob2"><button type="button" data-ct="${i}">제목 복사</button><button type="button" data-cs="${i}">사진 저장</button></div></div>`).join('');
     $('ccti').hidden = $('cbody').hidden = true;
     $('csave').textContent = `사진 모두 저장 (${IMGS.length}장)`; $('csave').disabled = false;
@@ -1020,6 +1021,11 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
     at.after(im); at = im;
     const i = IMGS.findIndex(x => x.id === k); if (i > 0) IMGS.unshift(...IMGS.splice(i, 1));
   }
+}
+function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
+  const st = "style='font-size:15px'", c = cmt(r).replace(/<span class="hl">/g, "<span style='color:#067647;font-weight:bold;font-size:15px'>");
+  const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
+  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' ${st}><b ${st}>${ln}</b></a></p>`;
 }
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
@@ -1225,7 +1231,7 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
       const spl = CF.spn ? CF.spl.slice() : null, imgs = IMGS.slice();
       if (spl) for (let i = 0; i < spl.length; i++) {
         b.textContent = `올리는 중… ${tag}(${i + 1}/${spl.length})`;
-        try { done.push([tag + oneT(spl[i]), await nvPost(c, oneT(spl[i]), "<p><img src='#0' /></p>", [await asFile(imgs[i])])]); }
+        try { done.push([tag + oneT(spl[i]), await nvPost(c, oneT(spl[i]), oneBody(CS, spl[i]), [await asFile(imgs[i])])]); }
         catch (e) { done.push([tag + oneT(spl[i]), '', e.message]); if (/로그인/.test(e.message)) throw e; }
         show();
         if (i < spl.length - 1) await new Promise(r => setTimeout(r, 4000));   // 글 사이 4초
