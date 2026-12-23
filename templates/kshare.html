@@ -866,6 +866,7 @@ async function cafeDraw() {
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${when}${(two ? v.t : v.lt) ? ' · 제목 직접 고침' : ''}</div>
     ${B}
     ${two && IMGS.length === 1 ? '' : `<div class="end">전체 거래 목록과 단지별 시세 흐름은 옆집얼마에서 볼 수 있어요.</div>`}`;
+  attTop();
   if (SPL) {   // 개별 글: 고른 건마다 글 하나 (제목 '단지명 N평 X억 (신고가)' + 카드 한 장) — 네이버 연결 뒤 '개별 올리기'로 N개 글이 올라감
     IMGS.length = 0;
     SPL.forEach((r, i) => IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(i + 1).padStart(2, '0')}_${tnm(r.n)}` }));
@@ -1009,6 +1010,7 @@ async function subDraw(s) {
     <div class="gap"><br></div>
     <a class="cl" href="${esc(sub)}">▶ ${esc(h.n)} 청약 정보 바로가기</a>
     ${h.url ? `<a class="cl" href="${esc(h.url)}">▶ 청약홈 입주자모집공고</a>` : ''}`;
+  attTop();
   { let i = 0; $('post').querySelectorAll('.no').forEach(x => { x.firstChild.textContent = x.firstChild.textContent.replace('@.', `${++i}.`); }); }   // 소제목: 아이콘 대신 번호 + 굵게 (있는 칸만 차례로)
   $('csave').textContent = '사진 저장 (2장)'; $('csave').disabled = false;
   cupState();
@@ -1019,6 +1021,15 @@ async function subDraw(s) {
     if (m) mi.src = URL.createObjectURL(m); else { mi.remove(); IMGS.splice(IMGS.findIndex(x => x.id === 'map'), 1); $('csave').textContent = '사진 저장 (1장)'; } }, () => { const im = $('cbr'); if (im) im.alt = '브리핑 이미지를 못 만들었어요'; });
 }
 // 복사용 본문: 사진 자리는 [사진 N] 으로 표시 (카페 글쓰기에서 같은 순서로 사진을 넣음) · 링크는 살려서 붙여 넣어짐
+function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브리핑)은 실제 카페 글에서 맨 앞에 나옴 → 미리보기도 제목 바로 아래로 (사진 번호 순서도 맞춰 앞으로) (12.23)
+  const mt = $('post').querySelector('.mt'); if (!mt) return; let at = mt;
+  for (const [id, k] of [['cbr', 'brief'], ['cmj', 'mj']]) {
+    const im = $(id); if (!im) continue;
+    const cp = im.previousElementSibling; if (cp && cp.classList.contains('cap')) cp.remove();   // 개별실거래 묶은 글 끝 '📊 오늘 주요거래' 소제목은 사진이 앞으로 가면 뺌
+    at.after(im); at = im;
+    const i = IMGS.findIndex(x => x.id === k); if (i > 0) IMGS.unshift(...IMGS.splice(i, 1));
+  }
+}
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
