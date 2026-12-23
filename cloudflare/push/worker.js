@@ -822,7 +822,7 @@ async function naver(req, env, url) {
     const H = { Authorization: 'Bearer ' + at }, res = [];
     if (String(f.get('t') || '') === 'img') {   // 시험 (12.23): 주소로 넣은 사진을 네이버가 가로 420 으로 줄임(type=cafe_wa420) — 사진 태그에 폭을 적으면 더 크게 보여 주는지 방식별로 한 글에
       const u = 'https://nextdoorprice.com/og.png?v=', V = [['A 그대로', ''], ['B 폭 740', " width='740'"], ['C 폭 740 높이 388', " width='740' height='388'"], ['D 스타일 폭 740', " style='width:740px'"], ['E 에디터 크기 정보', " data-width='1200' data-height='630'"], ['F 폭 1200', " width='1200'"]];   // 퍼센트 기호는 999 거절 의심이라 뺌
-      const c = V.map(([n, a], i) => `<p><b>${n}</b></p><p><img src='${u}${i + 3}'${a} /></p><p><br></p>`).join('') + '<p>옆집얼마 사진 폭 테스트 · 사진을 길게 눌러 주소 끝 type 값을 봐 주세요 · 지워도 돼요</p>';
+      const c = V.map(([n, a], i) => `<p><b>${n}</b></p><p><img src='${u}${i + 3}'${a} /></p><p><br></p>`).join('') + `<p><b>G 사진에 링크 (누르면 옆집얼마로 가는지)</b></p><p><a href='https://nextdoorprice.com/?from=cafe'><img src='${u}20' /></a></p><p><br></p>` + '<p>옆집얼마 사진 폭 테스트 · 사진을 길게 눌러 주소 끝 type 값을 봐 주세요 · 지워도 돼요</p>';
       const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 폭 테스트')); d.append('content', encodeURIComponent(c));
       const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, body: d }).catch(() => null);
       const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
