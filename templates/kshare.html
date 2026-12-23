@@ -715,11 +715,11 @@ function cmt(r) { return cmt1(r); }   // 여러 건 글도 1건 글과 같은 �
 function cmt1(r) { return cmt1a(r) + pcS(r) + locS(r); }
 function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페이지와 같은 값 · 12.24)
   const w = m => m ? `(도보 ${m}분)` : '', sc = r.sc, st = r.st && r.st[1] <= 25 ? r.st : null, out = [];
-  const a = sc ? (sc[2] ? `초등학교는 ${esc(sc[0])} 배정${w(sc[1])}` : `가까운 초등학교는 ${esc(sc[0])}${w(sc[1])}`) : '';
-  const b = st ? (st[1] <= 10 ? `${esc(st[0])} ${BL(st[1] <= 5 ? '초역세권' : '역세권')}${w(st[1])}` : `가까운 역은 ${esc(st[0])}${w(st[1])}`) : '';
+  const a = sc ? (sc[2] ? `초등학교는 ${BL(esc(sc[0]))} 배정${w(sc[1])}` : `가까운 초등학교는 ${BL(esc(sc[0]))}${w(sc[1])}`) : '';
+  const b = st ? (st[1] <= 10 ? `${BL(esc(st[0]))} ${BL(st[1] <= 5 ? '초역세권' : '역세권')}${w(st[1])}` : `가까운 역은 ${BL(esc(st[0]))}${w(st[1])}`) : '';
   if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
   if (r.rk) out.push(`${esc(josa(r.n, '은', '는'))} 현재 ${OG(`${esc(nm(CS))} ${r.rk[0]}타입 매매가 순위 ${r.rk[1]}위`)} 단지입니다.`);
-  if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 ${RD(r.pp[0] + '타입이')} ${r.pp[0] === 59 ? 84 : 59}타입보다 ${RD(`평당 ${(+r.pp[1]).toFixed(1)}% 비싸게`)} 거래되고 있습니다.`);
+  if (r.pp) out.push(`최근 3개월 평균 매매가 기준으로 <b>${r.pp[0]}타입이</b> ${r.pp[0] === 59 ? 84 : 59}타입보다 <b>평당 ${(+r.pp[1]).toFixed(1)}% 비싸게</b> 거래되고 있습니다.`);
   return out.length ? ' ' + out.join(' ') : '';
 }
 function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 숫자) (12.23)
