@@ -14,7 +14,7 @@ from datetime import datetime
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
 EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
-SUP_THREADS = int(os.environ.get("BLDG_SUP_THREADS", "10"))   # 동시에 받는 단지 수 (전수조사 실행은 16)
+SUP_THREADS = int(os.environ.get("BLDG_SUP_THREADS", "10"))   # 동시에 받는 단지 수 (전수조사 실행은 12 · 16은 연결 끊김이 많았음 12.23)
 SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
@@ -293,7 +293,7 @@ def fill_sup(c, want, key, now, budget=600):
                     st["why"][f"{type(ex1).__name__}{' ' + str(r.status_code) if r is not None else ''}"] += 1   # 인증키가 든 주소는 찍지 않음 — 이름·상태코드만
                     body = None
                     if tr == 0:
-                        time.sleep(2)
+                        time.sleep(5)   # 서버가 바쁠 때(연결 끊김·503) 바로 다시 보내면 또 거절 — 조금 길게 쉼
             try:
                 if body is None:
                     raise RuntimeError("retry")
