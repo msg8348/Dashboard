@@ -853,7 +853,7 @@ async function cafeDraw() {
       const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt1(r);   // 카드 밑 설명 두 줄 (고친 건 cm2)
       B = `<a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
-    <div class="gap"><br></div><p style="color:#6b7684">같은 단지 다른 거래와 전세가는 아래에서 확인할 수 있습니다.</p><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
+    <div class="gap"><br></div><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
     } else {
     T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
     B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
@@ -865,7 +865,7 @@ async function cafeDraw() {
     T = v.lt || listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
-    B = `<div class="bd">${HELLO}</div><div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
+    B = `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
       ${P.gus.length ? '<div class="gap"><br></div>' : ''}${guBlock(s, P.gus)}`;   // 구별 상위 앞 빈 줄 (제목 대신)
@@ -1013,7 +1013,7 @@ async function subDraw(s) {
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
-    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
+    <div class="bd">오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
