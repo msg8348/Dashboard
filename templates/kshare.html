@@ -244,7 +244,7 @@
       </div>
       <button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button>
       <div class="cupr" id="cupr"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn2" id="tst1" style="flex:1">[임시] 테스트 1 · 전부 첨부</button><button type="button" class="btn2" id="tst2" style="flex:1">[임시] 테스트 2 · 카드 폭 4가지</button><button type="button" class="btn2" id="tst3" style="flex:1">[임시] 테스트 3 · 여백 3가지</button><button type="button" class="btn2" id="tst4" style="flex:1">[임시] 테스트 4 · 두 장 나란히</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn2" id="tst1" style="flex:1">[임시] 테스트 1 · 전부 첨부</button><button type="button" class="btn2" id="tst2" style="flex:1">[임시] 테스트 2 · 카드 폭 4가지</button><button type="button" class="btn2" id="tst3" style="flex:1">[임시] 테스트 3 · 여백 3가지</button><button type="button" class="btn2" id="tst4" style="flex:1">[임시] 테스트 4 · 두 장 나란히</button><button type="button" class="btn2" id="tst5" style="flex:1">[임시] 테스트 5 · 띄우기</button></div>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
       <div class="cbt"><button type="button" id="ccti">제목 복사</button><button type="button" id="cbody">본문 복사</button><button type="button" id="csave">사진 저장</button></div>
@@ -1261,6 +1261,16 @@ async function padCard(f, m, i) {   // 카드 둘레에 흰 여백 (카드 폭�
   x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(bm, p, p);
   return cvFile(cv, `0${i}_카드_여백${Math.round(m * 100)}.png`);
 }
+async function padV(f, m, i) {   // 카드 위아래에만 흰 여백 (폭은 그대로) — 두 장을 한 문단에 넣어도 떨어져 보이게 (12.23 테스트 5)
+  const bm = await createImageBitmap(f), p = Math.round(bm.width * m), cv = document.createElement('canvas');
+  cv.width = bm.width; cv.height = bm.height + 2 * p; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(bm, 0, p);
+  return cvFile(cv, `0${i}_카드_위아래여백.png`);
+}
+async function whiteBar(w, h) {   // 흰 띠 사진 (카드 사이 간격용)
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); return cvFile(cv, '09_흰띠.png');
+}
 async function tPost(no) {
   const c = selCafes()[0], mj = IMGS.find(x => x.id === 'mj'), cds = IMGS.filter(x => x.id !== 'mj' && x.id !== 'brief' && x.id !== 'map');
   if (CF.m !== 'list' || CF.w || !c || !mj || !cds.length) return alert('주요거래 · 일간 미리보기에서 카페를 하나 골라 주세요');
@@ -1283,6 +1293,16 @@ async function tPost(no) {
       const A = (k) => `<a href='${esc(href(s, rs[k - 1]))}'><img src='#${k}' /></a>`;
       body = P(`${t1} · ${t2}`) + '<p><br></p>' + P('<b>가. 같은 줄에 두 장</b>') + `<p>${A(1)} ${A(2)}</p><p><br></p>`
         + P('<b>나. 표 두 칸</b>') + `<table style='width:100%'><tr><td style='width:50%'>${A(1)}</td><td style='width:50%'>${A(2)}</td></tr></table><p><br></p>`;
+    } else if (no === 5) {   // 한 문단 두 장은 선명(테스트 4) — 붙어 보이지 않게 띄우는 방법 비교
+      if (rs.length < 2) return alert('카드가 두 장 이상 있어야 해요'), st.textContent = '';
+      const c0 = await asFile(cds[0]), c1 = await asFile(cds[1]), bw = (await createImageBitmap(c0)).width;
+      files = [mf, c0, c1, await padV(c0, 0.04, 3), await padV(c1, 0.04, 4), await whiteBar(bw, Math.round(bw * 0.08))]; att = [0];
+      const A = (k, r) => `<a href='${esc(href(s, rs[r]))}'><img src='#${k}' /></a>`, W = `<img src='#5' />`;
+      body = P(`${t1} · ${t2}`) + '<p><br></p>'
+        + P('<b>가. 한 문단 · 사이에 줄바꿈</b>') + `<p>${A(1, 0)}<br><br>${A(2, 1)}</p><p><br></p>`
+        + P('<b>나. 한 문단 · 카드에 위아래 흰 여백</b>') + `<p>${A(3, 0)} ${A(4, 1)}</p><p><br></p>`
+        + P('<b>다. 한 문단 · 카드 사이에 흰 띠 사진</b>') + `<p>${A(1, 0)}${W}${A(2, 1)}</p><p><br></p>`
+        + P('<b>라. 한 장만 + 흰 띠 (홀수일 때)</b>') + `<p>${A(1, 0)}${W}</p><p><br></p>`;
     } else if (no === 3) {
       const cf = await asFile(cds[0]), ms = [0.10, 0.15, 0.20];
       files = [mf]; for (const [i, m] of ms.entries()) files.push(await padCard(cf, m, i + 1)); att = [0];
@@ -1292,7 +1312,7 @@ async function tPost(no) {
       body = P(`${t1} · ${t2}`) + '<p><br></p>' + [['기본', ''], ['330', " width='330'"], ['300', " width='300'"], ['270', " width='270'"]].map(([n, a]) => P(`<b>카드 폭 ${n}</b>`) + `<p><a href='${esc(href(s, rs[0]))}'><img src='#1'${a} /></a></p><p><br></p>`).join('');
     }
     st.textContent = '올리는 중…';
-    const u = await nvPost(c, `[테스트${no}] ${nm(s)} ${dd} 실거래 ${no === 1 ? '전부 첨부' : no === 3 ? '여백 비교' : no === 4 ? '두 장 나란히' : '카드 폭 비교'}`, body, files, att);
+    const u = await nvPost(c, `[테스트${no}] ${nm(s)} ${dd} 실거래 ${no === 1 ? '전부 첨부' : no === 3 ? '여백 비교' : no === 4 ? '두 장 나란히' : no === 5 ? '띄우기 비교' : '카드 폭 비교'}`, body, files, att);
     st.innerHTML = `테스트 ${no} 올라감 ✓ <a href="${esc(u)}" target="_blank" rel="noopener">글 보기</a>`;
   } catch (e) { st.innerHTML = `<span class="er">테스트 ${no} 실패 · ${esc(e.message || String(e))}</span>`; }
 }
@@ -1300,6 +1320,7 @@ $('tst1').onclick = () => tPost(1);
 $('tst2').onclick = () => tPost(2);
 $('tst3').onclick = () => tPost(3);
 $('tst4').onclick = () => tPost(4);
+$('tst5').onclick = () => tPost(5);
 $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 모두)에 차례로 — 카페마다 그 카페 꼬리표로 글을 다시 만들어 올림 · 카페 사이는 자동 업로드 설정의 간격
   const cs = selCafes(), b = $('cup'), out = $('cupr'), f0 = CF.from; if (!cs.length) return;
   const n = CF.spn || 1, gap = Math.max(0, +((AU && AU.gap) || 0)) * 60e3;
