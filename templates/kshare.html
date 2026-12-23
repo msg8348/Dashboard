@@ -860,7 +860,7 @@ async function cafeDraw() {
     T = v.lt || listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
-    B = `<div class="bd">${HELLO}</div><div class="gap"><br></div><div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
+    B = `<div class="bd">${HELLO}</div><div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
       ${P.gus.length ? '<div class="gap"><br></div>' : ''}${guBlock(s, P.gus)}`;   // 구별 상위 앞 빈 줄 (제목 대신)
