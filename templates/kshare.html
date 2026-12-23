@@ -848,7 +848,8 @@ async function cafeDraw() {
     const P = listPick(d);
     T = v.lt || listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
-    B = `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다. 주요거래 하나씩 살펴보겠습니다.</div>
+    const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구' : '곳'}은 ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
+    B = `<div class="bd">${HELLO}</div><div class="gap"><br></div><div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
       ${P.gus.length ? '<div class="gap"><br></div>' : ''}${guBlock(s, P.gus)}`;   // 구별 상위 앞 빈 줄 (제목 대신)
@@ -896,6 +897,7 @@ async function cafeDraw() {
 // ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
 const SUBS = {};
 const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
+const HELLO = '안녕하세요, 우리 동네 아파트 실거래를 알려 드리는 옆집얼마입니다.';   // 주요거래 · 청약 글 첫 줄 (12.24)
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
 const mdW = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${'일월화수목금토'[t.getUTCDay()]})`; };
 const subFirst = h => { const c = h.sch || {}; return c.sp1 || c.r1a || c.rc1 || c.r2 || c.win || ''; };
@@ -960,7 +962,7 @@ async function subDraw(s) {
   const sub = `${SITE}/sub.html?s=${s}&from=${encodeURIComponent(CF.from || 'cafe')}#${h.id}`;
   // 소개
   const kind = h.kind === '민영' ? '민간분양' : h.kind ? '공공분양' : '', mv = /^\d{6}$/.test(h.mv || '') ? `입주는 ${h.mv.slice(0, 4)}년 ${+h.mv.slice(4)}월 예정이고, ` : '';
-  const intro = `${esc(nm(s))} ${esc(h.g || '')} ${esc(h.d || '')}에 ${bld ? esc(josa(bld, '이', '가')) + ' ' : ''}짓는 ${(h.tot || 0).toLocaleString()}세대 ${kind} 아파트예요. ${mv}${h.reg && h.reg.length ? esc(h.reg.join('·')) + ' 지역' : '비규제 지역'}이에요.`;
+  const intro = `${esc(nm(s))} ${esc(h.g || '')} ${esc(h.d || '')}에 ${bld ? esc(josa(bld, '이', '가')) + ' ' : ''}짓는 ${(h.tot || 0).toLocaleString()}세대 ${kind} 아파트입니다. ${mv}${h.reg && h.reg.length ? esc(h.reg.join('·')) + ' 지역' : '비규제 지역'}입니다.`;
   // 일정
   const r1a = c.r1a || c.rc1, L1 = [];
   if (c.sp1) L1.push(`특별공급 ${mdW(c.sp1)}`);
@@ -992,7 +994,7 @@ async function subDraw(s) {
   const T = (pick.t && pick.t[h.id]) || subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
-    <div class="bd">${intro}</div>
+    <div class="bd">${HELLO} 오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="gap"><br></div><div class="bd">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
