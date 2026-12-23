@@ -846,7 +846,8 @@ async function cafeDraw() {
       IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `01_${tnm(r.n)}` });
       const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt1(r);   // 카드 밑 설명 두 줄 (고친 건 cm2)
       B = `<a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
-    <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>`;
+    <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
+    <div class="gap"><br></div><p style="color:#6b7684">같은 단지 다른 거래와 전세가는 아래에서 확인할 수 있습니다.</p><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 단지정보 바로가기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
     } else {
     T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
     B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
