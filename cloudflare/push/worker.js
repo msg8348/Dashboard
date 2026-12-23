@@ -80,7 +80,7 @@ export default {
         const [ev, page] = String(await req.text()).slice(0, 40).split('|');
         // img: 이미지 저장·공유 / src: 옆집얼마 앱('app')·홈 화면 아이콘('pwa')·네이버 카페 글 링크('cafe', 들어온 곳 정보 없을 때)로 연 방문 (기기 세션마다 1번 — 현황판 '검색 유입')
         // fr: 카페 글 링크 꼬리표(cafe · cafe-busan …)로 들어온 방문 — 꼬리표마다 세션 1번 (카페 공유 현황의 카페별 '유입')
-        if (!(ev === 'img' && EV_PAGES.includes(page)) && !(ev === 'src' && (page === 'app' || page === 'pwa' || page === 'cafe')) && !(ev === 'fr' && /^cafe(-[a-z0-9-]{1,30})?$/.test(page || ''))) return json({ ok: false }, 400);
+        if (!(ev === 'img' && EV_PAGES.includes(page)) && !(ev === 'src' && (page === 'app' || page === 'pwa' || page === 'cafe')) && !(ev === 'fr' && /^cafe(-[a-z0-9-]{1,30})?$/.test(page || '')) && !(ev === 'fp' && /^[a-z2-9]{6}$/.test(page || ''))) return json({ ok: false }, 400);   // fp: 카페 글 하나(pk)로 들어온 방문 (12.24)
         await ensureTables(env);
         if (!(await allow(env, req, 'ev', 100))) return json({ ok: false }, 429);   // 한 IP 하루 100번까지
         await env.HITS.prepare('INSERT INTO events (day, ev, page, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, ev, page) DO UPDATE SET n = n + 1').bind(kstDate(), ev, page).run();
@@ -751,6 +751,7 @@ async function nvDb(env) {
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS naver_tok (id INTEGER PRIMARY KEY, v TEXT NOT NULL)'),
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS naver_post (t INTEGER NOT NULL, club TEXT, menu TEXT, subject TEXT, url TEXT, err TEXT)'),
   ]);
+  if (!nvDb.pk) { await env.HITS.prepare('ALTER TABLE naver_post ADD COLUMN pk TEXT').run().catch(() => {}); nvDb.pk = 1; }   // 글마다 유입 꼬리표 (12.24) — 이미 있으면 그냥 넘어감
 }
 async function nvGet(env) { const r = await env.HITS.prepare('SELECT v FROM naver_tok WHERE id = 1').first(); return r ? JSON.parse(r.v) : null; }
 const nvPut = (env, v) => env.HITS.prepare('INSERT INTO naver_tok (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
@@ -797,12 +798,14 @@ async function naver(req, env, url) {
   if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
   if (url.pathname === '/naver/status') {
     const t = keyOk ? await nvGet(env) : null;
-    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
+    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err, pk FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
     let fr = {};   // 오늘(KST) 꼬리표별 유입 수
     try { const q = await env.HITS.prepare("SELECT page, n FROM events WHERE day = ?1 AND ev = 'fr'").bind(kstDate()).all(); for (const x of q.results || []) fr[x.page] = x.n; } catch (e) {}
+    let fp = {};   // 글마다 유입 (최근 8일 · 글 꼬리표 pk 별 합계)
+    try { const q = await env.HITS.prepare("SELECT page, SUM(n) AS n FROM events WHERE ev = 'fp' AND day >= ?1 GROUP BY page").bind(kstDate(-8)).all(); for (const x of q.results || []) fp[x.page] = x.n; } catch (e) {}
     let frd = [];   // 통계 탭: 최근 1년 날짜·꼬리표별 유입 [날짜, 꼬리표, 수]
     try { const q = await env.HITS.prepare("SELECT day, page, n FROM events WHERE ev = 'fr' AND day >= ?1").bind(kstDate(-366)).all(); frd = (q.results || []).map(x => [x.day, x.page, x.n]); } catch (e) {}
-    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr, frd });
+    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr, fp, frd });
   }
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
   if (!keyOk) return out({ error: 'nokey' }, 503);
@@ -845,7 +848,8 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 20);
-    const c1 = content.replace(/"/g, "'");   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
+    const pk = [...crypto.getRandomValues(new Uint8Array(6))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join('');   // 이 글의 유입 꼬리표 (12.24)
+    const c1 = content.replace(/"/g, "'").replace(/([?&;]from=cafe(?:-[a-z0-9-]{1,30})?)(?=[#'&]|$)/g, `$1&pk=${pk}`);   // 글 속 옆집얼마 링크마다 pk 를 붙임 → 이 글로 들어온 수를 따로 셈   // 본문 HTML 속성의 큰따옴표 → 작은따옴표 (큰따옴표가 있으면 카페 API 가 403 · 999 로 거절 — naveridlogin-API #108)
     // 사진: 첨부 파일로 보내면 네이버가 본문 맨 앞에 모으고 자리(<img src='#0' />)는 무시함 (12.22~23 테스트)
     // → 사진을 이 서버에 저장(같은 사진은 한 번만 · 내용 해시)하고 본문 자리에 그 주소를 넣음 — 주소 그림은 본문 그 자리에 보임 (12.23 테스트 ✓)
     const att = new Set(String(f.get('attach') || '').split(',').filter(x => /^\d{1,2}$/.test(x)).map(Number));   // 첨부로 보낼 사진 번호 (주요거래 큰 사진) — 네이버 사진 서버에 올라가 고화질 · 글 맨 앞에 감 (12.23)
@@ -878,7 +882,7 @@ async function naver(req, env, url) {
       const o = await send(a, w); if (o.link) { link = o.link; how = h; err = ''; break; }
       err = o.err; errs.push(o.err); if (o.st !== 403) break;   // 403 만 다시 (로그인 풀림 · 횟수 초과 · 서버 오류는 다시 보내도 같거나 두 번 올라갈 수 있음)
     }
-    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(Date.now(), club, menu, how ? `${subject} · (${how} 올라감)` : subject, link, err).run();   // 다시 보내서 올라갔으면 게시 현황에 방법 표시 — 원인 찾기
+    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err, pk) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(Date.now(), club, menu, how ? `${subject} · (${how} 올라감)` : subject, link, err, link ? pk : null).run();   // 다시 보내서 올라갔으면 게시 현황에 방법 표시 — 원인 찾기
     return link ? out({ ok: true, url: link, how }) : out({ error: err }, 502);
   }
   return out({ error: 'bad' }, 404);

@@ -551,11 +551,13 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       const u = new URL(location.href);
       const fr = u.searchParams.get('from') || '';
       if (/^cafe(-[a-z0-9-]{1,30})?$/.test(fr)) {   // cafe · cafe-busan 같은 카페별 꼬리표
+        const pk = u.searchParams.get('pk') || ''; u.searchParams.delete('pk');   // 카페 글 하나마다 꼬리표 (12.24)
         u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
         let rh = ''; try { rh = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
         cafe = !rh;
         // 카페별 유입: 꼬리표마다 세션에 1번 (카페 공유 '현황'에서 카페마다 오늘 들어온 수)
         try { if (navigator.sendBeacon && !sessionStorage.getItem('ndp_fr_' + fr)) { sessionStorage.setItem('ndp_fr_' + fr, '1'); navigator.sendBeacon(PUSH_API + '/ev', 'fr|' + fr); } } catch (e) {}
+        try { if (/^[a-z2-9]{6}$/.test(pk) && navigator.sendBeacon && !sessionStorage.getItem('ndp_fp_' + pk)) { sessionStorage.setItem('ndp_fp_' + pk, '1'); navigator.sendBeacon(PUSH_API + '/ev', 'fp|' + pk); } } catch (e) {}   // 글마다 유입: 세션에 1번
       }
     } catch (e) {}
     if (!navigator.sendBeacon) return;
