@@ -1187,7 +1187,7 @@ async function nvPost(c, subject, content, files) {
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
 }
-// ---------- [임시 · 12.23] 카페 사진 화질 비교: 주요거래 사진을 크기·형식 5가지로 한 글에 올려 네이버에서 어느 게 선명한지 봄 (고르면 지움) ----------
+// ---------- [임시 · 12.23] 카페 사진 화질 비교 (글자는 % — [] ( ) 없이: 첫 시도 403·999): 주요거래 사진을 크기·형식 5가지로 한 글에 올려 네이버에서 어느 게 선명한지 봄 (고르면 지움) ----------
 async function qVar(bm, w, type, q) {
   const cv = document.createElement('canvas'); cv.width = Math.min(w, bm.width); cv.height = Math.round(bm.height * cv.width / bm.width);
   const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, cv.width, cv.height);
@@ -1200,13 +1200,13 @@ $('qtest').onclick = async () => {
   const st = $('cupr'); st.textContent = '사진 만드는 중…';
   try {
     const f = await it.f(), o = f.orig || f, bm = await createImageBitmap(o);
-    const V = [['A. 1MB 맞춤 JPEG (어젯밤 방식)', f], ['B. 가로 1600 JPEG 92%', await qVar(bm, 1600, 'image/jpeg', .92)], ['C. 가로 1200 JPEG 92%', await qVar(bm, 1200, 'image/jpeg', .92)], ['D. 가로 1600 PNG', await qVar(bm, 1600, 'image/png')], ['E. 원본 크기 JPEG 90%', await qVar(bm, 9999, 'image/jpeg', .9)], ['F. 원본 PNG (지금 방식)', o]];
-    const sz = async g => { const b2 = await createImageBitmap(g); return `${b2.width}px · ${Math.round(g.size / 1024).toLocaleString()}KB`; };
-    let html = `<p>사진 화질 비교 (원본 ${bm.width}px)</p>`;
-    for (let i = 0; i < V.length; i++) html += `<p><br></p><p><b>${V[i][0]} — ${await sz(V[i][1])}</b></p><p><img src='#${i}' /></p>`;
+    const V = [['A 1MB 맞춤 JPEG 어젯밤 방식', f], ['B 가로1600 JPEG 품질92', await qVar(bm, 1600, 'image/jpeg', .92)], ['C 가로1200 JPEG 품질92', await qVar(bm, 1200, 'image/jpeg', .92)], ['D 가로1600 PNG', await qVar(bm, 1600, 'image/png')], ['E 원본크기 JPEG 품질90', await qVar(bm, 9999, 'image/jpeg', .9)], ['F 원본 PNG 지금 방식', o]];
+    const sz = async g => { const b2 = await createImageBitmap(g); return `가로${b2.width} · ${Math.round(g.size / 1024)}KB`; };
+    let html = `<p>사진 화질 비교 · 원본 가로${bm.width}</p>`;
+    for (let i = 0; i < V.length; i++) html += `<p><br></p><p><b>${V[i][0]} · ${await sz(V[i][1])}</b></p><p><img src='#${i}' /></p>`;
     st.textContent = '올리는 중…';
     const fs = V.map(([n, g], i) => new File([g], `q${i}.${g.type === 'image/png' ? 'png' : 'jpg'}`, { type: g.type }));
-    const u = await nvPost(c, '[화질 테스트] 주요거래 사진 6가지', html, fs);
+    const u = await nvPost(c, '화질 테스트 주요거래 사진 6가지', html, fs);
     st.innerHTML = `화질 테스트 올라감 ✓ <a href="${esc(u)}" target="_blank" rel="noopener">글 보기</a> — A~F 중 가장 선명한 걸 알려 주세요`;
   } catch (e) { st.innerHTML = `<span class="er">화질 테스트 실패 · ${esc(e.message || String(e))}</span>`; }
 };
