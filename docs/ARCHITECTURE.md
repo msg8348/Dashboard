@@ -20,7 +20,7 @@ nextdoorprice.com — 국토교통부 아파트 실거래가를 매일 정리해
 
 [보조 예약 — GitHub schedule] 화~토 KST 07:00 한 번 (05시에 이미 받았으면 바로 끝남 · 못 받았으면 다시 수집)
 [임시 — 알림 서버 cron] 화~토 KST 03:55 기준 → 04:00·04:15·04:30·04:45 국토부 공개 여부만 기록 (KV ot:날짜 · GET /opentime · tools/ot_read.py · Actions 사용 없음)
-[매일 KST 11:00] 수집 없이 화면만 다시 만들기 — 건축물대장 공급면적(카드 평형)을 시도별 한도까지 채움 (12.23~ 서울·경기 각 4,800회 · 나머지 25회). 12.22~ 전수조사(최근 10년 거래 면적) 중 · 로그 '남은 N곳' 이 0 근처가 되면 주 1회로 줄임
+[매일 KST 11:00 · Cloudflare 예약 Worker 가 실행] 수집 없이 화면만 다시 만들기 — 건축물대장 공급면적(카드 평형)을 시도별 한도까지 채움 (12.23~ 서울·경기 각 4,800회 · 나머지 25회). 12.22~ 전수조사(최근 10년 거래 면적) 중 · 로그 '남은 N곳' 이 0 근처가 되면 주 1회로 줄임
   (아침 수집 실행은 빨리 끝나도록 공급면적 조회를 건너뜀: BLDG_SUP_MAX=0)
 
  사용자 ─▶ nextdoorprice.com (Pages)
@@ -56,7 +56,7 @@ nextdoorprice.com — 국토교통부 아파트 실거래가를 매일 정리해
 | `theme.py` | 모든 CSS 에서 색 규칙을 찾아 다크모드 CSS(`static/dark.css` 등) 자동 생성 |
 | `templates/` | Jinja2 템플릿. `home.html`(홈), `report_template.html`(시도·시군구 리포트), `apt.html`/`pre.html`(단지·분양권), 메뉴별(`major`, `hi`, `pop`, `act`, `cmp`, `fav`, `budget`, `school`, `sub`, `supply`, `weekly`, `rate`, `nearby`, `settings`, `policy`), `_` 로 시작하는 건 조각 |
 | `static/` | 공용 JS·CSS·아이콘. `search.js` = 모든 페이지 공용(검색, 메뉴 서랍, 로그인, 관심단지 동기화, 알림 켜기, 체류시간 비콘, 앱 전용 처리 등) · `apt.js`/`pre.js` = 단지·분양권 그래프 · `hi.js` 최고가 · `near.js` 주변 시세 · `sw.js` 서비스 워커 |
-| `cloudflare/cron-worker.js` | 예약 실행 Worker: GitHub 예약이 자주 빠져서 KST 화~토 05:00 에 Dashboard.yml 을 대신 실행 |
+| `cloudflare/cron-worker.js` | 예약 실행 Worker(nextdoorprice-cron · Cron.yml 이 자동 배포): GitHub 예약이 자주 빠지거나 늦어서 KST 화~토 05:00 수집 · 매일 11:00 화면만+전수조사(sup) 를 Dashboard.yml 로 대신 실행 |
 | `cloudflare/pages/` | Pages 설정 + Function (`[[path]].js`: R2 의 단지·분양권 페이지 제공) |
 | `cloudflare/push/` | 알림·로그인 서버 (아래) |
 | `cloudflare/stats/` | 내 사이트 현황 (별도 문서) |
