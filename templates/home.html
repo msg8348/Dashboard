@@ -118,6 +118,11 @@
   .fvb.on{background:#fff4c7;color:#f5b301}
   .grid .card .row{white-space:nowrap}
   .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .stores[hidden]{display:none}.stores .st{display:flex;align-items:center;justify-content:center;gap:9px;height:50px;border-radius:13px;background:#111;color:#fff;text-decoration:none}
+  .stores .st svg{width:24px;height:24px;flex:none}.stores .st span{display:flex;flex-direction:column;line-height:1.1;text-align:left}
+  .stores .st small{font-size:10.5px;font-weight:600;opacity:.85}.stores .st b{font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .stores .st.off{background:#fff;color:var(--ink-2);border:1px solid #dfe5ea}.stores .st.off svg{opacity:.55}.stores .st.off small{color:#e5484d;opacity:1;font-weight:800}
+  html.dk .stores .st{background:#000;border:1px solid #3a4352}html.dk .stores .st.off{background:#181f2c;border-color:#283141}
   .fb{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:13px;background:transparent;border:1px dashed #c4ccd6;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink-2);cursor:pointer}
   .fb svg{width:19px;height:19px}
   .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(23,32,44,.92);color:#fff;font-size:14px;font-weight:700;padding:10px 16px;border-radius:999px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -231,9 +236,9 @@
     </button>
     {% endfor %}
   </div>
-  <div class="foot">
-    <button class="fb" type="button" id="addHome" onclick="addHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/></svg>앱 설치</button>
-    <button class="fb" type="button" id="notiBtn" onclick="openNoti()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16V11a6 6 0 0 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림 설정</button>
+  <div class="foot stores" id="stores">   <!-- 앱 다운로드 (12.24) — 앱 안에서는 숨김 -->
+    <a class="st" href="https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219" target="_blank" rel="noopener" aria-label="App Store에서 옆집얼마 받기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
+    <span class="st off" aria-label="Google Play 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 2.3c-.2.2-.3.6-.3 1v17.4c0 .4.1.8.3 1l9.7-9.7z"/><path fill="#fbbc04" d="M16.5 15.2 13.3 12l3.2-3.2 3.8 2.2c1.1.6 1.1 1.6 0 2.2z"/><path fill="#ea4335" d="M16.5 15.2 13.3 12l-9.7 9.7c.4.4 1 .4 1.7 0z"/><path fill="#4285f4" d="M16.5 8.8 5.3 2.3c-.7-.4-1.3-.4-1.7 0l9.7 9.7z"/></svg><span><small>출시 준비 중</small><b>Google Play</b></span></span>
   </div>
   <section class="about">   <!-- 검색엔진·처음 온 사람용: 오늘의 신고가 (매일 갱신) -->
     {% if hl5 %}
@@ -433,6 +438,7 @@ async function addHome() {
   showAH('PC에서는 크롬·엣지에서 앱으로 설치할 수 있어요.', ['주소창 오른쪽의 <b>설치</b> 아이콘 누르기 (또는 메뉴 ⋮ → <b>옆집얼마 설치</b>)', '<b>설치</b> 누르기']);
 }
 if (standalone()) { const b = document.getElementById('addHome'); if (b) b.lastChild.textContent = '앱 설치됨'; }
+if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) { const st = document.getElementById('stores'); if (st) st.hidden = true; }   // 앱 안에서는 스토어 버튼 숨김
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
 // ── 알림 설정 ── 알림 종류를 고르고, 휴대폰의 알림 허용 창을 띄움 (선택은 이 기기에 저장)
 const NKEY = 'ndp_notify';
