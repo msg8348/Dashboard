@@ -14,7 +14,7 @@ from datetime import datetime
 STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList"
 TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
 EXPOS = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
-SUP_THREADS = 10   # 동시에 받는 단지 수
+SUP_THREADS = int(os.environ.get("BLDG_SUP_THREADS", "10"))   # 동시에 받는 단지 수 (전수조사 실행은 16)
 SUP_PAGES = 8   # 단지마다 최대 몇 쪽(100줄)까지 — 쪽을 고르게 흩어 읽어 거래된 면적을 다 찾으면 멈춤
 
 
@@ -239,14 +239,16 @@ def fill_sup(c, want, key, now, budget=600):
     key = requests.utils.unquote(key)
     today = now.strftime("%Y%m%d")
     import time
-    st = {"calls": 0, "fails": 0, "got": 0}
+    from collections import Counter
+    st = {"calls": 0, "fails": 0, "got": 0, "why": Counter(), "stop": ""}
+    FAIL_MAX = int(os.environ.get("BLDG_SUP_FAILS", "20"))   # 연속 실패가 이만큼이면 그만 (API 장애)
     end = time.time() + float(os.environ.get("BLDG_SUP_SEC", "75"))   # 시도마다 시간 한도 — 남은 단지는 다음 실행에서 (배포 시간 줄이기)
     late = lambda: time.time() > end
 
     def one(item):
         """단지 하나 — 최대 SUP_PAGES+16 번 호출."""
         sig, bname, jibun, areas = item
-        if st["calls"] >= budget or st["fails"] >= 20 or late():
+        if st["calls"] >= budget or st["fails"] >= FAIL_MAX or late():
             return
         if bname not in c["bjd"]:
             st["calls"] += 1
@@ -280,9 +282,21 @@ def fill_sup(c, want, key, now, budget=600):
             st["calls"] += 1
             prm = {"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji, "numOfRows": 100, "_type": "json"}
             prm.update({"hoNm": q, "pageNo": 1} if isinstance(q, str) else {"pageNo": q})
+            body = None
+            for tr in range(2):   # 한 번 실패하면 잠시 쉬고 한 번 더 (느린 응답·일시 오류)
+                r = None
+                try:
+                    r = requests.get(EXPOS, params=prm, timeout=(5, 25))
+                    body = r.json()["response"]["body"]
+                    break
+                except Exception as ex1:
+                    st["why"][f"{type(ex1).__name__}{' ' + str(r.status_code) if r is not None else ''}"] += 1   # 인증키가 든 주소는 찍지 않음 — 이름·상태코드만
+                    body = None
+                    if tr == 0:
+                        time.sleep(2)
             try:
-                r = requests.get(EXPOS, params=prm, timeout=(5, 60))
-                body = r.json()["response"]["body"]
+                if body is None:
+                    raise RuntimeError("retry")
                 it = (body.get("items") or {}).get("item") or []
                 it = it if isinstance(it, list) else [it]
                 st["fails"] = 0
@@ -347,11 +361,14 @@ def fill_sup(c, want, key, now, budget=600):
         return not (e["n"] and sum(1 for x in e["pg"] if isinstance(x, int)) >= min(SUP_PAGES, e["n"]) and _days(e.get("t", ""), today) < 180)
     with ThreadPoolExecutor(SUP_THREADS) as ex:   # 호출마다 1초쯤 걸려 여러 단지를 함께
         for i in range(0, len(want), SUP_THREADS * 4):
-            if st["calls"] >= budget or st["fails"] >= 20 or late():
+            if st["calls"] >= budget or st["fails"] >= FAIL_MAX or late():
+                st["stop"] = "호출 한도" if st["calls"] >= budget else "연속 실패" if st["fails"] >= FAIL_MAX else "시간 한도"
                 break
             list(ex.map(one, want[i:i + SUP_THREADS * 4]))
+    if not st["stop"] and (st["calls"] >= budget or st["fails"] >= FAIL_MAX or late()):
+        st["stop"] = "호출 한도" if st["calls"] >= budget else "연속 실패" if st["fails"] >= FAIL_MAX else "시간 한도"
     if st["calls"]:
-        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳 · 남은 {sum(1 for x in want if left(x))}곳)")
+        print(f"📐 건축물대장 공급면적: {st['calls']}회 호출 · {st['got']}곳 (저장 {sum(1 for v in c['sup'].values() if v.get('a'))}곳 · 남은 {sum(1 for x in want if left(x))}곳{' · 멈춤: ' + st['stop'] if st['stop'] else ''}{' · 실패 ' + ', '.join(f'{k} {v}' for k, v in st['why'].most_common(4)) if st['why'] else ''})")
     return st["calls"]
 
 
