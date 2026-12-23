@@ -820,28 +820,6 @@ async function naver(req, env, url) {
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
     const H = { Authorization: 'Bearer ' + at }, res = [];
-    if (String(f.get('t') || '') === 'img') {   // 시험 (12.23): 주소 사진을 네이버가 가로 420 으로 줄임(type=cafe_wa420) — 실제 사진(주요거래 · 카드)으로 태그에 폭·링크를 적으면 더 크게 보여 주는지 방식별로 한 글에
-      const ims = f.getAll('image').filter(x => x && typeof x === 'object' && x.size).slice(0, 2), wh = String(f.get('wh') || '').split(','), base = [];
-      for (const x of ims) {
-        const b = await x.arrayBuffer(), jp = /jpe?g/.test(x.type), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
-        if (!(await env.SUBS.get('nvimg:' + h, { type: 'stream' }).then(s => (s && s.cancel(), !!s)))) await env.SUBS.put('nvimg:' + h, b, { metadata: { t: jp ? 'image/jpeg' : 'image/png' } });
-        base.push([`${url.origin}/naver/img/${h}.${jp ? 'jpg' : 'png'}`, `https://nextdoorprice.com/ci/${h}.${jp ? 'jpg' : 'png'}`]);
-      }
-      if (!base.length) return out({ res: [{ v: 'img', st: 0, msg: '사진 없음' }] });
-      const nm = ['주요거래', '카드'];
-      let c = '<p>옆집얼마 사진 폭 테스트 · 사진마다 선명한지 · 링크 없는 사진은 길게 눌러 주소 끝 type 값 · 지워도 돼요</p>';
-      base.forEach(([u, us], k) => {
-        const [w, hh] = (wh[k] || '').split('x').map(Number), h7 = w && hh ? Math.round(hh * 740 / w) : 0;
-        const V = [['A 그대로', u, ''], ['B 폭 740', u, " width='740'"], ['C 폭 740 높이', u, h7 ? ` width='740' height='${h7}'` : " width='740'"], ['D 스타일 폭 740', u, " style='width:740px'"], ['E 에디터 크기 정보', u, w ? ` data-width='${w}' data-height='${hh}'` : ''], ['F 폭 1200', u, " width='1200'"], ['G 링크 건 사진 · 누르면 옆집얼마', u, '', 1], ['H 사이트 주소 사진', us, '']];
-        c += `<p><br></p><p><b>━━ ${nm[k] || '사진'} ━━</b></p>` + V.map(([n, src, a, ln], i) => { const im = `<img src='${src}?v=${k}${i}'${a} />`; return `<p><b>${nm[k] || ''} ${n}</b></p><p>${ln ? `<a href='https://nextdoorprice.com/?from=cafe'>${im}</a>` : im}</p><p><br></p>`; }).join('');
-      });
-      const d = new FormData(); d.append('subject', encodeURIComponent('옆집얼마 사진 폭 테스트 주요거래 카드')); d.append('content', encodeURIComponent(c));
-      const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: H, body: d }).catch(() => null);
-      const raw = r ? await r.text().catch(() => '') : ''; let j = {}; try { j = JSON.parse(raw); } catch (e) {}
-      const e0 = (j.message && j.message.error) || {}, rs = (j.message || {}).result || {};
-      res.push({ v: 'img', st: r ? r.status : 0, code: e0.code || j.errorCode || '', msg: String(e0.msg || j.errorMessage || raw.slice(0, 80)).slice(0, 80), ok: !!rs.articleId, url: rs.articleUrl || '', keys: Object.keys(rs).join(',') });
-      return out({ res });
-    }
     const me = await fetch('https://openapi.naver.com/v1/nid/me', { headers: H }).catch(() => null);
     res.push({ v: 'token', st: me ? me.status : 0 });
     const s = '옆집얼마 연결 테스트', c = '연결 테스트 글이에요. 지워도 돼요.';
@@ -880,7 +858,7 @@ async function naver(req, env, url) {
     }
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
-    const c2 = c1.replace(/<img src='#(\d+)'\s*\/?>/g, (m, k) => urls[+k] ? `<img src='${urls[+k]}' />` : '').replace(/<p>\s*<\/p>/g, '').replace(/(<p><br><\/p>\s*){2,}/g, '<p><br></p>').replace(/^\s*<p><br><\/p>/, '');   // 첨부로 빠진 사진 자리의 빈 줄 겹침 정리
+    const c2 = c1.replace(/<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, k, wa) => urls[+k] ? `<img src='${urls[+k]}'${wa || ''} />` : '')   // 폭·높이 속성은 그대로 (12.23 카드 폭 테스트).replace(/<p>\s*<\/p>/g, '').replace(/(<p><br><\/p>\s*){2,}/g, '<p><br></p>').replace(/^\s*<p><br><\/p>/, '');   // 첨부로 빠진 사진 자리의 빈 줄 겹침 정리
     fd.append('content', encodeURIComponent(c2.trim() || '<p><br></p>'));
     ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
