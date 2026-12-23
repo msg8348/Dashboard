@@ -34,7 +34,7 @@ jobs:
           for n in $names; do
             c=$(curl -sS -H "$H" "$A/$n/schedules" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(((j.result||{}).schedules||[]).map(x=>x.cron).join(","))}catch(e){console.log("")}})')
             echo "$n: ${c:-(예약 없음)}"
-            case ",$c," in *",0 20 * * 1-5,"*) hit="$hit $n";; esac
+            case ",$c," in *",0 20 * * 1-5,"*|*",0 20 * * MON-FRI,"*) hit="$hit $n";; esac   # 대시보드는 1-5 를 MON-FRI 로 저장
           done
           set -- $hit
           [ "$#" = 1 ] || { echo "05:00 예약 Worker 가 1개가 아님 ($#개) — 배포 안 함"; exit 1; }
