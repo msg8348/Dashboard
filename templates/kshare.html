@@ -244,6 +244,7 @@
       </div>
       <button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button>
       <div class="cupr" id="cupr"></div>
+      <button type="button" class="btn2" id="wtest" style="margin-top:8px">[임시] 사진 폭 테스트 올리기</button>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
       <div class="cbt"><button type="button" id="ccti">제목 복사</button><button type="button" id="cbody">본문 복사</button><button type="button" id="csave">사진 저장</button></div>
@@ -1187,6 +1188,15 @@ async function nvPost(c, subject, content, files) {
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
 }
+$('wtest').onclick = async () => {   // [임시 · 12.23] 주소 사진에 폭을 적으면 네이버가 420 보다 크게 보여 주는지 (7가지 한 글) — 고르면 지움
+  const c = selCafes()[0]; if (!c) return alert('카페를 하나 골라 주세요');
+  if (!confirm(`'${c.n || c.c}' 에 사진 폭 테스트 글 1개를 올려요 (같은 사진 6장)`)) return;
+  const st = $('cupr'); st.textContent = '올리는 중…';
+  try { const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('t', 'img');
+    const j = await (await fetch(NVA + '/naver/try', { method: 'POST', headers: nvHd(), body: fd })).json(), r = (j.res || [])[0] || {};
+    st.innerHTML = r.ok ? `사진 폭 테스트 올라감 ✓ <a href="${esc(r.url)}" target="_blank" rel="noopener">글 보기</a> — 사진마다 길게 눌러 주소 끝 type 값을 봐 주세요 <span style="color:var(--ink-3)">(응답 항목: ${esc(r.keys || '')})</span>` : `<span class="er">테스트 실패 · ${esc(String(r.st || ''))} ${esc(r.code || '')} ${esc(r.msg || j.error || '')}</span>`;
+  } catch (e) { st.innerHTML = `<span class="er">테스트 실패 · ${esc(e.message || String(e))}</span>`; }
+};
 $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 모두)에 차례로 — 카페마다 그 카페 꼬리표로 글을 다시 만들어 올림 · 카페 사이는 자동 업로드 설정의 간격
   const cs = selCafes(), b = $('cup'), out = $('cupr'), f0 = CF.from; if (!cs.length) return;
   const n = CF.spn || 1, gap = Math.max(0, +((AU && AU.gap) || 0)) * 60e3;
