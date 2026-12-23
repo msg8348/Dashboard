@@ -121,6 +121,13 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     $('needApp').hidden = false;
     [fav, sub, daily].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
     box.hidden = true; $('askNo').onclick = shut; dim.onclick = shut;
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))   // 아이폰: 앱스토어로 바로 (12.24)
+      document.querySelectorAll('#needApp a, #ask .bt a').forEach(function (x) { x.href = 'https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219'; x.textContent = 'App Store에서 받기'; });
+    else if (/Android/i.test(navigator.userAgent)) {   // 안드로이드: 구글플레이 출시 전엔 홈 화면 추가 (GP 에 주소를 넣으면 'Google Play에서 받기')
+      var GP = '';
+      document.querySelectorAll('#needApp a, #ask .bt a').forEach(function (x) { if (GP) x.href = GP; x.textContent = GP ? 'Google Play에서 받기' : '홈 화면에 추가'; });
+      if (!GP) { var t = $('needApp').querySelector('span'); if (t) t.innerHTML = '구글플레이 앱은 <b>출시 준비 중</b>이에요. 지금은 홈 화면에 추가하면 알림을 켤 수 있어요.'; }
+    }
   }
   return { load: function () { load(); gate(); } };
 })();
