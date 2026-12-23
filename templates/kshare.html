@@ -726,7 +726,7 @@ function cmt(r) {   // 카드 밑 두 줄: ① 신고가(직전 최고가 대비
 }
 function cmt1(r) {   // 1건짜리 글 카드 밑 설명 — 문장형 '가. 차분한 설명형' (12.23): 층·타입·가격 → 신고가 / 전고점 대비
   const ty = r.tl ? `${r.tl} 타입` : r.ty === '기타' ? `${Math.round(r.a)}㎡` : r.ty, fl = /^\d+$/.test(String(r.f)) && +r.f >= 30 ? `${r.f}층 고층` : tFl(r.f);   // 고층 = 30층 이상 (건축법 고층건축물 기준)
-  const who = `${fl}, ${ty}${r.py ? `(${r.py}평)` : ''}`, at = `${who}이 ${won(r.p)} 원에 거래`;
+  const who = `${esc(r.n)} ${fl}, ${ty}${r.py ? `(${r.py}평)` : ''}`, at = `${who}이 ${won(r.p)} 원에 거래`;
   if (r.up && r.b && r.p > r.b) {
     const up = Math.floor(r.p / 1e4) > Math.floor(r.b / 1e4);
     return `${at}되며 신고가를 새로 썼습니다. 직전 최고가보다 ${HL(wonT(r.p - r.b) + ' 원')} 오른 가격${up ? `으로, 처음 ${Math.floor(r.p / 1e4)}억대에 올라섰습니다` : '입니다'}.`;
@@ -735,7 +735,7 @@ function cmt1(r) {   // 1건짜리 글 카드 밑 설명 — 문장형 '가. 차
   if (r.b && r.b > r.p) {
     const q = r.p / r.b * 100;
     return q >= 97 ? `${at}됐습니다. 신고가까지 이제 ${HL(wonT(r.b - r.p) + ' 원')}밖에 남지 않았습니다.`
-      : `${at}됐습니다. 전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p) + ' 원')} 남아, 전고점의 ${HL(Math.floor(q) + '%')}까지 올라왔습니다.`;
+      : `${at}됐습니다. 전고점 ${wonT(r.b)}까지 ${HL(wonT(r.b - r.p) + ' 원')} 남아, 전고점의 ${HL(Math.floor(q) + '%')}에 거래되었습니다.`;   // '올라왔습니다'는 빼기 (떨어진 거래일 수도 · 12.23)
   }
   return `${at}됐습니다.`;
 }
