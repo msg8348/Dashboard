@@ -1024,14 +1024,14 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.cf2,.ti,.mt').forEach(x => x.remove());
   p.querySelectorAll('img').forEach(im => { const a = im.closest('a') || im, q = document.createElement('p'); if (api) q.innerHTML = `<img src='#${n++}' />`; else q.textContent = `[사진 ${++n}]`; a.replaceWith(q);
     if (im.classList.contains('mji')) { if (q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); if (q.nextElementSibling) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); }   // 주요거래 큰 사진 위·아래 빈 줄
-    if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); });   // 카드 사진과 아래 문장 사이 빈 줄
+    if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
   p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; });
-  p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
+  p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.className = 'nop'; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
   p.querySelectorAll('.no .nl').forEach(a => a.setAttribute("style", "color:#2754d6;font-weight:bold;text-decoration:underline"));   // 붙여 넣어도 파란 밑줄
@@ -1039,6 +1039,8 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.cl').forEach(a => { if (a.parentNode.classList.contains('clw')) return; const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });
   p.querySelectorAll('.clw').forEach(d => d.replaceWith(Object.assign(document.createElement('p'), { innerHTML: d.innerHTML })));   // 들여쓴 바로가기도 한 줄   // 링크마다 한 줄
   if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
+  if (api) p.querySelectorAll('.nop').forEach(x => { const n = x.nextElementSibling; if (n && n.querySelector('img')) x.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 번호 단지명과 카드 사진 사이 반 줄 (12.23 시안 나)
+  if (api) p.querySelectorAll('.half').forEach(x => x.setAttribute('style', 'font-size:7px;line-height:1'));   // 반 줄: 단지명↔카드 · 카드↔문장 (붙여 넣기용은 그냥 한 줄)
   return api ? p.innerHTML.replace(/(?:&nbsp;|\u00a0){4}/g, '\u3000') : p.innerHTML;   // 들여쓰기: 네이버 글쓰기 API 는 줄 앞 &nbsp; 를 지워서 전각 공백(　) 한 칸으로 (12.23 · 붙여 넣기용은 그대로)
 }
 async function copy(html, text, b) {
