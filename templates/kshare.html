@@ -901,7 +901,7 @@ async function cafeDraw() {
   if ($('cmj')) mjImg(s, d0, g).then(f => { const im = $('cmj'); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
   for (const it of IMGS) if (it.id !== 'mj') it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im) im.src = URL.createObjectURL(f); }, () => {});
 }
-// ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [분양정보] 단지명 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
+// ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
 const SUBS = {};
 const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
@@ -915,7 +915,7 @@ function subTypes(h) {   // 크기별(59·84…) 묶음: [[크기, [타입…], 
 }
 function subTitle(h) {
   const tys = subTypes(h).filter(x => x[2] > 0).map(([k, , p]) => `${k}타입 ${wonT(p)}`);
-  return `[분양정보] ${h.n}`;   // 제목은 단지명만 (12.23)
+  return `[청약정보] ${h.n}`;   // 제목은 단지명만 (12.23)
 }
 function subBrief(s, h) {   // 청약 페이지의 '이미지 저장'(브리핑) 그림을 숨은 창에서 그대로 만들어 가져옴
   const k = `sub|${s}|${h.id}`;
