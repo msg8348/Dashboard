@@ -1035,7 +1035,7 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
 function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
   const st = "style='font-size:15px'", c = cmt(r).replace(/<span class="hl">/g, "<span style='color:#067647;font-weight:bold;font-size:15px'>");
   const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
-  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' ${st}><b ${st}>${ln}</b></a></p>`;
+  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px;text-decoration:none'><b ${st}>${ln}</b></a></p>`;
 }
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
@@ -1053,11 +1053,12 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.className = 'nop'; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
-  p.querySelectorAll('.no .nl').forEach(a => a.setAttribute("style", "color:#2754d6;font-weight:bold;text-decoration:underline"));   // 붙여 넣어도 파란 밑줄
+  p.querySelectorAll('.no .nl').forEach(a => a.setAttribute("style", "color:#2754d6;font-weight:bold"));   // 붙여 넣어도 파란 밑줄
   p.querySelectorAll('.cl,.end a').forEach(a => a.innerHTML = `<b>${a.innerHTML}</b>`);   // 바로가기 링크는 붙여 넣어도 굵게
   p.querySelectorAll('.cl').forEach(a => { if (a.parentNode.classList.contains('clw')) return; const q = document.createElement('p'); a.replaceWith(q); q.appendChild(a); });
   p.querySelectorAll('.clw').forEach(d => d.replaceWith(Object.assign(document.createElement('p'), { innerHTML: d.innerHTML })));   // 들여쓴 바로가기도 한 줄   // 링크마다 한 줄
-  if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
+  if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });
+  p.querySelectorAll('a').forEach(x => { x.style.textDecoration = 'none'; });   // 링크 밑줄 없음 (파란 글씨만 · 12.24)   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
   if (api) p.querySelectorAll('.nop').forEach(x => { const n = x.nextElementSibling; if (n && n.querySelector('img')) x.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 번호 단지명과 카드 사진 사이 반 줄 (12.23 시안 나)
   if (api) p.querySelectorAll('.half').forEach(x => x.setAttribute('style', 'font-size:7px;line-height:1'));   // 반 줄: 단지명↔카드 · 카드↔문장 (붙여 넣기용은 그냥 한 줄)
   return api ? p.innerHTML.replace(/(?:&nbsp;|\u00a0){4}/g, '\u3000') : p.innerHTML;   // 들여쓰기: 네이버 글쓰기 API 는 줄 앞 &nbsp; 를 지워서 전각 공백(　) 한 칸으로 (12.23 · 붙여 넣기용은 그대로)
