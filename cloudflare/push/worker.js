@@ -859,7 +859,8 @@ async function naver(req, env, url) {
     const fd = new FormData();   // 제목·본문은 URL 인코딩한 값으로 (공식 예제와 같게)
     fd.append('subject', encodeURIComponent(subject));
     const c2 = c1.replace(/<img src='#(\d+)'((?:\s+(?:width|height)='\d{1,4}')*)\s*\/?>/g, (m, k, wa) => urls[+k] ? `<img src='${urls[+k]}'${wa || ''} />` : '')   // 폭·높이 속성은 그대로 (12.23 카드 폭 테스트).replace(/<p>\s*<\/p>/g, '').replace(/(<p><br><\/p>\s*){2,}/g, '<p><br></p>').replace(/^\s*<p><br><\/p>/, '');   // 첨부로 빠진 사진 자리의 빈 줄 겹침 정리
-    fd.append('content', encodeURIComponent(c2.trim() || '<p><br></p>'));
+    const c3 = att.size ? '<p><br></p>' + c2.trim() : c2.trim();   // 첨부 사진(글 맨 앞) 다음에 한 줄 띄우고 글 시작 (12.23)
+    fd.append('content', encodeURIComponent(c3 || '<p><br></p>'));
     ims.forEach((x, i) => { if (att.has(i)) fd.append('image', new Blob([x], { type: /jpe?g/.test(x.type) ? 'image/jpeg' : 'image/png' }), `image${i + 1}.${/jpe?g/.test(x.type) ? 'jpg' : 'png'}`); });
     const r = await fetch(`https://openapi.naver.com/v1/cafe/${club}/menu/${menu}/articles`, { method: 'POST', headers: { Authorization: 'Bearer ' + at }, body: fd });
     const raw = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(raw); } catch (e) {}
