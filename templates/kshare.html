@@ -170,6 +170,9 @@
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
   .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
+  #cmode .qm{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1.5px solid currentColor;font-size:10.5px;font-weight:800;line-height:1;vertical-align:1px;opacity:.75;cursor:pointer}
+  .qinfo{margin:2px 0 6px 52px;padding:10px 12px;border-radius:12px;background:#f3f5f8;font-size:12.5px;line-height:1.65;color:var(--ink-2)}.qinfo ul{margin:4px 0 4px;padding-left:16px}.qinfo .ft{color:var(--muted);font-weight:400}
+  html.dk .qinfo{background:#1d2533}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
   .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}.cfm .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cfm .hd .sub{margin:0;text-align:right;white-space:nowrap;font-size:14.5px}
@@ -238,7 +241,8 @@
     <div id="cpv" hidden>
       <div class="cset">
         <div class="kv"><i>지역</i><div class="tabs" id="ctabs"></div></div>
-        <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래</button><button type="button" data-m="sub">청약</button></div></div>
+        <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래<span class="qm" id="cqm" role="button" aria-label="주요거래 카드 고르는 기준">?</span></button><button type="button" data-m="sub">청약</button></div></div>
+        <div class="qinfo" id="cqi" hidden><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(그날 새로 공개된 매매 · 금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요.<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
         <div class="kv"><i>기간</i><div class="sub2 sg" id="cper" hidden><button type="button" data-w="0">일간 (오늘)</button><button type="button" data-w="1">주간 (화~토)</button></div></div>
         <div class="kv"><i>카페</i><select id="ccafe" aria-label="올릴 카페"></select></div>
       </div>
@@ -1094,7 +1098,8 @@ async function saveImgs(L, b) {   // 글에 들어가는 순서대로 번호 붙
   b.textContent = o;
 };
 $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; CS = b.dataset.s; CF.more = 30; cafeDraw(); };
-$('cmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.m = b.dataset.m; LS.set('cmode', CF.m); cafeDraw(); };
+$('cmode').onclick = e => { if (e.target.closest('.qm')) { e.stopPropagation(); $('cqi').hidden = !$('cqi').hidden; return; }   // ? : 주요거래 카드 고르는 기준 (12.24)
+  const b = e.target.closest('button'); if (!b) return; CF.m = b.dataset.m; LS.set('cmode', CF.m); cafeDraw(); };
 $('cclr').onclick = async () => { const s = CS, d = await load(s), v = cafeOf(s, d); v.ids = []; v.t = ''; cafeSave(s, d, v); CF.more = 30; cafeDraw(); };   // 고른 거래 비우기
 $('csp').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.sp = !!+b.dataset.sp; LS.set('csp', CF.sp); const y = scrollY; cafeDraw().then(() => scrollTo(0, y)); };
 $('cper').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.w = !!+b.dataset.w; cafeDraw(); };
