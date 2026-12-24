@@ -260,8 +260,13 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             out[-1]["bal"] = bal   # 타입별 발코니 확장비(만원) 또는 {_in:1} = 분양가에 포함
         if x.get("mid"):
             out[-1]["mid"] = x["mid"]
-        if (nt.get("total") or 0) > (out[-1]["tot"] or 0):
-            out[-1]["hh"] = nt["total"]   # 모집공고문 '공급규모 총 N세대' (조합원·임대 포함 단지 전체)
+        if x.get("ct"):
+            out[-1]["ct"] = x["ct"]   # 계약 조건 {c 계약금% · m 중도금% · b 잔금% · n 횟수 · mp 회차% · d 날짜 · k · f 1차 정액(만원) · d30}
+        if x.get("air"):
+            out[-1]["air"] = x["air"]   # 시스템 에어컨 [[대수, 최저 만원, 최고 만원]]
+        hh = max(nt.get("total") or 0, x.get("total") or 0)
+        if hh > (out[-1]["tot"] or 0):
+            out[-1]["hh"] = hh   # 모집공고문 '공급규모 총 N세대' (조합원·임대 포함 단지 전체)
         if sls.get(h["id"]):
             out[-1]["sl"] = sls[h["id"]]   # 모집공고문: 지하철역 연결 {st, m, ug, plan, x}   # free 무이자 · defer 이자후불제
         if kws.get(h["id"]):
