@@ -272,9 +272,36 @@ def _balcony(texts, types):
             if amt:
                 out[lab] = amt
                 break
+    out.update(_bal_cols(text, types))   # 타입이 머리글 한 줄에 나란히 있는 표 (59A 59B / 공급금액 16,500,000 14,500,000) — 칸 순서대로
     if not out and FREE.search(full):
         return {"_in": 1}
     return out
+
+
+def _bal_cols(text, types):
+    """'구분 59A 59B' 머리글 아래 '공급금액 16,500,000 14,500,000' — 타입 바로 뒤 첫 금액을 읽으면 모든 타입이 첫 칸 금액이 됨 (괴정역 푸르지오 더 센트럴)"""
+    labs = {t[2]: t for t in types if len(t) >= 5}
+    ls = text.splitlines()
+    for i, ln in enumerate(ls):
+        toks = ln.split()
+        hd = [t for t in toks if t in labs]
+        if len(hd) < 2 or len(hd) < len(toks) - 2 or len(set(hd)) != len(hd):
+            continue
+        for nx in ls[i + 1: i + 4]:
+            nums = [x for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])", nx)]
+            if len(nums) < len(hd):
+                continue
+            out = {}
+            for lab, x in zip(hd, nums):
+                v, area = int(x.replace(",", "")), labs[lab][4]
+                for unit, step in ((10000, 1000), (10, 10)):
+                    if 300 <= v / unit <= 6000 and v % step == 0 and 4 <= v / unit / area <= 60:
+                        out[lab] = round(v / unit)
+                        break
+            if len(out) == len(hd):
+                return out
+            break
+    return {}
 
 
 AV = 2   # 시스템 에어컨 읽는 방식 버전 — 올리면 분양가를 읽은 단지도 에어컨 금액만 다시 읽음 (2: 금액만 있는 표 · 84A/B 이름 — 에어컨 못 읽은 단지만 다시)
@@ -517,8 +544,99 @@ def price_at(prices, label, floor, top=0):
     return round(sum(rows) / len(rows))
 
 
-# ---- 청약단지 상세: 발코니 확장비 · 중도금 조건 (모집공고문 PDF 에서 — store/subinfo.json 에 한 번만)
-XV = 1   # 읽는 방식 버전 — 올리면 다시 읽음
+# ---- 청약단지 상세: 발코니 확장비 · 중도금 조건 · 계약 조건 · 총 세대수 (모집공고문 PDF 에서 — store/subinfo.json 에 한 번만)
+XV = 2   # 읽는 방식 버전 — 올리면 다시 읽음 (2: 계약금·중도금·잔금 · 총 세대수 · 시스템 에어컨 · 칸 순서 확장비표)
+DATE = re.compile(r"(?<!\d)(?:20|[\'‘’])(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})")
+AMT = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])")
+
+
+def contract(texts):
+    """공급금액표 머리글 '계약금(5%) 중도금(60%) 잔금' + 금액 줄 → 계약 조건
+    {c: 계약금 %, m: 중도금 %, b: 잔금 %, n: 중도금 횟수, mp: [회차별 %], d: ['27.06', …] 중도금 날짜, k: 계약금 나눠 내는 횟수, f: 1차 정액(만원), d30: 2차가 30일 안}
+    — 옵션(확장비·에어컨) 표가 아닌 앞쪽 25쪽 안의 첫 표만, 못 읽으면 {}"""
+    for t in texts[:25]:
+        ls = t.splitlines()
+        for i, ln in enumerate(ls):
+            mc, mm = re.search(r"계약금\s*\(\s*(\d{1,2})\s*%\s*\)", ln), re.search(r"중도금\s*\(\s*(\d{1,2})\s*%\s*\)", ln)
+            if not (mc and mm) or not re.search(r"공급\s*금액|분양\s*가격|분양\s*금액|공급\s*가격", "\n".join(ls[max(0, i - 8): i + 2])):
+                continue
+            c, m = int(mc.group(1)), int(mm.group(1))
+            mb = re.search(r"잔금\s*\(\s*(\d{1,2})\s*%\s*\)", ln)
+            b = int(mb.group(1)) if mb else 100 - c - m
+            if c + m + b != 100 or not (0 < c <= 30 and 20 <= m <= 80):   # 옵션 표(계약금 10% · 중도금 10% · 잔금 80%)는 건너뜀
+                continue
+            hd = "\n".join(ls[i: i + 6])
+            mp = [int(x) for x in re.findall(r"\d\s*[회차]\s*\(\s*(\d{1,2})\s*%\s*\)", hd)]
+            out = {"c": c, "m": m, "b": b}
+            # 금액 줄: 공급금액 T 뒤 금액들의 합 = T 인 곳 → 계약금 몇 번 · 1차 정액 · 중도금 횟수
+            rows = []
+            for r in ls[i + 1:]:
+                v = [int(x.replace(",", "")) for x in AMT.findall(r)]
+                hit = None
+                for a in range(len(v)):
+                    if v[a] < 30_000_000 or hit:
+                        continue
+                    acc = 0
+                    for e in range(a + 1, len(v)):
+                        acc += v[e]
+                        if abs(acc - v[a]) <= 10 * (e - a) and e - a >= 2:
+                            hit = (v[a], v[a + 1: e + 1])
+                            break
+                        if acc > v[a]:
+                            break
+                if hit:
+                    rows.append(hit)
+                if len(rows) >= 6:
+                    break
+            if rows:
+                tot, parts = rows[0]
+                k, acc = 0, 0
+                while k < len(parts) and acc < tot * c / 100 - tot * 0.002:
+                    acc += parts[k]
+                    k += 1
+                if abs(acc - tot * c / 100) <= tot * 0.003:
+                    n, acc2 = 0, 0
+                    while k + n < len(parts) and acc2 < tot * m / 100 - tot * 0.002:
+                        acc2 += parts[k + n]
+                        n += 1
+                    out["k"] = k
+                    if m and abs(acc2 - tot * m / 100) <= tot * 0.003:
+                        out["n"] = n
+                        if not mp:
+                            mp = [round(x / tot * 100) for x in parts[k: k + n]]
+                    if k == 2 and len({r[0] for r in rows}) >= 2 and len({r[1][0] for r in rows}) == 1 and rows[0][1][0] % 1_000_000 == 0:
+                        out["f"] = rows[0][1][0] // 10000   # 1차 계약금 정액 (만원) — 공급금액이 달라도 같은 금액
+            if mp and sum(mp) == m:
+                out["mp"] = mp
+                out.setdefault("n", len(mp))
+            ds = [f"{y}.{int(mo):02d}" for y, mo, _ in DATE.findall(hd) if 1 <= int(mo) <= 12]
+            if out.get("n") and len(ds) == out["n"]:
+                out["d"] = ds
+            if re.search(r"30\s*일\s*이?\s*내", hd) and out.get("k") == 2:
+                out["d30"] = 1
+            return out
+    return {}
+
+
+def air_opts(texts):
+    """시스템 에어컨 유상옵션 표 → [[대수, 최저 만원, 최고 만원], …] (대수 순, 타입마다 금액이 다르면 범위) — 못 읽으면 []"""
+    for pi, t in enumerate(texts):
+        if not re.search(r"시스템\s*에어컨", t):
+            continue
+        ls = t.splitlines()
+        k = next((j for j, ln in enumerate(ls) if re.search(r"시스템\s*에어컨", ln)), 0)
+        got = {}
+        for ln in ls[k: k + 45]:
+            mq = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소|개실)(?![가-힣])", ln)
+            if not mq:
+                continue
+            v = [int(x.replace(",", "")) for x in AMT.findall(ln[mq.end():])]
+            v = [x for x in v if 1_000_000 <= x <= 30_000_000]
+            if v:
+                got.setdefault(int(mq.group(1)), []).append(round(v[0] / 10000))
+        if got:
+            return [[q, min(a), max(a)] for q, a in sorted(got.items())]
+    return []
 X_BUDGET = [40]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐)
 _NEG = re.compile(r"^[^.\n]{0,15}(?:아님|아니|않|불가|미적용|제외)")
 
@@ -555,8 +673,18 @@ def extra(house, link, cache, today):
             import pdfplumber
             with pdfplumber.open(io.BytesIO(r.content)) as pdf:
                 texts = [(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]]
+            whole = "\n".join(texts)
             out["bal"] = _balcony(texts, house["types"])
-            out["mid"] = mid_terms("\n".join(texts))
+            out["mid"] = mid_terms(whole)
+            m = re.search(r"공급\s*규모[^\n]*?총\s*([\d,]+)\s*세대", whole)
+            if m and 0 < _int(m.group(1)) <= 20000:
+                out["total"] = _int(m.group(1))   # 단지 전체 (조합원·보류지·임대 포함)
+            ct = contract(texts)
+            if ct:
+                out["ct"] = ct
+            air = air_opts(texts)
+            if air:
+                out["air"] = air
             out["ok"] = True
     except Exception as e:
         out["err"] = str(e)[:80]
