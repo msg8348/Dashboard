@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .gap.half{font-size:7px;line-height:1}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   #cmode .qm{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1.5px solid currentColor;font-size:10.5px;font-weight:800;line-height:1;vertical-align:1px;opacity:.75;cursor:pointer}
   .qinfo{position:relative;margin:2px 0 6px 52px;padding:10px 34px 10px 12px;border-radius:12px;background:#f3f5f8;font-size:12.5px;line-height:1.65;color:var(--ink-2)}.qinfo ul{margin:4px 0 4px;padding-left:16px}.qinfo .ft{color:var(--muted);font-weight:400}.qinfo .qx{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.qinfo .qx:active{background:rgba(0,0,0,.06)}
@@ -811,7 +811,7 @@ function cardBlock(s, r, v, no) {
   return `${no ? `<div class="no">${no}. ${esc(r.n)}</div>` : ''}
     <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
-    <div class="clw">${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}</div>${no ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}`;   // 단지와 단지 사이 빈 줄 두 번
+    <div class="gap half"><br></div><div class="clw">${r.h ? `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>` : `<a class="cl" href="${esc(href(s, r))}">▶ ${esc(nm(s))} 실거래 바로가기</a>`}</div>${no ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}`;   // 단지와 단지 사이 빈 줄 두 번
 }
 const DATA_D = {};
 const fitTa = x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; };   // 코멘트 칸: 글자 길이만큼 늘어남
@@ -853,10 +853,11 @@ async function cafeDraw() {
       const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt1(r);   // 카드 밑 설명 두 줄 (고친 건 cm2)
       B = `<a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
-    <div class="gap"><br></div><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
+    <div class="gap half"><br></div><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
     } else {
-    T = v.t || cards.slice(0, 3).map(tPart).join(' · ');
-    B = cards.length ? cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
+    T = v.t || (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
+    const nUp = cards.filter(r => r.up).length;
+    B = cards.length ? `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 실거래 중 주목할 거래 ${cards.length}건을 살펴보겠습니다.${nUp ? ` 이 중 신고가는 ${nUp}건입니다.` : ''}</div><div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
@@ -1046,7 +1047,7 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
 function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
   const st = "style='font-size:15px'", CC = { hl: '#067647', bl: '#2754d6', rd: '#e5484d', og: '#c46a1c' }, c = cmt(r).replace(/<span class="(hl|bl|rd|og)">/g, (m, k) => `<span style='color:${CC[k]};font-weight:bold;font-size:15px'>`);
   const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
-  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px'><b ${st}>${ln}</b></a></p>`;
+  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p><p style='font-size:7px;line-height:1'><br></p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px'><b ${st}>${ln}</b></a></p>`;
 }
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
@@ -1055,7 +1056,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
     if (im.classList.contains('mji')) { if (q.previousElementSibling) q.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); if (q.nextElementSibling) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); }   // 주요거래 큰 사진 위·아래 빈 줄
     if (q.nextElementSibling && q.nextElementSibling.classList.contains('cm')) q.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 카드 사진과 아래 문장 사이 빈 줄
   p.querySelectorAll('.bd.sp').forEach(x => x.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 청약 글 인사↔소개: 소제목 앞과 같은 빈 줄 한 번 (12.24)
-  p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>' })));   // 바로가기 앞 빈 줄 한 번
+  p.querySelectorAll('.gap').forEach(x => x.replaceWith(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: x.classList.contains('half') ? 'half' : '' })));   // .half = 반 줄 (설명 ↔ 단지 링크 · 12.24)   // 바로가기 앞 빈 줄 한 번
   p.querySelectorAll('.rd').forEach(x => x.setAttribute('style', 'color:#e5484d;font-weight:bold'));
   p.querySelectorAll('.bl').forEach(x => x.setAttribute('style', 'color:#2754d6;font-weight:bold'));
   p.querySelectorAll('.og').forEach(x => x.setAttribute('style', 'color:#c46a1c;font-weight:bold'));   // 순위 = 주황 굵게 (12.24)   // 중도금 무이자 = 파란 굵게 (12.24)
