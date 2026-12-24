@@ -285,7 +285,7 @@ def fill_sup(c, want, key, now, budget=600):
             prm = {"serviceKey": key, "sigunguCd": sig, "bjdongCd": b, "platGbCd": plat, "bun": bun, "ji": ji, "numOfRows": 100, "_type": "json"}
             prm.update({"hoNm": q, "pageNo": 1} if isinstance(q, str) else {"pageNo": q})
             body = None
-            for tr in range(2):   # 한 번 실패하면 잠시 쉬고 한 번 더 (느린 응답·일시 오류)
+            for tr in range(3):   # 실패하면 5초·10초 쉬고 다시 — 최대 3번 (12.24: 건축HUB 가 '서비스 연결실패'·연결 끊김으로 절반쯤 실패해서 한 번 더로는 모자람)
                 r = None
                 try:
                     r = requests.get(EXPOS, params=prm, timeout=(5, 25))
@@ -294,8 +294,8 @@ def fill_sup(c, want, key, now, budget=600):
                 except Exception as ex1:
                     st["why"][f"{type(ex1).__name__}{' ' + str(r.status_code) if r is not None else ''}"] += 1   # 인증키가 든 주소는 찍지 않음 — 이름·상태코드만
                     body = None
-                    if tr == 0:
-                        time.sleep(5)   # 서버가 바쁠 때(연결 끊김·503) 바로 다시 보내면 또 거절 — 조금 길게 쉼
+                    if tr < 2:
+                        time.sleep(5 * (tr + 1))   # 서버가 바쁠 때(연결 끊김·503) 바로 다시 보내면 또 거절 — 조금 길게 쉼
             try:
                 if body is None:
                     raise RuntimeError("retry")
