@@ -214,8 +214,10 @@ def py_of(c, sig, bname, jibun, area):
     if not e or not e.get("a"):
         return None
     sup = _near(e["a"], area, 0.00006) or _near(e["a"], area, 0.006)
-    # 전용률(전용 ÷ 공급)이 60% 미만·97% 초과면 공용에 주차장·상가 등이 섞인 값 → 모름 (전용면적 환산으로)
-    sup = [x for x in sup if 0.6 <= float(area or 0) / x <= 0.97]
+    # 전용률(전용 ÷ 공급)이 너무 낮으면 공용에 주차장·상가 등이 섞인 값 → 모름 (전용면적 환산으로) · 97% 초과도 모름
+    # 하한: 전용 60㎡ 이상 70% · 소형 60% (12.24~ — 문현삼성 84 가 공급 141㎡·전용률 60% 로 42평(실제 110㎡·33평), 두산위브포세이돈2 113 이 61% 로 56평)
+    lo = 0.7 if float(area or 0) >= 60 else 0.6
+    sup = [x for x in sup if lo <= float(area or 0) / x <= 0.97]
     pys = {int(round(x / 3.3, 1)) for x in sup}
     return pys.pop() if len(pys) == 1 else None
 
