@@ -1111,6 +1111,13 @@ def main():
         for t in sdb["pre"]["trades"]:
             pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
         pcache = {}
+        _pp = []
+
+        def _pre_poi(_pp=_pp):   # 분양권 카드용 위치 정보 (처음 쓸 때 한 번만 읽음)
+            if not _pp:
+                import poi as _P
+                _pp.append(_P.load(os.path.join(STORE, "poi.json")))
+            return _pp[0]
 
         def cinfo(t, kapt_l2=kapt_l2, l2_of=l2_of, ccache=ccache, mcache=mcache, sd=sd, sdir=sdir, pre_hist=pre_hist, pre_now=pre_now, pcache=pcache, aptn=aptn):
             """실거래 카드용 단지 세대수·사용승인일 (K-apt). 분양권은 청약홈 입주예정월·공급세대수 + 분양 이후 누적 거래."""
@@ -1124,6 +1131,12 @@ def main():
                     extra = {"pc": pc}
                     if h and h["id"] in D.PRE_PAGES:
                         extra["h"] = f"pre/{h['id']}"   # 분양권 페이지
+                    if h and (pp := _pre_poi().get(f"pre:{h['id']}")):   # 카페 글: 분양권도 초등학교(배정 예정)·역 (12.24)
+                        _sc = (pp.get("as") or [None])[0] or pp.get("sc")
+                        if _sc and _sc[0]:
+                            extra["sc"] = [_sc[0], _sc[1] or 0, 2 if pp.get("as") else 0]   # 2 = 배정 예정 (입주 전)
+                        if pp.get("st"):
+                            extra["st"] = [pp["st"][0], pp["st"][1]]
                     elif h and h["id"] in D.PRE_MOVED:
                         extra["h"] = f"apt/{D.PRE_MOVED[h['id']]}"   # 입주 후 매매 단지로 옮겨 간 곳
                     elif (ap := next((r for w, r in aptn.get(ckey(t["n"]), []) if (t.get("d") or "-").split()[-1] in w), None)):

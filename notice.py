@@ -277,7 +277,7 @@ def _balcony(texts, types):
     return out
 
 
-AV = 1   # 시스템 에어컨 읽는 방식 버전 — 올리면 분양가를 읽은 단지도 에어컨 금액만 다시 읽음
+AV = 2   # 시스템 에어컨 읽는 방식 버전 — 올리면 분양가를 읽은 단지도 에어컨 금액만 다시 읽음 (2: 금액만 있는 표 · 84A/B 이름 — 에어컨 못 읽은 단지만 다시)
 AIR_HEAD = re.compile(r"시스템\s*에어\s*컨")
 AIR_END = re.compile(r"(?m)^\s*(?:※|•|□|\d\)\s*(?!.*에어\s*컨)|\d\)\s*시스템\s*에어\s*컨\s*\(?\s*고급)")   # 표가 끝나는 줄: 주의 문구·다음 표(□ 고급형 등)·다음 번호 옵션
 
@@ -292,6 +292,15 @@ def _air_rows(line):
             if 100 <= man <= 3000:
                 return round(man)
     return 0
+
+
+def _air_one(line):
+    """계약금·잔금 칸 없이 금액만 있는 표: '2-2안 - 일반형 4개소(거실 + …) 5,600,000 무풍형' → 일반형 안만 (고급형 줄은 뺌) · 만원."""
+    if not re.search(r"\d\s*-\s*\d\s*안", line) or "일반형" not in line or "고급형" in line:
+        return 0
+    nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])", line)]
+    man = round(nums[-1] / 10000) if nums and nums[-1] >= 100000 else 0
+    return man if 100 <= man <= 3000 else 0
 
 
 def _aircon(texts, types):
@@ -309,7 +318,7 @@ def _aircon(texts, types):
             if AIR_END.search(ln) and i > 2:
                 break
             blk.append(ln)
-        rows = [(i, _air_rows(ln)) for i, ln in enumerate(blk)]
+        rows = [(i, _air_rows(ln) or _air_one(ln)) for i, ln in enumerate(blk)]
         rows = [(i, v) for i, v in rows if v]
         if len(rows) < 2:
             continue
@@ -320,7 +329,7 @@ def _aircon(texts, types):
             lab, area = t[2], t[4]
             whole = str(int(area))
             let = lab[len(whole):] if lab[:len(whole)].isdigit() else ""
-            pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
+            pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*(?:[A-Z]\s*/\s*)*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
             for i, ln in enumerate(blk):
                 if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)):
                     labs.append((i, lab, any(r[0] == i for r in rows)))
@@ -334,7 +343,7 @@ def _aircon(texts, types):
                 dmin = min(abs(l[0] - i) for l in labs)
                 cand = [l for l in labs if abs(l[0] - i) == dmin]
                 cand.sort(key=lambda l: (l[2], l[0]))   # 같은 거리면 금액 없는 타입 줄(가운데 이름 칸) 먼저 · 그다음 위쪽
-            for l in cand[:1] if not same else cand:
+            for l in ([l for l in cand if l[0] == cand[0][0]] if not same else cand):   # 한 줄에 여러 타입('84A/B')이면 모두
                 area = next((t[4] for t in types if t[2] == l[1]), 0)
                 if area and 1.5 <= v / area <= 40:   # 전용 1㎡당 1.5만~40만원
                     out[l[1]] = max(out.get(l[1], 0), v)
@@ -412,7 +421,7 @@ def get(house, cache, today, budget):
     hid = house["id"]
     c = cache.get(hid)
     if c and c.get("v") == VER and c.get("ok") and budget[0] > 0 and house.get("url") and (
-            (c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house))) or c.get("av") != AV):
+            (c.get("bv") != BV and (not c.get("bal") or bal_part(c["bal"], house))) or not c.get("av") or (c["av"] < AV and not c.get("air"))):
         return _add_balcony(house, c, budget)   # 분양가는 이미 읽은 단지: 확장비·시스템 에어컨만 더 읽음 (분양가는 그대로)
     redo = bool(c and c.get("v") == VER and c.get("ok") and c.get("pv") != PV and mixed(c.get("prices")) and budget[0] > 0 and house.get("url"))
     retry = bool(c and not c.get("ok") and c.get("fv") != FV and budget[0] > 0 and house.get("url"))   # 읽는 방식이 나아진 뒤 못 읽었던 단지 한 번 더

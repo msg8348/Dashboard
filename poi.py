@@ -316,6 +316,12 @@ LINKED_ALWAYS = {
 }
 
 
+# 역까지 걸리는 시간을 운영자가 직접 확인해 고친 곳 (출구까지 직선거리 추정이 실제와 다를 때) — 단지번호: [역, 분]
+ST_FIX = {
+    "pre:2025000311": ["남천역", 8],   # 써밋 리미티드 남천 (분양) — 12.24 운영자 확인
+}
+
+
 def linked(cache):
     for k, stn in LINKED.items():
         st = (cache.get(k) or {}).get("st")
@@ -324,6 +330,9 @@ def linked(cache):
     for k, stn in LINKED_ALWAYS.items():
         if (cache.get(k) or {}).get("x"):   # 위치를 찾은 단지만
             cache[k]["st"] = [stn, 1]
+    for k, st in ST_FIX.items():
+        if (cache.get(k) or {}).get("x"):
+            cache[k]["st"] = list(st)
     return cache
 
 
