@@ -891,8 +891,11 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
 // ---- 누르는 효과: 버튼·버튼처럼 생긴 링크를 누르면 96% 로 살짝 작아졌다가 부드럽게 돌아옴 (모든 페이지 공용)
 //      transform 대신 scale 속성을 써서 원래 있던 위치·회전 효과와 겹치지 않음. '동작 줄이기' 설정이면 끔.
 (function () {
-  // 화면을 두 번 빠르게 눌러도 확대되지 않게 (두 손가락으로 벌려 확대하는 건 그대로 됨)
+  // 화면을 두 번 빠르게 눌러도 확대되지 않게
   { const st = document.createElement('style'); st.textContent = 'html{touch-action:manipulation}'; document.head.appendChild(st); }
+  // 두 손가락으로 벌려 확대하는 것도 막음 — 사파리는 viewport user-scalable=no 를 무시해서 gesture 이벤트로 막음 (12.24)
+  //   지도 페이지(map)는 지도 확대에 써야 해서 제외 · 크롬(안드로이드)은 viewport 설정으로 막힘
+  if (!/\/map(\.html)?$/.test(location.pathname)) ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   if (!Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   // 버튼 · 버튼 모양 링크 · 눌러서 이동하는 카드(실거래 카드·목록 줄 [data-h], 상단 대시보드 [role=link]) · onclick 이 달린 상자
   const SEL = 'button, [role="button"], [role="link"], [onclick], .tcard[data-h], .r[data-h], input[type="button"], input[type="submit"], a[class], label[for], summary, select';
