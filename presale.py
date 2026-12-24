@@ -266,9 +266,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             if not t:
                 continue
             cand = same_area(tys, t)
-            if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 평균
+            if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 중 가장 낮은 값 (프리미엄은 화면에 '추정') (12.24~, 예전엔 후보 평균)
                 bs = [notice.price_at(prices, c[2], f, c[3]) if prices else 0 for c in cand]
-                ref = round(sum((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) + air.get(c[2], 0) for b, c in zip(bs, cand)) / len(cand))
+                ref = min((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) + air.get(c[2], 0) for b, c in zip(bs, cand))
                 trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0] + odd(p, ref))
                 continue
             base = notice.price_at(prices, t[2], f, t[3]) if prices else 0
