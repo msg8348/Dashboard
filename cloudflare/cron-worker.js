@@ -1,13 +1,17 @@
 // 옆집얼마 정기 실행용 Cloudflare Worker (Cron Triggers)
 // GitHub 예약 실행이 자주 누락돼, Cloudflare가 정해진 시각에 GitHub Actions 실행을 대신 요청한다.
 // 설정: Worker → Settings → Variables and Secrets 에 GH_TOKEN (GitHub Fine-grained token, 이 저장소 Actions: Read and write) 를 Secret 으로 저장
-// Cron Trigger (UTC 기준) 두 개:
+// Cron Trigger (UTC 기준) 세 개:
 //   0 20 * * 1-5 = KST 화~토 05:00 (일·월 제외). 확인 모드: 새 공개가 있을 때만 수집·배포
+//   0 22 * * 1-5 = KST 화~토 07:00 재확인 (05시에 이미 받았으면 바로 끝남) — 12.24~ GitHub 예약 대신 (늦게 와서 11시 실행을 밀어냈음)
 //   0 2 * * *    = KST 매일 11:00 화면만 + 건축물대장 공급면적 전수조사 (12.23~ GitHub 예약 대신 · 정시성)
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(dispatch(env, event.cron === "0 2 * * *" ? { fetch: "false", sup: "true" } : { fetch: "true", probe: "true" }));
+    const inputs = event.cron === "0 2 * * *" ? { fetch: "false", sup: "true" }
+      : event.cron === "0 22 * * 1-5" ? { fetch: "true", probe: "true", skip_done: "true" }
+      : { fetch: "true", probe: "true" };
+    ctx.waitUntil(dispatch(env, inputs));
   },
   // 주소로 접속해도 아무것도 실행하지 않음 (누구나 실행시키지 못하게)
   async fetch() {
