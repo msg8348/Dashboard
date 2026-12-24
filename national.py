@@ -34,7 +34,7 @@ import presale as PS
 import kapt
 import regions
 
-KS_STUB = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>옆집얼마</title></head><body><script>
+KS_STUB = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>옆집얼마</title></head><body><script>
 fetch('/ks/__KEY__.html', { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(h => { document.open(); document.write(h); document.close(); })
   .catch(e => { document.body.textContent = '불러오지 못했어요 (' + e + ') — 새로고침해 주세요'; });
 </script></body></html>"""   # 카페 공유 도우미 껍데기 — 본문은 R2 (빠른 배포 Kshare.yml)
