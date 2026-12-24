@@ -719,7 +719,7 @@ function cmt(r) { return cmt1(r); }   // 여러 건 글도 1건 글과 같은 �
 function cmt1(r) { return cmt1a(r) + pcS(r) + locS(r); }
 function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페이지와 같은 값 · 12.24)
   const w = m => m ? `(도보 ${m}분)` : '', sc = r.sc, st = r.st && r.st[1] <= 25 ? r.st : null, out = [];
-  const a = sc ? (sc[2] ? `초등학교는 ${BL(esc(sc[0]))} 배정${w(sc[1])}` : `가까운 초등학교는 ${BL(esc(sc[0]))}${w(sc[1])}`) : '';
+  const a = sc ? (sc[2] ? `초등학교는 ${BL(esc(sc[0]))} 배정${sc[2] === 2 ? ' 예정' : ''}${w(sc[1])}` : `가까운 초등학교는 ${BL(esc(sc[0]))}${w(sc[1])}`) : '';
   const b = st ? (st[1] <= 10 ? `${BL(esc(st[0]))} ${BL(st[1] <= 5 ? '초역세권' : '역세권')}${w(st[1])}` : `가까운 역은 ${BL(esc(st[0]))}${w(st[1])}`) : '';
   if (r.j && r.k !== 'pre') out.push(`최근 1개월 ${HL('전세 평균가 ' + (Math.round(r.j / 1000) / 10).toFixed(1).replace(/\.0$/, '') + '억')}입니다.`);   // 카드 아래 줄과 같은 값 (12.24)
   if (a || b) out.push(a && b ? `${a}이고, ${b}입니다.` : `${a || b}입니다.`);
