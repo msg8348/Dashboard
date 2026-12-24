@@ -857,7 +857,7 @@ async function cafeDraw() {
     } else {
     T = v.t || (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
     const nUp = cards.filter(r => r.up).length;
-    B = cards.length ? `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 실거래 중 ${cards.length}건을 골라 봤습니다.${nUp ? ` 이 중 신고가는 ${nUp}건입니다.` : ''} 하나씩 살펴보겠습니다.</div><div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
+    B = cards.length ? `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 실거래 중 주목할 거래 ${cards.length}건을 살펴보겠습니다.${nUp ? ` 이 중 신고가는 ${nUp}건입니다.` : ''}</div><div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
