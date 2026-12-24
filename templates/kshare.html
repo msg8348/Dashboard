@@ -202,6 +202,9 @@
   .clr{font:inherit;font-size:12px;font-weight:800;color:var(--muted);background:#f2f4f7;border:0;border-radius:7px;padding:3px 9px;margin-left:8px;cursor:pointer}
   #csp{margin:2px 0 10px}
   .post .one{padding:12px 0 16px;border-top:1px solid #eef0f3}.post .one:first-of-type{border-top:0}
+  /* 미리보기 = 실제 카페 글과 같게 (12.24): 본문 15px · 줄 간격 1.8 · 글자 단위 줄바꿈(카페 앱과 같음) · 첨부 카드 아래 여백 · 링크 앞 반 줄 */
+  .post .bd,.post .cmx,.post .cl,.post .clw{font-size:15px;line-height:1.8;word-break:normal}
+  .post .one .cmx{margin:22px 0 0;padding:0;border:0}.post .one .clw{margin:13px 0 4px}
   .post .oh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:15.5px}.post .oh b{font-weight:900}.post .oi{flex:none;font-size:12px;font-weight:800;color:#fff;background:var(--ink);border-radius:6px;padding:2px 7px}
   .post .ob2{display:flex;gap:6px;margin-top:8px}.post .ob2 button{flex:1;font:inherit;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 0;cursor:pointer}
   .cbt{display:flex;gap:6px;margin-top:10px}.cbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:11px 0;cursor:pointer}.cbt button:disabled{opacity:.45}
