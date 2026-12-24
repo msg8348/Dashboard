@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .gap.half{font-size:13px;line-height:1}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .gap.half{font-size:13px;line-height:1}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-weight:700;color:#7a5af8}.post .up{font-weight:700}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   #cmode .qm{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1.5px solid currentColor;font-size:10.5px;font-weight:800;line-height:1;vertical-align:1px;opacity:.75;cursor:pointer}
   .qinfo{position:relative;margin:2px 0 6px 52px;padding:10px 34px 10px 12px;border-radius:12px;background:#f3f5f8;font-size:12.5px;line-height:1.65;color:var(--ink-2)}.qinfo ul{margin:4px 0 4px;padding-left:16px}.qinfo .ft{color:var(--muted);font-weight:400}.qinfo .qx{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.qinfo .qx:active{background:rgba(0,0,0,.06)}
@@ -1066,7 +1066,8 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   p.querySelectorAll('.hl').forEach(x => x.setAttribute('style', 'color:#067647;font-weight:bold'));   // 형광펜: 카페 편집기가 읽는 글자색·배경색으로
   p.querySelectorAll('.cm').forEach(c => { const x = c.querySelector('.cmx'); if (!x.textContent.trim()) { c.remove(); return; } const q = document.createElement('p'); q.innerHTML = x.innerHTML; c.replaceWith(q); });
   p.querySelectorAll('.gu small,.ft').forEach(x => x.style.color = '#8b95a1');
-  p.querySelectorAll('.up').forEach(x => { x.style.color = '#e5484d'; });
+  p.querySelectorAll('.up').forEach(x => { const q = document.createElement('span'); q.innerHTML = x.innerHTML; q.setAttribute('style', 'color:#e5484d;font-weight:bold'); x.replaceWith(q); });   // 신고가 빨강: <b> 에 준 글자색은 카페가 지워서 .rd 와 같은 span 으로 (12.24)
+  p.querySelectorAll('.pre').forEach(x => x.setAttribute('style', 'color:#7a5af8;font-weight:bold'));   // 분양권 보라 굵게 (테두리는 카페가 지움 · 12.24)
   p.querySelectorAll('.no').forEach(x => { const b = document.createElement('p'), [f, ...r] = [...x.childNodes]; b.className = 'nop'; b.innerHTML = `<br><b>${esc(f.textContent)}</b>` + r.map(n => n.outerHTML || esc(n.textContent)).join(''); x.replaceWith(b); });   // 번호 소제목만 굵게 (옆 회색 설명은 보통)
   p.querySelectorAll('.cap').forEach(x => { const b = document.createElement('p'); b.innerHTML = `<br>${esc(x.textContent)}`; x.replaceWith(b); });
   p.querySelectorAll('.gu').forEach(x => x.insertAdjacentHTML('beforeend', '<br>'));
