@@ -168,7 +168,7 @@
   .post .cm .cmx:focus{outline:0;border-color:#c3cad4;background:#fafbfc}.post .cm button{border:0;background:none;color:#b0b7c2;font-size:13px;cursor:pointer;padding:4px}
   .post .cm.off button{visibility:hidden}
   .post .gu{font-size:14px;line-height:1.75;margin-top:10px}.post .gu>.gn{font-size:14.5px}.post .gu small,.post .ft{color:var(--muted);font-size:12.5px}
-  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .gap.half{font-size:7px;line-height:1}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
+  .post .up{color:var(--red)}.post .rd{color:var(--red);font-weight:700}.post .bl{color:#2754d6;font-weight:700}.post .og{color:#c46a1c;font-weight:700}.post .gap{line-height:1.2}.post .gap.half{font-size:13px;line-height:1}.post .sv{font-size:14.5px;line-height:1.75}.post .pre{white-space:nowrap;font-size:11.5px;font-weight:800;color:#7a5af8;border:1px solid #d9cffd;border-radius:5px;padding:0 4px}
   #cmode,#cper{display:flex;gap:6px;margin-top:10px}
   #cmode .qm{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1.5px solid currentColor;font-size:10.5px;font-weight:800;line-height:1;vertical-align:1px;opacity:.75;cursor:pointer}
   .qinfo{position:relative;margin:2px 0 6px 52px;padding:10px 34px 10px 12px;border-radius:12px;background:#f3f5f8;font-size:12.5px;line-height:1.65;color:var(--ink-2)}.qinfo ul{margin:4px 0 4px;padding-left:16px}.qinfo .ft{color:var(--muted);font-weight:400}.qinfo .qx{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.qinfo .qx:active{background:rgba(0,0,0,.06)}
@@ -1047,7 +1047,7 @@ function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브�
 function oneBody(s, r) {   // 개별 글 본문: 카드(첨부 → 글 맨 앞) + 설명 문장 + 단지 바로가기 (12.24 · 예전엔 사진만)
   const st = "style='font-size:15px'", CC = { hl: '#067647', bl: '#2754d6', rd: '#e5484d', og: '#c46a1c' }, c = cmt(r).replace(/<span class="(hl|bl|rd|og)">/g, (m, k) => `<span style='color:${CC[k]};font-weight:bold;font-size:15px'>`);
   const ln = r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`;
-  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p><p style='font-size:7px;line-height:1'><br></p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px'><b ${st}>${ln}</b></a></p>`;
+  return `<p><img src='#0' /></p>${c ? `<p ${st}>${c}</p><p style='font-size:13px;line-height:1'><br></p>` : ''}<p ${st}><a href='${esc(href(s, r))}' style='font-size:15px'><b ${st}>${ln}</b></a></p>`;
 }
 function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <img src='#0'> (첨부 순서)로
   const p = $('post').cloneNode(true); let n = 0;
@@ -1074,7 +1074,7 @@ function bodyHTML(api) {   // api: 네이버 글쓰기용 — 사진 자리를 <
   if (api) p.querySelectorAll('p,div,a,b,span').forEach(x => { x.style.fontSize = '15px'; });
   // 카페 글쓰기 '본문 · 기본서체 15'와 같은 크기 (API 글은 따로 안 주면 크게 나옴)
   if (api) p.querySelectorAll('.nop').forEach(x => { const n = x.nextElementSibling; if (n && n.querySelector('img')) x.after(Object.assign(document.createElement('p'), { innerHTML: '<br>', className: 'half' })); });   // 번호 단지명과 카드 사진 사이 반 줄 (12.23 시안 나)
-  if (api) p.querySelectorAll('.half').forEach(x => x.setAttribute('style', 'font-size:7px;line-height:1'));   // 반 줄: 단지명↔카드 · 카드↔문장 (붙여 넣기용은 그냥 한 줄)
+  if (api) p.querySelectorAll('.half').forEach(x => x.setAttribute('style', 'font-size:13px;line-height:1'));   // 반 줄 = 13px (7px 는 카페에서 거의 안 보여서 12.24): 단지명↔카드 · 카드↔문장 (붙여 넣기용은 그냥 한 줄)
   return api ? p.innerHTML.replace(/(?:&nbsp;|\u00a0){4}/g, '\u3000') : p.innerHTML;   // 들여쓰기: 네이버 글쓰기 API 는 줄 앞 &nbsp; 를 지워서 전각 공백(　) 한 칸으로 (12.23 · 붙여 넣기용은 그대로)
 }
 async function copy(html, text, b) {
