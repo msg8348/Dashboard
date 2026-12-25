@@ -60,6 +60,7 @@ def dbpath(src, key):
 
 HH_ALL = {}   # 시도별 역대 최고가 (저장 전에 기준값에서 다시 뺌)
 HH_ALL_R = {}   # 시도별 역대 전세 최고가 (같은 방식)
+HOLD_MIN = int(os.environ.get("HOLD_MIN", "300"))   # 전국 신규 매매가 이보다 적은 날(공휴일 다음날 등)은 신규로 치지 않고 다음 수집일 신규와 합침 — 평일은 1,000건 이상 (12.25)
 PENDING_DAYS = {"20261122", "20261220"}   # 신규에서 빼고 다음 평일 수집 때 다시 넣을 공개일 (11.22·12.20 일요일 수동 배포분)
 
 
@@ -924,6 +925,16 @@ def main():
             pass
     elif not D.MOLIT_API_KEY:
         print("⚠️ MOLIT_API_KEY 가 없어 저장된 데이터로만 만듭니다.")
+    td = now.strftime("%Y%m%d")
+    n_new = sum(1 for db in dbs["sale"].values() for t in db["trades"] if t.get("seen") == td)
+    if 0 < n_new < HOLD_MIN:   # 아주 일부만 공개된 날: 단지 페이지·시세엔 넣고, 리스트·카드·주요거래·알림은 전날 그대로 → 다음 수집일 신규에 합침
+        print(f"⏳ 오늘 신규 매매 {n_new}건 (< {HOLD_MIN}) — 오늘 신규로 치지 않고 다음 수집일 신규와 합침")
+        for src in dbs:
+            for db in dbs[src].values():
+                for t in db["trades"]:
+                    if t.get("seen") == td:
+                        t["seen"] = "0"
+                (db.get("highs3_by") or {}).pop(td, None)
 
     # 오늘 새로 공개된 거래가 아직 없으면(국토부 공개 전 새벽 등) 마지막으로 신규 거래가 잡힌 날 기준으로 표시
     fallback = False
