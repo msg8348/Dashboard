@@ -214,6 +214,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     except Exception:
         xc = {}
     xs = {}
+    notice.X_BUDGET[0] = int(os.environ.get("SUBINFO_MAX", "12"))   # 시도마다 따로 — 전 시도 합쳐 40곳이면 앞쪽 시도(서울·경기)에서 다 써서 부산 등은 계속 못 읽음 (12.25 괴정역)
     for h in sorted(mine, key=lambda x: x.get("pbl") or "", reverse=True):   # 최신 공고부터
         if not (h["id"] in notices and notices[h["id"]].get("bal")):
             xs[h["id"]] = notice.extra(h, pdfs.get(h["id"]), xc, now.replace(tzinfo=None))
