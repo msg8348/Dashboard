@@ -34,8 +34,16 @@ def _ty(a):
 
 def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today, alias=None, midf=None):
     alias = alias or {}
-    """최근 6개월 매매로 단지·평형별 중간값 → site/bud/{sdir}.json"""
-    d6 = (today - timedelta(days=183)).strftime("%Y%m%d")
+    """단지·평형별 예상가 = 최근 실거래 평균 → site/bud/{sdir}.json
+    기간: 최근 1개월에 3건 이상이면 1개월, 아니면 2개월, 그래도 아니면 3개월 (3건 안 돼도 3개월).
+    3개월에 거래가 아예 없으면 1건 나올 때까지 한 달씩 늘림 (12.26 운영자 지정)"""
+    def mago(m):   # 오늘에서 m개월 전 날짜 (YYYYMMDD) — 달 끝 넘으면 그 달 말일
+        y, mo = today.year, today.month - m
+        while mo <= 0:
+            y, mo = y - 1, mo + 12
+        import calendar
+        return f"{y:04d}{mo:02d}{min(today.day, calendar.monthrange(y, mo)[1]):02d}"
+    d6 = "0"
     by, meta = defaultdict(list), {}
     for t in sale:
         s = t.get("s")
@@ -62,8 +70,16 @@ def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today,
                 meta[s]["sp"] = [b[0], round(b[3] + b[4] + b[5], 1), m.get("avg")]   # [중학교, 진학률 %, 시군구 평균 %]
     for (s, ty), ts in by.items():
         ts.sort(key=lambda x: -int(x["dt"]))
-        meta[s]["t"][str(ty)] = [round(statistics.mean(x["p"] for x in ts)), len(ts),
-                                 [[str(x["dt"]), x["p"], x.get("f", "")] for x in ts[:3]]]
+        m = 1
+        while True:
+            w = [x for x in ts if str(x["dt"]) >= mago(m)]
+            if len(w) >= 3 or (m >= 3 and w) or m >= 36:
+                break
+            m += 1
+        if not w:
+            w = ts[:1]
+        meta[s]["t"][str(ty)] = [round(statistics.mean(x["p"] for x in w)), len(w),
+                                 [[str(x["dt"]), x["p"], x.get("f", "")] for x in w[:3]], m]   # [평균, 건수, 최근 3건, 기간(개월)]
     os.makedirs(os.path.join(site, "bud"), exist_ok=True)
     with open(os.path.join(site, "bud", f"{sdir}.json"), "w", encoding="utf-8") as f:
         json.dump({"g": [l["name"] for l in sd["l2"]] if len(sd["l2"]) > 1 else [], "a": list(meta.values()),

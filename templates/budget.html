@@ -211,7 +211,7 @@
 </div>
 <div id="out"></div>
 </div>
-<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 6개월 실거래 평균 · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 저장하기를 눌러야 로그인한 계정(카카오·Apple)에 저장돼요(로그인하지 않으면 다시 들어올 때 처음부터 시작해요).</div>
+<div class="note">기본값 ({{ rules.asof }} 기준, 일반 무주택·은행권): DSR {{ rules.dsr }}% · {% for k, r in rules.regions.items() %}{{ r.name }} LTV {{ r.ltv }}%(생애최초 {{ r.ltv1 }}%)·스트레스 +{{ r.stress }}%p{% if not loop.last %} / {% endif %}{% endfor %} · 수도권·규제지역 주담대 상한(규제지역 15억 이하 6억·25억 이하 4억·초과 2억, 수도권 6억) · 취득세 1~3%+지방교육세(생애최초 12억 이하 {{ rules.acq_first_cut }}만원 감면) · 중개수수료 법정 상한 요율 · 추천 예상가 = 최근 실거래 평균(최근 1개월 3건 이상이면 1개월, 아니면 2개월·3개월, 3개월에도 없으면 거래가 나올 때까지 기간을 늘림) · 1군 브랜드 = 시공능력평가 상위 10개사 대표 브랜드 · 학원가 = 반경 500m 학원 수, 상권 = 반경 500m 음식점·카페 수와 대형마트 거리(카카오 지도, 같은 시도 안에서 상대 비교).<br>계산은 참고용이에요. 실제 대출 한도와 세금은 은행 심사, 개인 조건, 정책 변경에 따라 달라요. 입력값은 저장하기를 눌러야 로그인한 계정(카카오·Apple)에 저장돼요(로그인하지 않으면 다시 들어올 때 처음부터 시작해요).</div>
 </div>
 <script>
 const RU = {{ rules|tojson }};
@@ -354,7 +354,7 @@ async function recommend(go) {
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
   if (go === 'go') {   // 'AI 분석' 연출: 2초 동안 분석 화면 → 결과
     clearTimeout(LOADT);
-    const steps = ['최근 6개월 실거래를 불러오는 중…', '예산·대출 조건에 맞는 단지 거르는 중…', '나의 성향 점수 계산 중…', '추천 단지 고르는 중…'];
+    const steps = ['최근 실거래를 불러오는 중…', '예산·대출 조건에 맞는 단지 거르는 중…', '나의 성향 점수 계산 중…', '추천 단지 고르는 중…'];
     out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="ld" id="aiLd">${steps[0]}</div><div class="pg"><i></i></div></div>`;
     steps.slice(1).forEach((t, i) => setTimeout(() => { const l = $('aiLd'); if (l) l.textContent = t; }, 1000 * (i + 1)));
     await new Promise(r => { LOADT = setTimeout(r, 6500); });   // 게이지: 3초에 72% → '추천 단지 고르는 중'에서 0.8초 멈춤 → 2.7초 천천히 100%
@@ -402,7 +402,7 @@ async function recommend(go) {
       new: a.y && nowY - a.y + 1 <= 5 ? 100 - Math.max(0, nowY - a.y) * 8 : 0,        // 입주 5년차 이내 (1년차 100 → 5년차 68)
       big: (a.h || 0) >= 1000 ? Math.min(100, 80 + (a.h - 1000) / 100) : 0,           // 1,000세대 이상 (3,000세대 이상 100)
     };
-    list.push({ a, p, ty, n: t[1], tr: t[2], s, wk, score: 50 });
+    list.push({ a, p, ty, n: t[1], tr: t[2], m: t[3] || 6, s, wk, score: 50 });
   }
   // 성향을 고르면 성향 일치 순, 안 고르면 예산에 가까운(비싼) 순 — 일치도가 너무 낮은 단지(1등의 60% 미만 또는 35점 미만)는 뺌
   // 직주근접: 직장에서 가까운 단지만 — 예산 안 단지가 8곳 이상 되는 가장 짧은 반경
@@ -461,7 +461,7 @@ async function recommend(go) {
       <div class="p"><span>예상가</span><b>${won(x.p)}</b>${diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">+${won(-diff)} 필요</span>`}</div>
       ${why(x)}
       ${pri.length ? `<div class="bars">${pri.slice(0, 4).map(k => `<span>${QL[k]}</span><s><i style="width:${Math.max(3, Math.round(x.s[k]))}%"></i></s>`).join('')}</div>` : ''}
-      <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 6개월 ${x.n}건</div></a>`;
+      <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 ${x.m}개월 ${x.n}건</div></a>`;
   };
   const gl = work ? `${work.n} ${rad ? `반경 ${rad}km` : '주변'}` : V.gu || ($('sido').selectedOptions[0] || {}).textContent;
   const tyL = tys.length === 3 ? '전체 평형' : tys.join('·') + '타입';
@@ -471,10 +471,10 @@ async function recommend(go) {
   const head = (safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
   out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
-      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 6개월 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${pri.includes('acad') ? (spMode ? ' 학군은 중학교 특목·자사고 진학률(학교알리미)로 비교했어요.' : ' 이 지역엔 특목고 진학률 높은 중학교가 없어 학군은 학원 수로 비교했어요.') : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 예산 ${won(lowB)}~${won(maxP)} 안에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(5, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${pri.includes('acad') ? (spMode ? ' 학군은 중학교 특목·자사고 진학률(학교알리미)로 비교했어요.' : ' 이 지역엔 특목고 진학률 높은 중학교가 없어 학군은 학원 수로 비교했어요.') : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(5, ok.length)}곳</b></div></div></div>`
-    + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 최근 6개월에 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
+    + (ok.length ? ok.slice(0, 5).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
 }
 // ── 입력 연결
