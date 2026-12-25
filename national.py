@@ -129,12 +129,15 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     tasks = []
     for sd in sidos:
         fetched = set(dbs[sd["key"]]["fetched"])
+        ipf = set(dbs[sd["key"]].setdefault("ipf", [])) if src == "pre" else None   # 분양권: 입주권 표시(ip)를 넣은 뒤 받은 달 (12.25~)
         for code, name in sd["codes"].items():
             for i, ym in enumerate(months):
                 k = f"{code}|{ym}"
                 if k in fetched:
                     if i < rm:
                         tasks.append((0, sd["key"], code, name, ym))
+                    elif ipf is not None and k not in ipf:   # 입주권 표시 전에 받은 달 → 한 번 다시 받음
+                        tasks.append((2, sd["key"], code, name, ym))
                 else:
                     tasks.append((1 if i < D.REFRESH_MONTHS else 2, sd["key"], code, name, ym))
     tasks.sort()
@@ -204,6 +207,8 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
                 if not known:
                     db["fetched"].append(k)
                     fetched_sets[key].add(k)
+                if src == "pre":
+                    db.setdefault("ipf", []).append(k)
     for key, g in groups.items():
         dbs[key]["trades"] = [t for (c, ym), ts in g.items() if ym >= oldest for t in ts]
         for t in dbs[key]["trades"]:
@@ -212,9 +217,13 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
         dbs[key]["cx"] = [t for (c, ym), ts in xgroups[key].items() if ym >= oldest for t in ts]
     for db in dbs.values():
         db["fetched"] = sorted(x for x in set(db["fetched"]) if x.split("|")[1] >= oldest)
+        if "ipf" in db:
+            db["ipf"] = sorted(x for x in set(db["ipf"]) if x.split("|")[1] >= oldest)
     total = sum(len(sd["codes"]) for sd in sidos) * len(months)
     have = sum(len(db["fetched"]) for db in dbs.values())
     print(f"✅ {D.SOURCES[src][2]}: 호출 {calls}회(성공 {ok}, 실패 {errs}) · 지역·월 {have}/{total} · {time.time() - started:.0f}초")
+    if src == "pre":   # 입주권 표시 확인용 (12.25)
+        print(f"🏷️ 분양권 중 입주권 {sum(1 for db in dbs.values() for t in db['trades'] if t.get('ip')):,}건 · 입주권 표시로 다시 받은 지역·월 {sum(len(db.get('ipf', [])) for db in dbs.values())}/{total}")
     return sum(1 for t in tasks[i:] if t[0] < 2) + errs, ok   # 이번에 못 받은 최근 개월 수 (다음 확인 실행이 이어 받음) · 성공한 호출 수
 
 
@@ -338,7 +347,7 @@ def pre_history(key):
         with gzip.open(p, "rt", encoding="utf-8") as f:
             db = json.load(f)
         for a in db.get("apts", {}).values():
-            out[(a["c"], ckey(a["n"]))] += [(r[4], int(r[0])) for r in a["t"]]   # (전용면적, 계약일)
+            out[(a["c"], ckey(a["n"]))] += [(r[4], int(r[0])) for r in a["t"] if not (len(r) > 6 and r[6])]   # (전용면적, 계약일) — 입주권 빼고 (손바뀜은 분양권만, 12.25)
     return out
 
 
@@ -1109,7 +1118,8 @@ def main():
         pre_hist = pre_history(key)
         pre_now = defaultdict(list)
         for t in sdb["pre"]["trades"]:
-            pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
+            if not t.get("ip"):   # 손바뀜(분양 세대 중 거래)은 분양권만 — 입주권 빼고 (12.25)
+                pre_now[(t.get("c"), ckey(t["n"]))].append((t["a"], int(t["dt"])))
         pcache = {}
         _pp = []
 

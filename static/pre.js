@@ -67,14 +67,14 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     st.style.fontSize = '';
     st.innerHTML = `최고가 <b class="r">${won(max[1])}</b> <i>${String(max[0]).slice(2, 4)}.${String(max[0]).slice(4, 6)}</i><span>·</span>` +
       `평균 프리미엄 <b class="${ap < 0 ? 'n' : 'p'}">${rec.length ? pm(r100(ap)) : '-'}</b><span>·</span>` +
-      `손바뀜 <b class="n">${sup ? Math.round(R.length / sup * 100) : 0}%</b>`;
+      `손바뀜 <b class="n">${sup ? Math.round(R.filter(t => !t[7]).length / sup * 100) : 0}%</b>`;   // 손바뀜은 분양권만 (t[7] 입주권 빼고, 12.25)
     for (let f = 13; st.scrollWidth > st.clientWidth && f > 10; ) st.style.fontSize = (f -= 0.5) + 'px';
     $('miss').hidden = full || TY.filter(t => inCur(grp(t[0]))).every(t => SCAN.has(t[0]));
     if (!full) chart(R.filter(t => !t[6]).length ? R.filter(t => !t[6]) : R);
     let pym = 0;   // 계약일: 그 달 첫 거래만 yy.mm, 나머지는 일만 (금액순이면 줄마다)
     soHead();
     const KY = t => `${t[0]}|${t[1]}|${t[2]}|${t[3]}`, OK = new Set(R.map(KY)), X = (D.x || []).filter(t => inCur(grp(t[3])) && !OK.has(KY(t))), XS = new Set(X), L = R.concat(X);   // 계약 해제 건 (목록에만, 회색) — 같은 날·금액·층·타입 정상 거래가 있으면 재등록으로 보고 뺌
-    $('rows').innerHTML = L.sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym, x = XS.has(t); pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p${x ? ' xr' : ''}">${won(t[1])}</td><td${x ? ' class="xr"' : ''}>${t[2]}층</td><td class="ty${x ? ' xr' : ''}">${t[3]}</td>` + (x ? '<td class="p pm"><span class="nb xb">해제</span></td></tr>' : t[6] ? `<td class="p pm xr" title="분양가의 60% 미만 — 일괄 매입·지분 거래 등으로 보여 평균에서 뺐어요">특이</td></tr>` : `<td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`); }).join('');
+    $('rows').innerHTML = L.sort(soCmp).slice(0, shown).map(t => { const ym = Math.floor(t[0] / 100), nm = SK !== 'd' || ym !== pym, x = XS.has(t); pym = ym; return `<tr${nm ? ' class="m1"' : ''}><td class="dt"><b>${nm ? String(t[0]).slice(2, 4) + '.' + String(t[0]).slice(4, 6) : ''}</b><span>${String(t[0]).slice(6, 8)}</span></td><td class="p${x ? ' xr' : ''}">${won(t[1])}</td><td${x ? ' class="xr"' : ''}>${t[2]}층</td><td class="ty${x ? ' xr' : ''}">${t[3]}${t[7] ? '<span class="ipt">입주권</span>' : ''}</td>` + (x ? '<td class="p pm"><span class="nb xb">해제</span></td></tr>' : t[6] ? `<td class="p pm xr" title="분양가의 60% 미만 — 일괄 매입·지분 거래 등으로 보여 평균에서 뺐어요">특이</td></tr>` : `<td class="p pm ${t[1] < t[4] ? 'n' : ''}">${pm(t[1] - t[4])}</td></tr>`); }).join('');
     const mb = $('more');
     mb.style.display = shown < L.length ? '' : 'none';
     mb.textContent = `더보기 (${(L.length - shown).toLocaleString()}건 남음)`;
@@ -144,8 +144,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       `<div><small>최근 1년</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
       `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
   })();
-  if (D.gen) {   // 분양 세대 대비 분양권 거래(손바뀜)
-    const n = T.length, pct = Math.round(n / D.gen * 100);
+  if (D.gen) {   // 분양 세대 대비 분양권 거래(손바뀜) — 입주권(t[7]) 빼고 (거래 활발도는 둘 다)
+    const n = T.filter(t => !t[7]).length, pct = Math.round(n / D.gen * 100);
     $('turn').innerHTML = `분양 <b class="c1">${D.gen.toLocaleString()}</b>세대 중 <b class="c2">${n.toLocaleString()}</b>건 거래로 <b class="c3">${pct}%</b> 손바뀜 되었어요`;
   } else $('turn').remove();
   const nm = document.querySelector('.nmap[data-lat]');   // 네이버지도 앱: 단지 위치 핀

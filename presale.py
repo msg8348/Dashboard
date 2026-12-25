@@ -71,6 +71,11 @@ def odd(p, ref):
     return [1] if ref and p < ref * 0.6 else []
 
 
+def ipk(row, key):
+    """입주권 거래면 행 8번째(t[7])에 1 (7번째 특이 칸은 0으로 채움)."""
+    return row + [0] * (7 - len(row)) + [1] if key in IP else row
+
+
 def label_of(types, area):
     """거래 전용면적 → 청약홈 약식표기 (가장 가까운 주택형, 같은 평형 안에서만)."""
     best = None
@@ -99,6 +104,7 @@ def _fl(f):
     return int(f) if str(f).lstrip("-").isdigit() else 0
 
 
+IP = set()   # 입주권 거래 (계약일, 금액, 층, 면적) — 거래 활발도엔 넣고 손바뀜(분양 세대 중 거래)엔 뺌 (12.25)
 TNAMES = defaultdict(set)   # 주택관리번호 → 실거래(분양권) 단지명들 — 입주 후 매매 단지 찾을 때 (공고 이름과 다른 경우가 많음)
 
 
@@ -110,11 +116,14 @@ def group(sd, sdb, hist_dir, oldest_ym, houses, match_house):
         if h:
             by[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), t["a"]])
             TNAMES[h["id"]].add(t["n"])
+            if t.get("ip"):
+                IP.add((int(t["dt"]), t["p"], _fl(t["f"]), t["a"]))
     for a in load_hist(hist_dir, sd["key"]).values():
         t = {"d": sd["codes"].get(a["c"], ""), "n": a["n"]}
         h = match_house(houses, sd, t)
         if h:
             by[h["id"]] += [[int(x[0]), x[1], _fl(x[2]), x[4]] for x in a["t"] if str(x[0])[:6] < oldest_ym]
+            IP.update((int(x[0]), x[1], _fl(x[2]), x[4]) for x in a["t"] if len(x) > 6 and x[6] and str(x[0])[:6] < oldest_ym)
             TNAMES[h["id"]].add(a["n"])
     pbl = {h["id"]: int(re.sub(r"\D", "", h.get("pbl") or "")[:8] or 0) for h in houses}
     for hid in list(by):
@@ -269,11 +278,11 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             if len(cand) > 1:   # 같은 면적 타입이 여럿(디에이치 방배 84A·84C 둘 다 84.98)이면 신고 자료로 못 가름 → 면적 숫자로, 분양가는 후보 중 가장 낮은 값 (프리미엄은 화면에 '추정') (12.24~, 예전엔 후보 평균)
                 bs = [notice.price_at(prices, c[2], f, c[3]) if prices else 0 for c in cand]
                 ref = min((b or est.get(c[2]) or c[3]) + bal.get(c[2], 0) + air.get(c[2], 0) for b, c in zip(bs, cand))
-                trades.append([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0] + odd(p, ref))
+                trades.append(ipk([dt, p, f, f"{int(a * 100 + 1e-6) / 100:g}", ref, 1 if all(bs) else 0] + odd(p, ref), (dt, p, f, a)))
                 continue
             base = notice.price_at(prices, t[2], f, t[3]) if prices else 0
             ref = (base or est.get(t[2]) or t[3]) + bal.get(t[2], 0) + air.get(t[2], 0)
-            trades.append([dt, p, f, t[2], ref, 1 if base else 0] + odd(p, ref))
+            trades.append(ipk([dt, p, f, t[2], ref, 1 if base else 0] + odd(p, ref), (dt, p, f, a)))
         if not trades:
             continue
         gu = max((n for c, n in sd["codes"].items() if n.split()[-1] in h["addr"].split()), key=len, default="")   # '강서구'를 '서구'로 오인하지 않게
