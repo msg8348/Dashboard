@@ -637,7 +637,7 @@ def air_opts(texts):
         if got:
             return [[q, min(a), max(a)] for q, a in sorted(got.items())]
     return []
-X_BUDGET = [40]   # 한 번 실행에 새로 읽을 공고문 수 (전 시도 합쳐)
+X_BUDGET = [40]   # 한 번 실행에 새로 읽을 공고문 수 — subscr.build 가 시도마다 SUBINFO_MAX(12)로 다시 채움
 _NEG = re.compile(r"^[^.\n]{0,15}(?:아님|아니|않|불가|미적용|제외)")
 
 
