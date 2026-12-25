@@ -211,7 +211,7 @@ async function run(env) {
   const today = kstDate();
   if (!st.job) {
     if (data.new && data.date && data.date > (st.favDate || '')) st.job = { type: 'fav', date: data.date, cursor: null, sent: 0 };
-    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1) st.job   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 = { type: 'sum', date: today, cursor: null, sent: 0 };
+    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 (12.25: 주석이 대입을 덮어 화~토 주요거래·청약 알림이 안 나가던 것 고침)
     else if (kstHour() >= SUB_HOUR && today > (st.subDate || '') && data.subs) st.job = { type: 'sub', date: today, cursor: null, sent: 0 };   // 관심 청약: 일정 당일 아침
     else return;
   }
