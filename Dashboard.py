@@ -304,6 +304,8 @@ def parse_item(src, item, district, deal_ym):
             v = _text(item, *tags)
             if v:
                 t[k] = v
+        if src == "pre" and _text(item, "ownershipGbn", "구분").startswith("입"):   # 분양권·입주권 전매 API 는 둘을 한 목록으로 줌 — 입주권만 표시 (손바뀜은 분양권만 셈, 12.25)
+            t["ip"] = 1
         if cx:   # 계약 해제 건 — 통계에는 넣지 않고 단지 페이지 목록에만 '해제'로 표시 (fetch_month 가 따로 모음)
             t["x"] = _text(item, "cdealDay", "해제사유발생일") or "1"
     return t

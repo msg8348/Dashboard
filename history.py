@@ -64,8 +64,12 @@ def months_until(end_ym):
     return out
 
 
-def add(db, code, ym, trades):
+def add(db, code, ym, trades, again=False):
     """그 지역·그 달 거래를 단지별로 넣음 (과거 달은 한 번만 받음)."""
+    if again:   # 다시 받는 달 (분양권 입주권 표시) → 예전에 넣은 그 달 거래는 지우고 새로
+        for a in db["apts"].values():
+            if a["c"] == code:
+                a["t"] = [x for x in a["t"] if str(x[0])[:6] != ym]
     for t in trades:
         k = apt_key(t, code)
         a = db["apts"].setdefault(k, {"n": t["n"], "c": code, "u": t.get("u", ""), "j": t.get("j", ""),
@@ -75,7 +79,7 @@ def add(db, code, ym, trades):
         f = t.get("f", "")
         # 매매·분양권: [계약일, 금액, 층, 동, 전용면적, 등기일] / 전월세: [계약일, 보증금, 층, 동, 전용면적, 월세]
         a["t"].append([int(t["dt"]), t["p"], int(f) if str(f).lstrip("-").isdigit() else f,
-                       t.get("dong", ""), t["a"], t.get("m", 0) if SRC == "rent" else t.get("rg", "")])
+                       t.get("dong", ""), t["a"], t.get("m", 0) if SRC == "rent" else t.get("rg", "")] + ([1] if t.get("ip") else []))   # 분양권: 7번째 1 = 입주권 (12.25~)
 
 
 def main():
@@ -116,7 +120,8 @@ def main():
         for sd in sidos:
             key = sd["key"]
             db = load(key)
-            done = set(db["fetched"])
+            had = set(db["fetched"])
+            done = set(db.setdefault("ipf", []) if SRC == "pre" else db["fetched"])   # 분양권: 입주권 표시를 넣은 뒤 받은 달만 '받음' (예전 달은 한 번 다시 받음, 12.25)
             tasks = [(code, name, ym) for ym in months for code, name in sd["codes"].items() if f"{code}|{ym}" not in done]
             if not tasks:
                 continue
@@ -143,8 +148,13 @@ def main():
                         if errs <= 3:
                             print("⚠️", e)
                         continue
-                    add(db, code, ym, trades)
-                    db["fetched"].append(f"{code}|{ym}")
+                    again = f"{code}|{ym}" in had
+                    add(db, code, ym, trades, again)
+                    if not again:
+                        db["fetched"].append(f"{code}|{ym}")
+                        had.add(f"{code}|{ym}")
+                    if SRC == "pre":
+                        db["ipf"].append(f"{code}|{ym}")
                     got += 1
                 if time.time() - last_save > 600:              # 10분마다 중간 저장
                     save(key, db)
