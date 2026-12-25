@@ -631,8 +631,12 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
     });
     // 청약 단지: 일정이 남았으면 보라 [청약] · 다 끝났으면 빨간 [분양] 말풍선 · 누르면 청약 상세
     const b = M.getBounds(), sw = b.getSW(), ne = b.getNE(), q = subPos;
+    const nk = s => String(s || '').replace(/\s|\(.*?\)/g, '');
+    const PB = inView().filter(g => g[8] === 'b');   // 분양권 거래 단지 (필터와 상관없이)
+    const hasPre = u => PB.some(g => { const d = Math.hypot(g[1] - u[2], g[2] - u[3]); return d < 0.0006 || (d < 0.003 && nk(g[0]).slice(0, 4) === nk(u[1]).slice(0, 4)); });   // 같은 단지: 60m 안 · 300m 안이면 이름 앞 4글자가 같을 때
     SUBS.forEach(u => {
       if (u[2] < sw.lat() || u[2] > ne.lat() || u[3] < sw.lng() || u[3] > ne.lng()) return;
+      if (u[5] && hasPre(u)) return;   // 일정이 다 끝난 [분양] + 분양권 거래가 생긴 단지 → 분양권 마커만 (겹쳐서 가격을 가리지 않게, 12.25)
       const me = q && ((Math.abs(q[0] - u[2]) < 1e-5 && Math.abs(q[1] - u[3]) < 1e-5) || (subNm && subNm === u[1].replace(/\s/g, '') && Math.abs(q[0] - u[2]) < .01 && Math.abs(q[1] - u[3]) < .01));   // 좌표가 단지 좌표로 바뀐 분양기록도 이름으로   // 청약 상세에서 연 그 단지: 임시 표시는 지우고 이 말풍선을 맨 위에
       if (me && subMk) { subMk.setMap(null); subMk = null; }
       add(new naver.maps.LatLng(u[2], u[3]), `<div class="sbm ck${u[5] ? ' dn' : ''}"><div class="bx"><em>${u[5] ? '분양' : '청약'}</em><b>${esc(u[1])}</b></div><i></i></div>`, me ? 300 : 50, () => subGo(u));
