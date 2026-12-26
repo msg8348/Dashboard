@@ -37,7 +37,7 @@
   .re .sbar{display:flex;height:32px;border-radius:10px;overflow:hidden;margin:14px 0 0;font-size:12px;font-weight:800;text-align:left}.re .sbar div{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}.re .se{background:#3fb68b}.re .sl{flex:1;background:#7c5cff}
   .re .sbp{display:flex;justify-content:space-between;align-items:flex-start;margin-top:12px}.re .sbp>span{font-size:11.5px;opacity:.75;min-width:34px;line-height:1.3;text-align:left}.re .sbp>span:last-child{text-align:right}
   .re .pay{font-size:14px;font-weight:700;line-height:1.3}.re .pay b{display:inline-block;background:#a51d24;border-radius:8px;padding:2px 9px;font-size:17px;font-weight:900}
-  .re .lock{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.55;text-align:left}.re .lock b{font-weight:900}.re .lock small{display:block;font-size:12px;opacity:.8}
+  .re .lock{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.55;text-align:left}.re .lock{display:flex;gap:6px}.re .lock>i{font-style:normal;flex:none}.re .lock b{font-weight:900}.re .lock small{display:block;font-size:12px;opacity:.8}
   .re .more{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:12.5px;margin-top:8px;padding:4px 8px;cursor:pointer}.re .more i{font-style:normal;display:inline-block;transition:transform .2s}.re .more.on i{transform:rotate(180deg)}
   .re #limBox{text-align:left}.re #limBox[hidden]{display:none}.re .vs{margin-top:8px;font-size:12px;opacity:.75}
   .res .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-top:1px solid rgba(255,255,255,.12)}.res .row b{font-weight:800}
@@ -349,8 +349,8 @@ function calc() {
     : bind === 'C' ? `💡 ${R.name} <b>주담대 금액 상한</b> 때문에 대출이 ${won(L)}에서 막혀요.`
     : `💡 <b>LTV</b>(집값의 ${Math.round(ltv * 100)}%) 때문에 대출이 ${won(L)}에서 막혀요.${!first && R.ltv1 > R.ltv ? ` 생애최초면 ${R.ltv1}%까지 가능해요.` : ''}`;
   const LN = { L: `LTV ${Math.round(ltv * 100)}%`, D: `DSR ${RU.dsr}%`, C: '금액 상한' }, oth = ['L', 'D', 'C'].filter(k => k !== bind && isFinite(lims[k])).map(k => `${k === 'L' ? 'LTV로는' : k === 'D' ? 'DSR로는' : '금액 상한'} ${won(lims[k])}`).join(' · ');
-  $('lock').innerHTML = lp < 100 ? `🎚️ 대출을 최대 ${won(L)}의 <b>${lp}%</b>만 받아요<small>최대는 ${LN[bind]}에서 막혀요</small>`
-    : `🔒 대출이 <b>${LN[bind]}</b>에서 막혔어요<small>${oth ? oth + '까지 가능' : ''}${bind === 'L' && !first && R.ltv1 > R.ltv ? ` · 생애최초면 ${R.ltv1}%` : ''}</small>`;
+  $('lock').innerHTML = lp < 100 ? `<i>🎚️</i><div>대출을 최대 ${won(L)}의 <b>${lp}%</b>만 받아요<small>최대는 ${LN[bind]}에서 막혀요</small></div>`
+    : `<i>🔒</i><div>대출이 <b>${LN[bind]}</b>에서 막혔어요<small>${oth ? oth + '까지 가능' : ''}${bind === 'L' && !first && R.ltv1 > R.ltv ? ` · 생애최초면 ${R.ltv1}%` : ''}</small></div>`;
   recommend();
 }
 // ── 추천
