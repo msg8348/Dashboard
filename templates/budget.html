@@ -252,7 +252,8 @@ const KEY = 'ndp_budget';
 // 조건 저장: 로그인한 사람만 계정에 저장 — 로그인 안 했으면 새로 들어올 때마다 처음부터 (새로고침·뒤로가기는 그대로)
 const AUTHED = (() => { try { return !!localStorage.getItem('ndp_auth') || /[#&]ndp_login=/.test(location.hash); } catch (e) { return false; } })();
 const NAVT = (() => { try { return (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) { return ''; } })();
-const FRESH = NAVT !== 'reload' && NAVT !== 'back_forward';
+const RET = (() => { try { const r = JSON.parse(sessionStorage.getItem('ndp_bud_ret')); sessionStorage.removeItem('ndp_bud_ret'); return r && Date.now() - r.t < 3 * 3600e3 ? r : null; } catch (e) { return null; } })();   // 추천 단지 눌렀다가 뒤로 돌아옴 → 결과·스크롤 그대로 (앱은 뒤로 가면 페이지를 새로 읽음)
+const FRESH = NAVT !== 'reload' && NAVT !== 'back_forward' && !RET;
 if (!AUTHED && FRESH) { try { localStorage.removeItem(KEY); sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} }
 const BPEND = (() => { try { const p = AUTHED && sessionStorage.getItem('ndp_bud_pend'); if (p) { sessionStorage.removeItem('ndp_bud_pend'); localStorage.setItem(KEY, p); } return !!p; } catch (e) { return false; } })();   // 로그인하고 돌아옴 → 저장하려던 조건
 const V = Object.assign({ cash: 10000, stock: 0, house: 0, gift: 0, etc: 0, first: '1', region: '', income: 6000, other: 0,
@@ -398,7 +399,7 @@ function paintWork(d) {
   $('workCur').className = 'cur' + (V.work ? '' : ' no');
   $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
 }
-let SHOWN = '', LOADT = null, ANIM = 0;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
+let SHOWN = RET ? RET.k : '', LOADT = null, ANIM = 0;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
 const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.lp, V.acb]);
 async function recommend(go) {
   const out = $('out');
@@ -516,7 +517,7 @@ async function recommend(go) {
     const diff = maxB - x.tp;
     const need = Math.max(0, x.p + buyCost(x.p, RES.first) - RES.eq);
     const loan = Math.min(need, x.p * (safe ? RES.ltvS : RES.ltv), capFor(RES.region, x.p), safe ? RES.dlS : RES.dl);
-    return `<a class="rc" href="${a.p}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt">${Math.round(x.score)}%</span>` : ''}</div>
+    return `<a class="rc" href="${a.p}${a.p.includes('?') ? '&' : '?'}a=${x.ty}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt">${Math.round(x.score)}%</span>` : ''}</div>
       <div class="m"><span>${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ')}<b class="tyb t${x.ty}">${x.ty}타입</b></span>${pri.length ? '<small class="mtl">성향 일치</small>' : ''}</div>
       ${x.wk != null ? `<div class="dist">🏢 ${work.n}까지 직선 <b>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</b></div>` : ''}
       <div class="pb"><div><span>${IC.h}예상가</span><b>${won(x.p)}</b></div><div><span>${IC.r}취득세·중개·등기</span><i>+${won(x.tp - x.p)}</i></div><div class="s"><span>${IC.w}총 필요 금액</span><b>${won(x.tp)}</b></div><div class="f">${Math.abs(diff) < 100 ? '<span class="ok">예산에 딱 맞아요</span>' : diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">예산보다 ${won(-diff)} 초과</span>`}</div></div>
@@ -540,7 +541,7 @@ async function recommend(go) {
     + (ok.length ? `<div class="sub subr"><span>${over.length ? '조금만 더 보태면 <small>최대 +5천만원</small>' : ''}</span><button type="button" class="shb" id="aiShare" aria-label="추천 결과 이미지 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div>` : '')
     + over.map(x => card(x, '+')).join('') + ban;
   SHF = null;   // 공유 이미지는 새 결과로 다시 만듦
-  if (!anim) { out.innerHTML = html; return; }
+  if (!anim) { out.innerHTML = html; if (RET && !RET.done) { RET.done = 1; requestAnimationFrame(() => window.scrollTo(0, RET.y)); } return; }
   const race = (pri.length ? [...inB].sort((x, y) => y.score - x.score) : []).slice(0, 5);
   playAnim(anim, [nA, nB, Math.min(3, ok.length)], race.map(x => [x.a.n, Math.round(x.score)]), () => { out.innerHTML = html; out.style.minHeight = ''; });
 }
@@ -585,6 +586,7 @@ function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이�
   return new Promise(r => cv.toBlob(b => r(new File([b], name, { type: 'image/png' })), 'image/png'));
 }
 const KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+document.addEventListener('click', e => { if (e.target.closest('#out a.rc')) try { sessionStorage.setItem('ndp_bud_ret', JSON.stringify({ k: SHOWN, y: window.scrollY, t: Date.now() })); } catch (er) {} }, true);   // 단지로 갈 때 결과 화면 기억
 let SHF = null;   // 아이폰은 누른 뒤 만드는 시간이 길면 공유창을 막아서 — 손가락이 닿는 순간 미리 만들기 시작
 function shareFilesP() {
   if (SHF) return SHF;
