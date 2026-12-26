@@ -68,14 +68,15 @@
   .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
   .gap8{height:8px}
   .lr{background:#f7f5ff;border:1.5px solid #e2dafc;border-radius:16px;padding:14px 16px 12px;margin-top:8px}
-  .lr .lt{display:flex;align-items:baseline;gap:8px}.lr .lt span{font-size:13px;font-weight:700;color:var(--ink-2)}.lr .lt b{font-size:22px;font-weight:900;color:var(--vio2);letter-spacing:-.5px}.lr .lt em{font-style:normal;font-size:12px;font-weight:800;color:var(--vio);background:#ebe5ff;border-radius:999px;padding:2px 8px}
+  .lr .lt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lr .lt>div{background:#fff;border-radius:12px;padding:9px 12px}.lr .lt small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink-2)}.lr .lt b{display:block;font-size:20px;font-weight:900;color:var(--vio2);letter-spacing:-.5px;margin-top:2px;white-space:nowrap}.lr .lt em{font-style:normal;font-size:11px;font-weight:800;color:var(--vio);background:#ebe5ff;border-radius:999px;padding:1px 7px}
+  .lr .lt .mp{background:#fff4ee}.lr .lt .mp b{color:#d9480f}   /* 월 상환 강조 (12.26) */
   .lr .lrow{display:flex;align-items:center;gap:12px;margin-top:10px}
   .lr input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--vio) var(--p,100%),#e3e0ef var(--p,100%));outline:0;margin:0}
   .lr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--vio);box-shadow:0 2px 6px rgba(80,60,200,.3)}
   .lr input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--vio)}
   .lr #lpMax{flex:none;height:32px;padding:0 14px;border-radius:999px;border:1.5px solid var(--vio);background:#fff;color:var(--vio);font-size:13px;font-weight:800;cursor:pointer}.lr #lpMax.on{background:var(--vio);color:#fff}
   .lr .lsc{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:600;margin:6px 70px 0 0}
-  .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}
+  .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}.lr .ls{line-height:1.7}.lr .ls small{font-size:11px;color:var(--muted)}
   .regb{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 4px;background:#fff4f1;border:1px solid #f6d3ca;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#7a3b2e}.regb b{color:#c2410c;font-weight:800}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
@@ -184,7 +185,7 @@
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
   <div class="sh" style="margin-top:18px">대출은 얼마나 받을까요?</div>
   <div class="lr" id="lr">   <!-- 대출 범위 슬라이더 (12.26): 0 ~ 최대 대출, 오른쪽 '최대' 버튼 -->
-    <div class="lt"><span>대출</span><b id="lrV">-</b><em id="lrP"></em></div>
+    <div class="lt"><div><small>대출<em id="lrP"></em></small><b id="lrV">-</b></div><div class="mp"><small id="lrML">월 상환</small><b id="lrM">-</b></div></div>
     <div class="lrow"><input type="range" id="lp" min="0" max="100" step="5" aria-label="대출 범위"><button type="button" id="lpMax">최대</button></div>
     <div class="lsc"><span>대출 없이</span><span>최대 대출</span></div>
     <div class="ls" id="lrS"></div>
@@ -311,7 +312,8 @@ function calc() {
   const pay = firstPay(LS, r, y, V.method);
   $('lp').value = lp; $('lp').style.setProperty('--p', lp + '%'); $('lpMax').classList.toggle('on', lp >= 100);
   $('lrV').textContent = LS > 0 ? won(LS) : '없음'; $('lrP').textContent = `최대의 ${lp}%`; $('lrP').hidden = lp >= 100;
-  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b> · ${V.method === 'bl' ? '월 이자' : '월 상환 첫 달'} <b>${won(pay)}원</b>${V.income > 0 ? ` · 소득의 ${Math.round(pay * 12 / V.income * 100)}%` : ''}`;
+  $('lrML').textContent = V.method === 'bl' ? '월 이자' : '월 상환 (첫 달)'; $('lrM').textContent = LS > 0 ? won(pay) + '원' : '0원';   // 월 상환 강조 (12.26)
+  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b>${V.income > 0 && LS > 0 ? `<br>DSR <b>${Math.round(firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100)}%</b> <small>(스트레스 금리 +${R.stress}%p)</small> · 실제 부담 <b>${Math.round(pay * 12 / V.income * 100)}%</b>` : ''}`;   // B (12.26): 규제 DSR(스트레스 금리) · 실제 금리 부담률
   $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
   $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
