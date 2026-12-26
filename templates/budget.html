@@ -112,6 +112,12 @@
   .intro .bt{display:flex;gap:8px}.intro .bt button{flex:1;font:inherit;font-size:15.5px;font-weight:800;border:0;border-radius:13px;padding:13px 0;cursor:pointer}
   .intro .bt .go2{background:#fff;color:var(--vio2)}.intro .bt .sk{flex:none;width:96px;background:rgba(255,255,255,.14);color:#fff}
   @keyframes inUp{to{opacity:1;transform:none}}
+  .ai .fn{display:flex;gap:6px;margin-top:10px}.ai .fn div{flex:1;background:rgba(255,255,255,.12);border-radius:11px;padding:7px 9px;font-size:11px;transition:background .3s,transform .3s}.ai .fn div.on{background:rgba(255,255,255,.26);transform:translateY(-2px)}.ai .fn b{display:block;font-size:17px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
+  .ai .race{position:relative;height:0;margin-top:0;transition:height .4s,margin .4s}.ai .race.on{margin-top:12px}
+  .ai .race div{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;gap:8px;opacity:0;transition:top .45s cubic-bezier(.4,1.4,.6,1),opacity .3s}.ai .race.on div{opacity:1}
+  .ai .race span{width:96px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ai .race s{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.ai .race s i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#a99bff,#fff);transition:width .45s}
+  .ai .race b{width:36px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.ai .race div.top span,.ai .race div.top b{color:#ffd54a}
   @keyframes fill{to{width:100%}}@keyframes aifill{0%{width:0}46%{width:72%}58%{width:72%}100%{width:100%}}
   @media (prefers-reduced-motion:reduce){.intro li{animation-duration:.01s}.intro .bar i{animation-duration:8.2s}}
 </style>
@@ -349,17 +355,16 @@ function paintWork(d) {
   $('workCur').className = 'cur' + (V.work ? '' : ' no');
   $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
 }
-let SHOWN = '', LOADT = null;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
+let SHOWN = '', LOADT = null, ANIM = 0;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
 const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.inv, V.acb]);
 async function recommend(go) {
   const out = $('out');
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
-  if (go === 'go') {   // 'AI 분석' 연출: 2초 동안 분석 화면 → 결과
-    clearTimeout(LOADT);
-    const steps = ['최근 실거래를 불러오는 중…', '예산·대출 조건에 맞는 단지 거르는 중…', '나의 성향 점수 계산 중…', '추천 단지 고르는 중…'];
-    out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="ld" id="aiLd">${steps[0]}</div><div class="pg"><i></i></div></div>`;
-    steps.slice(1).forEach((t, i) => setTimeout(() => { const l = $('aiLd'); if (l) l.textContent = t; }, 1000 * (i + 1)));
-    await new Promise(r => { LOADT = setTimeout(r, 6500); });   // 게이지: 3초에 72% → '추천 단지 고르는 중'에서 0.8초 멈춤 → 2.7초 천천히 100%
+  let anim = 0;
+  if (go === 'go') {   // 'AI 분석' 연출 (12.26): 계산은 먼저 끝내고, 실제 숫자로 깔때기(분석 → 예산 안 → 추천) + 성향 점수 순위 경쟁을 6.5초 보여 준 뒤 결과
+    clearTimeout(LOADT); anim = ++ANIM;
+    out.style.minHeight = '100vh';   // 페이지 끝이라도 분석 영역을 화면 위로 올릴 수 있게 (결과가 나오면 해제)
+    out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="fn"><div>분석한 단지<b>–</b></div><div>예산 안<b>–</b></div><div>추천<b>–</b></div></div><div class="race" id="aiRace"></div><div class="ld" id="aiLd">최근 실거래를 불러오는 중…</div><div class="pg"><i></i></div></div>`;
     SHOWN = recKey();
   }
   const d = BUD[V.sido] = BUD[V.sido] || await fetch(`bud/${V.sido}.json?v={{ today }}`).then(r => r.json()).catch(() => null);
@@ -477,13 +482,35 @@ async function recommend(go) {
   const head0 = work ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') : ''} 단지를 찾으시군요!`
     : pri.length ? toks.join(' ') + ' 단지를 찾으시군요!' : '예산에 맞는 단지를 찾았어요';
   const head = (safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
-  out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
+  const html = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
       <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 취득세·중개수수료까지 더한 총액이 예산 ${won(lowB)}~${won(maxB)} 안인 단지 중에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(3, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 3).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
+  if (!anim) { out.innerHTML = html; return; }
+  const race = (pri.length ? [...inB].sort((x, y) => y.score - x.score) : []).slice(0, 5);
+  playAnim(anim, [nA, inB.length, Math.min(3, ok.length)], race.map(x => [x.a.n, Math.round(x.score)]), () => { out.innerHTML = html; out.style.minHeight = ''; });
+}
+function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 — 다시 누르거나 조건이 바뀌면(ANIM 바뀜) 멈춤
+  const box = $('aiBox'); if (!box) return;
+  const at = (ms, f) => setTimeout(() => { if (id === ANIM && $('aiBox') === box) f(); }, ms);
+  const fn = [...box.querySelectorAll('.fn div')], b = fn.map(x => x.querySelector('b')), ld = $('aiLd'), rc = $('aiRace');
+  const pg = box.querySelector('.pg i'); pg.style.animation = 'none'; void pg.offsetWidth; pg.style.animation = '';
+  const on = k => fn.forEach((x, i) => x.classList.toggle('on', i === k));
+  const cnt = (k, from, to, s, e) => { for (let j = 0; j <= 14; j++) at(s + (e - s) * j / 14, () => { b[k].textContent = Math.round(from + (to - from) * j / 14).toLocaleString() + '곳'; }); };
+  at(0, () => on(0)); cnt(0, 0, N[0], 0, 1500);
+  at(1600, () => { on(1); ld.textContent = '예산·대출 조건에 맞는 단지 거르는 중…'; }); cnt(1, N[0], N[1], 1600, 3000);
+  const T3 = race.length ? 5600 : 3800;
+  if (race.length) {
+    const R = race.map(([n, v]) => { const el = document.createElement('div'); el.innerHTML = `<span>${n}</span><s><i></i></s><b>0%</b>`; rc.appendChild(el); return { el, v, c: 0 }; });
+    const lay = () => [...R].sort((x, y) => y.c - x.c).forEach((x, k) => { x.el.style.top = k * 27 + 'px'; x.el.classList.toggle('top', k === 0 && x.c > 0); });
+    at(3100, () => { on(-1); ld.textContent = '나의 성향 점수 계산 중…'; rc.classList.add('on'); rc.style.height = R.length * 27 + 'px'; lay(); });
+    for (let j = 1; j <= 8; j++) at(3100 + j * 300, () => { R.forEach(x => { x.c = j === 8 ? x.v : Math.min(99, Math.round(x.v * j / 8 * (.75 + Math.random() * .5))); x.el.querySelector('i').style.width = x.c + '%'; x.el.querySelector('b').textContent = x.c + '%'; }); lay(); });
+  }
+  at(T3, () => { on(2); ld.textContent = '추천 단지 고르는 중…'; }); cnt(2, 0, N[2], T3, T3 + 500);
+  LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, 6500);
 }
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
@@ -535,7 +562,12 @@ const setWork = n => { const d = BUD[V.sido]; const w = d && workPlaces(d).find(
 $('workPc').onclick = e => { const b = e.target.closest('button[data-w]'); if (b) { setWork(b.dataset.w); $('workIn').value = b.dataset.w; } };
 $('workIn').addEventListener('change', e => { setWork(e.target.value.trim()); });
 $('workIn').addEventListener('input', e => { const d = BUD[V.sido]; if (d && workPlaces(d).some(x => x.n === e.target.value.trim())) { setWork(e.target.value.trim()); } });
-$('aigo').onclick = () => { recommend('go'); setTimeout(() => { const b = $('aiBox'); if (b) window.scrollTo({ top: b.getBoundingClientRect().top + scrollY - 130, behavior: 'smooth' }); }, 30); };
+const toBox = () => {   // 분석 영역을 화면 위(고정된 메뉴·단계 탭 바로 아래)로 — 실제 탭 높이로 계산
+  const b = $('aiBox'); if (!b) return;
+  const t = $('tabs'), top = t ? Math.max(0, t.getBoundingClientRect().bottom) : 130;
+  window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + scrollY - top - 8), behavior: 'smooth' });
+};
+$('aigo').onclick = () => { recommend('go'); setTimeout(toBox, 30); setTimeout(toBox, 450); };
 const invEl = $('inv');   // 대출 성향: 적극(최대 예산) / 안정(월 상환 소득 30%·LTV 50%)
 if (V.inv !== 'safe') V.inv = 'agg';
 function paintInv() { invEl.querySelectorAll('.o').forEach(o => o.classList.toggle('on', o.dataset.v === V.inv)); }
