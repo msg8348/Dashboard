@@ -474,8 +474,8 @@ async function recommend(go) {
   const gl = work ? `${work.n} ${rad ? `반경 ${rad}km` : '주변'}` : V.gu || ($('sido').selectedOptions[0] || {}).textContent;
   const tyL = tys.length === 3 ? '전체 평형' : tys.join('·') + '타입';
   const toks = pri.filter(k => k !== 'work').map(k => QT[k]).slice(0, work ? 2 : 3);
-  const head0 = work ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') : ''} 단지를 찾는 분이에요`
-    : pri.length ? toks.join(' ') + ' 단지를 찾는 분이에요' : '예산에 맞는 단지를 찾았어요';
+  const head0 = work ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') : ''} 단지를 찾으시군요!`
+    : pri.length ? toks.join(' ') + ' 단지를 찾으시군요!' : '예산에 맞는 단지를 찾았어요';
   const head = (safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
   out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
