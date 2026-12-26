@@ -35,9 +35,9 @@
   .res .k{font-size:13px;opacity:.8;font-weight:700}.res .v{font-size:34px;font-weight:900;margin:2px 0 2px}.res .vs{font-size:13px;opacity:.85;font-weight:700;margin:0 0 10px}
   .re{text-align:center;padding:20px 18px 12px}.re .k{font-size:13px}.re .v{font-size:36px;letter-spacing:-1px}.re .eqs{font-size:13.5px;opacity:.95}.re .eqs b{font-weight:800}.re .eqs small{font-size:12px;opacity:.75}
   .re .sbar{display:flex;height:32px;border-radius:10px;overflow:hidden;margin:14px 0 0;font-size:12px;font-weight:800;text-align:left}.re .sbar div{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}.re .se{background:#3fb68b}.re .sl{flex:1;background:#7c5cff}
-  .re .sbp{display:flex;justify-content:space-between;align-items:flex-start;margin-top:6px}.re .sbp>span{font-size:11.5px;opacity:.75;min-width:34px;line-height:1.3;text-align:left}.re .sbp>span:last-child{text-align:right}
-  .re .pay{font-size:14px;font-weight:700;line-height:1.3;margin-top:2px}.re .pay b{display:inline-block;background:#a51d24;border-radius:8px;padding:2px 9px;font-size:17px;font-weight:900}
-  .re .lock{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:13px;line-height:1.55;text-align:left}.re .lock b{font-weight:900}.re .lock small{display:block;font-size:12px;opacity:.8}
+  .re .sbp{display:flex;justify-content:space-between;align-items:flex-start;margin-top:12px}.re .sbp>span{font-size:11.5px;opacity:.75;min-width:34px;line-height:1.3;text-align:left}.re .sbp>span:last-child{text-align:right}
+  .re .pay{font-size:14px;font-weight:700;line-height:1.3}.re .pay b{display:inline-block;background:#a51d24;border-radius:8px;padding:2px 9px;font-size:17px;font-weight:900}
+  .re .lock{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.55;text-align:left}.re .lock b{font-weight:900}.re .lock small{display:block;font-size:12px;opacity:.8}
   .re .more{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:12.5px;margin-top:8px;padding:4px 8px;cursor:pointer}.re .more i{font-style:normal;display:inline-block;transition:transform .2s}.re .more.on i{transform:rotate(180deg)}
   .re #limBox{text-align:left}.re #limBox[hidden]{display:none}.re .vs{margin-top:8px;font-size:12px;opacity:.75}
   .res .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-top:1px solid rgba(255,255,255,.12)}.res .row b{font-weight:800}
@@ -202,8 +202,8 @@
 
 <div class="pan" id="pan2" hidden>
 <div class="res re">   <!-- 예산 확인 (12.26 시안 E + B 막대): 큰 예산 · 자기자본+대출 막대 · 매달 · 막힌 한도 한 줄 · 자세히 접기 -->
-  <div class="k">내 예산</div><div class="v" id="maxP">-</div>
-  <div class="eqs">자기자본 <b id="rEq"></b> + 대출 <b id="rLoan"></b><small id="rLoanS"></small></div>
+  <div class="k">살 수 있는 집값</div><div class="v" id="maxP">-</div>
+  <div class="eqs" id="rSub"></div>
   <div class="sbar"><div class="se" id="sbE"></div><div class="sl" id="sbL"></div></div><div class="sbp"><span id="sbEp"></span><div class="pay"><span id="rPayL">매달</span> <b id="rPay"></b> 갚아요</div><span id="sbLp"></span></div>
   <div class="lock" id="lock"></div>
   <button type="button" class="more" id="limMore" aria-expanded="false">한도 자세히 보기 <i>⌄</i></button>
@@ -332,11 +332,11 @@ function calc() {
   $('lgD').textContent = Math.round(dsrS) + '%'; $('lgS').textContent = `스트레스 금리 +${R.stress}%p`;
   $('lgC').style.width = Math.min(100, dsrC / RU.dsr * 100) + '%'; $('lgI').style.width = Math.max(0, Math.min(100, dsrS / RU.dsr * 100) - Math.min(100, dsrC / RU.dsr * 100)) + '%';
   $('lgF').innerHTML = V.income > 0 ? (crY > 0 ? `<span class="k c"></span>신용대출 ${Math.round(dsrC)}% <span class="k"></span>주담대 ${Math.round(dsrM)}% · ` : '') + `실제 금리로는 소득의 ${Math.round((pay * 12 + crY) / V.income * 100)}%` : '';
-  $('maxP').textContent = eq <= 0 ? '-' : won(RES.BS);
+  $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.PS);   // 살 수 있는 집값 (12.26 시안 B)
+  $('rSub').textContent = eq <= 0 ? '' : `내 예산 ${won(RES.BS)} − 취득세·수수료 약 ${won(Math.max(0, RES.BS - RES.PS))}`;
   const tot = eq + LS; $('sbE').style.width = (tot > 0 ? eq / tot * 100 : 100) + '%'; $('sbE').textContent = `자기자본 ${won(eq)}`; $('sbL').textContent = LS > 0 ? `대출 ${won(LS)}` : ''; $('sbL').hidden = !(LS > 0);
   $('sbEp').textContent = tot > 0 ? Math.round(eq / tot * 100) + '%' : ''; $('sbLp').textContent = tot > 0 && LS > 0 ? Math.round(LS / tot * 100) + '%' : '';   // 내 예산 = 자기자본 + 고른 대출
-  $('rLoanS').textContent = lp >= 100 ? '' : ` (최대의 ${lp}%)`;
-  $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
+  void cost;
   $('rPayL').textContent = V.method === 'bl' ? '매달 이자' : V.method === 'pr' ? '첫 달' : '매달';
   $('rPay').textContent = won(pay) + '원';
   $('lL').firstChild.textContent = `LTV ${Math.round(ltv * 100)}%`; $('lL').querySelector('b').textContent = won(lims.L);
