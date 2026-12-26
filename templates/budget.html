@@ -117,7 +117,7 @@
   .ai .race div{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;gap:8px;opacity:0;transition:top .28s ease,opacity .3s}.ai .race.on div{opacity:1}
   .ai .race span{width:96px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ai .race s{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.ai .race s i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#a99bff,#fff);transition:width .45s}
-  .ai .race b{width:36px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.ai .race div.top span,.ai .race div.top b{color:#ffd54a}
+  .ai .race b{width:36px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.ai .race div{transition:top .28s ease,opacity .35s,transform .35s}.ai .race div.out{opacity:0!important;transform:translateX(-12px)}.ai .race div.top span,.ai .race div.top b{color:#ffd54a}
   @keyframes fill{to{width:100%}}@keyframes aifill{0%{width:0}46%{width:72%}58%{width:72%}100%{width:100%}}
   @media (prefers-reduced-motion:reduce){.intro li{animation-duration:.01s}.intro .bar i{animation-duration:8.2s}}
 </style>
@@ -364,7 +364,7 @@ async function recommend(go) {
   if (go === 'go') {   // 'AI 분석' 연출 (12.26): 계산은 먼저 끝내고, 실제 숫자로 깔때기(분석 → 예산 안 → 추천) + 성향 점수 순위 경쟁을 6.5초 보여 준 뒤 결과
     clearTimeout(LOADT); anim = ++ANIM;
     out.style.minHeight = '100vh';   // 페이지 끝이라도 분석 영역을 화면 위로 올릴 수 있게 (결과가 나오면 해제)
-    out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="fn"><div>분석한 단지<b>–</b></div><div>예산 안<b>–</b></div><div>추천<b>–</b></div></div><div class="race" id="aiRace"></div><div class="ld" id="aiLd">최근 실거래를 불러오는 중…</div><div class="pg"><i></i></div></div>`;
+    out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span><h3>맞춤 단지를 찾고 있어요</h3><div class="fn"><div>분석한 단지<b>–</b></div><div>예산 안<b>–</b></div><div><span id="aiK">평가 중</span><b>–</b></div></div><div class="race" id="aiRace"></div><div class="ld" id="aiLd">최근 실거래를 불러오는 중…</div><div class="pg"><i></i></div></div>`;
     SHOWN = recKey();
   }
   const d = BUD[V.sido] = BUD[V.sido] || await fetch(`bud/${V.sido}.json?v={{ today }}`).then(r => r.json()).catch(() => null);
@@ -494,24 +494,29 @@ async function recommend(go) {
   const race = (pri.length ? [...inB].sort((x, y) => y.score - x.score) : []).slice(0, 5);
   playAnim(anim, [nA, nB, Math.min(3, ok.length)], race.map(x => [x.a.n, Math.round(x.score)]), () => { out.innerHTML = html; out.style.minHeight = ''; });
 }
-function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 — 다시 누르거나 조건이 바뀌면(ANIM 바뀜) 멈춤
+function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 → 상위 5곳 → 3곳 (12.26) — 다시 누르거나 조건이 바뀌면(ANIM 바뀜) 멈춤
   const box = $('aiBox'); if (!box) return;
   const at = (ms, f) => setTimeout(() => { if (id === ANIM && $('aiBox') === box) f(); }, ms);
-  const fn = [...box.querySelectorAll('.fn div')], b = fn.map(x => x.querySelector('b')), ld = $('aiLd'), rc = $('aiRace');
-  const pg = box.querySelector('.pg i'); pg.style.animation = 'none'; void pg.offsetWidth; pg.style.animation = '';
+  const fn = [...box.querySelectorAll('.fn div')], b = fn.map(x => x.querySelector('b')), ld = $('aiLd'), rc = $('aiRace'), kl = $('aiK');
+  const five = race.length > 3, END = race.length ? 8100 : 5000;
+  const pg = box.querySelector('.pg i'); pg.style.animation = 'none'; void pg.offsetWidth; pg.style.animation = ''; pg.style.animationDuration = END + 'ms';
   const on = k => fn.forEach((x, i) => x.classList.toggle('on', i === k));
-  const cnt = (k, from, to, s, e) => { for (let j = 0; j <= 14; j++) at(s + (e - s) * j / 14, () => { b[k].textContent = Math.round(from + (to - from) * j / 14).toLocaleString() + '곳'; }); };
-  at(0, () => on(0)); cnt(0, 0, N[0], 0, 1500);
+  const cnt = (k, from, to, s, e) => { const n = 30; for (let j = 0; j <= n; j++) { const q = 1 - Math.pow(1 - j / n, 2.2); at(s + (e - s) * j / n, () => { b[k].textContent = Math.round(from + (to - from) * q).toLocaleString() + '곳'; }); } };   // 빠르게 올라가다 끝에서 천천히
+  at(0, () => { on(0); b[0].textContent = '0곳'; }); cnt(0, 0, N[0], 150, 1500);
   at(1600, () => { on(1); ld.textContent = '예산·대출 조건에 맞는 단지 거르는 중…'; }); cnt(1, 0, N[1], 1600, 3000);
-  const T3 = race.length ? 5600 : 3800;
+  const fin = s => { at(s, () => { on(2); ld.textContent = '추천 단지 3곳 고르는 중…'; }); cnt(2, five ? Math.min(5, N[1]) : N[1], N[2], s, s + 400); at(s + 450, () => { kl.textContent = '추천'; }); };
   if (race.length) {
     const R = race.map(([n, v]) => { const el = document.createElement('div'); el.innerHTML = `<span>${n}</span><s><i></i></s><b>0%</b>`; rc.appendChild(el); return { el, v, c: 0 }; });
     const lay = () => [...R].sort((x, y) => y.c - x.c).forEach((x, k) => { x.el.style.top = k * 27 + 'px'; x.el.classList.toggle('top', k === 0 && x.c > 0); });
     at(3100, () => { on(-1); b[2].textContent = N[1].toLocaleString() + '곳'; ld.textContent = '나의 성향 점수 계산 중…'; rc.classList.add('on'); rc.style.height = R.length * 27 + 'px'; lay(); });
     for (let j = 1; j <= 5; j++) at(3100 + j * 480, () => { R.forEach(x => { x.c = j === 5 ? x.v : Math.min(99, Math.round(x.v * j / 5 * (.75 + Math.random() * .5))); x.el.querySelector('i').style.width = x.c + '%'; x.el.querySelector('b').textContent = x.c + '%'; }); lay(); });
-  }
-  at(T3, () => { on(2); ld.textContent = '추천 단지 고르는 중…'; }); cnt(2, N[1], N[2], T3, T3 + 700);
-  LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, 6500);
+    if (five) {   // 상위 5곳 잠깐 → 4·5위가 빠지며 3곳 리스트 잠깐
+      at(5600, () => { on(2); ld.textContent = `성향 상위 ${R.length}곳 추렸어요`; }); cnt(2, N[1], Math.min(5, N[1]), 5600, 6200);
+      at(6900, () => { [...R].sort((x, y) => y.c - x.c).slice(3).forEach(x => x.el.classList.add('out')); rc.style.height = 3 * 27 + 'px'; });
+      fin(6900);
+    } else fin(5600);
+  } else fin(3200);
+  LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, END);
 }
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
