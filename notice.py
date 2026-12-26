@@ -558,12 +558,12 @@ def contract(texts):
         ls = t.splitlines()
         for i, ln in enumerate(ls):
             mc, mm = re.search(r"계약금\s*\(\s*(\d{1,2})\s*%\s*\)", ln), re.search(r"중도금\s*\(\s*(\d{1,2})\s*%\s*\)", ln)
-            if not (mc and mm) or not re.search(r"공급\s*금액|분양\s*가격|분양\s*금액|공급\s*가격", "\n".join(ls[max(0, i - 8): i + 2])):
-                continue
-            c, m = int(mc.group(1)), int(mm.group(1))
             mb = re.search(r"잔금\s*\(\s*(\d{1,2})\s*%\s*\)", ln)
+            if not (mc and (mm or mb)) or not re.search(r"공급\s*금액|분양\s*가격|분양\s*금액|공급\s*가격", "\n".join(ls[max(0, i - 8): i + 2])):
+                continue
+            c, m = int(mc.group(1)), int(mm.group(1)) if mm else 0   # 중도금 없음 = 후분양·준공 후 분양 (계약금 10% · 잔금 90%, 12.27)
             b = int(mb.group(1)) if mb else 100 - c - m
-            if c + m + b != 100 or not (0 < c <= 30 and 20 <= m <= 80):   # 옵션 표(계약금 10% · 중도금 10% · 잔금 80%)는 건너뜀
+            if c + m + b != 100 or not (0 < c <= 30 and (20 <= m <= 80 or (m == 0 and b >= 50))):   # 옵션 표(계약금 10% · 중도금 10% · 잔금 80%)는 건너뜀
                 continue
             hd = "\n".join(ls[i: i + 6])
             mp = [int(x) for x in re.findall(r"\d\s*[회차]\s*\(\s*(\d{1,2})\s*%\s*\)", hd)]
@@ -637,6 +637,7 @@ def air_opts(texts):
         if got:
             return [[q, min(a), max(a)] for q, a in sorted(got.items())]
     return []
+CV = 1   # 계약 조건 읽는 방식 — 올리면 계약 조건을 못 읽은 단지만 다시 (1: 중도금 없는 표 · pdfplumber 로 못 읽으면 pypdfium2 글자로 한 번 더, 12.27)
 X_BUDGET = [40]   # 한 번 실행에 새로 읽을 공고문 수 — subscr.build 가 시도마다 SUBINFO_MAX(12)로 다시 채움
 _NEG = re.compile(r"^[^.\n]{0,15}(?:아님|아니|않|불가|미적용|제외)")
 
@@ -659,12 +660,12 @@ def extra(house, link, cache, today):
     """청약 상세용 {bal: 타입별 확장비(만원) 또는 {_in:1}, mid: 중도금 조건} — cache: {주택관리번호: {...}}"""
     hid = house["id"]
     c = cache.get(hid)
-    if c and c.get("v") == XV and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < 14):
+    if c and c.get("v") == XV and (c.get("ct") or c.get("cv") == CV or not c.get("ok")) and (c.get("ok") or (today - datetime.strptime(c["date"], "%Y%m%d")).days < 14):
         return c
     if not link or X_BUDGET[0] <= 0 or not house.get("types") or len(house["types"][0]) < 5:
         return c or {}
     X_BUDGET[0] -= 1
-    out = {"v": XV, "date": today.strftime("%Y%m%d"), "ok": False}
+    out = {"v": XV, "cv": CV, "date": today.strftime("%Y%m%d"), "ok": False}
     try:
         s = requests.Session()
         s.headers.update(UA)
@@ -679,7 +680,7 @@ def extra(house, link, cache, today):
             m = re.search(r"공급\s*규모[^\n]*?총\s*([\d,]+)\s*세대", whole)
             if m and 0 < _int(m.group(1)) <= 20000:
                 out["total"] = _int(m.group(1))   # 단지 전체 (조합원·보류지·임대 포함)
-            ct = contract(texts)
+            ct = contract(texts) or contract(pdf_texts(r.content, BAL_PAGES))   # pdfplumber 가 머리글 칸을 여러 줄로 나누는 공고문 (e편한세상 센텀 리버루체)
             if ct:
                 out["ct"] = ct
             air = air_opts(texts)
