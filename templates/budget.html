@@ -570,6 +570,7 @@ function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 →
 }
 // ── 추천 결과 이미지 공유 (12.26): ① AI 성향 분석 + 내가 고른 성향 ② ~ ④ 추천 단지 3곳 — 4장, 맨 아래 날짜 · 주소
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+const pillFix = doc => doc.querySelectorAll('.tyb').forEach(e => { e.style.display = 'inline-block'; e.style.height = '18px'; e.style.lineHeight = '18px'; e.style.padding = '0 8px'; e.style.verticalAlign = 'middle'; });   // html2canvas 는 inline-flex 가운데 정렬을 못 따라가 글자가 아래로 처짐
 async function snap(el, fix) {   // 요소 하나 → 캔버스 (화면 폭 그대로, 2배)
   return html2canvas(el, { scale: 2, backgroundColor: null, useCORS: true, scrollX: 0, scrollY: -window.scrollY, onclone: doc => { if (fix) fix(doc); } });
 }
@@ -591,7 +592,7 @@ function shareFilesP() {
     await loadH2C(); if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const ai = $('aiBox'), cards = [...document.querySelectorAll('#out > a.rc')].slice(0, 3);
     const f = [await sheet([await snap(ai)], `AI단지추천_1_성향분석_${KST}.png`)];
-    for (let i = 0; i < cards.length; i++) f.push(await sheet([await snap(cards[i])], `AI단지추천_${i + 2}_추천${i + 1}_${KST}.png`));
+    for (let i = 0; i < cards.length; i++) f.push(await sheet([await snap(cards[i], pillFix)], `AI단지추천_${i + 2}_추천${i + 1}_${KST}.png`));
     return f;
   })().catch(e => { SHF = null; throw e; });
   return SHF;
