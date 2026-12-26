@@ -76,6 +76,7 @@
   .lr #lpMax{flex:none;height:32px;padding:0 14px;border-radius:999px;border:1.5px solid var(--vio);background:#fff;color:var(--vio);font-size:13px;font-weight:800;cursor:pointer}.lr #lpMax.on{background:var(--vio);color:#fff}
   .lr .lsc{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:600;margin:6px 70px 0 0}
   .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}
+  .regb{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 4px;background:#fff4f1;border:1px solid #f6d3ca;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#7a3b2e}.regb b{color:#c2410c;font-weight:800}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
   .shb{flex:none;display:grid;place-items:center;width:44px;height:28px;border-radius:999px;border:1px solid #dcd3fb;background:#fff;color:var(--vio2);cursor:pointer;box-shadow:0 2px 6px rgba(90,70,230,.12)}.shb svg{width:16px;height:16px}.shb:disabled{opacity:.5}
@@ -456,7 +457,11 @@ async function recommend(go) {
   const top = Math.max(0, ...inB.map(x => x.score));
   const cut = pri.length ? Math.max(35, top * .6) : 0;
   const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
-  const over = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000).sort((x, y) => y.score - x.score).slice(0, 2);   // 조금만 더 보태면: 예산보다 5천만원 안쪽으로 넘는 단지 2곳 (12.26)   // 조금만 더 보태면: 2곳
+  // 대출 규제 (12.26): 집값이 상한 구간 경계(규제지역 15억·25억)를 넘으면 대출 한도가 줄어 조금만 보태도 못 삼 → 추천에서 빼고 배너로 알림
+  const capB = capFor(RES.region, maxP), regCut = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000 && capFor(RES.region, x.p) < capB);
+  const bnd = regCut.length ? RU.regions[RES.region].cap.find(c => maxP <= c[0]) : null;
+  const ban = bnd ? `<div class="regb">🚫 <span><b>${RU.regions[RES.region].name}은 집값 ${won(bnd[0])}을 넘으면 대출 한도가 ${won(bnd[1])} → ${won(capFor(RES.region, bnd[0] + 1))}으로 줄어요.</b> 예산을 조금 넘는 ${won(bnd[0])} 초과 단지 ${regCut.length}곳은 대출 규제로 살 수 없어 추천에서 뺐어요.</span></div>` : '';
+  const over = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000 && capFor(RES.region, x.p) >= capB).sort((x, y) => y.score - x.score).slice(0, 2);   // 조금만 더 보태면: 예산보다 5천만원 안쪽으로 넘는 단지 2곳 (12.26)   // 조금만 더 보태면: 2곳
   const fact = (x, k) => {   // 추천 이유 한 조각
     const a = x.a;
     if (k === 'work') return x.wk == null ? '' : `${work.n}까지 <em>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</em>`;
@@ -508,7 +513,7 @@ async function recommend(go) {
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${nB.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 3).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
     + (ok.length ? `<div class="sub subr"><span>${over.length ? '조금만 더 보태면 <small>최대 +5천만원</small>' : ''}</span><button type="button" class="shb" id="aiShare" aria-label="추천 결과 이미지 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div>` : '')
-    + over.map(x => card(x, '+')).join('');
+    + over.map(x => card(x, '+')).join('') + ban;
   SHF = null;   // 공유 이미지는 새 결과로 다시 만듦
   if (!anim) { out.innerHTML = html; return; }
   const race = (pri.length ? [...inB].sort((x, y) => y.score - x.score) : []).slice(0, 5);
