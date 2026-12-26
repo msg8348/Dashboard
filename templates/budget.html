@@ -524,23 +524,20 @@ function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 →
   } else fin(3200);
   LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, END);
 }
-// ── 추천 결과 이미지 공유 (12.26): ① AI 성향 분석 + 내가 고른 성향 ② ~ ④ 추천 단지 3곳 — 4장, 맨 아래 출처
+// ── 추천 결과 이미지 공유 (12.26): ① AI 성향 분석 + 내가 고른 성향 ② ~ ④ 추천 단지 3곳 — 4장, 맨 아래 날짜 · 주소
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-const SRC = '출처: 국토교통부 실거래가 · 학교알리미 · 카카오맵 · 옆집얼마 AI단지추천';
 async function snap(el, hide) {   // 요소 하나 → 캔버스 (화면 폭 그대로, 2배)
   return html2canvas(el, { scale: 2, backgroundColor: null, useCORS: true, scrollX: 0, scrollY: -window.scrollY,
     onclone: doc => { (hide || []).forEach(q => doc.querySelectorAll(q).forEach(n => { n.style.display = 'none'; })); } });
 }
-function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이고 맨 아래 출처 줄 → PNG 파일
-  const P = 28, G = 20, W = Math.max(...cs.map(c => c.width)) + P * 2, FH = 92;
+function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이고 맨 아래 날짜 · 주소 한 줄 → PNG 파일
+  const P = 28, G = 20, W = Math.max(...cs.map(c => c.width)) + P * 2, FH = 64;
   const H = P + cs.reduce((a, c) => a + c.height, 0) + G * (cs.length - 1) + FH;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'); x.fillStyle = '#eef1f4'; x.fillRect(0, 0, W, H);
   let y = P; cs.forEach(c => { x.drawImage(c, (W - c.width) / 2, y); y += c.height + G; });
-  y = H - FH + 26; x.textBaseline = 'top';
-  x.fillStyle = '#8a94a3'; x.font = "600 22px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.fillText(SRC, P + 6, y);
-  x.fillStyle = '#2b3a67'; x.font = "800 22px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.textAlign = 'right'; x.fillText('nextdoorprice.com', W - P - 6, y + 32);
-  x.textAlign = 'left'; x.fillStyle = '#a0a8b5'; x.font = "500 20px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.fillText(`${KST.slice(2, 4)}.${KST.slice(4, 6)}.${KST.slice(6)} 기준 · 참고용`, P + 6, y + 34);
+  x.textBaseline = 'middle'; x.fillStyle = '#8a94a3'; x.font = "500 22px Pretendard, 'Apple SD Gothic Neo', sans-serif";
+  x.fillText(`${KST.slice(2, 4)}.${KST.slice(4, 6)}.${KST.slice(6)} · nextdoorprice.com`, P + 6, H - FH / 2 - 4);   // 맨 아래 한 줄: 날짜 · 주소 (12.26)
   return new Promise(r => cv.toBlob(b => r(new File([b], name, { type: 'image/png' })), 'image/png'));
 }
 const KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
