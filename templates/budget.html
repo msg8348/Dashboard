@@ -63,6 +63,7 @@
   .ai h3{font-size:18px;font-weight:900;margin:9px 0 6px;line-height:1.35}
   .ai p{font-size:13px;line-height:1.6;opacity:.92}
   .ai .kw{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.ai .kw i{font-style:normal;font-size:12px;font-weight:800;background:#fff;color:var(--vio2);border-radius:8px;padding:4px 8px}.ai .kw i b{color:#a08af0;margin-right:3px}
+  .ai .pl{margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:11px 14px 8px}.ai .pl h4{font-size:12.5px;font-weight:800;opacity:.85;margin:0 0 4px}.ai .pl div{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;padding:4px 0}.ai .pl i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#5b3fd6;font-style:normal;font-size:11.5px;font-weight:900;flex:none}   /* 공유 이미지 전용 */
   .ai .stat{display:flex;gap:6px;margin-top:10px}.ai .stat div{flex:1;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 9px;font-size:11px}.ai .stat b{display:block;font-size:15px;margin-top:1px}
   .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
   .gap8{height:8px}
@@ -526,9 +527,17 @@ function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 →
 }
 // ── 추천 결과 이미지 공유 (12.26): ① AI 성향 분석 + 내가 고른 성향 ② ~ ④ 추천 단지 3곳 — 4장, 맨 아래 날짜 · 주소
 const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-async function snap(el, hide) {   // 요소 하나 → 캔버스 (화면 폭 그대로, 2배)
-  return html2canvas(el, { scale: 2, backgroundColor: null, useCORS: true, scrollX: 0, scrollY: -window.scrollY,
-    onclone: doc => { (hide || []).forEach(q => doc.querySelectorAll(q).forEach(n => { n.style.display = 'none'; })); } });
+async function snap(el, fix) {   // 요소 하나 → 캔버스 (화면 폭 그대로, 2배). fix: 복제본만 고치기
+  return html2canvas(el, { scale: 2, backgroundColor: null, useCORS: true, scrollX: 0, scrollY: -window.scrollY, onclone: doc => { if (fix) fix(doc); } });
+}
+function priList(doc) {   // 공유 1장째: AI 박스의 성향 칩 대신, 고른 성향 문장을 중요한 순서대로 박스 안에 (12.26 시안 D)
+  const b = doc.getElementById('aiBox'), kw = b && b.querySelector('.kw'), st = b && b.querySelector('.stat');
+  if (!st || !(V.pri || []).length) return;
+  if (kw) kw.remove();
+  const rows = V.pri.map((k, i) => { const o = document.querySelector(`#pri .o[data-k="${k}"]`); if (!o) return '';
+    return `<div><i>${i + 1}</i>${o.querySelector('.ic').textContent} ${o.querySelector('.tx').firstChild.textContent.trim()}</div>`; }).join('');
+  const d = doc.createElement('div'); d.className = 'pl'; d.innerHTML = `<h4>내가 원하는 단지의 중요도 순위</h4>${rows}`;
+  st.before(d);
 }
 function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이고 맨 아래 날짜 · 주소 한 줄 → PNG 파일
   const P = 28, G = 20, W = Math.max(...cs.map(c => c.width)) + P * 2, FH = 64;
@@ -546,8 +555,8 @@ function shareFilesP() {
   if (SHF) return SHF;
   SHF = (async () => {
     await loadH2C(); if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const ai = $('aiBox'), pr = $('pri').closest('.sec'), cards = [...document.querySelectorAll('#out > a.rc')].slice(0, 3);
-    const f = [await sheet([await snap(ai), await snap(pr, ['#aigo'])], `AI단지추천_1_성향분석_${KST}.png`)];
+    const ai = $('aiBox'), cards = [...document.querySelectorAll('#out > a.rc')].slice(0, 3);
+    const f = [await sheet([await snap(ai, priList)], `AI단지추천_1_성향분석_${KST}.png`)];
     for (let i = 0; i < cards.length; i++) f.push(await sheet([await snap(cards[i])], `AI단지추천_${i + 2}_추천${i + 1}_${KST}.png`));
     return f;
   })().catch(e => { SHF = null; throw e; });
