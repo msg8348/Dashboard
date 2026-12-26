@@ -537,7 +537,7 @@ function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이�
   const x = cv.getContext('2d'); x.fillStyle = '#eef1f4'; x.fillRect(0, 0, W, H);
   let y = P; cs.forEach(c => { x.drawImage(c, (W - c.width) / 2, y); y += c.height + G; });
   x.textBaseline = 'middle'; x.fillStyle = '#8a94a3'; x.font = "500 22px Pretendard, 'Apple SD Gothic Neo', sans-serif";
-  x.fillText(`${KST.slice(2, 4)}.${KST.slice(4, 6)}.${KST.slice(6)} · nextdoorprice.com`, P + 6, H - FH / 2 - 4);   // 맨 아래 한 줄: 날짜 · 주소 (12.26)
+  x.textAlign = 'center'; x.fillText(`${KST.slice(2, 4)}.${KST.slice(4, 6)}.${KST.slice(6)} · 옆집얼마 nextdoorprice.com`, W / 2, H - FH / 2 - 4);   // 맨 아래 한 줄: 날짜 · 주소 (12.26)
   return new Promise(r => cv.toBlob(b => r(new File([b], name, { type: 'image/png' })), 'image/png'));
 }
 const KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
