@@ -479,7 +479,7 @@ async function recommend(go) {
   const head = (safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
   out.innerHTML = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
-      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 취득세·중개수수료까지 더한 총액이 예산 ${won(lowB)}~${won(maxB)} 안인 단지 중에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(3, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${pri.includes('acad') ? (spMode ? ' 학군은 중학교 특목·자사고 진학률(학교알리미)로 비교했어요.' : ' 학군은 반경 500m 학원 수로 비교했어요.') : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 취득세·중개수수료까지 더한 총액이 예산 ${won(lowB)}~${won(maxB)} 안인 단지 중에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(3, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${inB.length.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 3).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
