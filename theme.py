@@ -363,13 +363,32 @@ def postprocess(html, av=""):
     return STYLE.sub(lambda m: m.group(1) + m.group(2) + page_dark(m.group(2)) + m.group(3), html)
 
 
+UI_SKIP = {"apt.html", "pre.html"}   # 단지·분양권 페이지(R2) — 빠른 배포 대상 아님 (수만 개)
+UI_REC = []   # 화면 빠른 배포용 기록: (템플릿 이름, 출력 md5, 넘긴 값 pickle) — UI_SNAP=1 일 때만 (tools/ui_fast.py)
+
+
+def _record(name, ctx, html):
+    import hashlib
+    import pickle
+    try:
+        blob = pickle.dumps(ctx, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception:
+        return
+    if len(blob) < 80_000_000:
+        UI_REC.append((name, hashlib.md5(html.encode("utf-8")).hexdigest(), blob))
+
+
 def install(env, av=""):
     """jinja 환경의 모든 템플릿 출력에 다크 모드를 붙인다."""
     base = env.template_class
+    snap = os.environ.get("UI_SNAP") == "1"
 
     class T(base):
         def render(self, *a, **k):
-            return postprocess(super().render(*a, **k), av)
+            html = postprocess(super().render(*a, **k), av)
+            if snap and self.name not in UI_SKIP:
+                _record(self.name, dict(*a, **k), html)
+            return html
 
     env.template_class = T
     return env

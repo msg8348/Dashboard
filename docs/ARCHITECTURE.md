@@ -107,9 +107,15 @@ nextdoorprice.com — 국토교통부 아파트 실거래가를 매일 정리해
 
 ## 배포·운영 규칙
 
-- 화면만 고친 수동 배포는 Dashboard.yml `fetch: false` (국토부 수집은 평일 자동 실행에만).
+- **화면 빠른 배포 (UI.yml · 3~5분, 12.27~):** `templates/**` · `static/**` · `theme.py` 가 main 에 들어오면 자동. 마지막 전체 배포가 남긴 저장본(정적 사이트 + 페이지별 넘긴 값, R2 비공개 `ui/snap.tar`)을 받아 지금 템플릿으로 다시 그려 Pages 에 올림 (`tools/ui_fast.py`). 데이터는 마지막 전체 배포 그대로.
+  - 반영 안 되는 것 → 전체 배포 필요: 단지·분양권 페이지 틀(`apt.html` · `pre.html`), 파이썬 코드(national.py 등), 데이터. 단, js·css 는 단지·분양권 페이지에도 바로 반영(av.txt).
+  - 전체 배포가 돌거나 기다리는 중이면 UI.yml 은 건너뜀 → 그 전체 배포가 끝날 때 최신 main 의 화면 수정을 따라잡아 한 번 더 올림 (겹치지 않게).
+- 파이썬·데이터·apt.html·pre.html 을 고친 수동 배포는 Dashboard.yml `fetch: false` (국토부 수집은 평일 자동 실행에만).
+- **비용 규칙 (12.27~, 비공개 전환 대비):**
+  1. 모아서 배포 — 화면 수정은 UI.yml 이 자동이라 전체 배포를 돌리지 않음. 전체 배포가 필요한 수정은 모아서 하루 1~2번, 가능하면 정기 실행(05·07·11시)에 실어 보냄.
+  2. 겹치지 않게 — Dashboard.yml 이 돌거나 기다리는 중이면 새로 실행하지 않음 (기다리던 실행이 취소돼 시간이 버려짐). 정기 실행 30분 전부터도 수동 실행 안 함.
 - 카페 공유 도우미(`templates/kshare.html`)만 고쳤으면 전체 배포 불필요: main 에 들어가면 **Kshare.yml 이 1~2분에 자동 반영** (R2 `pages/ks/{해시}.html` 만 바꿈 · 숨은 주소엔 불러오는 껍데기만 있음). 껍데기·지역 목록은 전체 배포(national.py → cf_split)가 만듦.
-- Dashboard.yml 은 한 번에 하나(`concurrency: pages`). 빌드 약 45~50분. 새 요청이 오면 대기 중인 이전 요청은 취소됨.
+- Dashboard.yml 은 한 번에 하나(`concurrency: pages`). 빌드 약 60~70분. 새 요청이 오면 대기 중인 이전 요청은 취소됨.
 - Worker 들(push·stats)은 해당 폴더가 main 에 들어오면 각자 워크플로로 몇 분 안에 배포.
 - 저장소는 공개 → 키·비밀 주소는 GitHub Secrets / Cloudflare 에만. 로그에 찍지 않음.
 - 네이버 부동산 등은 링크만 (수집 안 함).

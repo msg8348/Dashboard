@@ -1,0 +1,71 @@
+name: UI
+
+# 화면 빠른 배포 (3~5분) — 템플릿·JS·CSS 만 고쳤을 때 전체 배포(Dashboard.yml · 약 70분) 없이 바로 반영
+# 마지막 전체 배포가 남긴 저장본(정적 사이트 + 페이지별 넘긴 값)을 받아 지금 템플릿으로 다시 그림 (tools/ui_fast.py)
+# 반영 안 되는 것: 단지·분양권 페이지 틀(apt.html · pre.html), 파이썬 코드, 데이터 → 전체 배포 필요 (js·css 는 단지 페이지에도 반영됨)
+# 전체 배포가 돌고 있거나 기다리는 중이면 아무것도 안 함 — 전체 배포가 끝날 때 최신 main 의 화면을 따라잡아 올림 (Dashboard.yml)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'templates/**'
+      - 'static/**'
+      - 'theme.py'
+      - '!templates/kshare.html'   # Kshare.yml 이 따로
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: 'ui'
+  cancel-in-progress: true   # 연달아 고치면 마지막 것만
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 전체 배포가 돌고 있으면 건너뜀 (끝날 때 따라잡음)
+        id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          for s in in_progress queued waiting pending requested; do
+            c=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/Dashboard.yml/runs?status=$s&per_page=1" --jq '.total_count' || echo 0)
+            n=$((n + c))
+          done
+          if [ "$n" -gt 0 ]; then echo "⏳ 전체 배포 진행·대기 중 — 그 실행이 끝날 때 이 화면 수정도 같이 올림"; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.busy.outputs.skip != 'true'
+      - uses: actions/setup-python@v5
+        if: steps.busy.outputs.skip != 'true'
+        with:
+          python-version: '3.10'
+      - if: steps.busy.outputs.skip != 'true'
+        run: pip install -q jinja2 boto3 requests
+
+      - name: 저장본 받아 지금 템플릿으로 다시 그리기
+        if: steps.busy.outputs.skip != 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python tools/ui_fast.py render cfsite
+
+      - name: 스크립트 문법 검사 (오류가 있으면 배포 안 함)
+        if: steps.busy.outputs.skip != 'true'
+        run: python tools/js_check.py cfsite
+
+      - name: Cloudflare Pages 배포
+        if: steps.busy.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          cd cloudflare/pages
+          for i in 1 2 3; do npx --yes wrangler@3.114.0 pages deploy --project-name nextdoorprice --branch main --commit-dirty=true && exit 0; sleep 20; done
+          exit 1
