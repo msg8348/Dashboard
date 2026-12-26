@@ -67,6 +67,15 @@
   .ai .stat{display:flex;gap:6px;margin-top:10px}.ai .stat div{flex:1;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 9px;font-size:11px}.ai .stat b{display:block;font-size:15px;margin-top:1px}
   .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
   .gap8{height:8px}
+  .lr{background:#f7f5ff;border:1.5px solid #e2dafc;border-radius:16px;padding:14px 16px 12px;margin-top:8px}
+  .lr .lt{display:flex;align-items:baseline;gap:8px}.lr .lt span{font-size:13px;font-weight:700;color:var(--ink-2)}.lr .lt b{font-size:22px;font-weight:900;color:var(--vio2);letter-spacing:-.5px}.lr .lt em{font-style:normal;font-size:12px;font-weight:800;color:var(--vio);background:#ebe5ff;border-radius:999px;padding:2px 8px}
+  .lr .lrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .lr input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--vio) var(--p,100%),#e3e0ef var(--p,100%));outline:0;margin:0}
+  .lr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--vio);box-shadow:0 2px 6px rgba(80,60,200,.3)}
+  .lr input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--vio)}
+  .lr #lpMax{flex:none;height:32px;padding:0 14px;border-radius:999px;border:1.5px solid var(--vio);background:#fff;color:var(--vio);font-size:13px;font-weight:800;cursor:pointer}.lr #lpMax.on{background:var(--vio);color:#fff}
+  .lr .lsc{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:600;margin:6px 70px 0 0}
+  .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
   .shb{flex:none;display:grid;place-items:center;width:44px;height:28px;border-radius:999px;border:1px solid #dcd3fb;background:#fff;color:var(--vio2);cursor:pointer;box-shadow:0 2px 6px rgba(90,70,230,.12)}.shb svg{width:16px;height:16px}.shb:disabled{opacity:.5}
@@ -172,22 +181,23 @@
   <div class="rhelp" id="rateHelp" hidden>한국은행이 매달 발표하는 <b>예금은행 주택담보대출 평균 금리(신규 취급)</b>예요. 이 통계는 보통 <b>다음 달 하순</b>에 발표돼서{% if mort.m %}, 지금은 <b>{{ mort.m[4:6]|int }}월</b> 금리가 가장 최신이에요. {{ mort.m[4:6]|int % 12 + 1 }}월 금리는 {{ (mort.m[4:6]|int + 1) % 12 + 1 }}월 하순에 나올 예정이에요{% endif %}. 새 금리가 나오면 자동으로 바뀌어요.</div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
   <div class="f"><span class="l">상환 방식</span><span class="seg" id="method"><button type="button" data-v="eq">원리금균등</button><button type="button" data-v="pr">원금균등</button><button type="button" data-v="bl">만기일시</button></span></div>
-  <div class="sh" style="margin-top:18px">대출은 어떻게 생각하세요?</div>
-  <div class="q inv" id="inv">
-<div class="o" data-v="agg"><button type="button" class="r"><span class="ic">🚀</span><span class="tx">대출에 거부감이 없고<br>적극적인 투자 지향이에요<small>최대 예산 그대로</small></span><em>✓</em></button></div>
-<div class="o" data-v="safe"><button type="button" class="r"><span class="ic">🛡️</span><span class="tx">대출은 부담 없는 선에서<br>안정적인 게 좋아요<small>월 상환액 소득의 30%·LTV 50% 이내로 예산 축소</small></span><em>✓</em></button></div>
+  <div class="sh" style="margin-top:18px">대출은 얼마나 받을까요?</div>
+  <div class="lr" id="lr">   <!-- 대출 범위 슬라이더 (12.26): 0 ~ 최대 대출, 오른쪽 '최대' 버튼 -->
+    <div class="lt"><span>대출</span><b id="lrV">-</b><em id="lrP"></em></div>
+    <div class="lrow"><input type="range" id="lp" min="0" max="100" step="5" aria-label="대출 범위"><button type="button" id="lpMax">최대</button></div>
+    <div class="lsc"><span>대출 없이</span><span>최대 대출</span></div>
+    <div class="ls" id="lrS"></div>
   </div>
   <button type="button" class="go" data-next="2">예산 확인하기</button>
 </div></div>
 
 <div class="pan" id="pan2" hidden>
 <div class="res">
-  <div class="k">최대 예산 (자기자본 + 대출)</div><div class="v" id="maxP">-</div><div class="vs" id="maxPs">취득세·중개수수료 등은 단지마다 따로 계산해 추천에 반영해요</div>
+  <div class="k">내 예산 (자기자본 + 대출)</div><div class="v" id="maxP">-</div><div class="vs" id="maxPs">취득세·중개수수료 등은 단지마다 따로 계산해 추천에 반영해요</div>
   <div class="row"><span>자기자본</span><b id="rEq"></b></div>
-  <div class="row"><span>최대 대출</span><b id="rLoan"></b></div>
+  <div class="row"><span>대출<small id="rLoanS"></small></span><b id="rLoan"></b></div>
   <div class="row"><span id="rPayL">월 상환액 (첫 달)</span><b id="rPay"></b></div>
   <div class="lim"><div id="lL">LTV<b></b></div><div id="lD">DSR {{ rules.dsr }}%<b></b></div><div id="lC">금액 상한<b></b></div></div>
-  <div class="row safe"><span>🛡️ 안정형 예산<small id="rSafeS">월 상환 소득의 30%·LTV 50% 이내</small></span><b id="rSafe"></b></div>
   <div class="why" id="why"></div>
 </div>
 <div class="gorow"><button type="button" class="sv" id="budSave">조건 저장하기</button><button type="button" class="go" data-next="3">다음 · 추천 단지 보기</button></div>
@@ -289,21 +299,23 @@ function calc() {
   const P = Math.floor(lo / 100) * 100, L = loanAt(P), cost = buyCost(P, first);
   const lims = { L: P * ltv, D: dl, C: capFor(V.region, P) };
   const bind = L >= lims.D - 1 ? 'D' : L >= lims.C - 1 ? 'C' : 'L';
-  // 안정형: 월 상환액(실제 금리)이 소득의 30% 이하 · LTV 50% 이하
-  const SAFE_DSR = 30, SAFE_LTV = .5;
-  const ltvS = Math.min(ltv, SAFE_LTV), dlS = Math.min(dl, dsrLoan(V.income, V.other, r, y, V.method, SAFE_DSR));
+  // 대출 범위 (12.26): 슬라이더 V.lp% — 최대 대출의 V.lp% 까지만 받음. 예산·추천은 이 대출 기준
+  if (!(V.lp >= 0 && V.lp <= 100)) V.lp = V.inv === 'safe' ? 60 : 100;   // 대출 범위 % (예전 '안정형' 저장값 → 60%)
+  const lp = V.lp, Lc = Math.round(L * lp / 100), ltvS = ltv, dlS = Math.min(dl, Lc);
   const loanS = p => Math.min(p * ltvS, capFor(V.region, p), dlS);
   lo = 0; hi = 1000000;
   for (let k = 0; k < 60; k++) { const p = (lo + hi) / 2; (eq + loanS(p) - buyCost(p, first) >= p) ? lo = p : hi = p; }
-  const PS = Math.floor(lo / 100) * 100;
-  RES = { P, B: eq + L, BS: eq + loanS(PS), L, eq, first, r, y, m: V.method, ltv, dl, region: V.region, PS, LS: loanS(PS), ltvS, dlS };
-  $('rSafe').textContent = eq <= 0 ? '-' : won(RES.BS);   // 안정형: 자기자본 + 안정형 대출
-  $('maxP').closest('.res').querySelector('.row.safe').classList.toggle('sel', V.inv === 'safe');
-  $('rSafeS').textContent = `대출 ${won(loanS(PS))} · 월 상환 소득의 30%·LTV 50% 이내`;
-  $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.B);   // 최대 예산 = 자기자본 + 최대 대출 (비용은 단지별로, 12.26)
-  $('rEq').textContent = won(eq); $('rLoan').textContent = won(L); void cost;
+  const PS = lp >= 100 ? P : Math.floor(lo / 100) * 100, LS = lp >= 100 ? L : loanS(PS);
+  RES = { P, B: eq + L, BS: eq + LS, L, eq, first, r, y, m: V.method, ltv, dl, region: V.region, PS, LS, ltvS, dlS, lp };
+  const pay = firstPay(LS, r, y, V.method);
+  $('lp').value = lp; $('lp').style.setProperty('--p', lp + '%'); $('lpMax').classList.toggle('on', lp >= 100);
+  $('lrV').textContent = LS > 0 ? won(LS) : '없음'; $('lrP').textContent = `최대의 ${lp}%`; $('lrP').hidden = lp >= 100;
+  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b> · ${V.method === 'bl' ? '월 이자' : '월 상환 첫 달'} <b>${won(pay)}원</b>${V.income > 0 ? ` · 소득의 ${Math.round(pay * 12 / V.income * 100)}%` : ''}`;
+  $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
+  $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
+  $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
   $('rPayL').textContent = V.method === 'bl' ? '월 이자' : '월 상환액 (첫 달)';
-  $('rPay').textContent = won(firstPay(L, r, y, V.method)) + '원';
+  $('rPay').textContent = won(pay) + '원';
   $('lL').firstChild.textContent = `LTV ${Math.round(ltv * 100)}%`; $('lL').querySelector('b').textContent = won(lims.L);
   $('lD').querySelector('b').textContent = won(lims.D);
   $('lC').querySelector('b').textContent = isFinite(lims.C) ? won(lims.C) : '없음';
@@ -361,7 +373,7 @@ function paintWork(d) {
   $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
 }
 let SHOWN = '', LOADT = null, ANIM = 0;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
-const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.inv, V.acb]);
+const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.lp, V.acb]);
 async function recommend(go) {
   const out = $('out');
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
@@ -384,7 +396,7 @@ async function recommend(go) {
   paintWork(d);
   if (SHOWN !== recKey()) { if (SHOWN) { SHOWN = ''; $('aigo').textContent = '✨ 바뀐 조건으로 다시 추천 받기'; } out.innerHTML = ''; return; }
   $('aigo').textContent = '✨ AI 맞춤 추천 받기';
-  const safe = V.inv === 'safe';
+  const safe = RES.lp < 100;   // 대출을 최대보다 적게 고름
   const maxP = safe ? RES.PS : RES.P;
   const TX = p => buyCost(p, RES.first), maxB = safe ? RES.BS : RES.B;   // 단지별 총 필요 금액(집값 + 취득세·중개수수료·등기) ≤ 최대 예산(자기자본 + 대출)
   const sorted = k => d.a.map(a => a[k]).filter(v => v != null).sort((x, y) => x - y);
@@ -487,10 +499,10 @@ async function recommend(go) {
   const toks = pri.filter(k => k !== 'work').map(k => QT[k]).slice(0, work ? 2 : 3);
   const head0 = work ? `${work.n} 출퇴근이 편한${toks.length ? '<br>' + toks.join(' ') : ''} 단지를 찾으시군요!`
     : pri.length ? toks.join(' ') + ' 단지를 찾으시군요!' : '예산에 맞는 단지를 찾았어요';
-  const head = (safe ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
+  const head = (safe && RES.lp <= 60 ? head0.replace(/ 단지를/, ' 대출 부담 적은 단지를') : head0).replace('대단지 단지를', '대단지를');
   const html = `<div class="ai" id="aiBox"><span class="tg">✨ AI 성향 분석</span>
       <h3>${head}</h3>
-      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 취득세·중개수수료까지 더한 총액이 예산 ${won(lowB)}~${won(maxB)} 안인 단지 중에서${safe ? ' (🛡️ 안정형: 월 상환액 소득의 30%·LTV 50% 이내)' : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(3, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
+      <p>${gl} ${tyL} 단지 <b>${nA.toLocaleString()}곳</b>의 최근 실거래${pri.length ? `와 고른 성향 ${pri.length}가지` : ''}를 비교해, 취득세·중개수수료까지 더한 총액이 예산 ${won(lowB)}~${won(maxB)} 안인 단지 중에서${safe ? ` (대출 최대의 ${RES.lp}%)` : ''} ${pri.length ? '성향에 가장 잘 맞는' : '예산에 가까운'} ${Math.min(3, ok.length)}곳을 골랐어요.${wide ? ' 예산 −1억 안에는 거래가 적어 범위를 넓혔어요.' : ''}${V.where === 'work' && !work ? ' 직장 위치를 고르면 직장 가까운 단지 중에서 찾아요.' : ''}</p>
       ${pri.length ? `<div class="pl"><h4>내가 원하는 단지의 중요도 순위</h4>${pri.map((k, i) => { const o = document.querySelector(`#pri .o[data-k="${k}"]`);
         return `<div><i>${i + 1}</i>${o ? o.querySelector('.ic').textContent + ' ' + o.querySelector('.tx').firstChild.textContent.trim() : '🏢 ' + QL[k]}</div>`; }).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${nB.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
@@ -622,11 +634,8 @@ const toBox = () => {   // 분석 영역을 화면 위(고정된 메뉴·단계 
   window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + scrollY - top - 8), behavior: 'smooth' });
 };
 $('aigo').onclick = () => { recommend('go'); setTimeout(toBox, 30); setTimeout(toBox, 450); };
-const invEl = $('inv');   // 대출 성향: 적극(최대 예산) / 안정(월 상환 소득 30%·LTV 50%)
-if (V.inv !== 'safe') V.inv = 'agg';
-function paintInv() { invEl.querySelectorAll('.o').forEach(o => o.classList.toggle('on', o.dataset.v === V.inv)); }
-invEl.onclick = e => { const b = e.target.closest('.o'); if (!b) return; V.inv = b.dataset.v; paintInv(); calc(); };
-paintInv();
+$('lp').oninput = e => { V.lp = +e.target.value; calc(); };
+$('lpMax').onclick = () => { V.lp = 100; calc(); };
 // 위쪽 탭: 1 내 자금 · 2 내 소득·대출 · 3 예산 확인 · 4 결과 확인 (마지막 탭 기억)
 function setTab(t, scroll) {
   V.tab = t; try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {}
