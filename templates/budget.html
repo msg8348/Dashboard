@@ -313,7 +313,7 @@ function calc() {
   $('lp').value = lp; $('lp').style.setProperty('--p', lp + '%'); $('lpMax').classList.toggle('on', lp >= 100);
   $('lrV').textContent = LS > 0 ? won(LS) : '없음'; $('lrP').textContent = `최대의 ${lp}%`; $('lrP').hidden = lp >= 100;
   $('lrML').textContent = V.method === 'bl' ? '월 이자' : '월 상환 (첫 달)'; $('lrM').textContent = LS > 0 ? won(pay) + '원' : '0원';   // 월 상환 강조 (12.26)
-  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b>${V.income > 0 && LS > 0 ? `<br>DSR <b>${Math.round(firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100)}%</b> <small>(스트레스 금리 +${R.stress}%p)</small> · 실제 부담 <b>${Math.round(pay * 12 / V.income * 100)}%</b>` : ''}`;   // B (12.26): 규제 DSR(스트레스 금리) · 실제 금리 부담률
+  $('lrS').innerHTML = `${V.income > 0 && LS > 0 ? `DSR <b>${Math.round(firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100)}%</b> <small>(스트레스 금리 +${R.stress}%p)</small> · 실제 부담 <b>${Math.round(pay * 12 / V.income * 100)}%</b>` : ''}`; $('lrS').hidden = !$('lrS').innerHTML;   // B (12.26): 규제 DSR(스트레스 금리) · 실제 금리 부담률
   $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
   $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
