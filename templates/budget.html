@@ -67,6 +67,8 @@
   .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
   .gap8{height:8px}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
+  .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
+  .shb{flex:none;display:grid;place-items:center;width:44px;height:28px;border-radius:999px;border:1px solid #dcd3fb;background:#fff;color:var(--vio2);cursor:pointer;box-shadow:0 2px 6px rgba(90,70,230,.12)}.shb svg{width:16px;height:16px}.shb:disabled{opacity:.5}
   .rc{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:13px 14px 11px;margin-bottom:8px}
   .rc .t{display:flex;align-items:center;gap:8px}.rc .rk{width:24px;height:24px;border-radius:50%;background:var(--vio);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;flex:none}
   .rc .t b{font-size:16.5px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -74,7 +76,7 @@
   .rc .m{font-size:12.5px;color:var(--muted);margin:3px 0 8px 32px}
   .rc .p{display:flex;align-items:baseline;gap:8px;margin-left:32px;white-space:nowrap}.rc .p span:first-child{font-size:12px;color:var(--ink-2)}.rc .p b{font-size:18px;color:var(--blue)}
   .rc .m > span{display:inline-flex;align-items:center;min-width:0}   /* 동·연식·세대와 평형 배지를 가운데 줄로 */
-  .rc .m .tyb{display:inline-flex;align-items:center;height:18px;line-height:1;font-size:10.5px;font-weight:900;color:#fff;background:var(--vio);border-radius:6px;padding:1px 6.5px 0;margin-left:6px;flex:none}   /* 평형 강조: 줄 끝 보라 배지 (12.26 · 80% 크기) */
+  .rc .m .tyb{display:inline-flex;align-items:center;height:18px;line-height:1;font-size:10.5px;font-weight:800;color:#fff;background:#6b7686;border-radius:999px;padding:1px 8px 0;margin-left:6px;flex:none}.rc .m .tyb.t84{background:#2754d6}.rc .m .tyb.t59{background:#0f6b5c}   /* 평형 알약: 주요거래와 같은 색 — 84 파랑 · 59 초록 · 그 밖 회색 (12.26) */
   .rc .pb{margin:2px 0 0 32px}.rc .pb>div{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-2);padding:3px 0}.rc .pb span{display:inline-flex;align-items:center;gap:6px}.rc .pb b{font-size:16px;font-weight:900;color:var(--blue)}.rc .pb i{font-style:normal;font-weight:800;color:#b7791f}.rc .pb .s{border-top:1px solid #eceff3;margin-top:2px;padding-top:6px}.rc .pb .s span{font-weight:800;color:var(--ink)}.rc .pb .s b{color:var(--ink);font-size:17px}.rc .pb .f{justify-content:flex-end;padding-top:0;border:0;margin:0}.rc .pb .ok{font-size:12px;font-weight:800;color:var(--teal)}.rc .pb .ov{font-size:12px;font-weight:800;color:var(--red)}
   .ic8{width:15px;height:15px;fill:none;stroke:#6b7686;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.rc .p .ok{font-size:12px;font-weight:800;color:var(--teal);margin-left:auto}.rc .p .ov{font-size:12px;font-weight:800;color:var(--red);margin-left:auto}
   .rc .why{margin:9px 0 0 32px;background:#f7f5ff;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}.rc .why em{font-style:normal;font-weight:800;color:var(--vio2)}.why ul{list-style:none;margin:0;padding:0}.why li{position:relative;padding-left:11px;margin:1px 0}.why li:before{content:'';position:absolute;left:1px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--vio2)}.why.w2{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:10px}.why.w2>i{background:#d9dde6}.why .wr{color:var(--muted)}.why .wl{display:block;font-weight:800;color:#8a93a3}
@@ -400,7 +402,7 @@ async function recommend(go) {
     nA++;
     const inC = cand.filter(c => c[1][0] <= maxP).sort((x, y) => y[1][0] - x[1][0]);
     const [ty, t] = inC[0] || cand.sort((x, y) => x[1][0] - y[1][0])[0];
-    const p = t[0]; if (p > maxP * 1.05) continue;
+    const p = t[0]; if (p > maxP + 5000) continue;   // 조금만 더 보태면 후보: 집값이 최대 5천만원 넘는 단지까지
     const wk = work && a.lo != null ? km(a, work) : null;
     const s = {
       work: wk == null ? 0 : WKS(wk),                                                   // 직주근접: 3km까지 100, 5km 90, 10km 50, 16km~ 0 (12.26)
@@ -441,7 +443,7 @@ async function recommend(go) {
   const top = Math.max(0, ...inB.map(x => x.score));
   const cut = pri.length ? Math.max(35, top * .6) : 0;
   const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
-  const over = list.filter(x => x.tp > maxB).sort((x, y) => y.score - x.score).slice(0, 2);   // 조금만 더 보태면: 2곳
+  const over = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000).sort((x, y) => y.score - x.score).slice(0, 2);   // 조금만 더 보태면: 예산보다 5천만원 안쪽으로 넘는 단지 2곳 (12.26)   // 조금만 더 보태면: 2곳
   const fact = (x, k) => {   // 추천 이유 한 조각
     const a = x.a;
     if (k === 'work') return x.wk == null ? '' : `${work.n}까지 <em>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</em>`;
@@ -472,7 +474,7 @@ async function recommend(go) {
     const need = Math.max(0, x.p + buyCost(x.p, RES.first) - RES.eq);
     const loan = Math.min(need, x.p * (safe ? RES.ltvS : RES.ltv), capFor(RES.region, x.p), safe ? RES.dlS : RES.dl);
     return `<a class="rc" href="${a.p}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt">${Math.round(x.score)}%</span>` : ''}</div>
-      <div class="m"><span>${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ')}<b class="tyb">${x.ty}타입</b></span>${pri.length ? '<small class="mtl">성향 일치</small>' : ''}</div>
+      <div class="m"><span>${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ')}<b class="tyb t${x.ty}">${x.ty}타입</b></span>${pri.length ? '<small class="mtl">성향 일치</small>' : ''}</div>
       ${x.wk != null ? `<div class="dist">🏢 ${work.n}까지 직선 <b>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</b></div>` : ''}
       <div class="pb"><div><span>${IC.h}예상가</span><b>${won(x.p)}</b></div><div><span>${IC.r}취득세·중개·등기</span><i>+${won(x.tp - x.p)}</i></div><div class="s"><span>${IC.w}총 필요 금액</span><b>${won(x.tp)}</b></div><div class="f">${Math.abs(diff) < 100 ? '<span class="ok">예산에 딱 맞아요</span>' : diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">예산보다 ${won(-diff)} 초과</span>`}</div></div>
       ${why(x)}
@@ -491,7 +493,9 @@ async function recommend(go) {
       ${pri.length ? `<div class="kw">${pri.map((k, i) => `<i><b>${i + 1}</b>${QL[k]}</i>`).join('')}</div>` : ''}
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${nB.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
     + (ok.length ? ok.slice(0, 3).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
-    + (over.length ? `<div class="sub">조금만 더 보태면</div>` + over.map(x => card(x, '+')).join('') : '');
+    + (ok.length ? `<div class="sub subr"><span>${over.length ? '조금만 더 보태면 <small>최대 +5천만원</small>' : ''}</span><button type="button" class="shb" id="aiShare" aria-label="추천 결과 이미지 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div>` : '')
+    + over.map(x => card(x, '+')).join('');
+  SHF = null;   // 공유 이미지는 새 결과로 다시 만듦
   if (!anim) { out.innerHTML = html; return; }
   const race = (pri.length ? [...inB].sort((x, y) => y.score - x.score) : []).slice(0, 5);
   playAnim(anim, [nA, nB, Math.min(3, ok.length)], race.map(x => [x.a.n, Math.round(x.score)]), () => { out.innerHTML = html; out.style.minHeight = ''; });
@@ -520,6 +524,50 @@ function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 →
   } else fin(3200);
   LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, END);
 }
+// ── 추천 결과 이미지 공유 (12.26): ① AI 성향 분석 + 내가 고른 성향 ② ~ ④ 추천 단지 3곳 — 4장, 맨 아래 출처
+const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+const SRC = '출처: 국토교통부 실거래가 · 학교알리미 · 카카오맵 · 옆집얼마 AI단지추천';
+async function snap(el, hide) {   // 요소 하나 → 캔버스 (화면 폭 그대로, 2배)
+  return html2canvas(el, { scale: 2, backgroundColor: null, useCORS: true, scrollX: 0, scrollY: -window.scrollY,
+    onclone: doc => { (hide || []).forEach(q => doc.querySelectorAll(q).forEach(n => { n.style.display = 'none'; })); } });
+}
+function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이고 맨 아래 출처 줄 → PNG 파일
+  const P = 28, G = 20, W = Math.max(...cs.map(c => c.width)) + P * 2, FH = 92;
+  const H = P + cs.reduce((a, c) => a + c.height, 0) + G * (cs.length - 1) + FH;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'); x.fillStyle = '#eef1f4'; x.fillRect(0, 0, W, H);
+  let y = P; cs.forEach(c => { x.drawImage(c, (W - c.width) / 2, y); y += c.height + G; });
+  y = H - FH + 26; x.textBaseline = 'top';
+  x.fillStyle = '#8a94a3'; x.font = "600 22px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.fillText(SRC, P + 6, y);
+  x.fillStyle = '#2b3a67'; x.font = "800 22px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.textAlign = 'right'; x.fillText('nextdoorprice.com', W - P - 6, y + 32);
+  x.textAlign = 'left'; x.fillStyle = '#a0a8b5'; x.font = "500 20px Pretendard, 'Apple SD Gothic Neo', sans-serif"; x.fillText(`${KST.slice(2, 4)}.${KST.slice(4, 6)}.${KST.slice(6)} 기준 · 참고용`, P + 6, y + 34);
+  return new Promise(r => cv.toBlob(b => r(new File([b], name, { type: 'image/png' })), 'image/png'));
+}
+const KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+let SHF = null;   // 아이폰은 누른 뒤 만드는 시간이 길면 공유창을 막아서 — 손가락이 닿는 순간 미리 만들기 시작
+function shareFilesP() {
+  if (SHF) return SHF;
+  SHF = (async () => {
+    await loadH2C(); if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const ai = $('aiBox'), pr = $('pri').closest('.sec'), cards = [...document.querySelectorAll('#out > a.rc')].slice(0, 3);
+    const f = [await sheet([await snap(ai), await snap(pr, ['#aigo'])], `AI단지추천_1_성향분석_${KST}.png`)];
+    for (let i = 0; i < cards.length; i++) f.push(await sheet([await snap(cards[i])], `AI단지추천_${i + 2}_추천${i + 1}_${KST}.png`));
+    return f;
+  })().catch(e => { SHF = null; throw e; });
+  return SHF;
+}
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#aiShare')) shareFilesP().catch(() => {}); }, { passive: true });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('#aiShare'); if (!b) return;
+  b.disabled = true;
+  try {
+    const files = await shareFilesP();
+    try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|budget'); } catch (er) {}
+    if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files }).catch(er => { if (er.name !== 'AbortError') throw er; });
+    else files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+  } catch (er) { alert('이미지를 만들지 못했어요: ' + er.message); }
+  finally { b.disabled = false; }
+});
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
 
