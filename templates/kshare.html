@@ -1008,8 +1008,8 @@ async function subDraw(s) {
   const cg = ['59', '84', ...tys.map(x => x[0])].find(k => tys.some(x => x[0] === k && x[2] > 0) && (near[k] || []).length);
   let nb = '';
   if (cg) {
-    const nr = near[cg].slice(0, 3), my = tys.find(x => x[0] === cg)[2], df = my - nr[0][2];
-    nb = `<div class="no">@. 주변 ${cg}타입 최근 1년 최고가</div><div class="sv">${DOT([...nr.map(x => `${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}"><b>${esc(x[0])}</b></a>` : `<b>${esc(x[0])}</b>`} <span class="ft">${esc(x[1] || '')}</span> ${wonT(x[2])}`), `분양가가 주변 최고가보다 ${df >= 0 ? `<span class="up">+${wonT(df)}</span>` : `${wonT(-df)} 낮아요`}`])}</div>`;
+    const nr = near[cg].slice(0, 4), eok2 = v => { const x = v / 1e4, r = Math.round(x * 10) / 10; return `${(Math.floor(r) > Math.floor(x) ? Math.floor(x * 10) / 10 : r).toFixed(1)}억`; };   // 기축·분양 합쳐 높은 순 4곳 · 0.00억
+    nb = `<div class="no">@. 주변 ${cg}타입 시세 · 분양가</div><div class="sv">${DOT(nr.map(x => `${x[4] ? `<a href="${esc(`${SITE}/${x[4].replace(/\.html$/, '')}${fromQ()}`)}"><b>${esc(x[0])}</b></a>` : `<b>${esc(x[0])}</b>`}${x[7] ? ' <span class="ft">분양</span>' : ''} ${eok2(x[2])} <span class="ft">(${[x[6] ? x[6] + (x[7] ? ' 입주예정' : '') : '', x[5] ? `${x[5].toLocaleString()}세대` : '', x[8] ? '확장비 별도' : ''].filter(Boolean).join(' · ')})</span>`))}</div>`;   // 동·'주변 최고가보다' 문장 뺌 (12.27)
   }
   // 입지
   const P = h.poi || {}, nmP = x => String(x[0]).split(' ')[0];
