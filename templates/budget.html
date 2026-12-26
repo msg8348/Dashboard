@@ -74,7 +74,7 @@
   .lr input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--vio)}
   .lr .lch{display:flex;gap:6px}.lr .lch button{flex:1;height:32px;border-radius:999px;border:1.5px solid #d6ccfb;background:#fff;color:var(--vio);font-size:12.5px;font-weight:800;cursor:pointer;padding:0}.lr .lch button.on{background:var(--vio);border-color:var(--vio);color:#fff}
   .lr .lg{margin-top:12px;padding-top:10px;border-top:1px dashed #ddd6f5}.lr .lg .h{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ink-2)}.lr .lg .h b{color:var(--ink);font-weight:900}.lr .lg small{font-size:11px;font-weight:600;color:var(--muted)}.lr .lg .m{color:var(--muted)}
-  .lr .lg .bar{height:8px;border-radius:4px;background:#e3e0ef;margin-top:6px;overflow:hidden}.lr .lg .bar i{display:block;height:100%;width:0;background:#a51d24;border-radius:4px;transition:width .2s}.lr .lg .f{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .lr .lg .bar{display:flex;height:8px;border-radius:4px;background:#e3e0ef;margin-top:6px;overflow:hidden}.lr .lg .bar i{display:block;height:100%;width:0;background:#a51d24;transition:width .2s}.lr .lg .bar i.c{background:#e8a33d}.lr .lg .k{display:inline-block;width:8px;height:8px;border-radius:2px;background:#a51d24;margin:0 3px 0 0}.lr .lg .k.c{background:#e8a33d}.lr .lg .f{font-size:11.5px;color:var(--muted);margin-top:5px}
   .regb{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 4px;background:#fff4f1;border:1px solid #f6d3ca;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#7a3b2e}.regb b{color:#c2410c;font-weight:800}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
@@ -177,6 +177,7 @@
   <div class="f"><span class="l">생애최초 구입</span><span class="seg" id="first"><button type="button" data-v="1">예</button><button type="button" data-v="0">아니오</button></span></div>
   <div class="f"><span class="l">살 지역<small id="regHint"></small></span><span class="seg" id="region"><button type="button" data-v="reg">규제지역</button><button type="button" data-v="cap">수도권</button><button type="button" data-v="local">지방</button></span></div>
   <div class="f"><span class="l">연소득 (세전)<small>부부 합산 가능</small></span><span class="num"><input id="income" inputmode="decimal"><i>만원</i></span></div>
+  <div class="f"><span class="l">신용대출 · 마이너스통장<small>잔액 (마이너스통장은 한도) · 없으면 0</small></span><span class="num"><input id="credit" inputmode="decimal"><i>만원</i></span></div>
   <div class="f"><span class="l">대출 금리<button type="button" class="rq" aria-label="대출 금리 설명" aria-expanded="false" onclick="const h=document.getElementById('rateHelp');h.hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">?</button><small>은행 평균{% if mort.m %} · {{ mort.m[2:4] }}년 {{ mort.m[4:6]|int }}월 <span style="white-space:nowrap">(한국은행 최신)</span>{% endif %}</small></span><span class="num"><input id="rate" inputmode="decimal"><i>%</i></span></div>
   <div class="rhelp" id="rateHelp" hidden>한국은행이 매달 발표하는 <b>예금은행 주택담보대출 평균 금리(신규 취급)</b>예요. 이 통계는 보통 <b>다음 달 하순</b>에 발표돼서{% if mort.m %}, 지금은 <b>{{ mort.m[4:6]|int }}월</b> 금리가 가장 최신이에요. {{ mort.m[4:6]|int % 12 + 1 }}월 금리는 {{ (mort.m[4:6]|int + 1) % 12 + 1 }}월 하순에 나올 예정이에요{% endif %}. 새 금리가 나오면 자동으로 바뀌어요.</div>
   <div class="f"><span class="l">대출 기간</span><span class="seg" id="years"><button type="button" data-v="30">30년</button><button type="button" data-v="40">40년</button><button type="button" data-v="50">50년</button></span></div>
@@ -186,7 +187,7 @@
     <div class="lt1" id="lrT">-</div>
     <input type="range" id="lp" min="0" max="100" step="5" aria-label="대출 범위">
     <div class="lch" id="lch"><button type="button" data-v="0">없이</button><button type="button" data-v="30">30%</button><button type="button" data-v="50">50%</button><button type="button" data-v="70">70%</button><button type="button" data-v="100">최대</button></div>
-    <div class="lg" id="lrG"><div class="h"><span>DSR <b id="lgD">-</b> <small id="lgS"></small></span><span class="m">한도 {{ rules.dsr }}%</span></div><div class="bar"><i id="lgI"></i></div><div class="f" id="lgF"></div></div>
+    <div class="lg" id="lrG"><div class="h"><span>DSR <b id="lgD">-</b> <small id="lgS"></small></span><span class="m">한도 {{ rules.dsr }}%</span></div><div class="bar"><i class="c" id="lgC"></i><i id="lgI"></i></div><div class="f" id="lgF"></div></div>
   </div>
   <button type="button" class="go" data-next="2">예산 확인하기</button>
 </div></div>
@@ -285,8 +286,10 @@ function firstPay(L, r, y, m) {
 }
 let RES = null;
 function calc() {
-  ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => V[k] = num($(k).value));
-  V.other = 0;   // 다른 대출 월 상환액 입력은 뺐음 (예전 저장값도 0)
+  ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate', 'credit'].forEach(k => V[k] = num($(k).value));
+  // 신용대출·마이너스통장 (12.26): DSR 엔 5년 나눠 갚는 걸로 — 1년 원금 잔액÷5 + 이자(입력 금리) → 월 환산
+  const crY = V.credit > 0 ? V.credit / 5 + V.credit * V.rate / 100 : 0;
+  V.other = crY / 12;
   try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {}
   const eq = V.cash + V.stock * .997 + V.house + V.gift + V.etc;
   $('equity').textContent = won(eq);
@@ -312,11 +315,11 @@ function calc() {
   $('lch').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === lp));
   const pl = V.method === 'bl' ? '매달 이자' : V.method === 'pr' ? '첫 달' : '매달';
   $('lrT').innerHTML = LS > 0 ? `<b class="v">${won(LS)}</b> 빌리면 ${pl} <b class="m">${won(pay)}원</b>` : '<b class="v">대출 없이</b> 자기자본으로만 사요';
-  const dsrS = V.income > 0 ? firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100 : 0;
-  $('lrG').hidden = !(V.income > 0 && LS > 0);
+  const dsrM = V.income > 0 ? firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100 : 0, dsrC = V.income > 0 ? crY / V.income * 100 : 0, dsrS = dsrM + dsrC;
+  $('lrG').hidden = !(V.income > 0 && (LS > 0 || crY > 0));
   $('lgD').textContent = Math.round(dsrS) + '%'; $('lgS').textContent = `스트레스 금리 +${R.stress}%p`;
-  $('lgI').style.width = Math.min(100, dsrS / RU.dsr * 100) + '%';
-  $('lgF').textContent = V.income > 0 ? `실제 금리로는 소득의 ${Math.round(pay * 12 / V.income * 100)}%` : '';
+  $('lgC').style.width = Math.min(100, dsrC / RU.dsr * 100) + '%'; $('lgI').style.width = Math.max(0, Math.min(100, dsrS / RU.dsr * 100) - Math.min(100, dsrC / RU.dsr * 100)) + '%';
+  $('lgF').innerHTML = V.income > 0 ? (crY > 0 ? `<span class="k c"></span>신용대출 ${Math.round(dsrC)}% <span class="k"></span>주담대 ${Math.round(dsrM)}% · ` : '') + `실제 금리로는 소득의 ${Math.round((pay * 12 + crY) / V.income * 100)}%` : '';
   $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
   $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
@@ -589,7 +592,7 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; }
 });
 // ── 입력 연결
-['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate'].forEach(k => { $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
+['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate', 'credit'].forEach(k => { if (k === 'credit' && !(V.credit >= 0)) V.credit = 0; $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
 
 function seg(id, key) {
   const el = $(id);
