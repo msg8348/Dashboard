@@ -311,9 +311,6 @@ const isBrand = n => { const u = n.toUpperCase().replace(/\s/g, ''); return RU.b
 const W = [3, 2.5, 2, 1.5, 1, 1, 1, 1];
 const nowY = new Date().getFullYear();
 const BIGS = h => h <= 500 ? h / 500 * 40 : h <= 1000 ? 40 + (h - 500) / 500 * 40 : Math.min(100, 80 + (h - 1000) / 2000 * 20);   // 세대 수 → 대단지 점수
-const LIN = (pts, v) => { if (v <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (v - x0) / (x1 - x0) * (y1 - y0); } return pts[pts.length - 1][1]; };
-const SPS = v => LIN([[0, 0], [3, 24], [5, 40], [10, 70], [15, 85], [20, 100]], v);    // 중학교 특목·자사고 진학률 % → 학군 점수
-const ACS = v => LIN([[0, 0], [10, 15], [20, 30], [50, 60], [100, 85], [150, 100]], v); // 반경 500m 학원 수 → 학군 점수
 const NEWS = n => n <= 3 ? 100 : n <= 5 ? 100 - (n - 3) * 7.5 : n <= 10 ? 85 - (n - 5) * 7 : Math.max(0, 50 - (n - 10) * 10);   // 연차 → 신축 점수
 // 주요 업무지구 (직장 위치 빠른 선택) [이름, 경도, 위도]
 const SEOUL_HUB = [['강남역', 127.0276, 37.4979], ['광화문', 126.9768, 37.5759], ['여의도', 126.9245, 37.5219], ['삼성역', 127.0631, 37.5088], ['을지로', 126.9826, 37.566], ['구로디지털단지', 126.9015, 37.4852], ['마곡', 126.8254, 37.5602], ['성수', 127.0559, 37.5446]];
@@ -420,9 +417,10 @@ async function recommend(go) {
   // 학군: 찾는 지역에 특목·자사고 진학률 5% 이상 중학교가 있으면 진학률 순, 없으면 반경 500m 학원 수 순
   const sps = list.filter(x => x.a.sp && x.a.sp[1] > 0).map(x => x.a.sp[1]).sort((x, y) => x - y);
   const spMode = V.acb !== 'ac';   // 학군 기준은 사용자가 고름 (12.26)
+  const spA = d._spA = d._spA || d.a.filter(a => a.sp && a.sp[1] > 0).map(a => a.sp[1]).sort((x, y) => x - y);   // 시도 전체 진학률 분포
   list.forEach(x => {
     const a = x.a;
-    x.s.acad = spMode ? (a.sp && a.sp[1] > 0 ? SPS(a.sp[1]) : 0) : (a.ac == null ? 0 : ACS(a.ac));   // 고정 점수표
+    x.s.acad = spMode ? (a.sp && a.sp[1] > 0 ? Math.min(100, pctl(spA, a.sp[1]) + 100 / spA.length) : 0) : (a.ac == null ? 0 : Math.min(100, pctl(acs, a.ac) + 100 / acs.length));   // 같은 시도 안 순위 (12.26)
     let sum = 0, wt = 0;
     pri.forEach((k, i) => { sum += x.s[k] * W[i]; wt += W[i]; });
     x.score = wt ? sum / wt : 50;
