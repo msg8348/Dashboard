@@ -1664,6 +1664,11 @@ def main():
                     db["highs3_by"] = {d: strip(h) for d, h in (db.get("highs3_by") or {}).items()}
                 save_db(src, sd["key"], db)
     print(f"✅ site/ 생성 완료 ({len(home)}개 시도)")
+    if theme.UI_REC:   # 화면 빠른 배포(UI.yml)용: 페이지마다 템플릿·넘긴 값 — tools/ui_fast.py save 가 사이트 파일과 짝지어 R2(비공개)에 묶어 둠
+        import pickle
+        with open("ui_rec.pkl", "wb") as f:
+            pickle.dump(theme.UI_REC, f, protocol=pickle.HIGHEST_PROTOCOL)
+        print(f"🧩 화면 빠른 배포 기록 {len(theme.UI_REC):,}개 · {os.path.getsize('ui_rec.pkl') / 1e6:.0f}MB")
 
 
 if __name__ == "__main__":
