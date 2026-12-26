@@ -859,8 +859,7 @@ async function cafeDraw() {
     <div class="gap half"><br></div><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
     } else {
     T = v.t || (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
-    const nUp = cards.filter(r => r.up).length;
-    B = cards.length ? ASK() + `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 실거래 중 주목할 거래 ${cards.length}건을 살펴보겠습니다.${nUp ? ` 이 중 신고가는 ${nUp}건입니다.` : ''}</div><div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
+    B = cards.length ? INTRO(d, when, rn) + `<div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
@@ -868,8 +867,7 @@ async function cafeDraw() {
     const P = listPick(d);
     T = v.lt || listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
-    const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';   // 1등 구 (같으면 셋까지 · 구가 하나뿐인 곳은 생략)
-    B = ASK() + `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다.</div>
+    B = INTRO(d, when, rn) + `
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}${P.cards.length ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}
       ${P.cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('')}
       ${P.gus.length ? '<div class="gap"><br></div>' : ''}${guBlock(s, P.gus)}`;   // 구별 상위 앞 빈 줄 (제목 대신)
@@ -918,7 +916,10 @@ async function cafeDraw() {
 const SUBS = {};
 const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
 const HELLO = '안녕하세요, 우리 동네 아파트 실거래를 알려 드리는 옆집얼마입니다.';   // 주요거래 · 청약 글 첫 줄 (12.24)
-function ASK() { return `<div class="bd">안녕하세요, 우리 동네 아파트 실거래를 알려 드리는 옆집얼마입니다.</div><div class="gap"><br></div><div class="bd">읽기 전에 구독과 좋아요 한 번씩 부탁드립니다 🙏</div><div class="gap"><br></div>`; }   // 함수(선언은 맨 위로 올라감 — 앞쪽 글 만들기에서 불러도 됨) · 묶은 글·주요거래 글 맨 앞: 인사 → 구독·좋아요 부탁 → 본문 (12.27)
+function INTRO(d, when, rn) {   // 주요거래 글 · 개별실거래 묶은 글 첫 문단 (같은 말로 통일 · 끝에 구독·좋아요 부탁, 12.27)
+  const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';
+  return `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다. 읽기 전에 구독과 좋아요 한 번씩 부탁드립니다🙏🏻</div>`;
+}
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
 const mdW = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${'일월화수목금토'[t.getUTCDay()]})`; };
 const subFirst = h => { const c = h.sch || {}; return c.sp1 || c.r1a || c.rc1 || c.r2 || c.win || ''; };
