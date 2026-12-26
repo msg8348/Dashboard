@@ -310,6 +310,7 @@ const BUD = {};
 const isBrand = n => { const u = n.toUpperCase().replace(/\s/g, ''); return RU.brands.some(b => u.includes(b.toUpperCase())); };
 const W = [3, 2.5, 2, 1.5, 1, 1, 1, 1];
 const nowY = new Date().getFullYear();
+const WKS = k => k <= 3 ? 100 : k <= 5 ? 100 - (k - 3) * 5 : k <= 10 ? 90 - (k - 5) * 8 : Math.max(0, 50 - (k - 10) * 50 / 6);   // 직장까지 직선 km → 직주근접 점수
 const BIGS = h => h <= 500 ? h / 500 * 40 : h <= 1000 ? 40 + (h - 500) / 500 * 40 : Math.min(100, 80 + (h - 1000) / 2000 * 20);   // 세대 수 → 대단지 점수
 const NEWS = n => n <= 3 ? 100 : n <= 5 ? 100 - (n - 3) * 7.5 : n <= 10 ? 85 - (n - 5) * 7 : Math.max(0, 50 - (n - 10) * 10);   // 연차 → 신축 점수
 // 주요 업무지구 (직장 위치 빠른 선택) [이름, 경도, 위도]
@@ -396,7 +397,7 @@ async function recommend(go) {
     const p = t[0]; if (p > maxP * 1.05) continue;
     const wk = work && a.lo != null ? km(a, work) : null;
     const s = {
-      work: wk == null ? 0 : Math.max(0, Math.min(100, 100 - (wk - 1) * 7)),
+      work: wk == null ? 0 : WKS(wk),                                                   // 직주근접: 3km까지 100, 5km 90, 10km 50, 16km~ 0 (12.26)
       price: Math.max(0, 100 - Math.abs(maxB - p - TX(p)) / 100),
       acad: 0,   // 아래에서 (지역에 특목고 진학률 높은 중학교가 있으면 그 진학률, 없으면 학원 수)
       shop: a.fd == null ? 0 : pctl(fds, a.fd) * .8 + (a.mt && a.mt[1] <= 15 ? 20 : 0),
