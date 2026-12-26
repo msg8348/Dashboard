@@ -135,10 +135,13 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           WRANGLER: npx --yes wrangler@3.114.0
+          SHARE_PATH: ${{ secrets.SHARE_PATH }}
         run: |
           python tools/ui_fast.py save site cfsite
           # 이 실행이 도는 동안 UI.yml 은 건너뛰므로(겹치지 않게) 그사이 main 에 올라온 템플릿·JS·CSS 수정을 여기서 올림
           git fetch -q --depth 1 origin main
+          # 카페 공유 도우미: 이 실행이 옛 kshare.html 로 R2 본문을 덮었을 수 있음 → 그사이 고쳤으면 최신으로 다시 올림 (12.27 덮어쓰기 사고)
+          if ! git diff --quiet HEAD FETCH_HEAD -- templates/kshare.html; then git checkout FETCH_HEAD -- templates/kshare.html tools/ks_fast.py && python tools/ks_fast.py || true; fi
           if git diff --quiet HEAD FETCH_HEAD -- templates static theme.py; then echo "따라잡을 화면 수정 없음"; exit 0; fi
           git checkout FETCH_HEAD -- templates static theme.py
           python tools/ui_fast.py render cfsite --local
