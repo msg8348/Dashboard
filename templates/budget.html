@@ -33,6 +33,13 @@
   .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
   .res{background:var(--navy);color:#fff;border-radius:20px;padding:16px 18px;margin-bottom:10px}
   .res .k{font-size:13px;opacity:.8;font-weight:700}.res .v{font-size:34px;font-weight:900;margin:2px 0 2px}.res .vs{font-size:13px;opacity:.85;font-weight:700;margin:0 0 10px}
+  .re{text-align:center;padding:20px 18px 12px}.re .k{font-size:13px}.re .v{font-size:36px;letter-spacing:-1px}.re .eqs{font-size:13.5px;opacity:.95}.re .eqs b{font-weight:800}.re .eqs small{font-size:12px;opacity:.75}
+  .re .sbar{display:flex;height:32px;border-radius:10px;overflow:hidden;margin:14px 0 0;font-size:12px;font-weight:800;text-align:left}.re .sbar div{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}.re .se{background:#3fb68b}.re .sl{flex:1;background:#7c5cff}
+  .re .sbp{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;margin-top:5px}
+  .re .pay{font-size:14px;font-weight:700;margin-top:12px}.re .pay b{display:inline-block;background:#a51d24;border-radius:8px;padding:2px 9px;font-size:17px;font-weight:900}
+  .re .lock{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:13px;line-height:1.55;text-align:left}.re .lock b{font-weight:900}.re .lock small{display:block;font-size:12px;opacity:.8}
+  .re .more{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:12.5px;margin-top:8px;padding:4px 8px;cursor:pointer}.re .more i{font-style:normal;display:inline-block;transition:transform .2s}.re .more.on i{transform:rotate(180deg)}
+  .re #limBox{text-align:left}.re #limBox[hidden]{display:none}.re .vs{margin-top:8px;font-size:12px;opacity:.75}
   .res .row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-top:1px solid rgba(255,255,255,.12)}.res .row b{font-weight:800}
   .lim{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.lim div{background:rgba(255,255,255,.1);border-radius:10px;padding:7px 8px;font-size:11.5px;opacity:.9}.lim b{display:block;font-size:14.5px;margin-top:2px}.lim .on{background:#fff;color:var(--navy);opacity:1}
   .why{margin-top:8px;background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.55}
@@ -194,13 +201,18 @@
 </div></div>
 
 <div class="pan" id="pan2" hidden>
-<div class="res">
-  <div class="k">내 예산 (자기자본 + 대출)</div><div class="v" id="maxP">-</div><div class="vs" id="maxPs">취득세·중개수수료 등은 단지마다 따로 계산해 추천에 반영해요</div>
-  <div class="row"><span>자기자본</span><b id="rEq"></b></div>
-  <div class="row"><span>대출<small id="rLoanS"></small></span><b id="rLoan"></b></div>
-  <div class="row"><span id="rPayL">월 상환액 (첫 달)</span><b id="rPay"></b></div>
-  <div class="lim"><div id="lL">LTV<b></b></div><div id="lD">DSR {{ rules.dsr }}%<b></b></div><div id="lC">금액 상한<b></b></div></div>
-  <div class="why" id="why"></div>
+<div class="res re">   <!-- 예산 확인 (12.26 시안 E + B 막대): 큰 예산 · 자기자본+대출 막대 · 매달 · 막힌 한도 한 줄 · 자세히 접기 -->
+  <div class="k">내 예산</div><div class="v" id="maxP">-</div>
+  <div class="eqs">자기자본 <b id="rEq"></b> + 대출 <b id="rLoan"></b><small id="rLoanS"></small></div>
+  <div class="sbar"><div class="se" id="sbE"></div><div class="sl" id="sbL"></div></div><div class="sbp"><span id="sbEp"></span><span id="sbLp"></span></div>
+  <div class="pay"><span id="rPayL">매달</span> <b id="rPay"></b> 갚아요</div>
+  <div class="lock" id="lock"></div>
+  <button type="button" class="more" id="limMore" aria-expanded="false">한도 자세히 보기 <i>⌄</i></button>
+  <div id="limBox" hidden>
+    <div class="lim"><div id="lL">LTV<b></b></div><div id="lD">DSR {{ rules.dsr }}%<b></b></div><div id="lC">금액 상한<b></b></div></div>
+    <div class="why" id="why"></div>
+    <div class="vs" id="maxPs">취득세·중개수수료 등은 단지마다 따로 계산해 추천에 반영해요</div>
+  </div>
 </div>
 <div class="gorow"><button type="button" class="sv" id="budSave">조건 저장하기</button><button type="button" class="go" data-next="3">다음 · 추천 단지 보기</button></div>
 </div>
@@ -321,10 +333,12 @@ function calc() {
   $('lgD').textContent = Math.round(dsrS) + '%'; $('lgS').textContent = `스트레스 금리 +${R.stress}%p`;
   $('lgC').style.width = Math.min(100, dsrC / RU.dsr * 100) + '%'; $('lgI').style.width = Math.max(0, Math.min(100, dsrS / RU.dsr * 100) - Math.min(100, dsrC / RU.dsr * 100)) + '%';
   $('lgF').innerHTML = V.income > 0 ? (crY > 0 ? `<span class="k c"></span>신용대출 ${Math.round(dsrC)}% <span class="k"></span>주담대 ${Math.round(dsrM)}% · ` : '') + `실제 금리로는 소득의 ${Math.round((pay * 12 + crY) / V.income * 100)}%` : '';
-  $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
-  $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
+  $('maxP').textContent = eq <= 0 ? '-' : won(RES.BS);
+  const tot = eq + LS; $('sbE').style.width = (tot > 0 ? eq / tot * 100 : 100) + '%'; $('sbE').textContent = `자기자본 ${won(eq)}`; $('sbL').textContent = LS > 0 ? `대출 ${won(LS)}` : ''; $('sbL').hidden = !(LS > 0);
+  $('sbEp').textContent = tot > 0 ? Math.round(eq / tot * 100) + '%' : ''; $('sbLp').textContent = tot > 0 && LS > 0 ? Math.round(LS / tot * 100) + '%' : '';   // 내 예산 = 자기자본 + 고른 대출
+  $('rLoanS').textContent = lp >= 100 ? '' : ` (최대의 ${lp}%)`;
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
-  $('rPayL').textContent = V.method === 'bl' ? '월 이자' : V.method === 'pr' ? '월 상환액 (첫 달)' : '월 상환액';
+  $('rPayL').textContent = V.method === 'bl' ? '매달 이자' : V.method === 'pr' ? '첫 달' : '매달';
   $('rPay').textContent = won(pay) + '원';
   $('lL').firstChild.textContent = `LTV ${Math.round(ltv * 100)}%`; $('lL').querySelector('b').textContent = won(lims.L);
   $('lD').querySelector('b').textContent = won(lims.D);
@@ -335,6 +349,9 @@ function calc() {
     ? `💡 <b>DSR</b>(소득 대비 연 상환액 ${RU.dsr}%) 때문에 대출이 ${won(L)}에서 막혀요. 스트레스 금리 +${R.stress}%p(${R.name})를 더해 계산했어요. 연소득이 1,000만 늘면 대출이 약 ${won(more)} 늘어요.`
     : bind === 'C' ? `💡 ${R.name} <b>주담대 금액 상한</b> 때문에 대출이 ${won(L)}에서 막혀요.`
     : `💡 <b>LTV</b>(집값의 ${Math.round(ltv * 100)}%) 때문에 대출이 ${won(L)}에서 막혀요.${!first && R.ltv1 > R.ltv ? ` 생애최초면 ${R.ltv1}%까지 가능해요.` : ''}`;
+  const LN = { L: `LTV ${Math.round(ltv * 100)}%`, D: `DSR ${RU.dsr}%`, C: '금액 상한' }, oth = ['L', 'D', 'C'].filter(k => k !== bind && isFinite(lims[k])).map(k => `${k === 'L' ? 'LTV로는' : k === 'D' ? 'DSR로는' : '금액 상한'} ${won(lims[k])}`).join(' · ');
+  $('lock').innerHTML = lp < 100 ? `🎚️ 대출을 최대 ${won(L)}의 <b>${lp}%</b>만 받아요<small>최대는 ${LN[bind]}에서 막혀요</small>`
+    : `🔒 대출이 <b>${LN[bind]}</b>에서 막혔어요<small>${oth ? oth + '까지 가능' : ''}${bind === 'L' && !first && R.ltv1 > R.ltv ? ` · 생애최초면 ${R.ltv1}%` : ''}</small>`;
   recommend();
 }
 // ── 추천
@@ -649,6 +666,7 @@ const toBox = () => {   // 분석 영역을 화면 위(고정된 메뉴·단계 
 };
 $('aigo').onclick = () => { recommend('go'); setTimeout(toBox, 30); setTimeout(toBox, 450); };
 $('lp').oninput = e => { V.lp = +e.target.value; calc(); };
+$('limMore').onclick = () => { const h = $('limBox').hidden = !$('limBox').hidden; $('limMore').setAttribute('aria-expanded', !h); $('limMore').classList.toggle('on', !h); };
 $('lch').onclick = e => { const b = e.target.closest('button'); if (!b) return; V.lp = +b.dataset.v; calc(); };
 // 위쪽 탭: 1 내 자금 · 2 내 소득·대출 · 3 예산 확인 · 4 결과 확인 (마지막 탭 기억)
 function setTab(t, scroll) {
