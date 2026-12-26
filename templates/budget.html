@@ -114,7 +114,7 @@
   @keyframes inUp{to{opacity:1;transform:none}}
   .ai .fn{display:flex;gap:6px;margin-top:10px}.ai .fn div{flex:1;background:rgba(255,255,255,.12);border-radius:11px;padding:7px 9px;font-size:11px;transition:background .3s,transform .3s}.ai .fn div.on{background:rgba(255,255,255,.26);transform:translateY(-2px)}.ai .fn b{display:block;font-size:17px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
   .ai .race{position:relative;height:0;margin-top:0;transition:height .4s,margin .4s}.ai .race.on{margin-top:12px}
-  .ai .race div{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;gap:8px;opacity:0;transition:top .35s ease,opacity .3s}.ai .race.on div{opacity:1}
+  .ai .race div{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;gap:8px;opacity:0;transition:top .28s ease,opacity .3s}.ai .race.on div{opacity:1}
   .ai .race span{width:96px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ai .race s{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.ai .race s i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#a99bff,#fff);transition:width .45s}
   .ai .race b{width:36px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.ai .race div.top span,.ai .race div.top b{color:#ffd54a}
@@ -508,7 +508,7 @@ function playAnim(id, N, race, done) {   // 깔때기 숫자 + 순위 경쟁 —
     const R = race.map(([n, v]) => { const el = document.createElement('div'); el.innerHTML = `<span>${n}</span><s><i></i></s><b>0%</b>`; rc.appendChild(el); return { el, v, c: 0 }; });
     const lay = () => [...R].sort((x, y) => y.c - x.c).forEach((x, k) => { x.el.style.top = k * 27 + 'px'; x.el.classList.toggle('top', k === 0 && x.c > 0); });
     at(3100, () => { on(-1); b[2].textContent = N[1].toLocaleString() + '곳'; ld.textContent = '나의 성향 점수 계산 중…'; rc.classList.add('on'); rc.style.height = R.length * 27 + 'px'; lay(); });
-    for (let j = 1; j <= 8; j++) at(3100 + j * 300, () => { R.forEach(x => { x.c = j === 8 ? x.v : Math.min(99, Math.round(x.v * j / 8 * (.75 + Math.random() * .5))); x.el.querySelector('i').style.width = x.c + '%'; x.el.querySelector('b').textContent = x.c + '%'; }); lay(); });
+    for (let j = 1; j <= 5; j++) at(3100 + j * 480, () => { R.forEach(x => { x.c = j === 5 ? x.v : Math.min(99, Math.round(x.v * j / 5 * (.75 + Math.random() * .5))); x.el.querySelector('i').style.width = x.c + '%'; x.el.querySelector('b').textContent = x.c + '%'; }); lay(); });
   }
   at(T3, () => { on(2); ld.textContent = '추천 단지 고르는 중…'; }); cnt(2, N[1], N[2], T3, T3 + 700);
   LOADT = setTimeout(() => { if (id === ANIM && $('aiBox') === box) done(); }, 6500);
