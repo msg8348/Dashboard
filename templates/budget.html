@@ -452,7 +452,7 @@ async function recommend(go) {
     const weak = pri.filter(k => x.s[k] < 40).map(k => [k, fact(x, k)]).filter(v => v[1])[0];
     const L = good.map(f => `<li>${f}</li>`);   // 2열: 왼쪽 잘 맞는 점 + 1순위 / 오른쪽 아쉬운 점 (짧게, 괄호 뺌)
     if (good.length && pri[0] && x.s[pri[0]] >= 55) L.push(`<li>1순위 <em>${QL[pri[0]]}</em> 조건 충족</li>`);
-    const W2 = weak ? `<b class="wl">아쉬운 점</b>${QL[weak[0]]} — ${weak[1].replace(/<\/?em>/g, '').replace(/\s*\(.*?\)/, '').replace(/ 특목·자사고 진학/, '')}` : '';
+    const W2 = weak ? `<b class="wl">아쉬운 점</b>${QL[weak[0]]} (${weak[1].replace(/<\/?em>/g, '').replace(/\s*\(.*?\)/, '').replace(/ 특목·자사고 진학/, '')})` : '';
     if (!L.length && !W2) return '';
     return W2 ? `<div class="why w2"><ul>${L.join('')}</ul><i></i><div class="wr">${W2}</div></div>` : `<div class="why"><ul>${L.join('')}</ul></div>`;
   };
