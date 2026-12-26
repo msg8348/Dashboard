@@ -69,6 +69,9 @@ def hp_url(u):
     return u if re.match(r"https?://", u, re.I) else "http://" + u.lstrip("/")
 
 
+CX_NEAR_R = [2000]
+
+
 def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, cinfo=None, skip=(), skip_names=(), moved=None, pre_by=None, pre_pages=()):
     """반환 (목록에 보이는 단지 수, 전체 단지 수).
     목록: 최근 1년 모집공고 (종료된 청약도 '종료'로). 숨김(o=1): 그보다 오래된 공고 중 아직 입주 전(입주 예정월이 다음 달 이후)이고
@@ -121,19 +124,24 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             ym = f"{str(ap)[2:4]}.{str(ap)[4:6]}" if ap and len(str(ap)) >= 6 else ""
             near[t.get("c")][ty][k] = [nm, t.get("u", ""), t["p"], str(t["dt"]),
                                       f"{sdir}/apt/{to}.html" if to and to in apt_pages else "", hh or 0, ym]
+    def tkey(t):   # 타입 묶음 키: 이름 앞 숫자(059.98A → '60' 아님, 59A → '59') — 없으면 전용면적 반올림
+        m = re.match(r"\s*0*(\d+(?:\.\d+)?)", str(t[2] if len(t) > 2 else ""))
+        v = float(m.group(1)) if m else (t[0] or 0)
+        return str(int(v + 0.5)) if v else ""
+
     def near_of(p, code, h):
-        """주변 시세: 좌표가 있으면 반경 2km 안 단지(구가 달라도) 최고가 Top 5, 없으면 같은 시군구 Top 5.
-        비교 타입은 59·84 — 이 단지가 둘 다 분양하지 않으면 이 단지의 타입(전용 정수 ㎡, 화면 묶음과 같은 기준)"""
-        grp = set()
+        """주변 비교: 좌표가 있으면 반경 2km 안 기축(최근 1년 최고가) + 입주 전 분양 단지(분양가 + 확장비)를 합쳐 높은 순 4곳, 없으면 같은 시군구 기축 Top 5.
+        비교 타입은 59·84 — 둘 다 분양하지 않으면 가장 많이 분양하는 타입 하나 (12.27)
+        행: [이름, 동, 금액, 날짜, 주소, 세대수, 입주 'YY.MM', 분양 단지면 1, 확장비를 몰라 빠졌으면 1]"""
+        cnt = {}
         for t in h.get("types", []):
-            m = re.match(r"\s*0*(\d+(?:\.\d+)?)", str(t[2] if len(t) > 2 else ""))
-            v = float(m.group(1)) if m else (t[0] or 0)
-            if v:
-                grp.add(str(int(v + 0.5)))
-        want = tuple(sorted(grp & {"59", "84"})) or tuple(sorted(grp, key=float)) or ("59", "84")
+            k = tkey(t)
+            if k:
+                cnt[k] = cnt.get(k, 0) + (t[1] or 0)
+        want = tuple(sorted(set(cnt) & {"59", "84"})) or ((max(cnt, key=cnt.get),) if cnt else ("59", "84"))
         CX = __import__("complex")
-        nr = CX.near_at(sd["key"], p.get("x"), p.get("y"), want) if p.get("x") and p.get("y") else None
-        if nr:
+        if p.get("x") and p.get("y"):
+            nr = CX.near_at(sd["key"], p.get("x"), p.get("y"), want) or {}
             out = {}
             for ty in want:
                 rows = []
@@ -141,11 +149,44 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
                     hh, ad = CX.PAGE_INFO.get(f"{sdir}/{r[4]}") or (None, None)
                     ym = f"{ad[2:4]}.{ad[4:6]}" if ad and len(ad) >= 6 else ""
                     rows.append([r[0], r[1], r[2], r[3], f"{sdir}/apt/{r[4]}.html" if r[4] in apt_pages else "", hh or 0, ym])
+                rows += pre_near(float(p["x"]), float(p["y"]), ty, h)
                 if rows:
-                    out[ty] = rows
+                    out[ty] = sorted(rows, key=lambda r: -r[2])[:4]
             if out:
                 return {"near": out, "nrr": 1}
         return {"near": {ty: sorted(near[code][ty].values(), key=lambda x: -x[2])[:5] for ty in want if near[code].get(ty)} if code else {}}
+
+    CANDS = []   # 비교용 분양 단지 (입주 전 · 좌표 있음): (경도, 위도, 공고, 이름 키) — 확장비를 읽은 뒤 채움
+
+    def bal_of(hid):   # 발코니 확장비: 공고문 상세(notices) → 청약 상세(subinfo) → 역 연결과 같이 읽은 값(sublink)
+        for b in ((notices.get(hid) or {}).get("bal"), (xc.get(hid) or {}).get("bal"), (sc.get(hid) or [None] * 4)[3] if len(sc.get(hid) or []) > 3 else None):
+            if b:
+                return b
+        return None
+
+    def bal_add(b, t, g):
+        if not b or b.get("_in"):
+            return 0
+        nm = re.sub(r"^0*", "", re.sub(r"\.\d+", "", str(t[2] if len(t) > 2 else ""))).upper()
+        if isinstance(b.get(nm), (int, float)):
+            return b[nm]
+        v = [x for k, x in b.items() if isinstance(x, (int, float)) and re.match(r"0*(\d+)", k) and re.match(r"0*(\d+)", k).group(1) == g]
+        return max(v) if v else 0
+
+    def pre_near(x, y, g, h):
+        me = nkey(re.sub(r"\(.*?\)", "", h.get("name") or ""))
+        rows = []
+        for px, py, c, ck in CANDS:
+            if c["id"] == h["id"] or ck == me or poi._dist(x, y, px, py) > CX_NEAR_R[0]:
+                continue
+            ts = [t for t in c.get("types", []) if len(t) >= 4 and t[3] and tkey(t) == g]
+            if not ts:
+                continue
+            b = bal_of(c["id"])
+            mv = c.get("mvn") or ""
+            rows.append([c["name"], "", max(t[3] + bal_add(b, t, g) for t in ts), (c.get("pbl") or "").replace("-", ""),
+                         f"{sdir}/pre/{c['id']}.html" if c["id"] in pre_pages else "", c.get("total") or 0, f"{mv[2:4]}.{mv[4:6]}", 1] + ([] if b else [1]))
+        return rows
 
     # 주변 정보 (카카오)
     ppath = os.path.join(store, "poi.json")
@@ -218,8 +259,28 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     for h in sorted(mine, key=lambda x: x.get("pbl") or "", reverse=True):   # 최신 공고부터
         if not (h["id"] in notices and notices[h["id"]].get("bal")):
             xs[h["id"]] = notice.extra(h, pdfs.get(h["id"]), xc, now.replace(tzinfo=None))
+    CX_NEAR_R[0] = __import__("complex").NEAR_R
+    mxy = [(float(q["x"]), float(q["y"])) for h in mine for q in [pc.get(f"sub:{h['id']}") or {}] if q.get("x") and q.get("y")]
+    for c in houses:   # 비교용 분양 단지: 이 시도 · 입주 전 · 좌표(청약·분양권 주변정보)가 있는 곳
+        mv = c.get("mvn") or ""
+        q = pc.get(f"sub:{c.get('id')}") or pc.get(f"pre:{c.get('id')}") or {}
+        if len(mv) == 6 and mv >= mv0 and q.get("x") and q.get("y") and c.get("types") and sido_of(c.get("addr")) == sd["key"]:
+            CANDS.append((float(q["x"]), float(q["y"]), c, nkey(re.sub(r"\(.*?\)", "", c.get("name") or ""))))
+    notice.X_BUDGET[0] = int(os.environ.get("SUBINFO_CMP_MAX", "6"))   # 비교에 들어가는데 확장비를 모르는 분양 단지 — 공고문을 시도마다 조금씩 읽음 (12.27)
+    nb = 0
+    for px, py, c, _ in sorted(CANDS, key=lambda z: z[2].get("pbl") or "", reverse=True):
+        if notice.X_BUDGET[0] <= 0 or nb >= 3 * int(os.environ.get("SUBINFO_CMP_MAX", "6")):   # 공고 페이지를 못 찾는 곳이 많아도 몇 번만
+            break
+        if bal_of(c["id"]) or not any(poi._dist(px, py, x, y) <= CX_NEAR_R[0] for x, y in mxy):
+            continue
+        notice.extra(c, notice.pdf_url(c, lc, now.replace(tzinfo=None)), xc, now.replace(tzinfo=None))
+        nb += 1
     with open(xpath, "w", encoding="utf-8") as f:
         json.dump(xc, f, ensure_ascii=False, separators=(",", ":"))
+    with open(lpath, "w", encoding="utf-8") as f:
+        json.dump(lc, f, ensure_ascii=False, separators=(",", ":"))
+    unk = {c["id"] for px, py, c, _ in CANDS if not bal_of(c["id"]) and any(poi._dist(px, py, x, y) <= CX_NEAR_R[0] for x, y in mxy)}
+    print(f"🏗️ 주변 분양 비교 {sd['short']}: 후보 {len(CANDS)}곳 · 확장비 확인 {nb}곳 · 아직 모름 {len(unk)}곳")
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
