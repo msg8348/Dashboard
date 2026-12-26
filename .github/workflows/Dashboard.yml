@@ -87,8 +87,8 @@ jobs:
         run: |
           # 예약 실행엔 inputs.fetch 가 비어 있음(null) — GitHub 식에서 null == false 가 참이라 예전엔 예약 실행이 수집 없이 화면만 만들었음. 수동 실행에서만 끔
           # 낮 예약(KST 11:00)은 수집 없이 화면만 다시 만들며 건축물대장 공급면적(카드 평형)을 채움 — 아침 수집 실행에선 이 조회를 건너뜀 (national.py)
-          # 낮 예약은 공급면적 조회를 길게 — 하루 호출 한도 1만 회 안쪽: 남은 단지가 몰린 서울(11)·경기(41) 각 4,800회 · 나머지 시도 25회 (합 9,950 · 서울·경기를 먼저 돌아 넘쳐도 끝 시도만 덜 채움) (12.23~, 예전엔 시도마다 550회)
-          if [ "${{ github.event.schedule }}" = '0 2 * * *' ] || [ "${{ inputs.sup }}" = 'true' ]; then export BLDG_SUP_MAX=25 BLDG_SUP_BY=11=4800,41=4800 BLDG_SUP_SEC=1500 BLDG_SUP_YEARS=10 BLDG_SUP_THREADS=12 BLDG_SUP_FAILS=60; fi
+          # 낮 예약은 공급면적 조회를 길게 — 하루 호출 한도 1만 회 안쪽: 서울(11)·경기(41) 각 3,500회 · 부산(26) 1,000회 · 나머지 13개 시도 150회씩 (합 9,950) (12.27~, 12.23~ 서울·경기 4,800 · 나머지 25)
+          if [ "${{ github.event.schedule }}" = '0 2 * * *' ] || [ "${{ inputs.sup }}" = 'true' ]; then export BLDG_SUP_MAX=150 BLDG_SUP_BY=11=3500,41=3500,26=1000 BLDG_SUP_SEC=1500 BLDG_SUP_YEARS=10 BLDG_SUP_THREADS=12 BLDG_SUP_FAILS=60; fi
           python national.py --minutes 85 ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch == false) || github.event.schedule == '0 2 * * *') && '--no-fetch' || '' }} ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 2 * * *') || inputs.probe) && '--probe' || '' }} ${{ (github.event.schedule == '0 22 * * 1-5' || inputs.skip_done) && '--skip-if-done' || '' }}
           if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
