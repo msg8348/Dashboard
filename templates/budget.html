@@ -435,7 +435,7 @@ async function recommend(go) {
   lowB = Math.max(0, lowB);
   const wide = lowB < maxB - 10000;
   const inB = list.filter(x => x.tp <= maxB && x.tp >= lowB);
-  const nB = list.filter(x => x.tp <= maxB && x.tp >= maxB - 10000).length;   // 예산 안: 총 필요 금액이 예산 −1억 ~ 예산인 단지 수 (예: 예산 10억 → 9~10억)
+  const nB = inB.length;   // 예산 안: 총 필요 금액이 예산 −1억 ~ 예산인 단지 수 (예: 예산 10억 → 9~10억) · 3곳이 안 돼 범위를 넓혔으면 넓힌 범위의 수 (0곳으로 보이지 않게)
   const top = Math.max(0, ...inB.map(x => x.score));
   const cut = pri.length ? Math.max(35, top * .6) : 0;
   const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
