@@ -6,8 +6,13 @@
 //   0 22 * * 1-5 = KST 화~토 07:00 재확인 (05시에 이미 받았으면 바로 끝남) — 12.24~ GitHub 예약 대신 (늦게 와서 11시 실행을 밀어냈음)
 //   0 2 * * *    = KST 매일 11:00 화면만 + 건축물대장 공급면적 전수조사 (12.23~ GitHub 예약 대신 · 정시성)
 
+// 11시(화면만+전수조사) 실행을 건너뛸 날 (KST) — 그날 다른 시각에 수동으로 돌렸을 때
+const SKIP_11 = ["2026-12-27"];   // 12.27: 09시로 앞당김
+
 export default {
   async scheduled(event, env, ctx) {
+    const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if (event.cron === "0 2 * * *" && SKIP_11.includes(kst)) return;   // 그날은 11시 실행을 앞당겨 수동으로 돌림
     const inputs = event.cron === "0 2 * * *" ? { fetch: "false", sup: "true" }
       : event.cron === "0 22 * * 1-5" ? { fetch: "true", probe: "true", skip_done: "true" }
       : { fetch: "true", probe: "true" };
