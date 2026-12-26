@@ -76,7 +76,7 @@
   .lr input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--vio)}
   .lr #lpMax{flex:none;height:32px;padding:0 14px;border-radius:999px;border:1.5px solid var(--vio);background:#fff;color:var(--vio);font-size:13px;font-weight:800;cursor:pointer}.lr #lpMax.on{background:var(--vio);color:#fff}
   .lr .lsc{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:600;margin:6px 70px 0 0}
-  .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}
+  .lr .ls{font-size:12px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6f5}.lr .ls b{font-weight:800;color:var(--ink)}.lr .ls{line-height:1.7}.lr .ls small{font-size:11px;color:var(--muted)}
   .regb{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 4px;background:#fff4f1;border:1px solid #f6d3ca;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#7a3b2e}.regb b{color:#c2410c;font-weight:800}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
@@ -313,7 +313,7 @@ function calc() {
   $('lp').value = lp; $('lp').style.setProperty('--p', lp + '%'); $('lpMax').classList.toggle('on', lp >= 100);
   $('lrV').textContent = LS > 0 ? won(LS) : '없음'; $('lrP').textContent = `최대의 ${lp}%`; $('lrP').hidden = lp >= 100;
   $('lrML').textContent = V.method === 'bl' ? '월 이자' : '월 상환 (첫 달)'; $('lrM').textContent = LS > 0 ? won(pay) + '원' : '0원';   // 월 상환 강조 (12.26)
-  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b>${V.income > 0 && LS > 0 ? ` · 월 상환은 월소득의 <b>${Math.round(pay * 12 / V.income * 100)}%</b>` : ''}`;
+  $('lrS').innerHTML = `최대 대출 <b>${won(L)}</b>${V.income > 0 && LS > 0 ? `<br>DSR <b>${Math.round(firstPay(LS, r + R.stress / 100, y, V.method) * 12 / V.income * 100)}%</b> <small>(스트레스 금리 +${R.stress}%p)</small> · 실제 부담 <b>${Math.round(pay * 12 / V.income * 100)}%</b>` : ''}`;   // B (12.26): 규제 DSR(스트레스 금리) · 실제 금리 부담률
   $('maxP').textContent = eq <= 0 ? '-' : '약 ' + won(RES.BS);   // 내 예산 = 자기자본 + 고른 대출
   $('rLoanS').textContent = lp >= 100 ? '최대 대출' : `최대 ${won(L)}의 ${lp}%`;
   $('rEq').textContent = won(eq); $('rLoan').textContent = won(LS); void cost;
