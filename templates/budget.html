@@ -269,7 +269,7 @@
 
 <div class="tabs4" id="tabs"><button type="button" data-v="0"><i>1</i>내 자금</button><button type="button" data-v="1"><i>2</i>내 소득·대출</button><button type="button" data-v="2"><i>3</i>예산 확인</button><button type="button" data-v="3"><i>4</i>결과 확인</button></div>
 
-<div class="pan" id="pan0"><div class="sec"><div class="st">STEP 1 · 내 자금<button type="button" class="guide" onclick="showIntro()">▶ 추천 방법</button></div><div class="sh">넣을 수 있는 돈</div>
+<div class="pan" id="pan0"><div class="sec">
   <div class="fc" data-k="cash"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 12h.01M17 12h.01"/><circle cx="12" cy="12" r="2.5"/></svg></span><span class="fl">현금 · 예적금</span><b class="fv"></b></button>
     <div class="fb"><span class="eo"></span><span class="num"><input id="cash" inputmode="decimal" aria-label="현금 · 예적금"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
   <div class="fc" data-k="stock"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3"/></svg></span><span class="fl">주식 · 펀드<small>매도 세금·수수료 0.3% 빼고</small></span><b class="fv"></b></button>
@@ -284,7 +284,7 @@
   <button type="button" class="go" data-next="1">다음 · 내 소득·대출</button>
 </div></div>
 
-<div class="pan" id="pan1" hidden><div class="sec"><div class="st">STEP 2 · 내 소득·대출</div><div class="sh">대출 조건</div>
+<div class="pan" id="pan1" hidden><div class="sec">
   <div class="gh">👤 나</div><div class="grp">   <!-- STEP 2 (12.27 시안 B): 묶음 3개 · 전부 한 줄 -->
     <div class="ln"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.5H19l-4.4 3.2 1.7 5.3L12 13.8 7.7 17l1.7-5.3L5 8.5h5.2z"/></svg></span><span class="lb">생애최초 구입</span><span class="seg" id="first"><button type="button" data-v="1">예</button><button type="button" data-v="0">아니오</button></span></div>
     <div class="ln"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span class="lb">살 지역<button type="button" class="rq" aria-label="살 지역 설명" aria-expanded="false" onclick="const h=document.getElementById('regHelp');h.hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">?</button><small id="regHint"></small></span><span class="seg" id="region"><button type="button" data-v="reg">규제</button><button type="button" data-v="cap">수도권</button><button type="button" data-v="local">지방</button></span></div>
@@ -336,7 +336,7 @@
 </div>
 
 <div class="pan" id="pan3" hidden>
-<div class="sec"><div class="st">STEP 4 · 결과 확인</div><div class="sh">어디서 찾을까요?</div>
+<div class="sec"><div class="sh">어디서 찾을까요?</div>
   <div class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select></div>
   <div class="gap8"></div>
   <div class="q inv" id="where">
