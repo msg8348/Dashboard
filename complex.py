@@ -497,7 +497,7 @@ NUM = re.compile(r"(제?\d+단지|\d+차)\)?$")
 DAN = re.compile(r"\(?제?\d+단지\)?$")
 
 
-def merge_split(apts, ckey):
+def merge_split(apts, ckey, idx=None):
     """국토부가 한 단지를 'OO아파트'(입주 초기)와 'OO1단지'로 따로 등록한 경우: 번호 없는 쪽을 같은 법정동의
     같은 이름 번호 단지 중 거래가 가장 많은 곳에 합친다. {합쳐진 단지번호: 대표 단지번호} 반환."""
     groups = defaultdict(list)
@@ -535,8 +535,18 @@ def merge_split(apts, ckey):
     for k, a in apts.items():
         if DAN.search(a["n"].replace(" ", "")):
             groups[(a["c"], a["u"], ckey(a["n"]))].append(k)
+    def sep_kapt(ks):   # K-apt 에 단지 번호별로 따로 등록돼 있으면 (마곡엠밸리2단지 … 15단지) 따로 둠 — 네이버도 단지별 (12.27)
+        if not idx:
+            return False
+        a0 = apts[ks[0]]
+        key = ckey(a0["n"])
+        near = lambda x: x == key or (len(x) == len(key) and sum(p != q for p, q in zip(x, key)) <= 1)   # 엠벨리 ↔ 엠밸리 같은 한 글자 표기 차이
+        kn = {m.group(1) for r in idx[1].get((a0["u"] or "").split()[-1] if a0["u"] else "", [])
+              for m in [re.search(r"(\d+)단지", r["name"] or "")] if m and near(ckey(r["name"]))}
+        mine = {m.group(1) for k in ks for m in [re.search(r"(\d+)단지", apts[k]["n"])] if m}
+        return len(mine & kn) >= 2
     for ks in groups.values():
-        if len(ks) < 2:
+        if len(ks) < 2 or sep_kapt(ks):
             continue
         to = max(ks, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
         b = apts[to]
@@ -949,7 +959,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     if not hist:
         return set(), [], [], {}, {}
     apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
-    alias = merge_split(apts, ckey)
+    idx = kapt_index(sd["sido"])
+    alias = merge_split(apts, ckey, idx)
     xrows = defaultdict(list)   # 계약 해제 매매 (최근 수집분) — 목록에만 회색 '해제'로 표시, 통계·신고가 계산에는 넣지 않음
     for t in sdb["sale"].get("cx", []):
         if t.get("s"):
@@ -983,7 +994,6 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             pinfo[k] = h
         if moved:
             print(f"🔁 {sd['short']}: 입주한 분양권 {len(moved)}곳 거래를 매매 단지로 옮김")
-    idx = kapt_index(sd["sido"])
     rb = merge_rebuild(apts, ckey)
     rb.update(merge_rebuild_kapt(apts, ckey, idx))   # 지번이 바뀐 재건축 (K-apt 로 확인)
     if rb:
