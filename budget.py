@@ -14,7 +14,7 @@ RULES = {
     "dsr": 40,                                   # 은행권 차주 DSR (%)
     "regions": {                                 # LTV(%) · 생애최초 LTV(%) · 스트레스 금리(%p) · 금액 상한 [[시가 이하(만원), 상한(만원)]...]
         "reg": {"name": "규제지역", "ltv": 40, "ltv1": 70, "stress": 3.0, "cap": [[150000, 60000], [250000, 40000], [10**9, 20000]]},
-        "cap": {"name": "수도권", "ltv": 70, "ltv1": 70, "stress": 3.0, "cap": [[10**9, 60000]]},
+        "cap": {"name": "수도권 비규제", "ltv": 70, "ltv1": 70, "stress": 3.0, "cap": [[150000, 60000], [250000, 40000], [10**9, 20000]]},   # 10.15: 수도권·규제지역 구간 상한 (12.27)
         "local": {"name": "지방", "ltv": 70, "ltv1": 80, "stress": 0.75, "cap": []},
     },
     "acq_first_cut": 200,                        # 생애최초 취득세 감면 (만원, 12억 이하)
@@ -25,6 +25,9 @@ RULES = {
                "더샵", "롯데캐슬", "르엘", "SK뷰", "SKVIEW", "에스케이뷰", "아이파크", "IPARK"],
 }
 SIDO_REGION = {"11": "reg", "41": "cap", "28": "cap"}   # 시도 기본 지역 구분 (서울 전역 규제, 경기·인천 수도권, 나머지 지방)
+# 경기 규제지역 (25.10.15 12곳 + 26.7.1 화성 동탄구·용인 기흥구·구리) — 단지별 "rg": 1 → 화면이 규제지역 LTV 로 계산 (12.27)
+REG41 = {"41290", "41210", "41450", "41430", "41310", "41131", "41133", "41135", "41111", "41115", "41117", "41173", "41463", "41465"}
+DONGTAN = {"반송동", "석우동", "능동", "영천동", "청계동", "오산동", "목동", "산척동", "신동", "장지동", "송동", "중동", "방교동", "금곡동", "여울동"}   # 화성시(41590) 동탄구 법정동
 
 
 def _ty(a):
@@ -64,6 +67,9 @@ def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today,
                        "y": yr, "h": hh or 0, "sc": sc, "st": p.get("st"), "p": f"{sdir}/apt/{s}.html", "t": {},
                        "ac": p.get("ac"), "fd": p.get("fd"), "mt": p.get("mt"),
                        "lo": round(p["x"], 4) if p.get("x") else None, "la": round(p["y"], 4) if p.get("y") else None}   # 좌표 — 직주근접 거리
+            c5 = str(t.get("c") or "")[:5]
+            if sd["key"] == "41" and (c5 in REG41 or (c5 == "41590" and (t.get("u") or "").split()[-1:] and (t.get("u") or "").split()[-1] in DONGTAN)):
+                meta[s]["rg"] = 1
             m = midf(p.get("mz"), meta[s]["g"]) if midf else None   # 학군: 갈 수 있는 중학교 중 특목·자사고 진학률이 가장 높은 곳
             if m and m.get("ms"):
                 b = max(m["ms"], key=lambda x: x[3] + x[4] + x[5])
