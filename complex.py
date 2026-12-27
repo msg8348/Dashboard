@@ -199,6 +199,16 @@ GENERIC_NAMES = frozenset((
 ))
 
 
+# 브랜드만 있는 이름 (_nk 표기): K-apt 이름이 '지명 + 브랜드'면 지명을 붙임 (best_name F, 12.27)
+BRAND_ONLY = frozenset(_nk(x) for x in (
+    "SK뷰", "에스케이뷰", "래미안", "삼성래미안", "자이", "GS자이", "푸르지오", "대우푸르지오", "e편한세상", "이편한세상", "힐스테이트", "현대힐스테이트",
+    "롯데캐슬", "아이파크", "현대아이파크", "더샵", "센트레빌", "동부센트레빌", "하늘채", "코오롱하늘채", "꿈에그린", "한화꿈에그린", "위브", "데시앙",
+    "수자인", "한양수자인", "베르디움", "호반베르디움", "우미린", "어울림", "금호어울림", "스타힐스", "서희스타힐스", "해링턴플레이스", "예가", "쌍용예가",
+    "스윗닷홈", "메르디앙", "아이원", "풍림아이원", "낙천대", "롯데낙천대", "블루밍", "벽산블루밍", "파밀리에", "신동아파밀리에", "아너스빌", "경남아너스빌",
+    "리첸시아", "휴먼빌", "엘크루", "유보라", "반도유보라", "아이유쉘", "우방아이유쉘", "하이빌", "동일하이빌", "노블랜드", "대방노블랜드", "더샵",
+))
+
+
 def _gbase(n):
     """흔한 이름 확인용 알맹이: 앞 숫자, 끝 'N·N차·N단지·고층·저층' 떼기 (신동아아파트1 → 신동아, 주공아파트 5단지 → 주공)."""
     return re.sub(r"(제?\d+(단지|차)?|고층|저층)+$", "", re.sub(r"^\d+", "", _core(n)))
@@ -251,6 +261,11 @@ def best_name(rows, n, u, by):
         return (pretty_name(new), True) if new else (old, False)
     if d == k:   # C
         return (pretty_name(re.sub(r"\s*아파트$", "", old)), True) if re.search(r"\S\s*아파트$", old) and "(" not in old else (old, False)
+    if d in BRAND_ONLY and k.endswith(d) and re.fullmatch(r"[가-힣]{2,4}", k[:-len(d)]) and not _nums(n):
+        # F) 국토부 이름이 브랜드뿐이고 K-apt 이름이 '지명 + 그 브랜드' (SK뷰 · K-apt 충정로 skview → 충정로SK뷰, 네이버 표기) (12.27)
+        b = pretty_name(re.sub(r"\s*아파트$", "", _PAREN.sub("", n)).replace(" ", ""))
+        b = re.sub(r"(?i)sk-?view", "SK뷰", re.sub(r"(?i)i-?park", "아이파크", re.sub(r"[eE이]-?편한세상", "e편한세상", b)))   # 네이버 표기 (SK-VIEW → SK뷰)
+        return k[:-len(d)] + b, True
     if _sfx(d) != _sfx(k) and _gbase(n) not in GENERIC_NAMES:
         return old, False   # 고유 이름: 그대로
     if d in k or _sfx(d) == _sfx(k):   # A (N: 번호 표기만 다른 경우 포함)
