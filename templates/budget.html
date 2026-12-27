@@ -27,6 +27,18 @@
   .num input{width:100%;font:inherit;text-align:right;font-size:16px;font-weight:800;border:1px solid #d6dbe2;border-radius:10px;padding:7px 34px 7px 10px;color:var(--ink);background:#fff}
   .num i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--muted);font-weight:700}
   .calc{width:128px;flex:none;text-align:right;font-size:14.5px;font-weight:800;border:1px dashed #cfd5de;border-radius:10px;padding:7px 10px;background:#f4f6f9;color:var(--ink-2)}
+  /* STEP 1 내 자금: 큰 카드 — 입력 중인 칸만 펼침 + 빠른 금액 (12.27 시안 C) */
+  #pan0>.sec{background:none;border:0;padding:2px 0 0}
+  .fc{background:#fff;border:1px solid #e3e8ee;border-radius:18px;margin-bottom:8px;transition:box-shadow .2s}.fc.on{border-color:transparent;box-shadow:0 0 0 2px var(--vio);padding-bottom:14px}
+  .fc .ft{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;padding:13px 16px;cursor:pointer}
+  .fc .ib{width:36px;height:36px;border-radius:11px;background:#f1eefe;display:grid;place-items:center;flex:none}.fc .ib svg{width:21px;height:21px;fill:none;stroke:var(--vio);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .fc .fl{flex:1;min-width:0;font-size:15.5px;font-weight:800}.fc .fl small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .fc .fv{font-size:17px;font-weight:900;white-space:nowrap}.fc .fv.ph{color:#b9c0cc;font-size:13.5px;font-weight:700}.fc.on .fv{display:none}
+  .fc .fb,.fc .ch{display:none}.fc.on .fb{display:flex;align-items:center;gap:8px;margin:0 16px;background:#f6f4ff;border-radius:16px;padding:6px 14px}.fc.on .ch{display:flex;gap:6px;margin:10px 16px 0}
+  .fc .eo{font-size:13.5px;font-weight:800;color:var(--vio);white-space:nowrap}
+  .fc .num{flex:1;width:auto}.fc .num input{border:0;background:none;font-size:32px;font-weight:900;padding:4px 40px 4px 0;letter-spacing:-.5px}.fc .num input:focus{outline:none}.fc .num i{font-size:14px;right:0}
+  .fc .ch button{flex:1;background:#fff;border:1.5px solid #ded7fd;color:var(--vio2);font:inherit;font-weight:800;font-size:13px;padding:9px 0;border-radius:12px;cursor:pointer}.fc .ch button:active{background:#f1eefe}
+  #pan0 .tot{border-radius:18px;padding:15px 18px;margin-top:4px}#pan0 .tot span{font-size:14px}#pan0 .tot b{font-size:26px}
   .tot{display:flex;justify-content:space-between;align-items:baseline;background:#f4f1fe;border-radius:12px;padding:10px 12px;margin-top:8px}.tot span{font-size:13px;font-weight:700;color:var(--ink-2)}.tot b{font-size:21px;color:var(--vio2)}
   .seg{display:flex;background:#e6e9ef;border-radius:11px;padding:3px;flex:none}
   .seg button{flex:1;font:inherit;font-size:13px;font-weight:800;padding:6px 10px;border-radius:8px;color:var(--ink-2);border:0;background:none;cursor:pointer;white-space:nowrap}
@@ -234,11 +246,16 @@
 <div class="tabs4" id="tabs"><button type="button" data-v="0"><i>1</i>내 자금</button><button type="button" data-v="1"><i>2</i>내 소득·대출</button><button type="button" data-v="2"><i>3</i>예산 확인</button><button type="button" data-v="3"><i>4</i>결과 확인</button></div>
 
 <div class="pan" id="pan0"><div class="sec"><div class="st">STEP 1 · 내 자금<button type="button" class="guide" onclick="showIntro()">▶ 추천 방법</button></div><div class="sh">넣을 수 있는 돈</div>
-  <div class="f"><span class="l">현금 · 예적금</span><span class="num"><input id="cash" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">주식 · 펀드<small>매도 세금·수수료 0.3% 빼고</small></span><span class="num"><input id="stock" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">기존 집 처분<small>대출·보증금 갚고 손에 남는 돈</small></span><span class="num"><input id="house" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">증여 받을 돈<small>증여세 빼고 손에 남는 돈</small></span><span class="num"><input id="gift" inputmode="decimal"><i>만원</i></span></div>
-  <div class="f"><span class="l">기타<small>퇴직금 등</small></span><span class="num"><input id="etc" inputmode="decimal"><i>만원</i></span></div>
+  <div class="fc" data-k="cash"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 12h.01M17 12h.01"/><circle cx="12" cy="12" r="2.5"/></svg></span><span class="fl">현금 · 예적금</span><b class="fv"></b></button>
+    <div class="fb"><span class="eo"></span><span class="num"><input id="cash" inputmode="decimal" aria-label="현금 · 예적금"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
+  <div class="fc" data-k="stock"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3"/></svg></span><span class="fl">주식 · 펀드<small>매도 세금·수수료 0.3% 빼고</small></span><b class="fv"></b></button>
+    <div class="fb"><span class="eo"></span><span class="num"><input id="stock" inputmode="decimal" aria-label="주식 · 펀드"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
+  <div class="fc" data-k="house"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 9.5V19h12V9.5M10 19v-5h4v5"/></svg></span><span class="fl">기존 집 처분<small>대출·보증금 갚고 손에 남는 돈</small></span><b class="fv"></b></button>
+    <div class="fb"><span class="eo"></span><span class="num"><input id="house" inputmode="decimal" aria-label="기존 집 처분"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
+  <div class="fc" data-k="gift"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-3-5-3-5-1s3 1 5 1zm0 0c2-3 5-3 5-1s-3 1-5 1z"/></svg></span><span class="fl">증여 받을 돈<small>증여세 빼고 손에 남는 돈</small></span><b class="fv"></b></button>
+    <div class="fb"><span class="eo"></span><span class="num"><input id="gift" inputmode="decimal" aria-label="증여 받을 돈"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
+  <div class="fc" data-k="etc"><button type="button" class="ft"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span><span class="fl">기타<small>퇴직금 등</small></span><b class="fv"></b></button>
+    <div class="fb"><span class="eo"></span><span class="num"><input id="etc" inputmode="decimal" aria-label="기타"><i>만원</i></span></div><div class="ch"><button type="button" data-a="1000">+1천만</button><button type="button" data-a="10000">+1억</button><button type="button" data-a="50000">+5억</button><button type="button" data-a="0">지우기</button></div></div>
   <div class="tot"><span>내 자기자본</span><b id="equity">0</b></div>
   <button type="button" class="go" data-next="1">다음 · 내 소득·대출</button>
 </div></div>
@@ -678,6 +695,18 @@ document.addEventListener('click', async e => {
 });
 // ── 입력 연결
 ['cash', 'stock', 'house', 'gift', 'etc', 'income', 'rate', 'credit', 'crate'].forEach(k => { if (k === 'credit' && !(V.credit >= 0)) V.credit = 0; if (k === 'crate' && !(V.crate >= 0)) V.crate = 5.5; $(k).value = fmt(V[k]); $(k).oninput = calc; $(k).onblur = () => { $(k).value = fmt(num($(k).value)); }; });
+(() => {   // STEP 1 큰 카드: 누르면 그 칸만 펼침 · 빠른 금액 버튼 · 접힌 칸엔 넣은 금액 (12.27)
+  const cs = [...document.querySelectorAll('#pan0 .fc')];
+  const sync = () => cs.forEach(c => { const v = num($(c.dataset.k).value), f = c.querySelector('.fv'); f.textContent = v ? won(v) : '+ 입력'; f.classList.toggle('ph', !v); c.querySelector('.eo').textContent = v ? won(v) : ''; });
+  const openC = (c, focus) => { cs.forEach(x => x.classList.toggle('on', x === c)); if (focus) { const i = $(c.dataset.k); i.focus(); try { const n = i.value.length; i.setSelectionRange(n, n); } catch (e) {} } };
+  cs.forEach(c => {
+    c.querySelector('.ft').onclick = () => openC(c, true);
+    const i = $(c.dataset.k); i.addEventListener('input', sync); i.addEventListener('blur', () => setTimeout(sync));
+    c.querySelectorAll('.ch button').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { const a = +b.dataset.a; i.value = fmt(a ? num(i.value) + a : 0); i.dispatchEvent(new Event('input')); }; });
+  });
+  window.fcSync = sync;
+  setTimeout(() => { sync(); openC(cs[0]); });   // 처음엔 현금 칸 펼침
+})();
 
 function seg(id, key) {
   const el = $(id);
