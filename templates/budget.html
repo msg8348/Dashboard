@@ -56,6 +56,11 @@
   .pxq{background:#fff;border:1px solid #e3e8ee;border-radius:16px;margin:12px 0}.pxq summary{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:13.5px;font-weight:700;color:#4b5563;cursor:pointer;list-style:none}.pxq summary::-webkit-details-marker{display:none}
   .pxq summary i{width:20px;height:20px;border-radius:50%;background:#f1eefe;color:var(--vio2);display:grid;place-items:center;font-size:12px;font-weight:900;font-style:normal}.pxq summary em{margin-left:auto;font-style:normal;color:#9aa3b2;transition:transform .2s}.pxq[open] summary em{transform:rotate(180deg)}
   .pxq>div{padding:0 16px 13px 44px;font-size:12.5px;line-height:1.65;color:#5b6577}
+  .pxb{display:flex;align-items:center;gap:9px;width:100%;margin-top:5px;padding:9px 12px;border-radius:14px;border:1.5px dashed #d6dbe2;background:#fff;font:inherit;text-align:left;color:var(--ink);cursor:pointer}.pxb.on{border:1.5px solid #f08c00;background:#fff8ee}   /* 분양권도 추천 (12.27) */
+  .pxb .ic2{width:28px;height:28px;border-radius:8px;background:#fff1e6;display:grid;place-items:center;font-size:15px;flex:none}.pxb .tx2{flex:1;min-width:0}.pxb b{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}.pxb b i{font-style:normal;font-size:10.5px;font-weight:800;color:#c2410c;background:#fff1e6;border-radius:5px;padding:2px 6px}.pxb small{display:block;font-size:11px;color:var(--muted);font-weight:600;line-height:1.45;margin-top:2px}
+  .pxb .cb{width:22px;height:22px;border-radius:7px;border:1.5px solid #d6dbe2;display:grid;place-items:center;flex:none;background:#fff}.pxb.on .cb{background:#f08c00;border-color:#f08c00}.pxb .cb svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none;opacity:0}.pxb.on .cb svg{opacity:1}
+  .rc .t i.prs{font-style:normal;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:-4px;flex:none;background:#fde8ee;color:#d12f62}.rc.pr .t b{flex:0 1 auto}.rc.pr .t .mt{margin-left:auto}
+  .rc .pb .mv{margin-bottom:-2px}.rc .pb .mv span{display:flex;align-items:center;gap:6px}.rc .pb .mv em{font-style:normal;color:#e03131;font-weight:600;margin-left:-4px}.rc .prw{display:block;text-align:center;letter-spacing:-.2px;font-size:11.5px;color:#8a94a6;margin-top:3px;line-height:1.45}
   .grp .rhelp{margin:0 0 10px}.bnote{text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:10px 0 2px}.grp .lr{margin:4px 0 14px}
   .tot{display:flex;justify-content:space-between;align-items:baseline;background:#f4f1fe;border-radius:12px;padding:10px 12px;margin-top:8px}.tot span{font-size:13px;font-weight:700;color:var(--ink-2)}.tot b{font-size:21px;color:var(--vio2)}
   .seg{display:flex;background:#e6e9ef;border-radius:11px;padding:3px;flex:none}
@@ -355,6 +360,7 @@
 <div class="o" data-k="new"><button type="button" class="r"><span class="ic">✨</span><span class="tx">신축이 좋아요</span><em></em></button></div>
 <div class="o" data-k="shop"><button type="button" class="r"><span class="ic">🛍️</span><span class="tx">상권이 발달한 곳이 좋아요</span><em></em></button></div>
   </div>
+  <button type="button" class="pxb" id="preChk" aria-pressed="false"><span class="ic2">🏗️</span><span class="tx2"><b>분양권도 추천해 주세요</b><small>프리미엄을 포함한 최근 분양권 실거래가를 예상가로 보고, 일반 단지와 똑같이 계산해요</small></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
   <button type="button" class="aigo" id="aigo">✨ AI 맞춤 추천 받기</button>
 </div>
 <div id="out"></div>
@@ -371,7 +377,7 @@ const FRESH = NAVT !== 'reload' && NAVT !== 'back_forward' && !RET;
 if (!AUTHED && FRESH) { try { localStorage.removeItem(KEY); sessionStorage.removeItem('ndp_bud_pend'); } catch (e) {} }
 const BPEND = (() => { try { const p = AUTHED && sessionStorage.getItem('ndp_bud_pend'); if (p) { sessionStorage.removeItem('ndp_bud_pend'); localStorage.setItem(KEY, p); } return !!p; } catch (e) { return false; } })();   // 로그인하고 돌아옴 → 저장하려던 조건
 const V = Object.assign({ cash: 10000, stock: 0, house: 0, gift: 0, etc: 0, first: '1', region: '', income: 6000, other: 0,
-  rate: {{ mort.v }}, crate: 5.5, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'kid'], work: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  rate: {{ mort.v }}, crate: 5.5, years: '30', method: 'eq', sido: '', gu: '', tys: ['84'], pri: ['subway', 'kid'], work: null, pre: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 if (V.method === 'bl') V.method = 'eq';   // 만기일시는 주택구입 주담대에서 사실상 안 됨 → 뺌 (12.27)
 if (!V.house && V.sell) V.house = Math.max(0, V.sell - (V.debt || 0) - (V.sell < 5000 ? .006 : V.sell < 20000 ? .005 : V.sell < 90000 ? .004 : V.sell < 120000 ? .005 : V.sell < 150000 ? .006 : .007) * V.sell);   // 예전 입력(매도가·대출) → 손에 남는 돈
 ['sell', 'debt', 'marry'].forEach(k => delete V[k]);
@@ -519,7 +525,7 @@ function paintWork(d) {
   $('workCur').textContent = V.work ? `📍 ${V.work.n} 기준으로 거리를 계산해요` : '직장 위치를 고르면 출퇴근 거리를 반영해요';
 }
 let SHOWN = RET ? RET.k : '', LOADT = null, ANIM = 0;   // 마지막으로 보여 준 조건 — 조건이 바뀌면 결과를 지우고 다시 받기
-const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.lp, V.acb]);
+const recKey = () => JSON.stringify([RES && RES.P, RES && RES.PS, V.sido, V.where, V.gu, V.tys, V.pri, V.work, V.lp, V.acb, V.pre]);
 async function recommend(go) {
   const out = $('out');
   if (!V.sido || !RES || RES.eq <= 0) { out.innerHTML = ''; return; }
@@ -554,6 +560,7 @@ async function recommend(go) {
   let nA = 0;
   const tys = V.tys && V.tys.length ? V.tys : ['59', '74', '84'];
   for (const a of d.a) {
+    if (a.pr && !V.pre) continue;   // 분양권은 '분양권도 추천해 주세요'를 골랐을 때만 (12.27)
     if (V.where === 'area' && V.gu && a.g !== V.gu) continue;
     // 고른 평형 중 예산 안에서 가장 비싼(예산에 가까운) 평형, 없으면 가장 싼 평형 (조금만 더 보태면 후보)
     const cand = tys.map(ty => a.t[ty] ? [ty, a.t[ty]] : null).filter(Boolean);
@@ -580,7 +587,7 @@ async function recommend(go) {
   let rad = 0;
   if (work) {
     rad = [3, 5, 7, 10, 15, 20, 30].find(R => list.filter(x => x.wk != null && x.wk <= R && x.p <= maxP).length >= 8) || 0;
-    if (rad) { list.splice(0, list.length, ...list.filter(x => x.wk != null && x.wk <= rad)); nA = d.a.filter(a => a.lo != null && tys.some(ty => a.t[ty]) && km(a, work) <= rad).length; }
+    if (rad) { list.splice(0, list.length, ...list.filter(x => x.wk != null && x.wk <= rad)); nA = d.a.filter(a => (!a.pr || V.pre) && a.lo != null && tys.some(ty => a.t[ty]) && km(a, work) <= rad).length; }
   }
   // 학군: 찾는 지역에 특목·자사고 진학률 5% 이상 중학교가 있으면 진학률 순, 없으면 반경 500m 학원 수 순
   const sps = list.filter(x => x.a.sp && x.a.sp[1] > 0).map(x => x.a.sp[1]).sort((x, y) => x - y);
@@ -618,7 +625,7 @@ async function recommend(go) {
     if (k === 'kid') return a.sc ? `<em>${a.sc[0]} 도보 ${a.sc[1]}분</em>` : '';
     if (k === 'acad') return spMode && a.sp && a.sp[1] > 0 ? `${a.sp[0]} <em>특목·자사고 진학 ${a.sp[1]}%</em>${a.sp[2] ? ` (${a.g} 평균 ${a.sp[2]}%)` : ''}` : a.ac != null ? `반경 500m <em>학원 ${a.ac}곳</em>` : '';
     if (k === 'big') return a.h ? `<em>${a.h.toLocaleString()}세대</em>` : '';
-    if (k === 'new') return a.y ? `<em>${String(a.y).slice(2)}년 입주 · ${nowY - a.y + 1}년차</em>` : '';
+    if (k === 'new') return a.pr && a.mv ? `<em>${a.mv.slice(2, 4)}.${a.mv.slice(4, 6)} 입주${a.mv > String(nowY) + String(new Date().getMonth() + 1).padStart(2, '0') ? ' 예정' : ''} · 새 아파트</em>` : a.y ? `<em>${String(a.y).slice(2)}년 입주 · ${nowY - a.y + 1}년차</em>` : '';
     if (k === 'shop') return a.fd != null ? `<em>음식점·카페 ${a.fd}곳</em>${a.mt && a.mt[1] <= 15 ? `<br>${a.mt[0].replace(/\s.*$/, '')} ${a.mt[1]}분` : ''}` : '';
     return '';
   };
@@ -633,19 +640,21 @@ async function recommend(go) {
     return W2 ? `<div class="why w2"><ul>${L.join('')}</ul><i></i><div class="wr">${W2}</div></div>` : `<div class="why"><ul>${L.join('')}</ul></div>`;
   };
   const IC = (() => { const g = d => `<svg viewBox="0 0 24 24" class="ic8" aria-hidden="true"><path d="${d}"/></svg>`;   // 금액 줄 아이콘 (집·영수증·지갑)
-    return { h: g('M4 11l8-6 8 6M6 9.5V19h12V9.5M10 19v-5h4v5'), r: g('M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21zM10 8h4M10 12h4M10 16h2'), w: g('M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 13.5h.01') }; })();
+    return { h: g('M4 11l8-6 8 6M6 9.5V19h12V9.5M10 19v-5h4v5'), r: g('M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21zM10 8h4M10 12h4M10 16h2'), w: g('M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 13.5h.01'), c: '<svg viewBox="0 0 24 24" class="ic8" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>' }; })();
   const card = (x, i) => {
     const a = x.a;
     const diff = maxB - x.tp;
     const need = Math.max(0, x.p + buyCost(x.p, RES.first) - RES.eq);
     const loan = Math.min(need, x.p * ltvX(x), capFor(RES.region, x.p), safe ? RES.dlS : RES.dl);
-    return `<a class="rc" href="${a.p}${a.p.includes('?') ? '&' : '?'}a=${x.ty}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${pri.length ? `<span class="mt">${Math.round(x.score)}%</span>` : ''}</div>
-      <div class="m"><span>${[a.d, a.y ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ')}<b class="tyb t${x.ty}">${x.ty}타입</b></span>${pri.length ? '<small class="mtl">성향 일치</small>' : ''}</div>
+    const mvL = a.pr && a.mv ? (() => { const n = (+a.mv.slice(0, 4) - nowY) * 12 + (+a.mv.slice(4, 6) - new Date().getMonth() - 1), y = Math.floor(n / 12), mo = n % 12;   // 분양권: 입주 예정 · 남은 기간 (12.27)
+      return `<div class="mv"><span>${IC.c}${a.mv.slice(2, 4)}.${a.mv.slice(4, 6)} 입주${n > 0 ? ' 예정' : ''}${n > 0 ? ` · <em>${y ? y + '년 ' : ''}${mo ? mo + '개월 ' : ''}남음</em>` : ''}</span></div>`; })() : '';
+    return `<a class="rc${a.pr ? ' pr' : ''}" href="${a.p}${a.p.includes('?') ? '&' : '?'}a=${x.ty}"><div class="t"><span class="rk">${i}</span><b>${a.n}</b>${a.pr ? '<i class="prs">분양권</i>' : ''}${pri.length ? `<span class="mt">${Math.round(x.score)}%</span>` : ''}</div>
+      <div class="m"><span>${[a.d, a.y && !a.pr ? String(a.y).slice(2) + '년' : '', a.h ? a.h.toLocaleString() + '세대' : ''].filter(Boolean).join(' · ')}<b class="tyb t${x.ty}">${x.ty}타입</b></span>${pri.length ? '<small class="mtl">성향 일치</small>' : ''}</div>
       ${x.wk != null ? `<div class="dist">🏢 ${work.n}까지 직선 <b>${x.wk < 10 ? x.wk.toFixed(1) : Math.round(x.wk)}km</b></div>` : ''}
-      <div class="pb"><div><span>${IC.h}예상가</span><b>${won(x.p)}</b></div><div><span>${IC.r}취득세·중개·등기</span><i>+${won(x.tp - x.p)}</i></div><div class="s"><span>${IC.w}총 필요 금액</span><b>${won(x.tp)}</b></div><div class="f">${Math.abs(diff) < 100 ? '<span class="ok">예산에 딱 맞아요</span>' : diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">예산보다 ${won(-diff)} 초과</span>`}</div></div>
+      <div class="pb">${mvL}<div><span>${IC.h}예상가</span><b>${won(x.p)}</b></div><div><span>${IC.r}취득세·중개·등기</span><i>+${won(x.tp - x.p)}</i></div><div class="s"><span>${IC.w}총 필요 금액</span><b>${won(x.tp)}</b></div><div class="f">${Math.abs(diff) < 100 ? '<span class="ok">예산에 딱 맞아요</span>' : diff >= 0 ? `<span class="ok">예산보다 ${won(diff)} 여유</span>` : `<span class="ov">예산보다 ${won(-diff)} 초과</span>`}</div></div>
       ${why(x)}
       ${pri.length ? `<div class="bars">${pri.slice(0, 4).map(k => `<span>${QL[k]}</span><s><i style="width:${Math.max(3, Math.round(x.s[k]))}%"></i></s>`).join('')}</div>` : ''}
-      <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 ${x.m}개월 ${x.n}건</div></a>`;
+      <div class="ln">${need ? `대출 ${won(loan)} 필요 · 월 ${won(firstPay(loan, RES.r, RES.y, RES.m))}원` : '대출 없이 가능'} · 최근 ${x.m}개월 ${a.pr ? '분양권 ' : ''}${x.n}건${a.pr ? '<span class="prw">계약금·프리미엄·유상옵션·중도금 대출 승계 조건 등을 꼭 확인하세요</span>' : ''}</div></a>`;
   };
   const gl = work ? `${work.n} ${rad ? `반경 ${rad}km` : '주변'}` : V.gu || ($('sido').selectedOptions[0] || {}).textContent;
   const tyL = tys.length === 3 ? '전체 평형' : tys.join('·') + '타입';
@@ -790,7 +799,9 @@ $('where').onclick = e => { const b = e.target.closest('.r'); if (!b) return; V.
 const priEl = $('pri');
 V.pri = (V.pri || []).map(k => k === 'school' ? 'kid' : k).filter((k, i, a) => priEl.querySelector(`[data-k="${k}"]`) && a.indexOf(k) === i);   // 예전 항목(1군 브랜드 등)은 빼고, 초등학교 → 초등학생 자녀
 function paintPri() { priEl.querySelectorAll('.o[data-k]').forEach(o => { const i = V.pri.indexOf(o.dataset.k); o.classList.toggle('on', i >= 0); o.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); $('priClr').hidden = !V.pri.length; }
-$('priClr').onclick = () => { V.pri = []; paintPri(); calc(); };   // 성향 비우기 (12.27)
+$('priClr').onclick = () => { V.pri = []; paintPri(); calc(); };
+const preEl = $('preChk'), paintPre = () => { preEl.classList.toggle('on', !!V.pre); preEl.setAttribute('aria-pressed', V.pre ? 'true' : 'false'); };   // 분양권도 추천 (12.27)
+preEl.onclick = () => { V.pre = !V.pre; paintPre(); calc(); }; paintPre();   // 성향 비우기 (12.27)
 const acselEl = $('acsel'); if (V.acb !== 'ac') V.acb = 'sp';   // 학군 기준: sp 중학교 진학률 · ac 학원 수
 const paintAcb = () => acselEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === V.acb));
 paintAcb();
