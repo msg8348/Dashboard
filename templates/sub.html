@@ -778,7 +778,7 @@ function route() {
   if (id) { detail(id); window.scrollTo(0, 0); } else render();
 }
 $('pf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('rq')) recOpen(); else { S.p = b.dataset.p; render(); } };
-$('rg').onclick = e => { const b = e.target.closest('button'); if (b) { S.s = b.dataset.v; render(); } };
+$('rg').onclick = e => { const b = e.target.closest('button'); if (b) { S.s = b.dataset.v; window.scrollTo(0, 0); render(); } };   // 다른 지역을 누르면 맨 위부터 (12.27)
 { const tb = document.querySelector('.topbar'), fit = () => document.documentElement.style.setProperty('--tbh', tb.offsetHeight + 'px'); fit(); addEventListener('resize', fit); }
 let fromList = false;   // 목록에서 눌러 들어온 상세인지 (그럼 맨 위 ‹ 는 뒤로가기 = 목록)
 window.addEventListener('hashchange', e => { fromList = !!location.hash.slice(1) && !new URL(e.oldURL).hash.slice(1); route(); });
