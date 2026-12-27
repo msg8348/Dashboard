@@ -84,6 +84,7 @@
   .q .tx{flex:1;font-size:14.5px;font-weight:700;line-height:1.35}
   .q em{font-style:normal;width:26px;height:26px;border-radius:50%;border:1.5px solid #d6dbe2;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
   .acsel{display:none;grid-template-columns:1fr 1fr;gap:6px;margin:-2px 14px 12px 64px}.q .o.on .acsel{display:grid}.acsel button{font:inherit;font-size:13px;font-weight:800;border:1px solid #d6dbe2;background:#fff;border-radius:10px;padding:7px 6px;color:var(--ink-2);line-height:1.3}.acsel button small{display:block;font-size:10.5px;font-weight:600;color:var(--muted)}.acsel button.on{border-color:var(--vio2);color:var(--vio2);background:#f4f1ff}
+  .q{gap:5px}.q .r{padding:8px 12px;gap:9px}.q .o[data-k=acad] .r{padding:7px 12px}.q .ic{width:28px;height:28px;font-size:15px;border-radius:8px}.q .tx{font-size:14px;line-height:1.3}.q em{width:22px;height:22px;font-size:12px}.acsel{margin:-2px 12px 9px 49px}.acsel button{padding:5px 6px}   /* 성향 촘촘하게 (12.27) */
   .q .o.on{border-color:var(--vio);background:#faf8ff}.q .o.on .ic{background:#ece6fe}.q .o.on em{background:var(--vio);border-color:var(--vio)}
   .rc .dist{font-size:12.5px;color:var(--vio2);font-weight:700;margin:-4px 0 8px 32px}.q .ex[hidden]{display:none}.rc .dist b{font-weight:900}
   .q .ex{border-top:1px dashed #e0d8fb;padding:9px 12px 11px 56px;background:#faf8ff}
@@ -141,7 +142,7 @@
   .tabs4 button.ok i{background:var(--teal)}
   .sec .go{margin:12px 0 2px}
   .res .row span small{display:block;font-size:11px;opacity:.7;font-weight:600}.res .row.safe{align-items:center;border-top:0;margin-top:8px;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}.res .row.safe.sel{background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}.res .row.safe b{white-space:nowrap;flex:none;margin-left:8px}.res .row.safe.sel b:before{content:'✓ ';font-size:12px}
-  .q .tx small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
+  .q .tx small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:0}
   .ai .ld{font-size:13px;opacity:.9;margin-top:8px;min-height:20px}.ai .pg{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}.ai .pg i{display:block;height:100%;width:0;background:#fff;animation:aifill 6.5s linear forwards}
   .gorow{display:flex;gap:8px;margin:4px 0 12px}.gorow .go{margin:0;flex:1;padding-left:0;padding-right:0}.gorow .sv{flex:1;font:inherit;font-weight:800;font-size:16px;border:1.5px solid var(--vio);border-radius:14px;padding:13px 0;background:#f0ecfd;color:var(--vio2);cursor:pointer}.gorow .sv:disabled{opacity:.6}
 .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
@@ -345,13 +346,13 @@
 </div>
 
 <div class="sec"><div class="st">나의 성향<button type="button" class="guide" id="priClr" hidden>↺ 비우기</button></div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
-  <div class="hint" style="margin:0 0 10px">중요한 순서대로 누르면 그 순서대로 더 크게 반영해요. 다시 누르면 빠져요.</div>
+  <div class="hint" style="margin:0 0 10px">누른 순서대로 더 크게 반영해요 · 다시 누르면 빠져요</div>
   <div class="q" id="pri">
-<div class="o" data-k="subway"><button type="button" class="r"><span class="ic">🚇</span><span class="tx">지하철이 가까웠으면 해요<small>역까지 도보 7분 이내</small></span><em></em></button></div>
-<div class="o" data-k="kid"><button type="button" class="r"><span class="ic">🎒</span><span class="tx">초등학생 자녀가 있어요<small>초등학교 도보 5분 이내</small></span><em></em></button></div>
+<div class="o" data-k="subway"><button type="button" class="r"><span class="ic">🚇</span><span class="tx">지하철이 가까웠으면 해요</span><em></em></button></div>
+<div class="o" data-k="kid"><button type="button" class="r"><span class="ic">🎒</span><span class="tx">초등학생 자녀가 있어요</span><em></em></button></div>
 <div class="o" data-k="acad"><button type="button" class="r"><span class="ic">📚</span><span class="tx">학군이 중요해요<small>기준을 골라 주세요</small></span><em></em></button><div class="acsel" id="acsel"><button type="button" data-v="sp">🏫 중학교 진학률<small>특목·자사고 진학률</small></button><button type="button" data-v="ac">📖 학원 수<small>반경 500m 학원</small></button></div></div>
-<div class="o" data-k="big"><button type="button" class="r"><span class="ic">🏊</span><span class="tx">대단지 커뮤니티가 중요해요<small>1,000세대 이상</small></span><em></em></button></div>
-<div class="o" data-k="new"><button type="button" class="r"><span class="ic">✨</span><span class="tx">신축이 좋아요<small>입주 5년차 이내</small></span><em></em></button></div>
+<div class="o" data-k="big"><button type="button" class="r"><span class="ic">🏊</span><span class="tx">대단지 커뮤니티가 중요해요</span><em></em></button></div>
+<div class="o" data-k="new"><button type="button" class="r"><span class="ic">✨</span><span class="tx">신축이 좋아요</span><em></em></button></div>
 <div class="o" data-k="shop"><button type="button" class="r"><span class="ic">🛍️</span><span class="tx">상권이 발달한 곳이 좋아요</span><em></em></button></div>
   </div>
   <button type="button" class="aigo" id="aigo">✨ AI 맞춤 추천 받기</button>
