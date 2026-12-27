@@ -474,19 +474,21 @@ async function recommend(go) {
     pri.forEach((k, i) => { sum += x.s[k] * W[i]; wt += W[i]; });
     x.score = wt ? sum / wt : 50;
   });
+  // 그 집값에서 실제로 나오는 대출로 살 수 있는지 (12.27) — 예산(자기자본 + 대출)은 예산 집값 기준 한도라, 15억·25억 경계를 넘는 단지는 한도가 줄어 모자람 (더샵파크프레스티지 15.0억: 대출 4억 → 1.7억 부족)
+  const lim = p => Math.min(p * (safe ? RES.ltvS : RES.ltv), capFor(RES.region, p), safe ? RES.dlS : RES.dl), can = x => x.tp - RES.eq <= lim(x.p) + 1;
   let lowB = maxB - 10000;   // 예산 −1억 ~ 예산 (취득세 포함 금액), 3곳이 안 되면 1억씩 아래로 넓힘
-  while (lowB > 0 && list.filter(x => x.tp <= maxB && x.tp >= lowB).length < 3) lowB -= 10000;
+  while (lowB > 0 && list.filter(x => x.tp <= maxB && x.tp >= lowB && can(x)).length < 3) lowB -= 10000;
   lowB = Math.max(0, lowB);
   const wide = lowB < maxB - 10000;
-  const inB = list.filter(x => x.tp <= maxB && x.tp >= lowB);
+  const inB = list.filter(x => x.tp <= maxB && x.tp >= lowB && can(x));
   const nB = inB.length;   // 예산 안: 총 필요 금액이 예산 −1억 ~ 예산인 단지 수 (예: 예산 10억 → 9~10억) · 3곳이 안 돼 범위를 넓혔으면 넓힌 범위의 수 (0곳으로 보이지 않게)
   const top = Math.max(0, ...inB.map(x => x.score));
   const cut = pri.length ? Math.max(35, top * .6) : 0;
   const ok = inB.filter(x => x.score >= cut).sort((x, y) => pri.length ? y.score - x.score || y.p - x.p : y.p - x.p);
   // 대출 규제 (12.26): 집값이 상한 구간 경계(규제지역 15억·25억)를 넘으면 대출 한도가 줄어 조금만 보태도 못 삼 → 추천에서 빼고 배너로 알림
-  const capB = capFor(RES.region, maxP), regCut = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000 && capFor(RES.region, x.p) < capB);
-  const bnd = regCut.length ? RU.regions[RES.region].cap.find(c => maxP <= c[0]) : null;
-  const ban = bnd ? `<div class="regb">🚫 <span><b>${RU.regions[RES.region].name}은 집값 ${won(bnd[0])}을 넘으면 대출 한도가 ${won(bnd[1])} → ${won(capFor(RES.region, bnd[0] + 1))}으로 줄어요.</b> 예산을 조금 넘는 ${won(bnd[0])} 초과 단지 ${regCut.length}곳은 대출 규제로 살 수 없어 추천에서 뺐어요.</span></div>` : '';
+  const capB = capFor(RES.region, maxP), regCut = list.filter(x => x.tp <= maxB + 5000 && !can(x) && capFor(RES.region, x.p) < capB);   // 예산 안이어도 한도가 줄어 못 사는 단지 포함
+  const bnd = regCut.length ? RU.regions[RES.region].cap.filter(c => c[0] < Math.min(...regCut.map(x => x.p))).pop() : null;
+  const ban = bnd ? `<div class="regb">🚫 <span><b>${RU.regions[RES.region].name}은 집값 ${won(bnd[0])}을 넘으면 대출 한도가 ${won(bnd[1])} → ${won(capFor(RES.region, bnd[0] + 1))}으로 줄어요.</b> ${won(bnd[0])}을 넘는 단지 ${regCut.length}곳은 대출 규제로 살 수 없어 추천에서 뺐어요.</span></div>` : '';
   const over = list.filter(x => x.tp > maxB && x.tp <= maxB + 5000 && capFor(RES.region, x.p) >= capB).sort((x, y) => y.score - x.score).slice(0, 2);   // 조금만 더 보태면: 예산보다 5천만원 안쪽으로 넘는 단지 2곳 (12.26)   // 조금만 더 보태면: 2곳
   const fact = (x, k) => {   // 추천 이유 한 조각
     const a = x.a;
