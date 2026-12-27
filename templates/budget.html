@@ -151,7 +151,7 @@
   <div class="bar"><i></i></div>
   <div class="bt"><button type="button" class="sk" id="introSk">건너뛰기</button><button type="button" class="go2" id="introGo">시작하기</button></div>
 </div></div>
-<script>(function () {   // 이 창(세션)에서 처음 들어올 때만 자동으로, 그 뒤엔 '추천 방법' 버튼으로 다시 보기
+<script>(function () {   // 들어올 때마다 자동으로 (12.27~ · 추천 단지를 눌렀다가 뒤로 온 경우만 빼고), '추천 방법' 버튼으로 다시 보기
   const tpl = document.getElementById('intro').cloneNode(true);
   let el = document.getElementById('intro'), t;
   const close = () => { clearTimeout(t); el.classList.add('out'); document.documentElement.style.overflow = ''; const e = el; setTimeout(() => { e.hidden = true; }, 480); };
@@ -162,8 +162,9 @@
     clearTimeout(t); t = setTimeout(close, 8600);
   };
   window.showIntro = open;
-  let seen = false; try { seen = sessionStorage.getItem('ndp_bud_intro') === '1'; sessionStorage.setItem('ndp_bud_intro', '1'); } catch (e) {}
-  if (seen) el.hidden = true; else open();
+  let back = false; try { back = !!sessionStorage.getItem('ndp_bud_ret'); } catch (e) {}   // 추천 단지 → 뒤로: 보던 결과 그대로
+  if (back) el.hidden = true; else open();
+  window.addEventListener('pageshow', e => { if (e.persisted && !window.__budRet) { open(); if (window.setTab) setTab(0); window.scrollTo(0, 0); } window.__budRet = 0; });   // 뒤로가기 캐시로 다시 열려도 처음부터
 })();</script>
 <div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">AI단지추천</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
@@ -588,7 +589,7 @@ function sheet(cs, name) {   // 캔버스 여러 개를 세로로 이어 붙이�
   return new Promise(r => cv.toBlob(b => r(new File([b], name, { type: 'image/png' })), 'image/png'));
 }
 const KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
-document.addEventListener('click', e => { if (e.target.closest('#out a.rc')) try { sessionStorage.setItem('ndp_bud_ret', JSON.stringify({ k: SHOWN, y: window.scrollY, t: Date.now() })); } catch (er) {} }, true);   // 단지로 갈 때 결과 화면 기억
+document.addEventListener('click', e => { if (e.target.closest('#out a.rc')) window.__budRet = 1; if (e.target.closest('#out a.rc')) try { sessionStorage.setItem('ndp_bud_ret', JSON.stringify({ k: SHOWN, y: window.scrollY, t: Date.now() })); } catch (er) {} }, true);   // 단지로 갈 때 결과 화면 기억
 let SHF = null;   // 아이폰은 누른 뒤 만드는 시간이 길면 공유창을 막아서 — 손가락이 닿는 순간 미리 만들기 시작
 function shareFilesP() {
   if (SHF) return SHF;
@@ -681,7 +682,7 @@ function setTab(t, scroll) {
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(+b.dataset.v, true); };
 document.querySelectorAll('[data-next]').forEach(b => b.onclick = () => setTab(+b.dataset.next, true));
-setTab(+V.tab >= 0 && +V.tab < 4 ? +V.tab : 0);
+setTab(RET && +V.tab >= 0 && +V.tab < 4 ? +V.tab : 0);   // 들어올 때마다 1 내 자금부터 (12.27) — 추천 단지를 눌렀다가 뒤로 온 경우만 보던 탭
 $('regHint').textContent = '규제지역: 서울 전역 등 · 수도권: 경기·인천 비규제';
 const FV = (() => { try { return localStorage.getItem('ndp_region_fav_dir') || ''; } catch (e) { return ''; } })();   // 홈 지역 즐겨찾기 (없으면 서울)
 const pickSido = (has, cur, st) => { if (st.fv !== FV) { st.fv = FV; cur = ''; } return has(cur) ? cur : has(FV) ? FV : has('seoul') ? 'seoul' : ''; };
