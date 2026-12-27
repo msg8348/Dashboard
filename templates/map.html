@@ -575,7 +575,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   const ZC = 15, ZD = 13, ZG = 10;   // 15↑ 단지 · 13~14 동 · 10~12 구·군 · 그 아래는 확대 안내
   let M = null, Z = 16, OV = [], meMk = null, HOLD = 0;   // HOLD: 처음 열 때 내 위치를 기다리는 동안 다른 동네 단지를 받지 않음
   const CELLS = new Map();
-  const cell = k => CELLS.get(k) || (CELLS.set(k, fetch(`geo/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : []).catch(() => [])), CELLS.get(k));
+  const cell = k => CELLS.get(k) || (CELLS.set(k, Promise.race([fetch(`geo/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : Promise.reject()), new Promise((_, no) => setTimeout(no, 8000))]).catch(() => { CELLS.delete(k); return []; })), CELLS.get(k));   // 8초 넘게 안 오거나 실패한 칸은 다음에 다시 받기 (12.27)
   const fail = () => { $('fail').hidden = false; $('sh').hidden = true; };
   if (!KEY) return fail();
   window.navermap_authFailure = fail;
@@ -676,7 +676,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
       try { localStorage.setItem('ndp_map_me', JSON.stringify([c.latitude, c.longitude, Date.now()])); } catch (_) {}
       if (meMk) meMk.setPosition(p); else meMk = new naver.maps.Marker({ position: p, map: M, icon: html('<div class="me"></div>'), zIndex: 5, clickable: false });
       const cc = M.getCenter(), near = Math.abs(cc.lat() - c.latitude) < 0.003 && Math.abs(cc.lng() - c.longitude) < 0.004;   // 지난번 위치에서 연 지도와 거의 같은 자리(약 300m)면 움직이지 않음
-      if (move && (tap || !near)) { HOLD = 0; M.morph(p, Math.max(M.getZoom(), 16)); } else release();
+      if (move && (tap || !near)) { HOLD = 0; M.morph(p, Math.max(M.getZoom(), 16)); setTimeout(() => { if (!ready) refresh(); }, 1500); } else release();   // 이동 뒤 idle 이 안 와도 단지 받기
     } catch (e) {
       release();
       if (!tap) return;   // 지도를 열 때 자동으로 찾다 실패한 건 조용히 넘어감 (기본 위치 그대로)
@@ -762,6 +762,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
     naver.maps.Event.addListener(M, 'click', () => { if (pick) close1(); });
     sheet();
     locate(auto);   // 처음 열면 내 위치로 (뒤로 돌아오면 보던 자리 그대로)
+    let wd = 0; const watch = () => { if (ready || ++wd > 8) return; if (!HOLD) refresh(); setTimeout(watch, 2000); }; setTimeout(watch, 1500);   // 처음에 idle 이 안 와서 '불러오는 중'에 멈추던 것 (12.27: 화면을 한 번 줄여야 뜸) — 1.5초 뒤부터 2초마다 아직이면 직접 받기
   }
 })();
 (function () {   // 앱: 아래 홈 표시줄 칸을 아래 카드 색으로 — 카드가 화면 맨 아래까지 이어져 보이게 (다른 페이지로 가면 원래대로)
