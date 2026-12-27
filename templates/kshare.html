@@ -708,11 +708,11 @@ $('ck').onclick = () => page(2);
 //  개별실거래(예전 두세 단지 글): 내가 고른 1~10건 (고른 순서대로 번호) · 제목 = 처음 고른 3건 · 본문 = 번호. 단지명 + 카드 + 한 줄 코멘트 + 단지정보 바로가기 → 맨 끝 주요거래 1장
 //  주요거래(예전 나열형 글): 평일 일간 · 월요일 주간(지난주 화~토 공개분) · 제목 = 신고가 먼저 최대 3단지
 //                본문 = 주요거래 → 카드(84 상위 4 · 59 상위 4 · 기타 상위 2 + 그 밖 신고가 타입마다 1 · 최대 13 · 금액순) → 구별 상위 거래 (5억 이상 · 구마다 최대 5 · 단지당 1건 · 없는 구는 생략 · 단지명 링크)
-let CS = SIDOS.some(x => x[1] === 'busan') ? 'busan' : ST.s;   // 지역 — 들어올 때는 부산 · 주요거래 · 일간 (12.28)
+let CS = SIDOS.some(x => x[1] === 'busan') ? 'busan' : ST.s;   // 지역 — 들어올 때는 부산 · 주요거래 · 일간 (월요일은 주간) (12.28)
 const SITE = 'https://nextdoorprice.com';
 const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `${e}억 ${m.toLocaleString()}만` : `${e}억`) : `${m.toLocaleString()}만`; };
 const tnm = n => n.replace(/\(([^)]*)\)/g, (m, x) => /\d/.test(x) && /동/.test(x) ? '' : m).trim();   // 제목용: 한양8(81동한개동) → 한양8
-const CF = { m: 'list', w: false, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
+const CF = { m: 'list', w: null, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
 LS.set('ccafe2', {});   // 들어올 때는 카페 '전체' (지역마다 고른 카페 기억은 이번 방문 안에서만) (12.28)
 const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 한 건짜리 글 제목
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
