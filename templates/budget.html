@@ -341,7 +341,7 @@
   <div class="chips" id="ty"><button type="button" data-v="59">59 · 25평</button><button type="button" data-v="74">74 · 30평</button><button type="button" data-v="84">84 · 34평</button><button type="button" data-v="all">전체</button></div>
 </div>
 
-<div class="sec"><div class="st">나의 성향</div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
+<div class="sec"><div class="st">나의 성향<button type="button" class="guide" id="priClr" hidden>↺ 비우기</button></div><div class="sh">나에게 맞는 문장을 골라 주세요</div>
   <div class="hint" style="margin:0 0 10px">중요한 순서대로 누르면 그 순서대로 더 크게 반영해요. 다시 누르면 빠져요.</div>
   <div class="q" id="pri">
 <div class="o" data-k="subway"><button type="button" class="r"><span class="ic">🚇</span><span class="tx">지하철이 가까웠으면 해요<small>역까지 도보 7분 이내</small></span><em></em></button></div>
@@ -784,7 +784,8 @@ paintWhere();
 $('where').onclick = e => { const b = e.target.closest('.r'); if (!b) return; V.where = b.parentNode.dataset.v; paintWhere(); calc(); if (V.where === 'work' && !V.work) setTimeout(() => $('workIn').focus(), 50); };
 const priEl = $('pri');
 V.pri = (V.pri || []).map(k => k === 'school' ? 'kid' : k).filter((k, i, a) => priEl.querySelector(`[data-k="${k}"]`) && a.indexOf(k) === i);   // 예전 항목(1군 브랜드 등)은 빼고, 초등학교 → 초등학생 자녀
-function paintPri() { priEl.querySelectorAll('.o[data-k]').forEach(o => { const i = V.pri.indexOf(o.dataset.k); o.classList.toggle('on', i >= 0); o.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); }
+function paintPri() { priEl.querySelectorAll('.o[data-k]').forEach(o => { const i = V.pri.indexOf(o.dataset.k); o.classList.toggle('on', i >= 0); o.querySelector('em').textContent = i >= 0 ? i + 1 : ''; }); $('priClr').hidden = !V.pri.length; }
+$('priClr').onclick = () => { V.pri = []; paintPri(); calc(); };   // 성향 비우기 (12.27)
 const acselEl = $('acsel'); if (V.acb !== 'ac') V.acb = 'sp';   // 학군 기준: sp 중학교 진학률 · ac 학원 수
 const paintAcb = () => acselEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === V.acb));
 paintAcb();
