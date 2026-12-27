@@ -20,6 +20,10 @@ on:
         description: '확인 모드 (새 공개가 있을 때만 수집·배포) — 외부 예약(Cloudflare)용'
         type: boolean
         default: false
+      ip_only:
+        description: '분양권 입주권 표시만 채움 (실거래 결과는 그대로 · 화면만) — fetch 를 끄고 함께 사용'
+        type: boolean
+        default: false
       skip_done:
         description: '오늘 신규 공개분을 이미 수집했으면 건너뜀 — 07:00 재확인(Cloudflare)용'
         type: boolean
@@ -90,7 +94,7 @@ jobs:
           # 낮 예약(KST 11:00)은 수집 없이 화면만 다시 만들며 건축물대장 공급면적(카드 평형)을 채움 — 아침 수집 실행에선 이 조회를 건너뜀 (national.py)
           # 낮 예약은 공급면적 조회를 길게 — 하루 호출 한도 1만 회 안쪽: 서울(11)·경기(41) 각 3,500회 · 부산(26) 1,000회 · 나머지 13개 시도 150회씩 (합 9,950) (12.27~, 12.23~ 서울·경기 4,800 · 나머지 25)
           if [ "${{ github.event.schedule }}" = '0 2 * * *' ] || [ "${{ inputs.sup }}" = 'true' ]; then export BLDG_SUP_MAX=150 BLDG_SUP_BY=11=3500,41=3500,26=1000 BLDG_SUP_SEC=1500 BLDG_SUP_YEARS=10 BLDG_SUP_THREADS=12 BLDG_SUP_FAILS=60; fi
-          python national.py --minutes 85 ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch == false) || github.event.schedule == '0 2 * * *') && '--no-fetch' || '' }} ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 2 * * *') || inputs.probe) && '--probe' || '' }} ${{ (github.event.schedule == '0 22 * * 1-5' || inputs.skip_done) && '--skip-if-done' || '' }}
+          python national.py --minutes 85 ${{ inputs.ip_only && '--ip-only' || '' }} ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch == false) || github.event.schedule == '0 2 * * *') && '--no-fetch' || '' }} ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 2 * * *') || inputs.probe) && '--probe' || '' }} ${{ (github.event.schedule == '0 22 * * 1-5' || inputs.skip_done) && '--skip-if-done' || '' }}
           if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: 스크립트 문법 검사 (오류가 있으면 배포 안 함 — 수집한 데이터 저장은 그대로)

@@ -228,6 +228,53 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     return sum(1 for t in tasks[i:] if t[0] < 2) + errs, ok   # 이번에 못 받은 최근 개월 수 (다음 확인 실행이 이어 받음) · 성공한 호출 수
 
 
+def ip_only(dbs, sidos, today, minutes=60):
+    """입주권 표시만 채움 (12.27): 입주권 표시(ip) 전에 받은 분양권 달을 다시 받아, 이미 있는 거래에 ip 만 붙임.
+    거래를 더하거나 빼지 않고 seen(신규 공개일)·금액도 그대로 — 오늘 실거래 업데이트 결과는 바뀌지 않음"""
+    months = D.month_list(today, D.WINDOW_MONTHS)
+    tasks = []
+    for sd in sidos:
+        db = dbs[sd["key"]]
+        fetched, ipf = set(db["fetched"]), set(db.setdefault("ipf", []))
+        for code, name in sd["codes"].items():
+            for ym in months:
+                k = f"{code}|{ym}"
+                if k in fetched and k not in ipf:
+                    tasks.append((sd["key"], code, name, ym))
+    byk = {}
+    for key, db in dbs.items():
+        for t in db["trades"]:
+            byk.setdefault((key, t["id"]), t)
+            byk.setdefault((key, "~" + id_wo_dong(t["id"])), t)
+    calls = done = tagged = errs = 0
+    started = time.time()
+    with ThreadPoolExecutor(WORKERS) as ex:
+        for i in range(0, len(tasks), WORKERS * 2):
+            if time.time() - started > minutes * 60:
+                break
+            batch = tasks[i:i + WORKERS * 2]
+            futs = [(t, ex.submit(D.fetch_month, "pre", t[2], t[1], t[3], [])) for t in batch]
+            stop = False
+            for (key, code, name, ym), fut in futs:
+                calls += 1
+                try:
+                    fresh = fut.result()
+                except D.QuotaError as e:
+                    print(f"⛔ {e}"); stop = True; continue
+                except D.FetchError:
+                    errs += 1; continue
+                for f in fresh:
+                    if f.get("ip"):
+                        t = byk.get((key, f["id"])) or byk.get((key, "~" + id_wo_dong(f["id"])))
+                        if t is not None and not t.get("ip"):
+                            t["ip"] = 1; tagged += 1
+                dbs[key]["ipf"].append(f"{code}|{ym}"); done += 1
+            if stop or errs >= 60:
+                break
+    left = len(tasks) - done
+    print(f"🏷️ 입주권만 표시: 다시 받은 지역·월 {done}/{len(tasks)} · 새로 입주권 표시 {tagged}건 · 실패 {errs} · 남은 {left} · 전체 입주권 {sum(1 for db in dbs.values() for t in db['trades'] if t.get('ip')):,}건 · {time.time() - started:.0f}초")
+
+
 # ---------------------------------------------------------------- 지표단지
 def quarter(today):
     return f"{today.year}Q{(today.month - 1) // 3 + 1}"
@@ -874,6 +921,7 @@ def main():
     ap.add_argument("--probe", action="store_true", help="새 공개가 있을 때만 수집·배포 (예약 실행용)")
     ap.add_argument("--skip-if-done", action="store_true", help="오늘 신규 공개분을 이미 수집했으면 건너뜀 (GitHub 보조 예약 실행용 — 주 실행은 Cloudflare)")
     ap.add_argument("--only", default="", help="시도 코드만 (예: 26,41) — 시험용")
+    ap.add_argument("--ip-only", action="store_true", help="분양권 입주권 표시만 채움 (거래·신규 공개일은 그대로, 화면만 다시 만듦)")
     args = ap.parse_args()
     if not args.no_fetch and datetime.now(D.KST).weekday() in (6, 0):   # 일·월(KST)은 국토부 새 공개가 거의 없음 → 수집하면 그날이 '신규 공개일'로 잡혀 홈이 1~2건으로 바뀜. 수동 배포라도 화면만
         args.no_fetch = True
@@ -904,6 +952,8 @@ def main():
     if args.probe and D.MOLIT_API_KEY and not args.no_fetch and not probe(dbs, sidos, now):
         open("SKIP_DEPLOY", "w").close()
         return
+    if args.ip_only and D.MOLIT_API_KEY:
+        ip_only(dbs["pre"], sidos, now)
     if D.MOLIT_API_KEY and not args.no_fetch:
         t0, todo, oks = time.time(), 0, 0
         for src in D.SOURCES:   # 매매 → 분양권 → 전월세 순서, 전체 시간 한도 안에서만 (남은 건 다음 실행에서 이어 받음)
