@@ -39,6 +39,7 @@
   .tabs button{flex:none;font:inherit;font-size:13.5px;font-weight:700;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer}
   .tabs button.on{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
   .tabs button em{font-style:normal;font-size:11px;font-weight:800;color:var(--teal);margin-left:3px}
+  .tabs button em.z{color:#aab1bd;font-weight:700}
   .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
   .box h3{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
   .box h3 .cnt{color:var(--blue);font-weight:800}
@@ -821,7 +822,8 @@ const fitTa = x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 
 async function cafeDraw() {
   const s = CS, two = CF.m === 'two';
   if (CF.w === null) CF.w = new Date(Date.now() + 9 * 3600e3).getUTCDay() === 1;   // 월요일이면 주간부터
-  $('ctabs').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${x === s ? 'on' : ''}">${esc(n)}</button>`).join('');
+  const ncf = x => cafesOf().filter(c => rgOf(c).includes(x)).length;   // 지역별 연결된 카페 수 — 연결된 지역 먼저 (순서는 그대로, 0곳은 뒤로) (12.28)
+  $('ctabs').innerHTML = [...SIDOS.filter(([, x]) => ncf(x)), ...SIDOS.filter(([, x]) => !ncf(x))].map(([n, x]) => `<button type="button" data-s="${x}" class="${x === s ? 'on' : ''}">${esc(n)}<em class="${ncf(x) ? '' : 'z'}">${ncf(x)}</em></button>`).join('');
   [...$('cmode').children].forEach(b => b.classList.toggle('on', b.dataset.m === CF.m));
   [...$('cper').children].forEach(b => b.classList.toggle('on', +b.dataset.w === +CF.w));
   $('cper').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
