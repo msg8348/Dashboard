@@ -214,7 +214,7 @@
   if (isMajor) major(MAJS);
 })();
 // 단지 페이지 '뒤로' 버튼용: 이 탭(앱 화면)에서 바로 전에 본 사이트 페이지 기억 — 앱(WKWebView)은 document.referrer 가 비어 와서 referrer 대신 씀
-if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; ss.setItem('ndp_prev', ss.getItem('ndp_cur') || ''); ss.setItem('ndp_cur', location.href); } catch (e) {}   // PC 화면 오른쪽 지도는 빼고
+if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; if (ss.getItem('ndp_cur') !== location.href) { ss.setItem('ndp_prev', ss.getItem('ndp_cur') || ''); ss.setItem('ndp_cur', location.href); } } catch (e) {}   // 같은 페이지를 다시 읽으면(네이버 매물 보고 돌아옴 등) 바로 전 페이지 기억을 그대로 (12.27)   // PC 화면 오른쪽 지도는 빼고
 (function () {
   const me = document.currentScript, ROOT = me ? me.src.replace(/search\.js(\?.*)?$/, '') : '/';
   const KEY = 'ndp_recent';
