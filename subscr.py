@@ -185,7 +185,7 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             b = bal_of(c["id"])
             mv = c.get("mvn") or ""
             rows.append([c["name"], "", max(t[3] + bal_add(b, t, g) for t in ts), (c.get("pbl") or "").replace("-", ""),
-                         f"{sdir}/pre/{c['id']}.html" if c["id"] in pre_pages else "", c.get("total") or 0, f"{mv[2:4]}.{mv[4:6]}", 1] + ([] if b else [1]))
+                         f"{sdir}/pre/{c['id']}.html" if c["id"] in pre_pages else "", max((notices.get(c["id"]) or {}).get("total") or 0, c.get("total") or 0), f"{mv[2:4]}.{mv[4:6]}", 1] + ([] if b else [1]))   # 세대수: 분양 세대가 아니라 단지 전체 (공고문 '공급규모 총 N세대' · 분양권 페이지와 같은 값) (12.28)
         return rows
 
     # 주변 정보 (카카오)
