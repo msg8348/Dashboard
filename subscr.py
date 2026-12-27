@@ -264,6 +264,8 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
     for c in houses:   # 비교용 분양 단지: 이 시도 · 입주 전 · 좌표(청약·분양권 주변정보)가 있는 곳
         mv = c.get("mvn") or ""
         q = pc.get(f"sub:{c.get('id')}") or pc.get(f"pre:{c.get('id')}") or {}
+        if "신혼희망" in (c.get("name") or ""):   # 신혼희망타운: 신혼부부만 청약 · 시세보다 크게 낮은 공공주택이라 일반 단지와 나란히 비교하지 않음 (12.27)
+            continue
         if len(mv) == 6 and mv >= mv0 and q.get("x") and q.get("y") and c.get("types") and sido_of(c.get("addr")) == sd["key"]:
             CANDS.append((float(q["x"]), float(q["y"]), c, nkey(re.sub(r"\(.*?\)", "", c.get("name") or ""))))
     notice.X_BUDGET[0] = int(os.environ.get("SUBINFO_CMP_MAX", "6"))   # 비교에 들어가는데 확장비를 모르는 분양 단지 — 공고문을 시도마다 조금씩 읽음 (12.27)
@@ -273,14 +275,16 @@ def build(site, store, sd, sdir, sale, houses, now, alias, apt_pages, notices, c
             break
         if bal_of(c["id"]) or not any(poi._dist(px, py, x, y) <= CX_NEAR_R[0] for x, y in mxy):
             continue
-        notice.extra(c, notice.pdf_url(c, lc, now.replace(tzinfo=None)), xc, now.replace(tzinfo=None))
-        nb += 1
+        link = notice.pdf_url(c, lc, now.replace(tzinfo=None))   # 공공분양(LH·SH)은 청약홈에 공고문 PDF 가 없어 '' → '확장비 별도' 로 둠
+        if link:
+            notice.extra(c, link, xc, now.replace(tzinfo=None))
+            nb += 1
     with open(xpath, "w", encoding="utf-8") as f:
         json.dump(xc, f, ensure_ascii=False, separators=(",", ":"))
     with open(lpath, "w", encoding="utf-8") as f:
         json.dump(lc, f, ensure_ascii=False, separators=(",", ":"))
     unk = {c["id"] for px, py, c, _ in CANDS if not bal_of(c["id"]) and any(poi._dist(px, py, x, y) <= CX_NEAR_R[0] for x, y in mxy)}
-    print(f"🏗️ 주변 분양 비교 {sd['short']}: 후보 {len(CANDS)}곳 · 확장비 확인 {nb}곳 · 아직 모름 {len(unk)}곳")
+    print(f"🏗️ 주변 분양 비교 {sd['short']}: 후보 {len(CANDS)}곳 · 공고문 읽음 {nb}곳 · 아직 모름 {len(unk)}곳")
     out = []
     for h in mine:
         code, gname = gu_of(h["addr"])
