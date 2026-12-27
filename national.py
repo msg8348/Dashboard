@@ -261,15 +261,23 @@ def ip_only(dbs, sidos, today, minutes=60):
                     fresh = fut.result()
                 except D.QuotaError as e:
                     print(f"⛔ {e}"); stop = True; continue
-                except D.FetchError:
-                    errs += 1; continue
+                except D.FetchError as e:
+                    errs += 1
+                    if errs <= 5:
+                        print("⚠️", e)
+                    continue
+                except Exception as e:   # 예상 못 한 오류도 보이게 (12.27 첫 실행: 72번 모두 실패, 원인 안 보임)
+                    errs += 1
+                    if errs <= 5:
+                        print("⚠️", type(e).__name__, str(e)[:200])
+                    continue
                 for f in fresh:
                     if f.get("ip"):
                         t = byk.get((key, f["id"])) or byk.get((key, "~" + id_wo_dong(f["id"])))
                         if t is not None and not t.get("ip"):
                             t["ip"] = 1; tagged += 1
                 dbs[key]["ipf"].append(f"{code}|{ym}"); done += 1
-            if stop or errs >= 60:
+            if stop or (errs >= 24 and not done):
                 break
     left = len(tasks) - done
     print(f"🏷️ 입주권만 표시: 다시 받은 지역·월 {done}/{len(tasks)} · 새로 입주권 표시 {tagged}건 · 실패 {errs} · 남은 {left} · 전체 입주권 {sum(1 for db in dbs.values() for t in db['trades'] if t.get('ip')):,}건 · {time.time() - started:.0f}초")
