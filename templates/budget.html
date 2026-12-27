@@ -186,7 +186,8 @@
   };
   const bars = on => { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;   // 앱: 미리보기 동안 위(흰 글자 → #0e131c 칸)·아래(#3c63f0) 칸을 그라데이션과 이어지게 (12.27)
     const P = C.Plugins || {}, dk = document.documentElement.classList.contains('dk');
-    try { if (P.StatusBar) P.StatusBar.setStyle({ style: on || dk ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
+    window.NDP_SB_DARK = on;   // search.js 가 나중에 불러와져 상태바를 다시 칠해도 흰 글자 유지 (12.27: 위 칸이 그대로 회색이던 원인)
+    try { if (window.ndpSbar) window.ndpSbar(); else if (P.StatusBar) P.StatusBar.setStyle({ style: on || dk ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
     try { const U = P.AppUI || (C.isPluginAvailable && C.isPluginAvailable('AppUI') && C.registerPlugin ? C.registerPlugin('AppUI') : null); if (U) U.setBottom({ color: on ? '#3c63f0' : '' }).catch(() => {}); } catch (e) {} };
   const close0 = close; close = () => { bars(false); close0(); };
   const open0 = open; open = () => { open0(); bars(true); };

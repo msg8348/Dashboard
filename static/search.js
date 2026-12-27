@@ -1080,8 +1080,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
   } catch (_) {}
   // 화면 모드(밝게·어둡게)에 맞춰 위쪽 상태 표시줄 글자색
   const SB = C.Plugins && C.Plugins.StatusBar;
-  const sbar = () => { if (SB) SB.setStyle({ style: document.documentElement.classList.contains('dk') ? 'DARK' : 'LIGHT' }).catch(() => {}); };
-  sbar(); addEventListener('ndptheme', sbar);
+  const sbar = () => { if (SB) SB.setStyle({ style: document.documentElement.classList.contains('dk') || window.NDP_SB_DARK ? 'DARK' : 'LIGHT' }).catch(() => {}); };   // NDP_SB_DARK: 어두운 전체 화면(AI단지추천 미리보기 등)이 떠 있는 동안 흰 글자
+  window.ndpSbar = sbar; sbar(); addEventListener('ndptheme', sbar);
   // 아이콘 바로가기 '단지 검색'
   if (location.hash === '#search' && typeof window.openSearch === 'function') setTimeout(() => window.openSearch(), 300);
   const own = h => h === location.hostname || /(^|\.)nextdoorprice\.com$/.test(h) || /(^|\.)kakao\.com$/.test(h) || /^(appleid|idmsa)\.apple\.com$/.test(h) || /\.workers\.dev$/.test(h);
