@@ -132,6 +132,7 @@
   .sw.sm{width:43px;height:26px}.sw.sm::after{width:22px;height:22px}.sw.sm.on::after{transform:translateX(17px)}
   .au.off .two,.au.off .gp{opacity:.45}
   /* 하루 한 번: 올리는 시각 · 카페 사이 간격 나란히 */
+  #acl{margin-top:10px;border-top:1px solid #f2f4f7}#acl .cf{padding:9px 0}#acl .cf .t{font-weight:800}.au.off #acl .cn{opacity:.55}
   .au .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .au .slot{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:11px;padding:6px 7px 6px 10px;min-width:0}
   .au .slot select{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;flex:1;min-width:0;text-align:right}
@@ -266,6 +267,7 @@
         <div class="slot" id="sam"><span class="l">올리는 시각</span><input type="time" id="aamt" step="300"></div>
         <div class="slot"><span class="l">카페 사이</span><select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       </div>
+      <div id="acl"></div>
       <p class="ano">자동 업로드는 다음 단계에서 켜져요 (지금은 설정만 저장)</p>
     </div>
     <div class="box nv" id="nvb">
@@ -1178,7 +1180,7 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
     if (g.length) ok++; else if (b.length) no++; else wt++;
     const fn = ((NV && NV.fr) || {})[c.f] || 0;   // 오늘 이 카페 꼬리표로 사이트에 들어온 수 (글별로는 못 나눠서 카페 합계 → 카페 이름 옆 · 0이어도)
     const sub = g.length ? g.map((q, k) => `<a class="pl" href="${esc(q.url)}" target="_blank" rel="noopener"><span class="pt">${hm(q)} · ${q.pk ? `<b class="fpn">${(((NV && NV.fp) || {})[q.pk] || 0).toLocaleString()}</b> · ` : ''}${esc(q.subject || '')}</span></a>`).join('') : b.length ? `<span style="color:var(--red)">${hm(b[0])} · ${esc(String(b[0].err).slice(0, 40))}</span>` : '';
-    const chip = g.length ? `<span class="ok">${g.length}건</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on ? '예정' : '안 올림'}</span>`;
+    const chip = g.length ? `<span class="ok">${g.length}건</span>` : b.length ? '<span class="no">실패 ✕</span>' : `<span class="wt">${AU && AU.on && c.a ? '예정' : '안 올림'}</span>`;
     const inner = `<div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span>${g.length ? ` <span class="fr">(유입${fn.toLocaleString()})</span>` : ''}</div>${sub ? `<small>${sub}</small>` : ''}</div><div class="sl">${chip}</div>`;
     return `<div class="cf">${inner}</div>`;   // 올린 글마다 한 줄 (시각 · 제목 = 글 링크)
   }).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
@@ -1214,7 +1216,7 @@ $('nvadd').onclick = () => {
   if (!AU) return;
   const nc = { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR], g: $('nvg').value.split(/[,\s·]+/).map(x => x.replace(/(특례)?시$|군$/, '').trim()).filter(Boolean).slice(0, 5) };
   const cs = cafesOf(), at = NVE >= 0 && cs[NVE] ? NVE : cs.findIndex(x => x.c === c && x.m === m);   // 수정 중인 카페 · 같은 게시판이면 그 자리에서 고침 (순서 유지)
-  AU.cafes = at >= 0 ? cs.map((x, k) => k === at ? nc : x).filter((x, k) => k === at || !(x.c === c && x.m === m)) : [...cs, nc];
+  AU.cafes = at >= 0 ? cs.map((x, k) => k === at ? { ...nc, a: !!x.a } : x).filter((x, k) => k === at || !(x.c === c && x.m === m)) : [...cs, nc];
   const was = at >= 0; NVE = -1; $('nvadd').textContent = '추가';
   $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = was ? '고쳤어요 ✓' : '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
   auSave();
@@ -1288,8 +1290,10 @@ function auDraw() {
   if (!AU) return;
   $('au').classList.toggle('off', !AU.on); $('aon').classList.toggle('on', AU.on);
   $('aamt').value = AU.am.t; $('agap').value = String(AU.gap);
+  const cs = cafesOf(), nOn = cs.filter(c => c.a).length;   // 카페별 켜기·끄기 (c.a) — 맨 위 버튼은 일괄 (12.28)
+  $('acl').innerHTML = cs.length ? cs.map((c, i) => `<div class="cf"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div></div><button type="button" class="sw sm${c.a ? ' on' : ''}" data-au="${i}" aria-label="${esc(c.n || '카페')} 자동 업로드"></button></div>`).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
   const ts = `매일 ${AU.am.t} 한 번`;   // 하루 한 번 (예전 오전·오후 두 칸 중 오전 칸만 씀)
-  $('aus').textContent = AU.on ? (ts ? `켜짐 · ${ts}` : '켜짐 · 시각을 하나 이상 켜 주세요') : '꺼짐 · 버튼을 눌러야 올라가요';
+  $('aus').textContent = AU.on ? `켜짐 · ${ts} · 카페 ${nOn}/${cs.length}곳` : '꺼짐 · 버튼을 눌러야 올라가요';
   const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · ${AU.am.t}</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
   document.querySelector('#p3 > .sub').innerHTML = au; if (CAFE) $('dl').innerHTML = au;   // 카페 공유: 맨 위 제목 아래 줄 하나만
 }
@@ -1303,7 +1307,8 @@ async function auSave() {
   try { const r = await fetch(AUTH + '/api/cafe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tok': LS.get('tok', '') }, body: JSON.stringify(AU) }); if (!r.ok) throw 0; AU = await r.json(); auDraw(); nvDraw(); $('aus').textContent += ' · 저장됨'; }
   catch (e) { $('aus').textContent = '저장 못 했어요 — 다시 눌러 주세요'; }
 }
-$('aon').onclick = () => { if (!AU) return; AU.on = !AU.on; auSave(); };
+$('aon').onclick = () => { if (!AU) return; AU.on = !AU.on; AU.cafes = cafesOf().map(c => ({ ...c, a: AU.on })); auSave(); };   // 일괄: 모든 카페 같이 켜기·끄기
+$('acl').onclick = e => { const b = e.target.closest('[data-au]'); if (!b || !AU) return; const i = +b.dataset.au; AU.cafes = cafesOf().map((c, k) => k === i ? { ...c, a: !c.a } : c); AU.on = AU.cafes.some(c => c.a); auSave(); };   // 카페 하나: 하나라도 켜져 있으면 전체 켜짐
 $('aamt').onchange = () => { if (!AU || !$('aamt').value) return; AU.am.t = $('aamt').value; auSave(); };
 $('agap').onchange = () => { if (!AU) return; AU.gap = +$('agap').value; auSave(); };
 // ---------- 통계 탭: 카페 글 링크 유입 (꼬리표 → 카페 지역) · 지역 골라 선 그래프 + 표 ----------
