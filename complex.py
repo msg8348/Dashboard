@@ -662,6 +662,7 @@ MIDX = {}   # 시도 키 → 중학교 진로 색인 (presale.build 에서도 �
 NEARG = {}   # 시도 키 → 주변 시세 격자 {(칸x, 칸y): [(경도, 위도, 59행, 84행), ...]} — presale.build 에서도 씀
 NEARK = {}   # 시도 키 → [(경도, 위도, 단지번호, 이름, {타입: [1년 최고가, 계약일, 최근 거래가, 계약일]})] — 분양기록 '지금 시세'
 NEAR_R, NEAR_CELL = 2000, 0.025   # 반경 2km, 격자 한 칸 ≈ 2.2~2.8km
+NINFO = {}   # 단지번호 → (세대수, 입주 'YYYYMM'/'YYYY') — 주변 시세 줄 (페이지를 만들기 전에 채움, 12.27)
 
 
 def near_index(skey, apts, pcache, now):
@@ -677,7 +678,7 @@ def near_index(skey, apts, pcache, now):
                 continue
             ty = str(int(float(t[4])))   # 전용 정수 ㎡ 타입 (59·84 외 타입도 — 청약 단지 비교용)
             if ty not in best or t[1] > best[ty][2]:
-                best[ty] = [a["n"], a["u"] or "", t[1], str(t[0]), k]
+                best[ty] = [a["n"], a["u"] or "", t[1], str(t[0]), k, 1 if len(t) > 6 and t[6] else 0]   # 끝: 분양권 거래
             if ty not in last or t[0] >= last[ty][1]:
                 last[ty] = [t[1], t[0]]
         if best:
@@ -703,7 +704,8 @@ def near_at(skey, x, y, types=("59", "84"), me=None):
                 if d <= NEAR_R:
                     for ty, r in best.items():
                         if ty in types:
-                            out.setdefault(ty, []).append(r + [round(d / 1000, 1)])
+                            hh, ad = NINFO.get(r[4]) or (0, "")
+                            out.setdefault(ty, []).append(r[:5] + [round(d / 1000, 1), hh or 0, ad or "", r[5]])   # [이름, 동, 금액, 계약일, 단지번호, km, 세대수, 입주, 분양권]
     def top(v):
         v = sorted(v, key=lambda r: -r[2])
         t = v[:5]
@@ -1059,6 +1061,12 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         if rcount[(ax["c"], ax["u"], snorm(nm))] > 1:
             ax["dn"] = old_name(kfound[x], ax["n"], ax["u"])
             renamed.pop(x)
+    NINFO.clear()
+    for k, a in apts.items():   # 주변 시세 줄에 쓸 세대수·입주 (아래 페이지 루프와 같은 출처 — 여러 차수 나누기는 빼고)
+        if a["s"] or a["r"]:
+            i0 = info_from(kfound[k], sd["sido"]) or ({} if a.get("mem") else bldg.get(bcache, a["c"], bname(a), a["j"])) or (pre_info(pinfo[k], ncache) if k in pinfo else {})
+            ad0 = (i0 or {}).get("ad") or ""
+            NINFO[k] = ((i0 or {}).get("hh") or 0, ad0[:6] if len(ad0) >= 6 else str(a["by"]) if str(a.get("by") or "").isdigit() else "")
     for k, a in apts.items():
         if not a["s"] and not a["r"]:
             continue
