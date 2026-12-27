@@ -116,22 +116,34 @@
   .gorow{display:flex;gap:8px;margin:4px 0 12px}.gorow .go{margin:0;flex:1;padding-left:0;padding-right:0}.gorow .sv{flex:1;font:inherit;font-weight:800;font-size:16px;border:1.5px solid var(--vio);border-radius:14px;padding:13px 0;background:#f0ecfd;color:var(--vio2);cursor:pointer}.gorow .sv:disabled{opacity:.6}
 .go{display:block;width:100%;text-align:center;background:var(--vio);color:#fff;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:13px 0;margin:4px 0 12px;cursor:pointer}
   html,body{overflow-x:clip}   /* 좌우로 밀리지 않게 */
-  /* 처음 들어올 때: 추천 흐름 미리보기 (몇 초 뒤 자동으로 닫힘) */
-  .intro{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#241f5c 0%,#4b3bc4 55%,#3c63f0 100%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));transition:opacity .45s,transform .45s}
+  /* 들어올 때마다: 추천 결과 미리보기 (12.27 · 늘 송파구 예시) — 시작하기 / 바로 결과 보기 */
+  .intro{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#241f5c 0%,#4b3bc4 55%,#3c63f0 100%);color:#fff;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));transition:opacity .45s,transform .45s;overflow-y:auto}
   .intro[hidden]{display:none}
   .intro.out{opacity:0;transform:scale(1.03);pointer-events:none}
-  .intro .in{max-width:420px;width:100%;margin:0 auto}
-  .intro .tg{display:inline-block;font-size:12px;font-weight:800;background:rgba(255,255,255,.16);border-radius:999px;padding:5px 10px}
-  .intro h2{font-size:24px;font-weight:900;line-height:1.35;margin:12px 0 22px}
-  .intro ol{list-style:none;position:relative}
-  .intro ol:before{content:'';position:absolute;left:19px;top:22px;bottom:22px;width:2px;background:rgba(255,255,255,.18)}
-  .intro li{display:flex;align-items:center;gap:12px;padding:8px 0;opacity:0;transform:translateY(10px);animation:inUp .45s forwards}
-  .intro li .ic{width:40px;height:40px;border-radius:12px;background:#5a4fd8;display:grid;place-items:center;font-size:19px;flex:none;position:relative}
-  .intro li b{display:block;font-size:15.5px;font-weight:800}.intro li small{display:block;font-size:12.5px;opacity:.78;margin-top:1px}
-  .intro li.last .ic{background:#fff}.intro li.last b{color:#fff}
-  .intro .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:24px 0 14px;overflow:hidden}.intro .bar i{display:block;height:100%;width:0;background:#fff;animation:fill 8.2s linear .3s forwards}
-  .intro .bt{display:flex;gap:8px}.intro .bt button{flex:1;font:inherit;font-size:15.5px;font-weight:800;border:0;border-radius:13px;padding:13px 0;cursor:pointer}
-  .intro .bt .go2{background:#fff;color:var(--vio2)}.intro .bt .sk{flex:none;width:96px;background:rgba(255,255,255,.14);color:#fff}
+  .intro .in{max-width:420px;width:100%;margin:auto;display:flex;flex-direction:column;min-height:100%}
+  .intro .tg{align-self:flex-start;font-size:12px;font-weight:800;background:rgba(255,255,255,.16);border-radius:999px;padding:5px 10px}
+  .intro h2{font-size:25px;font-weight:900;line-height:1.33;margin:12px 0 16px;letter-spacing:-.4px}
+  .intro .an{opacity:0;transform:translateY(12px);animation:inUp .5s forwards}
+  .intro .fn2{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:18px;padding:12px 14px}
+  .intro .fn2 div{flex:1;text-align:center}.intro .fn2 small{display:block;font-size:11.5px;opacity:.75;font-weight:600}.intro .fn2 b{display:block;font-size:31px;font-weight:900;letter-spacing:-1.3px;line-height:1.12}.intro .fn2 b span{font-size:15px;letter-spacing:0}
+  .intro .fn2 .y b{color:#ffd84d}.intro .fn2 .ar{flex:none;font-size:18px;opacity:.55}
+  .intro .stk{position:relative;margin-top:16px;padding-top:58px;color:#17202c}
+  .intro .cd{background:#fff;border-radius:20px;padding:14px 15px 13px;box-shadow:0 18px 40px rgba(10,8,60,.35)}
+  .intro .cd.c3,.intro .cd.c2{position:absolute;left:0;right:0;padding:11px 15px 40px;transform-origin:top center}.intro .cd.c3{top:0;transform:scale(.88);opacity:.5}.intro .cd.c2{top:27px;transform:scale(.94);opacity:.78}
+  .intro .cd.c1{position:relative}
+  .intro .cd .t{display:flex;align-items:center;gap:8px}.intro .cd .rk{width:25px;height:25px;border-radius:50%;background:var(--vio);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;flex:none}
+  .intro .cd .t b{font-size:16.5px;font-weight:800}.intro .cd .t em{margin-left:auto;font-style:normal;color:var(--vio);font-size:18px;font-weight:900}.intro .cd.c2 .t b,.intro .cd.c3 .t b{font-size:14.5px}.intro .cd.c2 .t em,.intro .cd.c3 .t em{font-size:15px}
+  .intro .cd .m{font-size:12px;color:#7b8494;margin:4px 0 9px 33px}.intro .cd .ty{display:inline-block;background:var(--blue);color:#fff;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 7px;margin-left:3px}
+  .intro .pp{border-top:1px solid #eef0f4;padding-top:8px;display:grid;gap:4px}.intro .pp div{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#4b5563}
+  .intro .pp span{display:flex;align-items:center;gap:5px}.intro .pp b{font-weight:900;font-size:14.5px}.intro .pp .bl{color:var(--blue)}.intro .pp .or{color:#b7791f;font-size:13px}
+  .intro .pp .tt{border-top:1px solid #eef0f4;padding-top:6px;margin-top:2px;color:#17202c;font-weight:800}.intro .pp .tt b{font-size:16.5px}.intro .pp .ok{justify-content:flex-end;color:#1f7a5a;font-weight:800;font-size:12px;margin-top:-3px}
+  .intro .bs{margin-top:9px;display:grid;gap:5px}.intro .bs div{display:grid;grid-template-columns:54px 1fr;align-items:center;font-size:11.5px;font-weight:700;color:#4b5563}.intro .bs s{height:6px;border-radius:3px;background:#eef0f4;text-decoration:none;overflow:hidden}.intro .bs i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b78f5,#5b3fd6);border-radius:3px;animation:bw .8s 1.3s forwards}
+  .intro .sp{flex:1;min-height:18px}
+  .intro .go{font:inherit;width:100%;border:0;background:#fff;color:var(--vio2);font-size:16.5px;font-weight:800;border-radius:15px;padding:15px;cursor:pointer}
+  .intro .gq{font:inherit;width:100%;margin-top:9px;background:none;color:#fff;border:1.5px solid rgba(255,255,255,.45);font-size:15px;font-weight:800;border-radius:15px;padding:12px;cursor:pointer}
+  .intro .gq[hidden]{display:none}
+  .intro .cap{text-align:center;font-size:12px;opacity:.7;margin-top:8px}
+  @keyframes bw{to{width:var(--w)}}
   @keyframes inUp{to{opacity:1;transform:none}}
   .ai .fn{display:flex;gap:6px;margin-top:10px}.ai .fn div{flex:1;background:rgba(255,255,255,.12);border-radius:11px;padding:7px 9px;font-size:11px;transition:background .3s,transform .3s}.ai .fn div.on{background:rgba(255,255,255,.26);transform:translateY(-2px)}.ai .fn b{display:block;font-size:17px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
   .ai .race{position:relative;height:0;margin-top:0;transition:height .4s,margin .4s}.ai .race.on{margin-top:12px}
@@ -140,16 +152,25 @@
   .ai .race s{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.ai .race s i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#a99bff,#fff);transition:width .45s}
   .ai .race b{width:36px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.ai .race div{transition:top .28s ease,opacity .35s,transform .35s}.ai .race div.out{opacity:0!important;transform:translateX(-12px)}.ai .race div.top span,.ai .race div.top b{color:#ffd54a}
   @keyframes fill{to{width:100%}}@keyframes aifill{0%{width:0}46%{width:72%}58%{width:72%}100%{width:100%}}
-  @media (prefers-reduced-motion:reduce){.intro li{animation-duration:.01s}.intro .bar i{animation-duration:8.2s}}
+  @media (prefers-reduced-motion:reduce){.intro .an,.intro .bs i{animation-duration:.01s;animation-delay:0s}}
 </style>
 </head>
 <body>
-<div class="intro" id="intro" role="dialog" aria-label="AI단지추천 미리보기"><div class="in">
+<div class="intro" id="intro" role="dialog" aria-label="AI단지추천 미리보기"><div class="in">   <!-- 예시: 송파구 · 예산 30억 · 초품아·학군 (늘 같은 예시, 12.27) -->
   <span class="tg">✨ AI 단지 추천</span>
-  <h2>예산부터 성향까지,<br>나에게 맞는 단지를 찾아드려요</h2>
-  <ol><li style="animation-delay:0.3s"><span class="ic">💰</span><span><b>내 자금 입력</b><small>현금·주식·기존 집·증여</small></span></li><li style="animation-delay:1.2s"><span class="ic">🏦</span><span><b>소득·대출로 예산 계산</b><small>LTV·DSR·생애최초까지 반영</small></span></li><li style="animation-delay:2.1s"><span class="ic">📍</span><span><b>지역·평형 선택</b><small>시도·구군, 59·74·84</small></span></li><li style="animation-delay:3.0s"><span class="ic">✨</span><span><b>나의 성향 선택</b><small>직주근접·지하철·학군·신축…</small></span></li><li class="last" style="animation-delay:3.9s"><span class="ic">🎯</span><span><b>맞춤 단지 3곳</b><small>최근 실거래 + 성향 일치 %</small></span></li></ol>
-  <div class="bar"><i></i></div>
-  <div class="bt"><button type="button" class="sk" id="introSk">건너뛰기</button><button type="button" class="go2" id="introGo">시작하기</button></div>
+  <h2 class="an" style="animation-delay:.05s">내 예산이면 어디 살까?<br>AI가 딱 3곳 골라 드려요</h2>
+  <div class="fn2 an" style="animation-delay:.3s"><div><small>송파구</small><b>117<span>곳</span></b></div><span class="ar">→</span><div><small>예산 안</small><b>18<span>곳</span></b></div><span class="ar">→</span><div class="y"><small>성향 맞춤</small><b>3<span>곳</span></b></div></div>
+  <div class="stk an" style="animation-delay:.6s">
+    <div class="cd c3"><div class="t"><span class="rk">3</span><b>장미2</b><em>76%</em></div></div>
+    <div class="cd c2"><div class="t"><span class="rk">2</span><b>트리지움</b><em>81%</em></div></div>
+    <div class="cd c1"><div class="t"><span class="rk">1</span><b>헬리오시티</b><em>83%</em></div><div class="m">가락동 · 18년 · 9,510세대 <span class="ty">84타입</span></div>
+      <div class="pp"><div><span><svg viewBox="0 0 24 24" class="ic8" aria-hidden="true"><path d="M4 11l8-6 8 6M6 9.5V19h12V9.5M10 19v-5h4v5"/></svg>예상가</span><b class="bl">28억 7,571만</b></div><div><span><svg viewBox="0 0 24 24" class="ic8" aria-hidden="true"><path d="M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21zM10 8h4M10 12h4M10 16h2"/></svg>취득세·중개·등기</span><b class="or">+1억 2,279만</b></div><div class="tt"><span><svg viewBox="0 0 24 24" class="ic8" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 13.5h.01"/></svg>총 필요 금액</span><b>29억 9,850만</b></div><div class="ok">예산보다 150만 여유</div></div>
+      <div class="bs"><div>초등학교<s><i style="--w:94%"></i></s></div><div>학군<s><i style="--w:89%"></i></s></div><div>대단지<s><i style="--w:100%"></i></s></div><div>신축<s><i style="--w:57%"></i></s></div></div></div>
+  </div>
+  <div class="sp"></div>
+  <button type="button" class="go" id="introGo">시작하기</button>
+  <button type="button" class="gq" id="introQ" hidden>⚡ 바로 결과 보기</button>
+  <div class="cap">예시 · 예산 30억 · 송파구 · 초품아·학군</div>
 </div></div>
 <script>(function () {   // 들어올 때마다 자동으로 (12.27~ · 추천 단지를 눌렀다가 뒤로 온 경우만 빼고), '추천 방법' 버튼으로 다시 보기
   const tpl = document.getElementById('intro').cloneNode(true);
@@ -158,8 +179,9 @@
   const open = () => {
     const n = tpl.cloneNode(true); el.replaceWith(n); el = n;   // 새로 넣어야 애니메이션이 처음부터
     document.documentElement.style.overflow = 'hidden';
-    el.querySelector('#introGo').onclick = close; el.querySelector('#introSk').onclick = close;
-    clearTimeout(t); t = setTimeout(close, 8600);
+    el.querySelector('#introGo').onclick = () => { close(); if (window.setTab) setTab(0); };
+    const q = el.querySelector('#introQ'); let has = false; try { has = !!localStorage.getItem('ndp_budget'); } catch (e) {}   // 전에 조건을 넣어 본 사람만 '바로 결과 보기'
+    q.hidden = !has; q.onclick = () => { close(); if (window.setTab) setTab(3, true); const g = document.getElementById('aigo'); if (g) setTimeout(() => g.click(), 60); };
   };
   window.showIntro = open;
   let back = false; try { back = !!sessionStorage.getItem('ndp_bud_ret'); } catch (e) {}   // 추천 단지 → 뒤로: 보던 결과 그대로
