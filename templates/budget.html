@@ -619,7 +619,7 @@ async function recommend(go) {
     if (k === 'acad') return spMode && a.sp && a.sp[1] > 0 ? `${a.sp[0]} <em>특목·자사고 진학 ${a.sp[1]}%</em>${a.sp[2] ? ` (${a.g} 평균 ${a.sp[2]}%)` : ''}` : a.ac != null ? `반경 500m <em>학원 ${a.ac}곳</em>` : '';
     if (k === 'big') return a.h ? `<em>${a.h.toLocaleString()}세대</em>` : '';
     if (k === 'new') return a.y ? `<em>${String(a.y).slice(2)}년 입주 · ${nowY - a.y + 1}년차</em>` : '';
-    if (k === 'shop') return a.fd != null ? `<em>음식점·카페 ${a.fd}곳</em>${a.mt && a.mt[1] <= 15 ? ` · ${a.mt[0].replace(/\s.*$/, '')} ${a.mt[1]}분` : ''}` : '';
+    if (k === 'shop') return a.fd != null ? `<em>음식점·카페 ${a.fd}곳</em>${a.mt && a.mt[1] <= 15 ? `<br>${a.mt[0].replace(/\s.*$/, '')} ${a.mt[1]}분` : ''}` : '';
     return '';
   };
   const why = x => {
