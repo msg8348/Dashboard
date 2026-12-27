@@ -336,7 +336,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             for dt, p, f, a in rows:
                 ty = {59: "59", 84: "84"}.get(int(float(a))) if a and int(dt) >= d1y else None
                 if ty and (ty not in sb or p > sb[ty][2]):
-                    sb[ty] = [h["name"], dong, p, str(dt), selfk, 0.0]
+                    sb[ty] = [h["name"], dong, p, str(dt), selfk, 0.0, h.get("total") or 0, h.get("mvn") or "", 1]
             if sb:
                 nearr = dict(nearr or {})
                 for ty, r in sb.items():
