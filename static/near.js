@@ -14,7 +14,7 @@
     $('nprg').textContent = `${d.r ? `반경 ${d.r}km · ` : d.g ? d.g + ' · ' : ''}최근 1년 최고가 순`;
     const draw = () => {
       $('nseg').innerHTML = tys.map(t => `<button type="button" data-t="${t}" class="${t === T ? 'on' : ''}">${t}타입</button>`).join('');
-      $('nrows').innerHTML = d[T].map((r, i) => `<tr${r[4] === me ? ' class="me"' : ''}><td><a href="${base}${esc(r[4])}.html">${i + 1}. ${esc(r[0])}</a><small>${(d.r ? [r[1], r[4] === me ? '이 단지' : r[5] + 'km'] : [r[1], r[5] ? r[5].toLocaleString() + '세대' : '', r[6]]).filter(Boolean).map(esc).join(' · ')}</small></td>`
+      $('nrows').innerHTML = d[T].map((r, i) => `<tr${r[4] === me ? ' class="me"' : ''}><td><a href="${base}${esc(r[4])}.html">${r[4] === me ? '' : `${i + 1}. `}${esc(r[0])}</a><small>${(d.r ? [r[1], r[4] === me ? '이 단지' : r[5] + 'km'] : [r[1], r[5] ? r[5].toLocaleString() + '세대' : '', r[6]]).filter(Boolean).map(esc).join(' · ')}</small></td>`
         + `<td class="p"><b>${won(r[2])}</b><small>${r[3].slice(2, 4)}.${r[3].slice(4, 6)}.${r[3].slice(6)}</small></td></tr>`).join('');
       $('nseg').querySelectorAll('button').forEach(b => b.onclick = () => { T = b.dataset.t; draw(); });
     };

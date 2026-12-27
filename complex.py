@@ -688,8 +688,9 @@ def near_index(skey, apts, pcache, now):
     NEARK[skey] = kx
 
 
-def near_at(skey, x, y, types=("59", "84")):
-    """반경 2km 안 단지들의 타입별(기본 59·84) 최고가 Top 5 (+ 거리 km). 좌표가 없으면 None → 구 기준(near/{시군구}.json)."""
+def near_at(skey, x, y, types=("59", "84"), me=None):
+    """반경 2km 안 단지들의 타입별(기본 59·84) 최고가 Top 5 (+ 거리 km). 좌표가 없으면 None → 구 기준(near/{시군구}.json).
+    me(단지번호): 이 단지가 Top 5 밖이면 6번째로 붙임 (12.27 단지 페이지 — 순위 없이 파란색)"""
     g = NEARG.get(skey)
     if not g or not x or not y:
         return None
@@ -703,7 +704,13 @@ def near_at(skey, x, y, types=("59", "84")):
                     for ty, r in best.items():
                         if ty in types:
                             out.setdefault(ty, []).append(r + [round(d / 1000, 1)])
-    out = {ty: sorted(v, key=lambda r: -r[2])[:5] for ty, v in out.items()}
+    def top(v):
+        v = sorted(v, key=lambda r: -r[2])
+        t = v[:5]
+        if me and not any(r[4] == me for r in t):
+            t += [r for r in v if r[4] == me][:1]
+        return t
+    out = {ty: top(v) for ty, v in out.items()}
     return out or None
 
 
@@ -1181,7 +1188,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
         pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nq_name": nland_q(dn, krows), "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
-               "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y")), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
+               "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y"), me=k), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
                          "st": (pcache.get(k) or {}).get("st")},
                "meta": f"{built}({age})" if built and age else built or age,   # 20년 8월(7년차) — 주상복합 여부는 안 씀   # 20년 8월(7년차)
