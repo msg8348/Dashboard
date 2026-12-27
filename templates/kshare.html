@@ -1315,18 +1315,19 @@ $('agap').onchange = () => { if (!AU) return; AU.gap = +$('agap').value; auSave(
 let SX = { r: +LS.get('sxr', 14) || 14, k: '' };
 const ymd = d => new Date(Date.now() + 9 * 3600e3 - d * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
 function sxData() {
-  const t2r = {}; for (const c of cafesOf()) if (c.f) (t2r[c.f] = t2r[c.f] || new Set()).add(rgOf(c)[0] || '');   // 꼬리표 → 그 꼬리표를 쓰는 카페들의 지역 (여러 지역이면 합쳐서 한 줄: 'busan+gyeongnam')
-  for (const k in t2r) t2r[k] = [...t2r[k]].sort((a, b) => SIDOS.findIndex(y => y[1] === a) - SIDOS.findIndex(y => y[1] === b)).join('+');
+  const t2r = sxT2();   // 꼬리표 → 그 꼬리표를 쓰는 카페들의 지역 분류 (카페 목록 칩과 같게: '경북·포항' · 여러 개면 '+')
   const by = {}; for (const [d, tg, n] of (NV && NV.frd) || []) { const r = t2r[tg] ?? '?'; ((by[r] = by[r] || {})[d] = (by[r][d] || 0) + n); }
   return by;
 }
-const sxNm = r => r === '?' ? '기타 꼬리표' : r.split('+').map(x => x === '' ? '전체 지역 카페' : (SIDOS.find(y => y[1] === x) || [x])[0]).join('·');
-const sxCol = r => { const i = SIDOS.findIndex(y => y[1] === r.split('+')[0]); return RGC[(i < 0 ? 16 : i) % RGC.length]; };
+const sxKey = c => `${rgOf(c)[0] || ''}|${rgOf(c).length ? rgOf(c).map(x => (SIDOS.find(y => y[1] === x) || [x])[0]).join('·') + (gOf(c).length ? '·' + gOf(c).join('·') : '') : '전체 지역 카페'}`;   // 통계 범례 = 카페 목록 지역 칩 (서울·경기 · 경북·포항) (12.28)
+const sxSi = k => { const i = SIDOS.findIndex(y => y[1] === k.split('|')[0]); return i < 0 ? 99 : i; };
+function sxT2() { const t = {}; for (const c of cafesOf()) if (c.f) (t[c.f] = t[c.f] || new Set()).add(sxKey(c)); for (const k in t) t[k] = [...t[k]].sort((a, b) => sxSi(a) - sxSi(b) || a.localeCompare(b)).join('+'); return t; }
+const sxNm = r => r === '?' ? '기타 꼬리표' : r.split('+').map(x => x.split('|')[1] || x).join(' + ');
+const sxCol = r => { const i = SIDOS.findIndex(y => y[1] === r.split('+')[0].split('|')[0]); return RGC[(i < 0 ? 16 : i) % RGC.length]; };
 function sxDraw() {
   if (!$('sx') || $('sx').hidden) return;
   const by = sxData(), R = SX.r;
-  const t2 = {}; for (const c of cafesOf()) if (c.f) (t2[c.f] = t2[c.f] || new Set()).add(rgOf(c)[0] || '');
-  const keys = Object.values(t2).map(s => [...s].sort((a, b) => SIDOS.findIndex(y => y[1] === a) - SIDOS.findIndex(y => y[1] === b)).join('+'));
+  const keys = Object.values(sxT2());
   const rs = keys.concat(Object.keys(by)).filter((x, i, a) => a.indexOf(x) === i);
   if (SX.k && !rs.includes(SX.k)) SX.k = '';
   const days = Array.from({ length: R }, (_, i) => ymd(R - 1 - i));
