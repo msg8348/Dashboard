@@ -35,7 +35,7 @@ def _ty(a):
     return 59 if ai == 59 else 74 if 70 <= ai <= 77 else 84 if ai == 84 else 0
 
 
-def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today, alias=None, midf=None):
+def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today, alias=None, midf=None, pre=None):
     alias = alias or {}
     """단지·평형별 예상가 = 최근 실거래 평균 → site/bud/{sdir}.json
     기간: 최근 1개월에 3건 이상이면 1개월, 아니면 2개월, 그래도 아니면 3개월 (3건 안 돼도 3개월).
@@ -74,6 +74,40 @@ def build(site, sd, sdir, sale, cinfo, l2_of, l2_name, apt_pages, pcache, today,
             if m and m.get("ms"):
                 b = max(m["ms"], key=lambda x: x[3] + x[4] + x[5])
                 meta[s]["sp"] = [b[0], round(b[3] + b[4] + b[5], 1), m.get("avg")]   # [중학교, 진학률 %, 시군구 평균 %]
+    # 분양권 (12.27): 입주 전 분양권 페이지가 있는 단지 — 프리미엄 포함 최근 분양권 실거래 평균을 예상가로, 일반 단지와 같은 방식
+    #   화면은 '분양권도 추천해 주세요'를 골랐을 때만 후보에 넣음 ("pr": 1, "mv": 입주 예정 YYYYMM)
+    for t in pre or []:
+        if t.get("x"):   # 해제된 거래
+            continue
+        ty = _ty(t["a"])
+        if not ty:
+            continue
+        try:
+            hh, mv, extra = cinfo(dict(t, src="pre"))
+        except Exception:
+            continue
+        h = str((extra or {}).get("h") or "")
+        if not h.startswith("pre/"):   # 분양권 페이지 없는 단지·입주 후 매매로 옮겨 간 단지는 뺌
+            continue
+        s = h
+        by[(s, ty)].append(t)
+        if s not in meta:
+            mv = str(mv or "")
+            p = pcache.get(f"pre:{h[4:]}") or {}
+            ex = extra or {}
+            sc = (p.get("as") or [p.get("sc")])[0] or ex.get("sc")
+            meta[s] = {"n": t["n"], "g": l2_name.get(l2_of.get(t.get("c")), (t.get("d") or "").split()[-1]), "d": t.get("u", ""),
+                       "y": int(mv[:4]) if mv[:4].isdigit() else 0, "mv": mv if len(mv) == 6 else "", "pr": 1,
+                       "h": hh or 0, "sc": sc, "st": p.get("st") or ex.get("st"), "p": f"{sdir}/{h}.html", "t": {},
+                       "ac": p.get("ac"), "fd": p.get("fd"), "mt": p.get("mt"),
+                       "lo": round(p["x"], 4) if p.get("x") else None, "la": round(p["y"], 4) if p.get("y") else None}
+            c5 = str(t.get("c") or "")[:5]
+            if sd["key"] == "41" and (c5 in REG41 or (c5 == "41590" and (t.get("u") or "").split()[-1:] and (t.get("u") or "").split()[-1] in DONGTAN)):
+                meta[s]["rg"] = 1
+            m = midf(p.get("mz"), meta[s]["g"]) if midf and p.get("mz") else None
+            if m and m.get("ms"):
+                b = max(m["ms"], key=lambda x: x[3] + x[4] + x[5])
+                meta[s]["sp"] = [b[0], round(b[3] + b[4] + b[5], 1), m.get("avg")]
     for (s, ty), ts in by.items():
         ts.sort(key=lambda x: -int(x["dt"]))
         m = 1
