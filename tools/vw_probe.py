@@ -122,7 +122,7 @@ def diag():
                 print(url.split(":")[0], "헤더" if h else "기본", "오류", type(e).__name__, str(e).replace(VW, "***")[:160])
 
 
-def sxy(pre):
+def export_sxy(pre):
     """판정할 단지의 단지 좌표·배정 초등학교 좌표(카카오)를 로그로 — 브이월드 판정은 한국 IP(맥)에서."""
     subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "data"], check=True)
     cache = json.loads(subprocess.run(["git", "show", "FETCH_HEAD:poi.json"], capture_output=True, check=True).stdout)
@@ -147,7 +147,7 @@ def main():
     if SIDO == "diag":
         return diag()
     if SIDO.startswith("sxy"):
-        return sxy(SIDO[3:])
+        return export_sxy(SIDO[3:])
     subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "data"], check=True)
     cache = json.loads(subprocess.run(["git", "show", "FETCH_HEAD:poi.json"], capture_output=True, check=True).stdout)
     cand = [(c["as"][0][1], k) for k, c in cache.items()
