@@ -716,6 +716,7 @@ const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `
 const tnm = n => n.replace(/\(([^)]*)\)/g, (m, x) => /\d/.test(x) && /동/.test(x) ? '' : m).trim();   // 제목용: 한양8(81동한개동) → 한양8
 const CF = { m: 'list', w: null, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
 LS.set('ccafe2', {});   // 들어올 때는 카페 '전체' (지역마다 고른 카페 기억은 이번 방문 안에서만) (12.28)
+const RP = s => (s === 'seoul' || s === 'gyeonggi') && !(CF.g || []).length ? `[${nm(s)}] ` : '';   // 제목 앞 [서울]·[경기] — 서울·경기를 같이 올리는 카페에서 구분 (세부 지역 카페는 안 붙임) (12.28)
 const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 한 건짜리 글 제목
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
@@ -858,21 +859,21 @@ async function cafeDraw() {
     if (CF.sp && cards.length > 1) SPL = cards;
     if (cards.length === 1) {   // 1곳만 고르면: 제목 '단지명 33평 11.8억 (신고가)' · 본문은 카드 한 장만
       const r = cards[0];
-      T = v.t || oneT(r);
+      T = v.t || RP(s) + oneT(r);
       IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `01_${tnm(r.n)}` });
       const c = v && v.cm2 && r.id in v.cm2 ? v.cm2[r.id] : cmt1(r);   // 카드 밑 설명 두 줄 (고친 건 cm2)
       B = `<a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
     <div class="cm${c ? '' : ' off'}"><div class="cmx" contenteditable="true" data-cm="${esc(r.id)}" data-ph="코멘트 없음 (비워 두면 안 넣어요)">${c}</div><button type="button" data-cx="${esc(r.id)}" aria-label="코멘트 지우기">✕</button></div>
     <div class="gap half"><br></div><a class="cl" href="${esc(href(s, r))}">▶ ${esc(r.n)} 최근 실거래 살펴보기</a>`;   // 설명 밑 한 줄 띄고 안내 한 줄 + 단지 링크 (12.23 시안 마)
     } else {
-    T = v.t || (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
+    T = v.t || RP(s) + (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
     B = cards.length ? INTRO(d, when, rn) + `<div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
     if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
   } else {
     const P = listPick(d);
-    T = v.lt || listTitle(d);
+    T = v.lt || RP(s) + listTitle(d);
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     B = INTRO(d, when, rn) + `
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}${P.cards.length ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}
@@ -887,7 +888,7 @@ async function cafeDraw() {
   if (SPL) {   // 개별 글: 고른 건마다 글 하나 (제목 '단지명 N평 X억 (신고가)' + 카드 한 장) — 네이버 연결 뒤 '개별 올리기'로 N개 글이 올라감
     IMGS.length = 0;
     SPL.forEach((r, i) => IMGS.push({ id: r.id, f: () => cardImg(s, { d: r._d || DATA_D[s] }, r), name: `${String(i + 1).padStart(2, '0')}_${tnm(r.n)}` }));
-    $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 개별 글 ${SPL.length}개</div>` + SPL.map((r, i) => `<div class="one"><div class="oh"><span class="oi">글 ${i + 1}</span><b>${esc(oneT(r))}</b></div>
+    $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 개별 글 ${SPL.length}개</div>` + SPL.map((r, i) => `<div class="one"><div class="oh"><span class="oi">글 ${i + 1}</span><b>${esc(RP(s) + oneT(r))}</b></div>
       <a href="${esc(href(s, r))}"><img class="cd" data-cid="${esc(r.id)}" alt="${esc(r.n)} 실거래 카드"></a>
       ${cmt(r) ? `<div class="cmx">${cmt(r)}</div>` : ''}<div class="clw"><a class="cl" href="${esc(href(s, r))}">${r.h ? `▶ ${esc(r.n)} 최근 실거래 살펴보기` : `▶ ${esc(nm(s))} 실거래 바로가기`}</a></div>
       <div class="ob2"><button type="button" data-ct="${i}">제목 복사</button><button type="button" data-cs="${i}">사진 저장</button></div></div>`).join('');
@@ -897,7 +898,7 @@ async function cafeDraw() {
     $('post').oninput = null;
     $('post').onclick = e => {
       const c = e.target.closest('[data-ct]'), sv = e.target.closest('[data-cs]');
-      if (c) return copy('', oneT(SPL[+c.dataset.ct]), c);
+      if (c) return copy('', RP(s) + oneT(SPL[+c.dataset.ct]), c);
       if (sv) return saveImgs([IMGS[+sv.dataset.cs]], sv);
       if (e.target.closest('a')) e.preventDefault();
     };
@@ -907,8 +908,8 @@ async function cafeDraw() {
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = !IMGS.length;
   cupState();
   $('cti').onchange = () => {
-    const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d);
-    v[two ? 't' : 'lt'] = x === auto ? '' : x; cafeSave(s, d, v);
+    const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d); const auto2 = RP(s) + auto;
+    v[two ? 't' : 'lt'] = x === auto2 || x === auto ? '' : x; cafeSave(s, d, v);
   };
   $('post').oninput = e => { const id = e.target.dataset.cm; if (!id) return; const o = !e.target.textContent.trim(); v.cm2 = v.cm2 || {}; v.cm2[id] = o ? '' : e.target.innerHTML; e.target.parentNode.classList.toggle('off', o); cafeSave(s, d, v); };
   $('post').onclick = e => {
@@ -1023,7 +1024,7 @@ async function subDraw(s) {
   const w1 = [P.st, P.sc, P.mt].filter(x => x && x[0]).map(x => `${esc(nmP(x))} ${x[1]}분`).join(' · ');
   const w2 = [P.ac ? `학원 ${P.ac}곳` : '', P.fd ? `음식점·카페 ${P.fd}곳` : ''].filter(Boolean).join(' · ');
   IMGS.push({ id: 'brief', f: () => subBrief(s, h).then(x => x.b), name: `01_${tnm(h.n)}_브리핑` }, { id: 'map', f: () => subBrief(s, h).then(x => x.m), name: `02_${tnm(h.n)}_지도` });
-  const T = (pick.t && pick.t[h.id]) || subTitle(h);
+  const T = (pick.t && pick.t[h.id]) || RP(s) + subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
     <div class="bd">오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
@@ -1040,7 +1041,7 @@ async function subDraw(s) {
   { let i = 0; $('post').querySelectorAll('.no').forEach(x => { x.firstChild.textContent = x.firstChild.textContent.replace('@.', `${++i}.`); }); }   // 소제목: 아이콘 대신 번호 + 굵게 (있는 칸만 차례로)
   $('csave').textContent = '사진 저장 (2장)'; $('csave').disabled = false;
   cupState();
-  $('cti').onchange = () => { const x = $('cti').value.trim(), p2 = LS.get('csub', {}); p2.t = p2.t || {}; if (x === subTitle(h)) delete p2.t[h.id]; else p2.t[h.id] = x; LS.set('csub', p2); };
+  $('cti').onchange = () => { const x = $('cti').value.trim(), p2 = LS.get('csub', {}); p2.t = p2.t || {}; if (x === subTitle(h) || x === RP(s) + subTitle(h)) delete p2.t[h.id]; else p2.t[h.id] = x; LS.set('csub', p2); };
   $('post').oninput = null;
   $('post').onclick = e => { if (e.target.closest('a')) e.preventDefault(); };
   subBrief(s, h).then(({ b: f, m }) => { const im = $('cbr'), mi = $('cmp'); if (!im || CS !== s) return; im.src = URL.createObjectURL(f);
@@ -1271,7 +1272,7 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
       const spl = CF.spn ? CF.spl.slice() : null, imgs = IMGS.slice();
       if (spl) for (let i = 0; i < spl.length; i++) {
         b.textContent = `올리는 중… ${tag}(${i + 1}/${spl.length})`;
-        try { done.push([tag + oneT(spl[i]), await nvPost(c, oneT(spl[i]), oneBody(CS, spl[i]), [await asFile(imgs[i])])]); }
+        try { done.push([tag + oneT(spl[i]), await nvPost(c, RP(CS) + oneT(spl[i]), oneBody(CS, spl[i]), [await asFile(imgs[i])])]); }
         catch (e) { done.push([tag + oneT(spl[i]), '', e.message]); if (/로그인/.test(e.message)) throw e; }
         show();
         if (i < spl.length - 1) await new Promise(r => setTimeout(r, 4000));   // 글 사이 4초
