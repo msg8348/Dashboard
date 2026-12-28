@@ -2,7 +2,7 @@
 {%- set P = poi or {} %}
 {%- set sc = (P['as'][0] if P['as'] else P.sc) %}
 {%- set ha = P.ac is defined and P.ac is not none %}
-{% if sc or P.st or P.bus or ha or P.mt %}<section class="card" id="npoi">
+{% if sc or P.st or P.bus or ha or P.mt %}<section class="card" id="npoi"{% if P.cp %} data-cp="1"{% endif %}>
   <div class="sec-t"><h2>주변 정보</h2></div>
   <div class="npoi">
     {%- if sc %}<div>🏫 {{ sc[0] }}{% if sc[1] %} {{ sc[1] }}분{% endif %}</div>{% endif %}

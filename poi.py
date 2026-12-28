@@ -329,6 +329,10 @@ SC_FIX = {
 }
 
 
+# 단지 땅과 배정 초등학교 땅이 맞닿은 단지 (브이월드 연속지적도로 판정 · tools/vw/vw_judge.py, 한국 IP에서 실행) — 단지번호: 1
+ADJ_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "school_adj.json")
+
+
 def linked(cache):
     for k, stn in LINKED.items():
         st = (cache.get(k) or {}).get("st")
@@ -340,6 +344,16 @@ def linked(cache):
     for k, st in ST_FIX.items():
         if (cache.get(k) or {}).get("x"):
             cache[k]["st"] = list(st)
+    try:
+        with open(ADJ_PATH, encoding="utf-8") as f:
+            adj = json.load(f)
+    except (OSError, ValueError):
+        adj = {}   # 판정 파일이 없거나 깨지면 기존 방식(도보 분)만
+    for k, c in cache.items():
+        if isinstance(c, dict):
+            c.pop("cp", None)
+            if adj.get(k):
+                c["cp"] = 1
     for k, (nm, m) in SC_FIX.items():
         c = cache.get(k) or {}
         if c.get("as") and c["as"][0][0] == nm:   # 배정 학교
