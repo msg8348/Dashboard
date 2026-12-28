@@ -271,6 +271,15 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   }
 
   // ---- 거래 활발도 (매매 전체 타입)
+  (function fixOld() {   // 예전 틀(apt.html)로 만든 페이지 — 다음 전체 배포 전까지: 새 머리(결론 문장·공유 버튼 위)를 JS 로 만듦 (12.28)
+    const a = $('act'); if (!a || $('acth')) return;
+    const st = a.querySelector('.sec-t'), btn = $('sumshare'), f = $('actf');
+    if (st) { const h = document.createElement('div'); h.className = 'ahd'; h.innerHTML = '<div><small class="ak" id="actk"></small><h2 id="acth"></h2></div>'; st.replaceWith(h); if (btn) { btn.classList.add('pico'); btn.setAttribute('aria-label', '공유'); btn.querySelectorAll('svg~*').forEach(x => x.remove()); [...btn.childNodes].forEach(x => { if (x.nodeType === 3) x.remove(); }); h.appendChild(btn); } }
+    if (f) f.remove();
+    const pc = $('ppc'), ps = pc && pc.querySelector('.sec-t');
+    if (ps) { const d = `${TODAY.slice(2, 4)}.${TODAY.slice(4, 6)}.${TODAY.slice(6, 8)}`; ps.outerHTML = `<small class="ak">59·84 평당가 · 최근 3개월 매매 평균 · ${d} 기준</small><h2 class="ah" id="pph"></h2>`; }
+  })();
+
   (function act() {   // 실거래 신고는 계약 후 30일까지 → 최근 한 달은 덜 들어와 있어 30일 앞당긴 3개월·1년으로 (거래활발도 순위 스티커와 같은 기준)
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
     const c3 = S.filter(t => t[0] > l3 && t[0] <= le).length, c1 = S.filter(t => t[0] > l1 && t[0] <= le).length;
