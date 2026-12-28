@@ -37,7 +37,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     Object.keys(fp).sort((a, b) => a - b).forEach(f => { const p = fp[f]; if (!byP[p]) byP[p] = f; REP[f] = byP[p]; (MEM[byP[p]] = MEM[byP[p]] || []).push(f); }); }
   const grp = a => REP[af(a)] || af(a);
   let UNIT = 'm'; try { UNIT = localStorage.getItem('ndp_unit') === 'p' ? 'p' : 'm'; } catch (e) {}   // 평형 버튼 단위: m² · 평 (그래프 옆 토글 · 기억) — 실거래 목록 안 면적은 그대로 (12.28)
-  const tyN = k => UNIT === 'p' && D.pg && D.pg[k] ? D.pg[k] + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
+  const PGv = k => (D.pg && D.pg[k]) || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
+  const tyN = k => UNIT === 'p' ? PGv(k) + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
   const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
 
   // ---- 평형(전용면적 정수) 목록: 기본은 84
@@ -73,7 +74,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
-  if (D.pg && TYPES.length > 1 && $('back')) {   // m² | 평 토글 (그래프 버튼 옆)
+  if (TYPES.length > 1 && $('back')) {   // m² | 평 토글 (그래프 버튼 옆)
     const u = document.createElement('span'); u.className = 'useg'; u.innerHTML = '<button type="button" data-u="m">m²</button><button type="button" data-u="p">평</button>';
     $('back').before(u);
     const paint = () => u.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === UNIT)); paint();
