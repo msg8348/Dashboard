@@ -37,7 +37,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     Object.keys(fp).sort((a, b) => a - b).forEach(f => { const p = fp[f]; if (!byP[p]) byP[p] = f; REP[f] = byP[p]; (MEM[byP[p]] = MEM[byP[p]] || []).push(f); }); }
   const grp = a => REP[af(a)] || af(a);
   let UNIT = 'm'; try { UNIT = localStorage.getItem('ndp_unit') === 'p' ? 'p' : 'm'; } catch (e) {}   // 평형 버튼 단위: m² · 평 (그래프 옆 토글 · 기억) — 실거래 목록 안 면적은 그대로 (12.28)
-  const PGv = k => (D.pg && D.pg[k]) || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
+  const PYi = {}; Object.entries(D.py || {}).forEach(([a, v]) => { const i = String(Math.floor(+a)); if (v && !PYi[i]) PYi[i] = v; });   // py: 확인된 공급 평 (청약홈 공고 단지) — pg 가 아직 없는 페이지도
+  const PGv = k => (D.pg && D.pg[k]) || PYi[k] || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
   const tyN = k => UNIT === 'p' ? PGv(k) + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
   const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
 
@@ -57,6 +58,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   })();
   let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const isCur = t => cur === 'all' || grp(t[4]) === cur;
+  const tyS = k => UNIT === 'p' ? (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡' : PGv(k) + '평';   // 알약 아랫줄 = 다른 단위 (12.28 시안 5)
   const curL = () => cur === 'all' ? '전체 평형' : tyN(cur);
   // 신고가 = 같은 평형에서 그때까지의 최고가를 넘은 거래 (전체 보기에서도 평형별로 판단)
   const HI = new Set(), AREAS = {};
@@ -68,7 +70,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   function drawTypes() {
     const box = $('types'), sl = box.scrollLeft;
-    box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체' : tyN(k)}</button>`).join('') : '';
+    box.innerHTML = TYPES.length > 1 ? ['all', ...TYPES].map(k => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k === 'all' ? '전체<i>평형</i>' : tyN(k) + '<i>' + tyS(k) + '</i>'}</button>`).join('') : '';
     box.scrollLeft = sl;
     box.querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게

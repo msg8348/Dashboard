@@ -222,3 +222,8 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 
 
 #sale .kinds .useg{display:flex;margin-left:auto;background:#eceef2;border-radius:8px;padding:2px;align-self:center}#sale .kinds .useg+.back{margin-left:0}#sale .kinds .useg button{flex:none;font-size:12px;font-weight:800;padding:4px 9px;border-radius:6px;background:none;color:#8a92a3}#sale .kinds .useg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}   /* m² | 평 토글 (12.28) */
+
+/* 평형 알약 두 줄 (위 = 고른 단위 · 아래 = 다른 단위) — 12.28 시안 5 */
+#sale .types button{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:5px 12px;border-radius:13px}
+#sale .types button i{font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink-3,#8a92a3);margin-top:1px}
+#sale .types button.on i{color:#c6ccd8}
