@@ -149,7 +149,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;
     const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
     $('actk').textContent = `거래 활발도 · 분양권 · 신고 끝난 한 달 전(~${md(le)})까지`;
-    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 20 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -20 ? '크게' : '조금'} 줄었어요</span>`;
+    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 30 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -30 ? '크게' : '조금'} 줄었어요</span>`;
     $('acth').innerHTML = c1 ? `최근에 거래가 ${w} <small>(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)}%)</small>` : '최근 1년 거래가 없어요';
     const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
     $('actb').innerHTML = `<div class="atop"><span><small>3개월</small> <b class="c3">${c3}건</b>${D.hh ? ` <i>(${rt(c3)} · 1년 기준 <em>${rt(c3 * 4)}</em>)</i>` : ''}</span>` +
