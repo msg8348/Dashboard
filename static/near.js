@@ -34,17 +34,17 @@
     const t = d.textContent.trim(), e = Object.keys(KIND).find(k => t.startsWith(k)); if (!e) return '';
     const m = t.slice(e.length).trim().match(/^(.*?)\s*(\d+)\s*(분|곳)$/), nm = m ? m[1] : t.slice(e.length).trim(), n = m ? +m[2] : null, u = m ? m[3] : '';
     let tag = '', g = false, nn = nm === '버스' ? '버스 정류장' : nm, kd = e === '🚌' ? '' : KIND[e];
-    if (e === '🏫') { nn = nm.replace(/초$/, '초등학교'); kd = ''; if (n != null) { sc = n; if (n <= 5) { tag += '<span class="ntag">초품아급</span>'; g = true; } } }
+    if (e === '🏫') { nn = nm.replace(/초$/, '초등학교'); kd = ''; if (n != null) { sc = n; if (n <= 5) { tag += '<span class="asg stg">초품아급</span>'; g = true; } } }
     if (e === '🚇' && n != null) { st = n; if (n <= 10) { tag = `<span class="asg stg${n <= 5 ? ' s1' : ''}">${n <= 5 ? '초역세' : '역세'}</span>`; g = true; } }   // 위 단지 정보와 같은 기준 (5분 초역세 · 10분 역세)
-    if (e === '📚' && n >= 100) tag = '<span class="ntag">학원가</span>';
-    if (e === '🍽️' && n >= 200) tag = '<span class="ntag">상권발달</span>';
+    if (e === '📚' && n >= 100) tag = '<span class="asg stg">학원밀집</span>';
+    if (e === '🍽️' && n >= 200) tag = '<span class="asg stg">상권우수</span>';
     return `<div class="nr"><span class="ne">${e}</span><b>${esc(nn)}</b>${tag}<i>${kd}</i><em${g ? ' class="g"' : ''}>${n != null ? n + u : ''}</em></div>`;
   }).join('');
   const nearS = sc != null && sc <= 5, nearT = st != null && st <= 10;
-  const h = nearS && nearT ? '초등학교·역 <span class="g">모두 가까워요</span>'
-    : nearT && sc != null ? `역 <span class="g">걸어서 ${st}분</span> <small>· 초등학교 ${sc}분</small>`
-    : sc != null ? `초등학교 <span${nearS ? ' class="g"' : ''}>걸어서 ${sc}분</span>${st != null ? ` <small>· 역 ${st}분</small>` : ''}`
-    : st != null ? `역 <span${nearT ? ' class="g"' : ''}>걸어서 ${st}분</span>` : '주변 정보';
+  const h = nearS && nearT ? '초등학교·지하철역 <span class="g">모두 가까워요</span>'
+    : nearT && sc != null ? `지하철역 <span class="g">걸어서 ${st}분</span> <small>· 초등학교 ${sc}분</small>`
+    : sc != null ? `초등학교 <span${nearS ? ' class="g"' : ''}>걸어서 ${sc}분</span>${st != null ? ` <small>· 지하철역 ${st}분</small>` : ''}`
+    : st != null ? `지하철역 <span${nearT ? ' class="g"' : ''}>걸어서 ${st}분</span>` : '주변 정보';
   const t = sec.querySelector('.sec-t');
   if (t) t.outerHTML = `<small class="ak">주변 정보 · 걸어서</small><h2 class="ah">${h}</h2>`;
   box.innerHTML = rows; box.className = 'npoi nl'; box.dataset.v = '2';
