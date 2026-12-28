@@ -525,18 +525,24 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
     건수·회전율·추세 모두 같은 기간 (2026-12-28 통일). 세대수: 단지 페이지와 같은 값(K-apt)."""
     lag = now - timedelta(days=D.TREND_LAG)
     le, l3 = lag.strftime("%Y%m%d"), (lag - timedelta(days=92)).strftime("%Y%m%d")
-    l1, lf = D.trend_year(now, lag)   # 보관 창 때문에 1년이 며칠 잘리면 추세 비교만 배율로 보정
+    l1 = (lag - timedelta(days=365)).strftime("%Y%m%d")
+    st, _ = D.trend_year(now, lag)   # 저장소(13개월) 첫날 전날 — 1년 앞부분이 그보다 앞이면 과거 실거래(history)에서 채움
     lab = f"{lag.month}.{lag.day}"
     g = {}
+    trades = sdb["sale"]["trades"]
+    if st > l1:   # 단지 페이지와 같은 1년 건수가 되게 (예: 11.26~11.30 거래)
+        gap = [{"dt": str(x[0]), "s": k, "n": a["n"], "c": a.get("c", "")}
+               for k, a in CX.load_hist(HIST, sd["key"]).items() if "|" not in k for x in a.get("t", []) if l1 < str(x[0]) <= st]
+        trades = trades + gap
 
     def add(key, name, l2, h, dt):
         it = g.setdefault(key, {"name": name, "district": l2, "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {}, "hp": 0, "h": h, "le": lab})
         it["c1"] += 1
         it["c3"] += dt > l3
-        it["t1"] += lf
+        it["t1"] += 1
         it["t3"] += dt > l3
         return it
-    for t in sdb["sale"]["trades"]:
+    for t in trades:
         dt = str(t.get("dt", ""))
         if not (l1 < dt <= le):
             continue
