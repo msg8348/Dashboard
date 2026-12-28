@@ -323,6 +323,12 @@ ST_FIX = {
 }
 
 
+# 초등학교까지 걸리는 시간을 운영자가 직접 확인해 고친 곳 (학교 위치 직선거리 추정이 실제와 다를 때) — 단지번호: [학교, 분]
+SC_FIX = {
+    "26500-2455": ["남천초", 3],   # 더샵남천프레스티지 — 12.28 운영자 확인 (추정 7분)
+}
+
+
 def linked(cache):
     for k, stn in LINKED.items():
         st = (cache.get(k) or {}).get("st")
@@ -334,6 +340,12 @@ def linked(cache):
     for k, st in ST_FIX.items():
         if (cache.get(k) or {}).get("x"):
             cache[k]["st"] = list(st)
+    for k, (nm, m) in SC_FIX.items():
+        c = cache.get(k) or {}
+        if c.get("as") and c["as"][0][0] == nm:   # 배정 학교
+            c["as"][0][1] = m
+        if c.get("sc") and c["sc"][0] == nm:   # 가장 가까운 학교
+            c["sc"][1] = m
     return cache
 
 
