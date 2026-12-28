@@ -1320,13 +1320,14 @@ window.AUTO = async (o = {}) => {
   try {
     for (const j of todo) {
       if (n && gap && !o.dry) await wait(gap);
+      j.l = nm(j.x) + (gOf(j.c).length ? '·' + gOf(j.c).join('·') : '');   // 결과 알림용 지역 이름 (충남·천안)
       CS = j.x; CF.from = j.c.f; CF.lock = 1; CF.g = gOf(j.c); nvSel(); CF.from = j.c.f; CF.g = gOf(j.c);
       await cafeDraw();
       if (!IMGS.length) { res.push({ i: j.i, x: j.x, r: '신규 거래 없음' }); continue; }
       const subj = (($('cti') || {}).value || '').trim();
       if (o.dry) { const fs = await Promise.all(IMGS.slice().map(asFile)); res.push({ i: j.i, x: j.x, r: `연습 (안 올림) · 사진 ${fs.filter(f => f.size > 5e3).length}/${fs.length}장`, t: subj }); n++; continue; }
       try { await nvPost(j.c, subj, bodyHTML(true), await Promise.all(IMGS.slice().map(asFile))); res.push({ i: j.i, x: j.x, r: '올림', ok: 1 }); }
-      catch (e) { res.push({ i: j.i, x: j.x, r: '실패: ' + e.message }); if (/로그인/.test(e.message)) break; }
+      catch (e) { res.push({ i: j.i, x: j.x, l: j.l, r: '실패: ' + e.message }); if (/로그인/.test(e.message)) break; }
       n++;
     }
   } finally { CF.from = f0; CF.lock = 0; CS = cs0; }
