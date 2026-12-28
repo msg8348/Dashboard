@@ -114,7 +114,7 @@
   .sum{display:flex;gap:6px;margin-top:10px}.sum div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 0;text-align:center}
   .sum b{display:block;font-size:20px;font-weight:900}.sum small{font-size:12px;color:var(--muted)}
   .wk{display:flex;justify-content:space-between;gap:4px;margin-top:6px}.wk div{flex:1;text-align:center;font-size:11.5px;color:var(--muted)}
-  .wk i{display:block;height:8px;border-radius:4px;margin:0 auto 4px;width:100%;background:var(--teal)}.wk i.p{background:linear-gradient(90deg,var(--teal) 75%,var(--red) 75%)}.wk i.z{background:#e2e6ec}
+  .wk .rg{display:block;position:relative;width:40px;height:40px;margin:0 auto 4px}.wk .rg svg{display:block}.wk .rg b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;color:var(--ink)}.wk .rg.z b{color:#aab1bd}.wk div.td{color:var(--ink);font-weight:800}   /* 최근 7일: 고리 = 등록 카페 중 올린 비율 · 가운데 = 올린 카페 수 (12.28) */
   .mock{display:inline-block;font-size:11px;font-weight:800;color:var(--amber);background:var(--amber-bg);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
   .lock{position:fixed;inset:0;z-index:50;background:#eef1f4;display:flex;flex-direction:column;align-items:center;padding:calc(90px + env(safe-area-inset-top)) 24px 0;text-align:center}
   .lock h1{margin:0 0 6px}.lock p{font-size:13.5px;color:var(--muted);min-height:20px}
@@ -1195,7 +1195,8 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
   $('nwk').innerHTML = [6, 5, 4, 3, 2, 1, 0].map(n => {
     const d = kd(Date.now() - n * 864e5), g = cs.filter(c => mine(c).some(p => kd(p.t) === d && p.url && !p.err)).length;
     sOk += g; sAll += cs.length;
-    return `<div><i class="${!g ? 'z' : g < cs.length ? 'p' : ''}"></i>${+d.slice(8)}</div>`;
+    const L = 2 * Math.PI * 16, arc = g ? `<circle cx="20" cy="20" r="16" fill="none" stroke="var(--teal)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * g / Math.max(1, cs.length)).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 20 20)"/>` : '';
+    return `<div class="${n ? '' : 'td'}"><span class="rg${g ? '' : ' z'}"><svg width="40" height="40"><circle cx="20" cy="20" r="16" fill="none" stroke="#e2e6ec" stroke-width="4"/>${arc}</svg><b>${g}</b></span>${+d.slice(8)}</div>`;
   }).join('');
   $('nwc').textContent = cs.length ? `${sOk} / ${sAll}곳` : '';
 }
