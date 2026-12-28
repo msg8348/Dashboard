@@ -1297,13 +1297,13 @@ window.AUTO = async (o = {}) => {
   await Promise.all([auLoad(), nvLoad()]);
   if (!AU || !NV || NV.err) return { err: '설정·연결 상태를 못 불러옴' };
   if (wd === 0) return { skip: '일요일' };
-  if (!AU.on) return { skip: '자동 업로드 꺼짐' };
+  if (!AU.on && !o.dry) return { skip: '자동 업로드 꺼짐' };   // 연습(dry)은 켜기·끄기와 상관없이 모든 카페
   if (!NV.on) return { err: '네이버 로그인 풀림 — 게시 현황 탭에서 다시 연결' };
   const kd = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
   const posted = (NV.posts || []).filter(p => p.url && kd(p.t) === today);
   const jobs = [];
-  cafesOf().forEach((c, i) => { if (c.a) SIDOS.forEach(([, x]) => { if (rgOf(c).includes(x)) jobs.push({ i, c, x }); }); });
-  const noRg = cafesOf().filter(c => c.a && !rgOf(c).length).length;
+  cafesOf().forEach((c, i) => { if (c.a || o.dry) SIDOS.forEach(([, x]) => { if (rgOf(c).includes(x)) jobs.push({ i, c, x }); }); });
+  const noRg = cafesOf().filter(c => (c.a || o.dry) && !rgOf(c).length).length;
   for (const j of jobs) j.done = posted.some(p => String(p.club) === String(j.c.c) && String(p.menu) === String(j.c.m) && p.f === `${j.c.f || ''}@${j.x}`);
   const todo = jobs.filter(j => !j.done);
   if (!wk && todo.length) {   // 일간: 그날 공개분이 올라왔는지 (실거래 배포가 늦으면 기다림)
@@ -1316,12 +1316,12 @@ window.AUTO = async (o = {}) => {
   CF.m = 'list'; CF.w = wk; let n = 0;
   try {
     for (const j of todo) {
-      if (n && gap) await wait(gap);
+      if (n && gap && !o.dry) await wait(gap);
       CS = j.x; CF.from = j.c.f; CF.lock = 1; CF.g = gOf(j.c); nvSel(); CF.from = j.c.f; CF.g = gOf(j.c);
       await cafeDraw();
       if (!IMGS.length) { res.push({ i: j.i, x: j.x, r: '신규 거래 없음' }); continue; }
       const subj = (($('cti') || {}).value || '').trim();
-      if (o.dry) { res.push({ i: j.i, x: j.x, r: '연습 (안 올림)', t: subj }); n++; continue; }
+      if (o.dry) { const fs = await Promise.all(IMGS.slice().map(asFile)); res.push({ i: j.i, x: j.x, r: `연습 (안 올림) · 사진 ${fs.filter(f => f.size > 5e3).length}/${fs.length}장`, t: subj }); n++; continue; }
       try { await nvPost(j.c, subj, bodyHTML(true), await Promise.all(IMGS.slice().map(asFile))); res.push({ i: j.i, x: j.x, r: '올림', ok: 1 }); }
       catch (e) { res.push({ i: j.i, x: j.x, r: '실패: ' + e.message }); if (/로그인/.test(e.message)) break; }
       n++;

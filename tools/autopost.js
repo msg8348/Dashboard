@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let r;
   for (;;) {
     await open();
-    r = await page.evaluate(() => window.AUTO({ check: true }));
+    r = await page.evaluate(d => window.AUTO({ check: true, dry: d }), dry);
     if (r.err || r.skip) break;
     if (r.ready) break;
     if (Date.now() - t0 > waitMin * 60e3) { r = { skip: `오늘 실거래 공개가 ${waitMin}분 안에 안 올라옴` }; break; }
@@ -37,7 +37,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   page.setDefaultTimeout(0);
   r = await page.evaluate(o => window.AUTO(o), { dry });
   const res = r.res || [];
-  res.forEach(x => console.log(`${x.ok ? '✅' : '·'} 카페 ${x.i + 1}번 · ${x.x} · ${x.r}`));
+  res.forEach(x => console.log(`${x.ok ? '✅' : '·'} 카페 ${x.i + 1}번 · ${x.x} · ${x.r}${x.t ? ` · 제목 ${x.t.length}자` : ''}`));
   const ok = res.filter(x => x.ok).length, bad = res.filter(x => /^실패/.test(x.r)).length;
   console.log(`끝 — 올림 ${ok} · 실패 ${bad} · 그 밖 ${res.length - ok - bad}`);
   await br.close();
