@@ -284,3 +284,10 @@ html.dk #sale .types{border-color:var(--line)}html.dk #sale .types button.on{col
 #ptr .types button.on:after{content:'';position:absolute;left:9px;right:9px;bottom:0;height:6px;border-radius:6px 6px 0 0;background:#2f55d4}
 #ptr .types button i{font-style:normal;font-size:12.5px;font-weight:600;color:#aab2c0;margin-top:1px}#ptr .types button.on i{color:#5b6475}
 html.dk #ptr .types{border-color:var(--line)}
+
+/* 공동통학구역: '외 N' 버튼 → 학교 목록 펼침 (12.29 시안 3) */
+.sx{font:inherit;font-size:12.5px;font-weight:700;color:#2754d6;background:#eef2fd;border:0;border-radius:6px;padding:1px 6px 1px 7px;margin-left:2px;display:inline-flex;align-items:center;gap:3px;cursor:pointer;vertical-align:1px;-webkit-tap-highlight-color:transparent}
+.sx svg{width:9px;height:6px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;transition:transform .15s}.sx[aria-expanded=true] svg{transform:rotate(180deg)}
+.sxp{margin:8px 0 2px;background:#f6f8fb;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#6b7686}.sxp[hidden]{display:none}.sxp b{color:#17202c}
+.sxp ul{list-style:none;margin:6px 0 0;padding:0}.sxp li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #e9edf2}.sxp li:first-child{border-top:0}
+.sxp li span{font-weight:800;color:#17202c;font-size:13.5px}.sxp li em{font-style:normal}
