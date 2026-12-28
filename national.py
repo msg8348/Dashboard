@@ -1221,9 +1221,9 @@ def main():
                             extra["sc"] = [_sc[0], _sc[1] or 0, 2 if pp.get("as") else 0]   # 2 = 배정 예정 (입주 전)
                         if pp.get("st"):
                             extra["st"] = [pp["st"][0], pp["st"][1]]
-                    elif h and h["id"] in D.PRE_MOVED:
+                    if h and h["id"] in D.PRE_MOVED:   # 12.29: 위 주변 정보 if 의 elif 였어서, 위치 정보가 있는 단지는 링크가 빠졌음 (드파인 광안)
                         extra["h"] = f"apt/{D.PRE_MOVED[h['id']]}"   # 입주 후 매매 단지로 옮겨 간 곳
-                    elif (ap := next((r for w, r in aptn.get(ckey(t["n"]), []) if (t.get("d") or "-").split()[-1] in w), None)):
+                    elif not extra.get("h") and (ap := next((r for w, r in aptn.get(ckey(t["n"]), []) if (t.get("d") or "-").split()[-1] in w), None)):
                         extra["h"] = ap   # 옛 공고라 청약홈에 없지만 같은 구·군에 같은 이름 단지 페이지가 있음
                     if h:
                         sup = sum(n for a, n, *_ in h["types"] if same_type(a, t["a"]))
