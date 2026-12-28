@@ -18,8 +18,8 @@
         {% if a.trend == 'strong' %}<span class="trend strong">▲ 강세 +{{ a.change }}%</span>{% elif a.trend == 'up' %}<span class="trend up">▲ 증가 +{{ a.change }}%</span>{% elif a.trend == 'weak' %}<span class="trend weak">▼ 약세 {{ a.change }}%</span>{% elif a.trend == 'down' %}<span class="trend down">▼ 감소 {{ a.change }}%</span>{% else %}<span class="trend none">보합</span>{% endif %}</div>
       {% if a.nohh %}<div class="side l"><span class="val c-m">{{ a.c3 }}건</span></div><div class="axis"></div>
       <div class="side r"><span class="val c-g">{{ a.c1 }}건</span></div></div>
-      {% else %}<div class="side l"><span class="val c-m">{{ "%.2f"|format(a.r3) }}%<em>{{ a.c3 }}건</em></span><span class="bw"><i class="i-m" style="width:{{ a.w3 }}%"></i></span></div><div class="axis"></div>
-      <div class="side r"><span class="bw"><i class="i-g" style="width:{{ a.w1 }}%"></i></span><span class="val c-g">{{ "%.2f"|format(a.r1) }}%<em>{{ a.c1 }}건</em></span></div></div>{% endif %}{% endfor %}</div>
+      {% else %}<div class="side l"><span class="val c-m">{{ "%.1f"|format(a.r3) }}%<em>{{ a.c3 }}건</em></span><span class="bw"><i class="i-m" style="width:{{ a.w3 }}%"></i></span></div><div class="axis"></div>
+      <div class="side r"><span class="bw"><i class="i-g" style="width:{{ a.w1 }}%"></i></span><span class="val c-g">{{ "%.1f"|format(a.r1) }}%<em>{{ a.c1 }}건</em></span></div></div>{% endif %}{% endfor %}</div>
     <div class="foot2">막대 길이는 기간별 최고 회전율 기준 · 추세 = 3개월 거래×4 와 1년 거래 비교</div>
   </div>
   <div class="tbl qx gu v-gu-det"><div class="hd"><div><b>{{ L2W }}별 거래량</b><small>{{ ind.gus|length }}개 {{ L2W }} · 아파트 매매 · 최근 3개월 순</small></div>
