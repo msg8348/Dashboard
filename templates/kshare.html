@@ -176,6 +176,7 @@
   #cmode .qm{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1.5px solid currentColor;font-size:10.5px;font-weight:800;line-height:1;vertical-align:1px;opacity:.75;cursor:pointer}
   .qinfo{position:relative;margin:2px 0 6px 52px;padding:10px 34px 10px 12px;border-radius:12px;background:#f3f5f8;font-size:12.5px;line-height:1.65;color:var(--ink-2)}.qinfo ul{margin:4px 0 4px;padding-left:16px}.qinfo .ft{color:var(--muted);font-weight:400}.qinfo .qx{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.qinfo .qx:active{background:rgba(0,0,0,.06)}
   html.dk .qinfo{background:#1d2533}
+  .au .aops{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}.au .opb{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}.au .opb:disabled{opacity:.5}.au #aopss a{color:var(--muted);text-decoration:underline;cursor:pointer;margin-left:4px}
   .nv .nvc{flex:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:9px;padding:8px 12px;background:#03c75a;color:#fff;cursor:pointer}.nv .nvc.off{background:#eef1f4;color:#4e5968}.nv .nvc:disabled{opacity:.5}
   .nv .cf{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #f2f4f7}.nv .cf .t{flex:1;min-width:0;font-size:14.5px;font-weight:800}.nv .cf small{display:block;font-size:12px;color:var(--muted);font-weight:500}
   .cfm .hd{padding-top:calc(2px + env(safe-area-inset-top))}.cfm #cfs{margin-top:10px}.cfm .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cfm .hd .sub{margin:0;text-align:right;white-space:nowrap;font-size:14.5px}
@@ -269,6 +270,7 @@
         <div class="slot"><span class="l">카페 사이</span><select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       </div>
       <div id="acl"></div>
+      <div class="ar aops"><div class="t"><b>결과 알림</b><small id="aopss">끝나면 몇 곳 올렸는지 · 실패 · 네이버 로그인 풀림을 휴대폰으로</small></div><button type="button" class="opb" id="aopb">이 기기로 받기</button></div>
       <p class="ano">화~토 07:30 일간 · 월요일 주간 (제목 앞 [지난주요약]) · 일요일은 쉼 — 주요거래 글만, 켜 둔 카페에 차례로 올려요. 오늘 이미 올린 카페·지역은 건너뛰고, 그날 실거래 공개가 늦으면 공개될 때까지 기다렸다 올려요.</p>
     </div>
     <div class="box nv" id="nvb">
@@ -1167,7 +1169,7 @@ function nvDraw() {
   const cs = cafesOf();
   $('nvl').innerHTML = cs.map((c, i) => `<div class="cf" data-i="${i}"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div><small>${esc(c.f)} · 게시판 ${esc(c.m)}</small></div><button type="button" data-ed="${i}">수정</button><button type="button" data-del="${i}">삭제</button><span class="grip">≡</span></div>`).join('');
   $('nvr').innerHTML = SIDOS.map(([n, x]) => `<button type="button" data-s="${x}" class="${NVR.has(x) ? 'on' : ''}">${esc(n)}</button>`).join('');
-  stDraw(); sxDraw();
+  opsDraw(); stDraw(); sxDraw();
   const f0 = CF.from; nvSel();
   if (CF.from !== f0 && !$('cpv').hidden) cafeDraw();
   cupState();
@@ -1331,6 +1333,37 @@ window.AUTO = async (o = {}) => {
   return { ready: true, wk, noRg, res };
 };
 // ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 올리는 시각(하루 한 번) · 카페 사이 간격 ----------
+// 자동 업로드 결과 알림: 이 기기(앱 · 알림 허용한 브라우저)를 알림 서버에 운영자 기기로 (최대 3대) (12.28)
+function opsDraw() { if (!NV || NV.err || !$('aopss')) return; $('aopss').innerHTML = NV.ops ? `받는 기기 ${NV.ops}대 · 끝나면 결과 · 실패 · 네이버 로그인 풀림<a id="aopx">끄기</a>` : '끝나면 몇 곳 올렸는지 · 실패 · 네이버 로그인 풀림을 휴대폰으로'; $('aopb').textContent = NV.ops ? '이 기기 추가' : '이 기기로 받기'; }
+async function opsTok() {
+  const C = window.Capacitor, P = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.PushNotifications, droid = !!(C && C.getPlatform && C.getPlatform() === 'android');
+  if (P) {   // 앱: 기기 토큰 (관심단지 알림을 켰으면 저장돼 있음 · 없으면 새로 받음)
+    let tok = ''; try { tok = localStorage.getItem('ndp_apns') || ''; } catch (e) {}
+    if (!tok) {
+      let pm = (await P.checkPermissions()).receive; if (pm !== 'granted') pm = (await P.requestPermissions()).receive;
+      if (pm !== 'granted') throw new Error('휴대폰 설정에서 옆집얼마 알림을 허용해 주세요');
+      tok = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('기기 등록이 늦어요 — 다시 눌러 주세요')), 15000); P.addListener('registration', r => { clearTimeout(t); ok(r.value); }); P.addListener('registrationError', () => { clearTimeout(t); no(new Error('알림 등록 실패')); }); P.register(); });
+      try { localStorage.setItem('ndp_apns', tok); } catch (e) {}
+    }
+    return droid ? { fcm: tok } : { apns: tok };
+  }
+  const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();   // 브라우저 (홈 화면에 추가한 웹앱)
+  if (!reg || !reg.pushManager || !window.Notification) throw new Error('이 화면은 알림을 못 받아요 — 옆집얼마 앱에서 눌러 주세요');
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    if ((await Notification.requestPermission()) !== 'granted') throw new Error('알림을 허용해 주세요');
+    const { key } = await (await fetch(NVA + '/vapid')).json(), b = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4));
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, c => c.charCodeAt(0)) });
+  }
+  return { sub: sub.toJSON() };
+}
+$('aopb').onclick = async () => {
+  const b = $('aopb'); b.disabled = true; $('aopss').textContent = '등록 중…';
+  try { const r = await fetch(NVA + '/naver/ops/dev', { method: 'POST', headers: { ...nvHd(), 'content-type': 'application/json' }, body: JSON.stringify({ ...(await opsTok()), test: 1 }) }); const j = await r.json(); if (!j.ok) throw new Error('등록 실패'); NV.ops = j.n; opsDraw(); $('aopss').textContent = `등록됐어요 · 시험 알림을 보냈어요 (받는 기기 ${j.n}대)`; }
+  catch (e) { $('aopss').textContent = e.message || '등록 실패 — 다시 눌러 주세요'; }
+  b.disabled = false;
+};
+$('aopss').onclick = async e => { if (!e.target.closest('#aopx') || !confirm('결과 알림을 끌까요? (모든 기기)')) return; await fetch(NVA + '/naver/ops/off', { method: 'POST', headers: nvHd() }).catch(() => {}); NV.ops = 0; opsDraw(); };
 let AU = null;
 function auDraw() {
   if (!AU) return;

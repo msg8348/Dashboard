@@ -331,6 +331,18 @@ const kstNow = () => new Date(Date.now() + 9 * 3600e3);
 const kstHour = () => kstNow().getUTCHours();
 const kstDate = (d = 0) => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
 
+async function opsSend(env, msg) {   // 운영자 기기(ops:devs)에 알림 — 지워진 기기는 목록에서 뺌
+  const devs = JSON.parse(await env.SUBS.get('ops:devs') || '[]'), keep = []; let n = 0;
+  const keys = devs.some(d => d.sub) ? await vapid(env) : null;
+  for (const d of devs) {
+    const r = d.apns ? await sendApns(env, d, msg).catch(() => null) : d.fcm ? await sendFcm(env, d, msg).catch(() => null) : await sendPush(d.sub, msg, keys).catch(() => null);
+    if (r && (r.status === 404 || r.status === 410)) continue;
+    if (r && r.ok) n++;
+    keep.push(d);
+  }
+  if (keep.length !== devs.length) await env.SUBS.put('ops:devs', JSON.stringify(keep));
+  return n;
+}
 async function subKey(endpoint) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
   return 's:' + b64u(new Uint8Array(h)).slice(0, 32);
@@ -797,6 +809,25 @@ async function naver(req, env, url) {
     return nvPage(`네이버 연결됐어요${nick ? ` (${nick})` : ''}`, true);
   }
   if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
+  if (url.pathname === '/naver/ops/dev' && req.method === 'POST') {   // 자동 업로드 결과 알림 받을 기기 (운영자 휴대폰 · 최대 3대) (12.28)
+    const b = await req.json().catch(() => ({})), devs = JSON.parse(await env.SUBS.get('ops:devs') || '[]');
+    let rec = null, id = '';
+    if (typeof b.apns === 'string' && /^[0-9a-f]{64,200}$/.test(b.apns)) { id = 'apns:' + b.apns; const old = JSON.parse(await env.SUBS.get(await subKey(id)) || 'null'); rec = { apns: b.apns, sb: !!(old && old.sb) }; }
+    else if (typeof b.fcm === 'string' && FCM_RE.test(b.fcm)) { id = 'fcm:' + b.fcm; rec = { fcm: b.fcm }; }
+    else if (b.sub && typeof b.sub.endpoint === 'string' && /^https:\/\//.test(b.sub.endpoint) && b.sub.keys) { id = b.sub.endpoint; rec = { sub: b.sub }; }
+    if (!rec) return out({ error: 'bad' }, 400);
+    rec.id = await subKey(id); rec.at = Date.now(); rec.nm = String(b.nm || '').slice(0, 20);
+    const nd = [rec, ...devs.filter(x => x.id !== rec.id)].slice(0, 3);
+    await env.SUBS.put('ops:devs', JSON.stringify(nd));
+    if (b.test) await opsSend(env, { title: '옆집얼마 운영 알림', body: '이 기기로 카페 자동 업로드 결과를 받아요 ✓', tag: 'ops-test' });
+    return out({ ok: true, n: nd.length });
+  }
+  if (url.pathname === '/naver/ops/off' && req.method === 'POST') { await env.SUBS.delete('ops:devs'); return out({ ok: true, n: 0 }); }
+  if (url.pathname === '/naver/ops/send' && req.method === 'POST') {   // 자동 업로드(AutoPost.yml)가 끝나면 결과 한 줄
+    const b = await req.json().catch(() => ({}));
+    const n = await opsSend(env, { title: String(b.title || '카페 자동 업로드').slice(0, 60), body: String(b.body || '').slice(0, 200), url: /^\/[\w\/#.-]*$/.test(b.url || '') ? b.url : '/', tag: 'ops-auto' });
+    return out({ ok: true, sent: n });
+  }
   if (url.pathname === '/naver/status') {
     const t = keyOk ? await nvGet(env) : null;
     const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err, pk, f FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
@@ -806,7 +837,8 @@ async function naver(req, env, url) {
     try { const q = await env.HITS.prepare("SELECT page, SUM(n) AS n FROM events WHERE ev = 'fp' AND day >= ?1 GROUP BY page").bind(kstDate(-8)).all(); for (const x of q.results || []) fp[x.page] = x.n; } catch (e) {}
     let frd = [];   // 통계 탭: 최근 1년 날짜·꼬리표별 유입 [날짜, 꼬리표, 수]
     try { const q = await env.HITS.prepare("SELECT day, page, n FROM events WHERE ev = 'fr' AND day >= ?1").bind(kstDate(-366)).all(); frd = (q.results || []).map(x => [x.day, x.page, x.n]); } catch (e) {}
-    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr, fp, frd });
+    const ops = JSON.parse(await env.SUBS.get('ops:devs') || '[]').length;   // 결과 알림 받는 기기 수
+    return out({ key: keyOk, on: !!t, nick: t ? t.nick : '', since: t ? t.t : 0, posts: last.results || [], fr, fp, frd, ops });
   }
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
   if (!keyOk) return out({ error: 'nokey' }, 503);
