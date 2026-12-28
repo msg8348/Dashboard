@@ -40,7 +40,14 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   const PYi = {}, PYc = {}; Object.entries(D.py || {}).forEach(([a, v]) => { const i = String(Math.floor(+a)); if (!v) return; const c = PYc[i] = PYc[i] || {}; c[v] = (c[v] || 0) + 1; if (!PYi[i] || c[v] > c[PYi[i]]) PYi[i] = v; });   // 같은 정수 m² 에 평이 다른 타입이 섞이면 가장 많은 쪽   // py: 확인된 공급 평 (청약홈 공고 단지) — pg 가 아직 없는 페이지도
   const PGv = k => (D.pg && D.pg[k]) || PYi[k] || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
   const tyN = k => UNIT === 'p' ? PGv(k) + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
-  const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
+  const dong = v => {   // 동 칸 정리 (국토부 원자료): '102동(아파트)' → 102동 · '현대아이파크 101동' → 101동 · 단지 이름만 든 칸('대연동동일스위트'·'헤리츠아파트3차')은 생략
+    v = String(v || '').replace(/\s*\([^)]*\)/g, '').trim();
+    if (!v) return '';
+    if (/^\d+$/.test(v)) return v + '동 ';
+    const m = v.match(/\S*\d+동$/);
+    if (m) return m[0] + ' ';
+    return (v.match(/[가-힣]/g) || []).length >= 4 ? '' : v + ' ';
+  };
 
   // ---- 평형(전용면적 정수) 목록: 기본은 84
   const cnt = {};
