@@ -135,14 +135,25 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     one(M.length - 1);
   }
 
-  (function act() {   // 거래 활발도: 최근 3개월·1년 거래, 세대수 대비 회전율, 추세
-    const d365 = ago(365), c3 = T.filter(t => t[0] >= d92).length, c1 = T.filter(t => t[0] >= d365).length;
-    const ch = c1 ? Math.round((c3 * 4 / c1 - 1) * 100) : 0;
-    const tr = !c1 ? ['', '-'] : ch >= 20 ? ['strong', '▲ 강세'] : ch >= 10 ? ['up', '▲ 증가'] : ch <= -20 ? ['weak', '▼ 약세'] : ch <= -10 ? ['down', '▼ 감소'] : ['', '보합'];
-    const rate = n => D.hh ? `<div class="sub">회전율 ${(n / D.hh * 100).toFixed(2)}%</div>` : '';
-    $('actb').innerHTML = `<div><small>최근 3개월</small><b style="color:#c46a1c">${c3}건</b>${rate(c3)}</div>` +
-      `<div><small>최근 1년</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
-      `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
+  (function act() {   // 거래 활발도 — 단지 페이지와 같은 모양: 결론 문장 + 막대 (신고 끝난 한 달 전까지) + 손바뀜 한 줄 (12.28)
+    const a = $('act'), st = a && a.querySelector('.sec-t'), btn = $('sumshare'), f = a && a.querySelector('.actf');
+    if (st) {
+      const h = document.createElement('div'); h.className = 'ahd';
+      h.innerHTML = '<div><small class="ak" id="actk"></small><h2 id="acth"></h2></div>'; st.replaceWith(h);
+      if (btn) { btn.classList.add('pico'); btn.setAttribute('aria-label', '공유'); [...btn.childNodes].forEach(x => { if (x.nodeType === 3 || (x.tagName && x.tagName !== 'svg' && x.tagName !== 'SVG')) x.remove(); }); h.appendChild(btn); }
+    }
+    if (f) f.remove();
+    const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
+    const c3 = T.filter(t => t[0] > l3 && t[0] <= le).length, c1 = T.filter(t => t[0] > l1 && t[0] <= le).length;
+    const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;
+    const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
+    $('actk').textContent = `거래 활발도 · 분양권 · 신고 끝난 한 달 전(~${md(le)})까지`;
+    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 20 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -20 ? '크게' : '조금'} 줄었어요</span>`;
+    $('acth').innerHTML = c1 ? `거래가 ${w} <small>(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)}%)</small>` : '최근 1년 거래가 없어요';
+    const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
+    $('actb').innerHTML = `<div class="atop"><span><small>3개월</small> <b class="c3">${c3}건</b>${D.hh ? ` <i>(${rt(c3)} · 1년 기준 <em>${rt(c3 * 4)}</em>)</i>` : ''}</span>` +
+      `<span><small>1년</small> <b class="g1">${c1}건</b></span></div>` +
+      (c1 ? `<div class="abar"><i style="width:${e.toFixed(1)}%"></i><b style="left:${mk.toFixed(2)}%"></b></div><div class="alab"><span style="left:${mk.toFixed(2)}%">1년 평균${D.hh ? ' ' + rt(c1) : ''}</span></div>` : '');
   })();
   (function pp() {   // 59·84 평당가 — 최근 3개월 분양권 거래(입주권 빼고), 두 평형 모두 3건 이상일 때만 (12.28)
     const PY = {}, AR = {}; TY.forEach(r => { PY[r[0]] = r[3]; AR[r[0]] = r[4]; });
@@ -165,7 +176,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   })();
   if (D.gen) {   // 분양 세대 대비 분양권 거래(손바뀜) — 입주권(t[7]) 빼고 (거래 활발도는 둘 다)
     const n = T.filter(t => !t[7]).length, pct = Math.round(n / D.gen * 100);
-    $('turn').innerHTML = `분양 <b class="c1">${D.gen.toLocaleString()}</b>세대 중 <b class="c2">${n.toLocaleString()}</b>건 거래로 <b class="c3">${pct}%</b> 손바뀜 되었어요`;
+    $('turn').innerHTML = `분양 <b>${D.gen.toLocaleString()}</b>세대 중 <b>${n.toLocaleString()}</b>건 거래 · <b class="tg">손바뀜 ${pct}%</b>`;
   } else $('turn').remove();
   const nm = document.querySelector('.nmap[data-lat]');   // 네이버지도 앱: 단지 위치 핀
   if (nm && /Android/i.test(navigator.userAgent))   // 아이폰은 https 링크 그대로 (묻는 창 없이 네이버지도 앱이 열림)
