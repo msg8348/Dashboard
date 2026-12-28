@@ -1180,7 +1180,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 except Exception:
                     v = None
                 pg[str(int(x[4]))] = v or round(float(x[4]) / 0.75 / 3.3058)
-        if len(set(pg.values())) < len(pg):   # 같은 평이 있을 때만 저장
+        if pg:   # 늘 저장 — 단지 페이지 m² | 평 토글 (12.28 · 예전엔 같은 평이 있을 때만: 평형 버튼 묶기용)
             data["pg"] = pg
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
         for sn, _ in ((pcache.get(k) or {}).get("as") or []):
