@@ -282,7 +282,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     // 막대: 1년 평균 = 초록 원. 1.6배까지 원은 가운데, 넘으면 막대 끝은 80→90%(4배)로만 늘고 원이 왼쪽으로 — 오른쪽 10%는 늘 비움 (12.28)
     const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
     $('actb').innerHTML = `<div class="atop"><span><small>3개월</small> <b class="c3">${c3}건</b>${D.hh ? ` <i>(${rt(c3)} · 1년 기준 <em>${rt(c3 * 4)}</em>)</i>` : ''}</span>` +
-      `<span><small>1년</small> <b class="g1">${c1}건</b>${D.hh ? ` <i>(${rt(c1)})</i>` : ''}</span></div>` +
+      `<span><small>1년</small> <b class="g1">${c1}건</b></span></div>` +
       (c1 ? `<div class="abar"><i style="width:${e.toFixed(1)}%"></i><b style="left:${mk.toFixed(2)}%"></b></div><div class="alab"><span style="left:${mk.toFixed(2)}%">1년 평균${D.hh ? ' ' + rt(c1) : ''}</span></div>` : '');
   })();
 
