@@ -284,7 +284,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
     $('actb').innerHTML = `<div class="atop"><span><small>3개월</small> <b class="c3">${c3}건</b>${D.hh ? ` <i>(${rt(c3)} · 1년 기준 <em>${rt(c3 * 4)}</em>)</i>` : ''}</span>` +
       `<span><small>1년</small> <b class="g1">${c1}건</b></span></div>` +
-      (c1 ? `<div class="abar"><i style="width:${e.toFixed(1)}%"></i><b style="left:${mk.toFixed(2)}%"></b></div><div class="alab"><span style="left:${mk.toFixed(2)}%">1년 평균${D.hh ? ' ' + rt(c1) : ''}</span></div>` : '');
+      (c1 ? `<div class="abar"><i style="width:${e.toFixed(1)}%"></i><b style="left:${mk.toFixed(2)}%"></b></div><div class="alab"><span style="left:${mk.toFixed(2)}%">최근 1년${D.hh ? ' ' + rt(c1) : ''}</span></div>` : '');
   })();
 
   (function pp() {   // 59·84 평당가 — 최근 3개월 매매, 공급면적 평형을 아는 거래만 (둘 중 하나라도 없으면 칸을 숨김)
