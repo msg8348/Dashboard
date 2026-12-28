@@ -1,0 +1,45 @@
+// 카페 자동 업로드 (AutoPost.yml) — 화면 없는 브라우저로 카페 공유 페이지를 열고 window.AUTO() 를 부름
+// 환경변수: SHARE_PATH (숨은 주소 — 값은 찍지 않음), TOK (서버가 GitHub 확인 후 준 2시간 로그인), DRY=1 이면 연습 (안 올림)
+// 그날 실거래 공개가 아직이면 5분마다 다시 확인 (최대 WAIT_MIN 분)
+// 로그는 공개 저장소에 남으므로 카페 이름·주소는 찍지 않음 (카페 번호 · 지역 · 결과만)
+const { chromium } = require('playwright');
+
+const share = (process.env.SHARE_PATH || '').replace(/[^A-Za-z0-9_-]/g, '');
+const tok = process.env.TOK || '', dry = process.env.DRY === '1', waitMin = +(process.env.WAIT_MIN || 180);
+if (share.length < 12 || !tok) { console.log('설정 없음 (SHARE_PATH · TOK)'); process.exit(1); }
+const url = `https://nextdoorprice.com/${share}/#cafe`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const br = await chromium.launch();
+  const ctx = await br.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+  await ctx.addInitScript(t => { try { localStorage.setItem('ks_tok', JSON.stringify(t)); } catch (e) {} }, tok);
+  const page = await ctx.newPage();
+  page.on('dialog', d => d.dismiss());
+  const open = async () => {
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 120e3 });
+    await page.waitForFunction(() => typeof window.AUTO === 'function', null, { timeout: 60e3 });
+    await page.evaluate(() => document.fonts && document.fonts.ready);
+  };
+  const t0 = Date.now();
+  let r;
+  for (;;) {
+    await open();
+    r = await page.evaluate(() => window.AUTO({ check: true }));
+    if (r.err || r.skip) break;
+    if (r.ready) break;
+    if (Date.now() - t0 > waitMin * 60e3) { r = { skip: `오늘 실거래 공개가 ${waitMin}분 안에 안 올라옴` }; break; }
+    console.log(`오늘 공개 전 — 5분 뒤 다시 (할 일 ${r.todo}건)`);
+    await sleep(5 * 60e3);
+  }
+  if (r.err || r.skip) { console.log(r.err ? `❌ ${r.err}` : `⏭ 건너뜀: ${r.skip}`); await br.close(); process.exit(r.err ? 1 : 0); }
+  console.log(`${r.wk ? '주간' : '일간'} · 켜 둔 카페·지역 ${r.jobs}건 · 남은 ${r.todo}건${r.noRg ? ` · 지역 없는 카페 ${r.noRg}곳은 건너뜀` : ''}${dry ? ' · 연습 (안 올림)' : ''}`);
+  page.setDefaultTimeout(0);
+  r = await page.evaluate(o => window.AUTO(o), { dry });
+  const res = r.res || [];
+  res.forEach(x => console.log(`${x.ok ? '✅' : '·'} 카페 ${x.i + 1}번 · ${x.x} · ${x.r}`));
+  const ok = res.filter(x => x.ok).length, bad = res.filter(x => /^실패/.test(x.r)).length;
+  console.log(`끝 — 올림 ${ok} · 실패 ${bad} · 그 밖 ${res.length - ok - bad}`);
+  await br.close();
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('❌ ' + String(e && e.message || e).replace(/https?:\/\/\S+/g, '(주소)')); process.exit(1); });

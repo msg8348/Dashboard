@@ -844,7 +844,7 @@ async function naver(req, env, url) {
   }
   if (url.pathname === '/naver/post') {
     const f = await req.formData().catch(() => null);
-    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), tagf = String(f && f.get('f') || '').replace(/[^\w-]/g, '').slice(0, 30) || null, content = String(f && f.get('content') || '');
+    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), tagf = String(f && f.get('f') || '').replace(/[^\w@-]/g, '').slice(0, 40) || null, content = String(f && f.get('content') || '');
     if (!/^\d{1,12}$/.test(club) || !/^\d{1,8}$/.test(menu) || !subject.trim() || !content.trim()) return out({ error: 'bad' }, 400);
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
