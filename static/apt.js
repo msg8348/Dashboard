@@ -286,7 +286,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;   // 최근 3개월 속도(×4) ÷ 1년 — 최대 4배 (1년 안에 3개월이 들어 있음)
     const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
     $('actk').textContent = `거래 활발도 · 신고 끝난 한 달 전(~${md(le)})까지`;
-    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 20 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -20 ? '크게' : '조금'} 줄었어요</span>`;
+    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 30 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -30 ? '크게' : '조금'} 줄었어요</span>`;
     $('acth').innerHTML = c1 ? `최근에 거래가 ${w} <small>(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)}%)</small>` : '최근 1년 거래가 없어요';
     // 막대: 1년 평균 = 초록 원. 1.6배까지 원은 가운데, 넘으면 막대 끝은 80→90%(4배)로만 늘고 원이 왼쪽으로 — 오른쪽 10%는 늘 비움 (12.28)
     const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
