@@ -237,7 +237,7 @@ async function shareSummary(btn) {
       scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
       onclone: doc => {
         const c = doc.getElementById('summary');
-        c.querySelectorAll('#tabs').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만
+        c.querySelectorAll('#tabs, #nprc').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만 (주변 시세 뺌)
         const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
         c.style.width = '400px'; c.style.padding = '16px';
         const br = doc.querySelector('.topbar .brand');
