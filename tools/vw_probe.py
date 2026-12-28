@@ -107,9 +107,26 @@ def jb(f):
     return str(f["properties"].get("jibun", ""))
 
 
+def diag():
+    """응답 형식 확인: 주소·헤더를 바꿔 가며 한 번씩 (키는 가림)."""
+    p = {"service": "data", "version": "2.0", "request": "GetFeature", "format": "json", "errorformat": "json",
+         "data": "LP_PA_CBND_BUBUN", "geomFilter": "POINT(129.1 35.14)", "size": 1, "page": 1, "geometry": "false",
+         "attribute": "true", "crs": "EPSG:4326", "key": VW, "domain": DOMAIN}
+    for url in ("https://api.vworld.kr/req/data", "http://api.vworld.kr/req/data"):
+        for h in ({}, {"Referer": "https://" + DOMAIN + "/", "User-Agent": "Mozilla/5.0"}):
+            try:
+                r = requests.get(url, params=p, headers=h, timeout=(10, 30))
+                t = r.text.replace(VW, "***")[:300].replace("\n", " ")
+                print(url.split(":")[0], "헤더" if h else "기본", r.status_code, r.headers.get("content-type"), "|", t)
+            except Exception as e:
+                print(url.split(":")[0], "헤더" if h else "기본", "오류", type(e).__name__, str(e).replace(VW, "***")[:160])
+
+
 def main():
     if not VW:
         print("VWORLD_KEY 없음"); return
+    if SIDO == "diag":
+        return diag()
     subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "data"], check=True)
     cache = json.loads(subprocess.run(["git", "show", "FETCH_HEAD:poi.json"], capture_output=True, check=True).stdout)
     cand = [(c["as"][0][1], k) for k, c in cache.items()
