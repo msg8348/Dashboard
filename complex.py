@@ -1121,7 +1121,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])
-        dn = NAME_FIX.get(k) or dn   # 직접 정한 이름 (tools/name_fix.json — 네이버 이름과 맞추기)
+        dn = NAME_FIX.get(k) or re.sub(r"SK-?VIEW", "SK뷰", dn)   # 직접 정한 이름 (tools/name_fix.json) · SKVIEW → SK뷰 (네이버 표기, 12.28)
         a["dn2"] = dn
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
