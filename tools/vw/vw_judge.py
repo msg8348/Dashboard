@@ -80,6 +80,28 @@ def bbox(f, pad):
 
 pnu = lambda f: str(f["properties"].get("pnu", ""))
 jb = lambda f: str(f["properties"].get("jibun", "")).replace("\t", " ")
+jm = lambda f: jb(f).strip()[-1:]   # 지목 (대·학·도·공·구 …)
+
+
+def school_area(S, lat0):
+    """학교 필지 + 붙어 있는 다른 학교용지(학) 필지 → (학교 필지들, 주변 필지)."""
+    x1, y1, x2, y2 = bbox(S, 0.00006)
+    nb = vw(f"BOX({x1},{y1},{x2},{y2})", 1000)
+    if nb is None:
+        return None, None
+    area = {pnu(S): S}
+    for _ in range(3):
+        add = [f for f in nb if pnu(f) not in area and jm(f) == "학" and any(dist(f, g, lat0) < 1.0 for g in area.values())]
+        if not add:
+            break
+        for f in add:
+            area[pnu(f)] = f
+        bs = [bbox(g, 0.00006) for g in area.values()]
+        nb2 = vw(f"BOX({min(b[0] for b in bs)},{min(b[1] for b in bs)},{max(b[2] for b in bs)},{max(b[3] for b in bs)})", 1000)
+        if nb2 is None:
+            break
+        nb = nb2
+    return list(area.values()), nb
 
 
 def main():
@@ -96,11 +118,7 @@ def main():
             key = (sx, sy)
             if key not in sch_cache:
                 s = vw(f"POINT({sx} {sy})", 1)
-                nb = None
-                if s:
-                    x1, y1, x2, y2 = bbox(s[0], 0.00006)
-                    nb = vw(f"BOX({x1},{y1},{x2},{y2})", 1000)
-                sch_cache[key] = (s[0] if s else None, nb)
+                sch_cache[key] = school_area(s[0], float(sy)) if s else (None, [])
             S, nb = sch_cache[key]
             if a is None or S is None or nb is None:
                 res, note = "확인불가", "응답없음" if (a is None or nb is None) else "학교필지없음"
@@ -108,15 +126,18 @@ def main():
                 res, note = "확인불가", "단지필지없음"
             else:
                 A = a[0]; lat0 = float(sy)
-                if pnu(A) == pnu(S):
-                    res, note = "같은필지", jb(S)
+                sp = {pnu(g) for g in S}
+                if pnu(A) in sp:
+                    res, note = "같은필지", jb(A)
                 else:
-                    same = lambda f: pnu(f) == pnu(A) or (pnu(f)[:15] == pnu(A)[:15])   # 같은 법정동·산여부·본번
-                    touch = [f for f in nb if pnu(f) != pnu(S) and dist(f, S, lat0) < 1.0]
+                    # 단지 땅 = 단지 좌표 필지 + 같은 법정동·본번의 '대' 필지 (도로·공원 등은 제외)
+                    same = lambda f: pnu(f) == pnu(A) or (pnu(f)[:15] == pnu(A)[:15] and jm(f) == "대")
+                    touch = [f for f in nb if pnu(f) not in sp and any(dist(f, g, lat0) < 1.0 for g in S)]
                     hit = [f for f in touch if same(f)]
-                    gap = round(dist(A, S, lat0), 1)
+                    gap = round(min(dist(A, g, lat0) for g in S), 1)
                     res = "맞닿음" if hit else "안닿음"
-                    note = f"학교 {jb(S)} · 단지 {jb(A)} · 직접 {gap}m · 붙은 " + ",".join(jb(f) for f in touch[:15])
+                    note = (f"학교 {'+'.join(jb(g) for g in S)} · 단지 {jb(A)} · 직접 {gap}m · 닿은단지필지 {','.join(jb(f) for f in hit)}"
+                            f" · 붙은 " + ",".join(jb(f) for f in touch[:15]))
             fo.write("\t".join([k, sch, mins, res, note]) + "\n"); fo.flush()
             if i % 50 == 0:
                 print(f"  {i}/{len(rows)} · 호출 {CALLS[0]} · {int(time.time() - t0)}초")
