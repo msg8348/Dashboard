@@ -521,25 +521,24 @@ def pop_live_periods(today):
 
 def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=500):
     """거래활발도 '단지별': 시도 안 500세대 이상 아파트 회전율 Top — 매매 거래만 (분양권 제외, 2026-12-17 결정).
-    기간: 최근 3개월 = 오늘부터 92일 이내, 최근 1년 = 365일 이내 (그날 포함). 세대수: 단지 페이지와 같은 값(K-apt)."""
-    today_s = now.strftime("%Y%m%d")
-    d1 = (now - timedelta(days=365)).strftime("%Y%m%d")
-    d3 = (now - timedelta(days=92)).strftime("%Y%m%d")
-    lag = now - timedelta(days=D.TREND_LAG)   # 추세 스티커: 신고가 끝난 기간 (한 달 앞당김)
+    기간: 단지 페이지 '거래 활발도'와 같은 기준 — 신고 기한(계약 후 30일) 때문에 한 달 앞당긴 3개월(92일)·1년(365일),
+    건수·회전율·추세 모두 같은 기간 (2026-12-28 통일). 세대수: 단지 페이지와 같은 값(K-apt)."""
+    lag = now - timedelta(days=D.TREND_LAG)
     le, l3 = lag.strftime("%Y%m%d"), (lag - timedelta(days=92)).strftime("%Y%m%d")
-    l1, lf = D.trend_year(now, lag)
+    l1, lf = D.trend_year(now, lag)   # 보관 창 때문에 1년이 며칠 잘리면 추세 비교만 배율로 보정
+    lab = f"{lag.month}.{lag.day}"
     g = {}
 
     def add(key, name, l2, h, dt):
-        it = g.setdefault(key, {"name": name, "district": l2, "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {}, "hp": 0, "h": h})
-        it["c1"] += dt >= d1
-        it["c3"] += dt >= d3
-        it["t1"] += lf if l1 < dt <= le else 0
-        it["t3"] += l3 <= dt <= le
+        it = g.setdefault(key, {"name": name, "district": l2, "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {}, "hp": 0, "h": h, "le": lab})
+        it["c1"] += 1
+        it["c3"] += dt > l3
+        it["t1"] += lf
+        it["t3"] += dt > l3
         return it
     for t in sdb["sale"]["trades"]:
         dt = str(t.get("dt", ""))
-        if not (min(l1, d1) <= dt <= today_s):
+        if not (l1 < dt <= le):
             continue
         s = t.get("s")
         k = D.APT_ALIAS[s][0] if s in D.APT_ALIAS else s if s and s in D.APT_PAGES else None
