@@ -794,13 +794,13 @@ function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순
 }
 function listPick(d) {
   // 카드: 84타입 상위 4 · 59타입 상위 4 · 기타 상위 2 (금액순) + 그 밖의 신고가를 타입마다 1건씩(없으면 생략) → 최대 13장 · 전체 금액순
-  const cards = [];
+  const cards = [], seenH = new Set(), uniq = d.all.filter(r => { const k = r.h || r.n; if (seenH.has(k)) return false; seenH.add(k); return true; });   // 같은 단지는 가장 비싼 1건만 (d.all 은 금액순 · 타입이 달라도) (12.28)
   for (const [ty, n] of [['84타입', 4], ['59타입', 4], ['기타', 2]]) {
-    const rs = d.all.filter(r => r.p >= 40000 && (r.ty === '84타입' || r.ty === '59타입' ? r.ty : '기타') === ty);   // d.all 은 금액순 · 카드는 4억 이상만 (모든 지역 · 신고가도) — 맨 앞 주요거래 이미지는 그대로 (12.28)
+    const rs = uniq.filter(r => r.p >= 40000 && (r.ty === '84타입' || r.ty === '59타입' ? r.ty : '기타') === ty);   // d.all 은 금액순 · 카드는 4억 이상만 (모든 지역 · 신고가도) — 맨 앞 주요거래 이미지는 그대로 (12.28)
     cards.push(...rs.slice(0, n));
     const up = rs.slice(n).find(r => r.up); if (up) cards.push(up);
   }
-  if (!cards.length) cards.push(...d.all.slice(0, 5));   // 4억 이상 거래가 없으면 4억 미만 금액 상위 최대 5건 (12.28)
+  if (!cards.length) cards.push(...uniq.slice(0, 5));   // 4억 이상 거래가 없으면 4억 미만 금액 상위 최대 5건 (12.28)
   cards.sort((a, b) => b.p - a.p);
   const by = {};
   d.all.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
