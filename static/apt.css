@@ -176,6 +176,7 @@ html.dk .lns .asg.stg{color:#9db4ff;background:#1f2b4d}html.dk .lns .asg.stg.s1{
 
 /* 단지분석 탭 하위 섹션 제목 한 단계 작게 */
 #pane-a .sec-t h2{font-size:18px}
+#pane-a>.card{margin-bottom:8px}   /* 단지분석 카드 사이 = 실거래/단지분석 탭 위아래 간격 8px (12.29) */
 /* 실거래 필터(거래유형·평형)는 스크롤해도 상단 탭 아래에 붙어 있게 */
 .fwrap{position:sticky;z-index:11;top:var(--fwt,100px)}
 .fwrap.stuck{border-radius:0;box-shadow:0 6px 10px -8px rgba(20,30,60,.25)}
