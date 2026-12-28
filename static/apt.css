@@ -256,4 +256,4 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 @media(max-width:600px){#act .atop b{font-size:16px}#acth,.ah{font-size:17.5px}}
 #act .pshr.pico{padding:2px 10px;gap:0;border-radius:9px;line-height:1}   /* 기호만 (12.28) */
 #act .ahd .ak{line-height:16px}#act .ahd .pshr.pico{height:24px;margin-top:1px}   /* 공유 버튼 위 = 첫 줄 글자 위 (12.28) */
-#act .turn b{color:var(--ink)}#act .turn b.tg{color:#c46a1c}   /* 분양권 손바뀜: '손바뀜 N%' 주황 (12.28) */
+#act .turn b{color:var(--ink)}#act .turn b.tg{color:#c2185b}   /* 분양권 손바뀜: '손바뀜 N%' — 분양권 표시와 같은 분홍 (12.28) */
