@@ -24,4 +24,28 @@
     draw(); s.hidden = false;
   }).catch(() => {});
 })();
+// 단지분석 '주변 정보': 목록형 (시안 2) + 결론 문장 · 초품아급(초등 5분 이내) · 역세권(역 10분 이내) 꼬리표 (12.28)
+(() => {
+  const sec = document.getElementById('npoi'), box = sec && sec.querySelector('.npoi'); if (!box || box.dataset.v) return;
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const KIND = { '🏫': '초등학교', '🚇': '지하철', '🚌': '버스', '📚': '500m 안', '🍽️': '500m 안', '🛒': '대형마트' };
+  let sc = null, st = null;
+  const rows = [...box.children].map(d => {
+    const t = d.textContent.trim(), e = Object.keys(KIND).find(k => t.startsWith(k)); if (!e) return '';
+    const m = t.slice(e.length).trim().match(/^(.*?)\s*(\d+)\s*(분|곳)$/), nm = m ? m[1] : t.slice(e.length).trim(), n = m ? +m[2] : null, u = m ? m[3] : '';
+    let tag = '', g = false;
+    if (e === '🏫' && n != null) { sc = n; if (n <= 5) { tag = '<span class="ntag">초품아급</span>'; g = true; } }
+    if (e === '🚇' && n != null) { st = n; if (n <= 10) { tag = '<span class="ntag">역세권</span>'; g = true; } }
+    return `<div class="nr"><span class="ne">${e}</span><b>${esc(nm === '버스' ? '버스 정류장' : nm)}</b>${tag}<i>${e === '🚌' ? '' : KIND[e]}</i><em${g ? ' class="g"' : ''}>${n != null ? n + u : ''}</em></div>`;
+  }).join('');
+  const nearS = sc != null && sc <= 5, nearT = st != null && st <= 10;
+  const h = nearS && nearT ? '초등학교·역 <span class="g">모두 가까워요</span>'
+    : nearT && sc != null ? `역 <span class="g">걸어서 ${st}분</span> <small>· 초등학교 ${sc}분</small>`
+    : sc != null ? `초등학교 <span${nearS ? ' class="g"' : ''}>걸어서 ${sc}분</span>${st != null ? ` <small>· 역 ${st}분</small>` : ''}`
+    : st != null ? `역 <span${nearT ? ' class="g"' : ''}>걸어서 ${st}분</span>` : '주변 정보';
+  const t = sec.querySelector('.sec-t');
+  if (t) t.outerHTML = `<small class="ak">주변 정보 · 걸어서 · 반경 500m</small><h2 class="ah">${h}</h2>`;
+  box.innerHTML = rows; box.className = 'npoi nl'; box.dataset.v = '2';
+  sec.querySelectorAll('.note').forEach(x => x.remove());   // 아래 작은 글씨 안내 생략 (각 줄에 '500m 안' 표시)
+})();
 document.addEventListener('touchstart', () => {}, { passive: true });   // iOS Safari: 버튼 :active(눌림 효과)가 터치에도 보이게
