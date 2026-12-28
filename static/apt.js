@@ -313,7 +313,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${(x.u / mx * 100).toFixed(1)}%"></i></div></div>`; };
     $('pph').innerHTML = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
       : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
-    $('ppb').innerHTML = row(59, a) + row(84, b) + (EST ? '<div class="est">평형은 전용면적으로 추정 (공급면적 미확인)</div>' : '');
+    $('ppb').innerHTML = row(59, a) + row(84, b);   // 추정 평형 문구는 안 보임 (12.29)
     $('ppc').hidden = false;
   })();
 
