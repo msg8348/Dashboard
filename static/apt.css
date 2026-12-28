@@ -262,7 +262,7 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 #npoi .nl .nr{display:flex;align-items:center;gap:7px;padding:10px 0;border-top:1px solid #eceff3;background:none;border-radius:0;text-align:left;font-size:14px;font-weight:800;line-height:1.2}
 #npoi .nl .nr:first-child{border-top:0}#npoi .nl .ne{width:22px;text-align:center;flex:none}
 #npoi .nl .nr b{font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#npoi .nl .nr i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);flex:1;white-space:nowrap}
+#npoi .nl .nr i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);flex:1;white-space:nowrap;text-align:right;margin-right:2px}
 #npoi .nl .nr em{font-style:normal;font-size:16px;font-weight:900;color:var(--ink);white-space:nowrap}#npoi .nl .nr em.g,#npoi .ah .g{color:#137a6c}
 #npoi .ntag{flex:none;font-size:11.5px;font-weight:800;color:#137a6c;background:#e3f4ef;border-radius:7px;padding:2px 7px}
 #npoi .nl .asg{flex:none;font-size:11px;padding:2px 5px;margin:0;vertical-align:0}   /* 주변 정보 표 안 배정·역세 스티커 (위 단지 정보와 같은 색) */
