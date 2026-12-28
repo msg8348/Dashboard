@@ -463,6 +463,42 @@ def collect(hist, sale, rent, oldest_ym, rhist=None):
     return apts
 
 
+def merge_orphans(apts, ckey, store):
+    """국토부가 같은 단지의 거래 몇 건을 다른 단지번호로 따로 올린 경우 (서대구역서한이다음더퍼스트 27170-2464·2465, 새 지번):
+    같은 법정동·같은 이름에서 거래가 가장 많은 단지 옆 300m 안에 있고 거래가 3건 이하인 조각을 그쪽에 합친다 (12.29).
+    위치(poi.json)를 모르면 합치지 않음."""
+    import math
+    try:
+        with open(os.path.join(store, "poi.json"), encoding="utf-8") as f:
+            xy = {k: (v["x"], v["y"]) for k, v in json.load(f).items() if isinstance(v, dict) and v.get("x")}
+    except (OSError, ValueError):
+        return {}
+    groups = defaultdict(list)
+    for k, a in apts.items():
+        groups[(a["c"], a["u"], ckey(a["n"]))].append(k)
+    alias = {}
+    n_of = lambda k: len(apts[k]["s"]) + len(apts[k]["r"])
+    for ks in groups.values():
+        if len(ks) < 2:
+            continue
+        main = max(ks, key=n_of)
+        if n_of(main) < 30 or main not in xy:
+            continue
+        for k in ks:
+            if k == main or n_of(k) > 3 or k not in xy:
+                continue
+            (x1, y1), (x2, y2) = xy[main], xy[k]
+            if math.hypot((x1 - x2) * 90000, (y1 - y2) * 111000) > 300:
+                continue
+            a, b = apts.pop(k), apts[main]
+            b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
+            b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
+            alias[k] = main
+    if alias:
+        print(f"🧩 같은 이름 단지의 조각 단지번호 {len(alias)}곳을 합침 (300m 안 · 거래 3건 이하)")
+    return alias
+
+
 def merge_rebuild(apts, ckey):
     """재건축: 같은 법정동·같은 지번에 15년 넘게 뒤 준공한 새 단지(다른 단지번호·이름)가 있고, 옛 단지 거래가 새 단지
     준공 해까지 끝난 경우 — 옛 단지 거래를 새 단지의 'o'(재건축 전)로 옮긴다. 최고가·신고가·그래프엔 섞지 않고 목록 아래에만.
@@ -966,6 +1002,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
     idx = kapt_index(sd["sido"])
     alias = merge_split(apts, ckey, idx)
+    alias.update(merge_orphans(apts, ckey, store))
     xrows = defaultdict(list)   # 계약 해제 매매 (최근 수집분) — 목록에만 회색 '해제'로 표시, 통계·신고가 계산에는 넣지 않음
     for t in sdb["sale"].get("cx", []):
         if t.get("s"):
