@@ -36,7 +36,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   { const fp = Object.assign({}, D.pg || {}), byP = {};   // pg: 전용 정수 → 평 (지도 단지 카드와 같은 계산)
     Object.keys(fp).sort((a, b) => a - b).forEach(f => { const p = fp[f]; if (!byP[p]) byP[p] = f; REP[f] = byP[p]; (MEM[byP[p]] = MEM[byP[p]] || []).push(f); }); }
   const grp = a => REP[af(a)] || af(a);
-  let UNIT = 'm'; try { UNIT = localStorage.getItem('ndp_unit') === 'p' ? 'p' : 'm'; } catch (e) {}   // 평형 버튼 단위: m² · 평 (그래프 옆 토글 · 기억) — 실거래 목록 안 면적은 그대로 (12.28)
+  const UNIT = 'm';   // 평형 버튼: 위 m² · 아래 평 (m²|평 전환 버튼 없앰 12.28)
   const PYi = {}; Object.entries(D.py || {}).forEach(([a, v]) => { const i = String(Math.floor(+a)); if (v && !PYi[i]) PYi[i] = v; });   // py: 확인된 공급 평 (청약홈 공고 단지) — pg 가 아직 없는 페이지도
   const PGv = k => (D.pg && D.pg[k]) || PYi[k] || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
   const tyN = k => UNIT === 'p' ? PGv(k) + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
@@ -76,14 +76,6 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (!box._init) { box._init = 1; const on = box.querySelector('.on'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2); }   // 처음: 선택한 평형이 보이게
   }
 
-  if (TYPES.length > 1 && $('back')) {   // m² | 평 토글 (그래프 버튼 옆)
-    const u = document.createElement('span'); u.className = 'useg'; u.innerHTML = '<button type="button" data-u="m">m²</button><button type="button" data-u="p">평</button>';
-    $('back').before(u);
-    const paint = () => u.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === UNIT)); paint();
-    const set = v => { UNIT = v; try { localStorage.setItem('ndp_unit', UNIT); } catch (x) {} paint(); drawTypes(); };
-    u.onclick = e => { const b = e.target.closest('[data-u]'); if (!b || b.dataset.u === UNIT) return; set(b.dataset.u); const A = window.NDPAuth; if (A && A.on()) A.putData('un', UNIT).catch(() => {}); };   // 로그인했으면 계정에 (다른 기기·앱 다시 설치해도 마지막에 고른 단위)
-    setTimeout(async () => { const A = window.NDPAuth; if (!A || !A.on()) return; const v = await A.getData('un').catch(() => null); if ((v === 'p' || v === 'm') && v !== UNIT) set(v); else if (v == null && UNIT === 'p') A.putData('un', UNIT).catch(() => {}); }, 0);   // 계정 값 우선
-  }
   const KS = new Set(['s']);   // 거래유형 복수 선택: 's' 매매 · 'j' 전세 · 'w' 월세 (기본 매매, 하나는 꼭 남김)
   let kind = 's';   // 그래프용: 's' 매매만 · 'j' 전월세만 · 'a' 매매+전월세
   document.querySelectorAll('#kinds [data-k]').forEach(b => b.onclick = () => {
