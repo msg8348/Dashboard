@@ -171,9 +171,17 @@ def load(path, key, today=None):
     fresh = st and st.get("v") == 6 and (today.date() - datetime.strptime(st["date"], "%Y%m%d").date()).days < REFRESH_DAYS
     if fresh and not any((h.get("cmp") or {}).get("c") for h in st.get("houses", [])):
         fresh = False   # 경쟁률이 하나도 없으면(인증 실패 등) 하루 안 기다리고 다시 받기
+    if fresh and not any(h.get("types") for h in st.get("houses", [])):
+        fresh = False   # 주택형 정보가 하나도 없으면(청약홈 주택형 API 가 0건 준 날 · 12.29 자정) 다시 받기
     if key and not fresh:
         try:
             rows = fetch(key)
+            old = {h["id"]: h.get("types") for h in (st or {}).get("houses", []) if h.get("types")}
+            if rows and old and sum(1 for r in rows if r["types"]) < len(old) // 2:   # 주택형 API 가 비거나 크게 모자라면 저장본 주택형으로 채움
+                for r in rows:
+                    if not r["types"] and old.get(r["id"]):
+                        r["types"] = old[r["id"]]
+                print(f"⚠️ 청약홈 주택형 정보가 모자라 저장본으로 채움 ({len(old):,}곳)")
             if rows:
                 st = {"v": 6, "date": today.strftime("%Y%m%d"), "houses": rows, "diag": DIAG}
                 os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
