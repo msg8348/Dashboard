@@ -79,19 +79,19 @@ async function sessOk(env, tok) {
 async function ghOidc(auth) {   // GitHub Actions OIDC 토큰 확인: 서명(GitHub 공개키) · 발급자 · 대상 · 만료 · 저장소 · 워크플로(main 의 AutoPost.yml)
   try {
     const t = auth.replace(/^Bearer\s+/i, ''), [h, p, sg] = t.split('.'); if (!sg) return null;
-    const dec = x => JSON.parse(new TextDecoder().decode(b64u(x))), H = dec(h), P = dec(p);
+    const dec = x => JSON.parse(new TextDecoder().decode(b64d(x))), H = dec(h), P = dec(p);
     if (H.alg !== 'RS256') return null;
     const ks = await fetch('https://token.actions.githubusercontent.com/.well-known/jwks').then(r => r.json()), jwk = (ks.keys || []).find(k => k.kid === H.kid);
     if (!jwk) return null;
     const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sg), new TextEncoder().encode(h + '.' + p)))) return null;
+    if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64d(sg), new TextEncoder().encode(h + '.' + p)))) return null;
     const now = Date.now() / 1e3;
     if (P.iss !== 'https://token.actions.githubusercontent.com' || P.aud !== 'nextdoorprice-autopost' || !(P.exp > now) || !(P.nbf === undefined || P.nbf <= now + 60)) return null;
     if (P.repository !== 'msg8348/Dashboard' || P.ref !== 'refs/heads/main' || P.workflow_ref !== 'msg8348/Dashboard/.github/workflows/AutoPost.yml@refs/heads/main') return null;
     return P;
   } catch (e) { return null; }
 }
-function b64u(x) { const s = atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)); return Uint8Array.from(s, ch => ch.charCodeAt(0)); }
+function b64d(x) { const s = atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)); return Uint8Array.from(s, ch => ch.charCodeAt(0)); }
 async function pinApi(req, env, url) {
   const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-key, x-tok', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' } : {};
   const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
