@@ -352,6 +352,11 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     }
   };
   fitL();
+  document.addEventListener('click', e => {   // 공동통학구역 '외 N' — 학교 목록 펼치기 (fitL 이 줄을 다시 그려도 되게 위임)
+    const b = e.target.closest('.sx'), p = $('sxp'); if (!b || !p) return;
+    p.hidden = !p.hidden;
+    document.querySelectorAll('.sx').forEach(x => x.setAttribute('aria-expanded', String(!p.hidden)));
+  });
   let rw = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!$('sale').hidden) draw(); } });
 })();
