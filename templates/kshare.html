@@ -1171,7 +1171,7 @@ function nvDraw() {
 function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오늘 카페별 · 최근 7일
   if (!$('ntoday')) return;
   const P = (NV && NV.posts) || [], cs = cafesOf(), kd = t => { const d = new Date(t + 9 * 3600e3); return d.toISOString().slice(0, 10); };
-  const today = kd(Date.now()), mine = c => P.filter(p => String(p.club) === String(c.c) && String(p.menu) === String(c.m));
+  const today = kd(Date.now()), mine = c => P.filter(p => String(p.club) === String(c.c) && String(p.menu) === String(c.m) && (!p.f || !c.f || p.f === c.f));   // 같은 게시판 여러 줄(대전·세종): 꼬리표로 나눔 (12.28 전 글은 꼬리표 없음 → 같이)
   if (!NV || NV.err) { $('ntoday').innerHTML = '<p class="ano">글 기록을 못 불러왔어요</p>'; return; }
   let ok = 0, no = 0, wt = 0;
   $('ntoday').innerHTML = cs.length ? cs.map(c => {
@@ -1215,10 +1215,11 @@ $('nvadd').onclick = () => {
   if (!c || !m) { $('nvh').textContent = '카페 번호·게시판 번호를 못 찾았어요 — 게시판을 연 상태의 주소를 붙여 넣어 주세요 (…/cafes/숫자/menus/숫자)'; return; }
   if (!AU) return;
   const nc = { n: $('nvn').value.trim() || '카페 ' + c, c, m, f: $('nvf').value.trim().replace(/[^\w-]/g, '') || 'cafe', s: [...NVR], g: $('nvg').value.split(/[,\s·]+/).map(x => x.replace(/(특례)?시$|군$/, '').trim()).filter(Boolean).slice(0, 5) };
-  const cs = cafesOf(), at = NVE >= 0 && cs[NVE] ? NVE : cs.findIndex(x => x.c === c && x.m === m);   // 수정 중인 카페 · 같은 게시판이면 그 자리에서 고침 (순서 유지)
-  AU.cafes = at >= 0 ? cs.map((x, k) => k === at ? { ...nc, a: !!x.a } : x).filter((x, k) => k === at || !(x.c === c && x.m === m)) : [...cs, nc];
+  const rk = x => rgOf(x).slice().sort().join('+') + '|' + gOf(x).join('+'), same = x => x.c === c && x.m === m && rk(x) === rk(nc);   // 같은 게시판이라도 지역이 다르면 따로 (대전 · 세종을 한 게시판에) (12.28)
+  const cs = cafesOf(), at = NVE >= 0 && cs[NVE] ? NVE : cs.findIndex(same);   // 수정 중인 카페 · 같은 게시판+같은 지역이면 그 자리에서 고침 (순서 유지)
+  AU.cafes = at >= 0 ? cs.map((x, k) => k === at ? { ...nc, a: !!x.a } : x).filter((x, k) => k === at || !same(x)) : [...cs, nc];
   const was = at >= 0; NVE = -1; $('nvadd').textContent = '추가';
-  $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = was ? '고쳤어요 ✓' : '추가했어요 ✓ (같은 게시판 주소를 다시 넣으면 지역·이름·꼬리표가 고쳐져요)';
+  $('nvu').value = $('nvn').value = $('nvf').value = $('nvg').value = ''; NVR.clear(); $('nvh').textContent = was ? '고쳤어요 ✓' : '추가했어요 ✓ (같은 게시판·같은 지역이면 이름·꼬리표가 고쳐지고, 지역이 다르면 따로 추가돼요)';
   auSave();
 };
 $('nvl').addEventListener('click', async e => {   // 테스트: 그 게시판에 글자만 짧은 글 1개 (방식별로 차례로 · 성공하면 멈춤) → 결과를 아래에
@@ -1246,7 +1247,7 @@ $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
   const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
 const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0; return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
 async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래 · 청약 브리핑 · 한 장뿐인 글)
-  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content);
+  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content); fd.append('f', c.f || '');
   files.forEach(f => fd.append('image', f, f.name));
   fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래|_브리핑/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
   const r = await fetch(NVA + '/naver/post', { method: 'POST', headers: nvHd(), body: fd }), j = await r.json().catch(() => ({}));
