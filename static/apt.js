@@ -78,7 +78,9 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const u = document.createElement('span'); u.className = 'useg'; u.innerHTML = '<button type="button" data-u="m">m²</button><button type="button" data-u="p">평</button>';
     $('back').before(u);
     const paint = () => u.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === UNIT)); paint();
-    u.onclick = e => { const b = e.target.closest('[data-u]'); if (!b || b.dataset.u === UNIT) return; UNIT = b.dataset.u; try { localStorage.setItem('ndp_unit', UNIT); } catch (x) {} paint(); drawTypes(); };
+    const set = v => { UNIT = v; try { localStorage.setItem('ndp_unit', UNIT); } catch (x) {} paint(); drawTypes(); };
+    u.onclick = e => { const b = e.target.closest('[data-u]'); if (!b || b.dataset.u === UNIT) return; set(b.dataset.u); const A = window.NDPAuth; if (A && A.on()) A.putData('un', UNIT).catch(() => {}); };   // 로그인했으면 계정에 (다른 기기·앱 다시 설치해도 마지막에 고른 단위)
+    setTimeout(async () => { const A = window.NDPAuth; if (!A || !A.on()) return; const v = await A.getData('un').catch(() => null); if ((v === 'p' || v === 'm') && v !== UNIT) set(v); else if (v == null && UNIT === 'p') A.putData('un', UNIT).catch(() => {}); }, 0);   // 계정 값 우선
   }
   const KS = new Set(['s']);   // 거래유형 복수 선택: 's' 매매 · 'j' 전세 · 'w' 월세 (기본 매매, 하나는 꼭 남김)
   let kind = 's';   // 그래프용: 's' 매매만 · 'j' 전월세만 · 'a' 매매+전월세

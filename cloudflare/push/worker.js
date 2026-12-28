@@ -599,7 +599,7 @@ const cleanMf = v => {   // 지도 필터: { t 거래유형, b 분양권만, yc 
   const yc = Array.isArray(v.yc) && v.yc.length <= 10 && v.yc.every(i => n(i, 0, 9)) ? [...new Set(v.yc)] : null;
   return n(v.t, 0, 2) && yc && r(v.p, 0, 50) && n(v.a, 0, 10) && n(v.h, 0, 10) ? { t: v.t, b: v.b ? 1 : 0, yc, p: v.p, a: v.a, h: v.h } : null;
 };
-const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); }, rg: cleanRg, mf: cleanMf };   // 단지비교: 최대 3곳 · 관심지역 · 지도 필터
+const DATA = { bud: cleanBud, cmp: a => { const f = cleanFav(a); return f && f.slice(0, 3); }, rg: cleanRg, mf: cleanMf, un: v => v === 'p' || v === 'm' ? v : null };   // un: 단지 평형 버튼 단위 m²·평 (12.28)   // 단지비교: 최대 3곳 · 관심지역 · 지도 필터
 async function auth(req, env, url, json) {
   const self = url.origin;
   const redirect = self + '/auth/kakao/cb';
@@ -644,7 +644,7 @@ async function auth(req, env, url, json) {
     await env.SUBS.put(uid, JSON.stringify(Object.assign(cur, { fav, at: Date.now() })));
     return json({ ok: true, n: fav.length });
   }
-  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교) | rg (관심지역) | mf (지도 필터)
+  if (url.pathname === '/me/data') {   // 저장한 조건: ?k=bud (AI단지추천) | cmp (단지비교) | rg (관심지역) | mf (지도 필터) | un (평형 단위)
     const k = url.searchParams.get('k') || '';
     if (!DATA[k]) return json({ ok: false, error: 'bad' }, 400);
     const cur = JSON.parse(await env.SUBS.get(uid) || 'null') || {};
