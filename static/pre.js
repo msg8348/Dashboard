@@ -144,6 +144,25 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
       `<div><small>최근 1년</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
       `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
   })();
+  (function pp() {   // 59·84 평당가 — 최근 3개월 분양권 거래(입주권 빼고), 두 평형 모두 3건 이상일 때만 (12.28)
+    const PY = {}, AR = {}; TY.forEach(r => { PY[r[0]] = r[3]; AR[r[0]] = r[4]; });
+    const g = { 59: [], 84: [] };
+    T.forEach(t => { const a = AR[t[3]], py = PY[t[3]], k = a && Math.floor(a); if (t[0] >= d92 && !t[7] && py && g[k]) g[k].push([t[1], py]); });
+    if (g[59].length < 3 || g[84].length < 3) return;
+    const avg = v => v.reduce((a, b) => a + b, 0) / v.length;
+    const mode = v => { const c = {}; v.forEach(x => { c[x] = (c[x] || 0) + 1; }); return +Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+    const one = ty => { const v = g[ty]; return { n: v.length, p: avg(v.map(x => x[0])), u: Math.round(avg(v.map(x => x[0] / x[1]))), py: mode(v.map(x => x[1])) }; };
+    const a = one(59), b = one(84), hi = a.u > b.u ? 59 : b.u > a.u ? 84 : 0;
+    const won = v => Math.round(v).toLocaleString('ko-KR');
+    const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
+    const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0, mx = Math.max(a.u, b.u), same = r < 1;
+    const row = (ty, x) => `<div class="pr${!same && hi === ty ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${x.u / mx * 100}%"></i></div></div>`;
+    const h = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
+      : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
+    const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'ppc';
+    sec.innerHTML = `<small class="ak">59·84 평당가 · 최근 3개월 분양권 거래 평균 · ${TODAY.slice(2, 4)}.${TODAY.slice(4, 6)}.${TODAY.slice(6, 8)} 기준</small><h2 class="ah">${h}</h2><div class="ppg">${row(59, a) + row(84, b)}</div>`;
+    const ac = $('act'); if (ac) ac.after(sec);
+  })();
   if (D.gen) {   // 분양 세대 대비 분양권 거래(손바뀜) — 입주권(t[7]) 빼고 (거래 활발도는 둘 다)
     const n = T.filter(t => !t[7]).length, pct = Math.round(n / D.gen * 100);
     $('turn').innerHTML = `분양 <b class="c1">${D.gen.toLocaleString()}</b>세대 중 <b class="c2">${n.toLocaleString()}</b>건 거래로 <b class="c3">${pct}%</b> 손바뀜 되었어요`;
