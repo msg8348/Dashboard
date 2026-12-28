@@ -136,6 +136,7 @@
   .au .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .au .slot{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:11px;padding:6px 7px 6px 10px;min-width:0}
   .au .slot select{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;flex:1;min-width:0;text-align:right}
+  .au .slot b.v{flex:1;text-align:right;font-size:15.5px;font-weight:900}
   .au .slot .l{font-size:12.5px;font-weight:800;color:var(--muted);flex:none}
   .au .slot input{border:0;padding:0;background:none;font-size:15.5px;font-weight:900;letter-spacing:-.2px;min-width:0;width:100%;flex:1}
   .au .slot.off input{color:#b0b7c2}
@@ -264,11 +265,11 @@
     <div class="box au" id="au">
       <div class="ar"><div class="t"><b>자동 업로드</b><small id="aus">불러오는 중…</small></div><button type="button" class="sw" id="aon" aria-label="자동 업로드 켜기"></button></div>
       <div class="two">
-        <div class="slot" id="sam"><span class="l">올리는 시각</span><input type="time" id="aamt" step="300"></div>
+        <div class="slot" id="sam"><span class="l">올리는 시각</span><b class="v" id="aamt">07:30</b></div>
         <div class="slot"><span class="l">카페 사이</span><select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       </div>
       <div id="acl"></div>
-      <p class="ano">자동 업로드는 다음 단계에서 켜져요 (지금은 설정만 저장)</p>
+      <p class="ano">화~토 07:30 일간 · 월요일 주간 (제목 앞 [지난주요약]) · 일요일은 쉼 — 주요거래 글만, 켜 둔 카페에 차례로 올려요. 오늘 이미 올린 카페·지역은 건너뛰고, 그날 실거래 공개가 늦으면 공개될 때까지 기다렸다 올려요.</p>
     </div>
     <div class="box nv" id="nvb">
       <div class="ar"><div class="t"><b>네이버 연결</b><small id="nvs">확인 중…</small></div><button type="button" class="nvc" id="nvc" disabled>연결하기</button></div>
@@ -873,7 +874,7 @@ async function cafeDraw() {
     }
   } else {
     const P = listPick(d);
-    T = v.lt || RP(s) + listTitle(d);
+    T = v.lt || (d.wk ? '[지난주요약] ' : '') + RP(s) + listTitle(d);   // 월요일 주간 글: 제목 앞 [지난주요약] (12.28)
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     B = INTRO(d, when, rn) + `
       ${d.wk ? '' : '<img class="mji" id="cmj" alt="주요거래 이미지">'}${P.cards.length ? '<div class="gap"><br></div><div class="gap"><br></div>' : ''}
@@ -908,7 +909,7 @@ async function cafeDraw() {
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = !IMGS.length;
   cupState();
   $('cti').onchange = () => {
-    const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d); const auto2 = RP(s) + auto;
+    const x = $('cti').value.trim(), auto = two ? d.all.filter(r => v.ids.includes(r.id)).sort((a, b) => v.ids.indexOf(a.id) - v.ids.indexOf(b.id)).slice(0, 3).map(tPart).join(' · ') : listTitle(d); const auto2 = (!two && d.wk ? '[지난주요약] ' : '') + RP(s) + auto;
     v[two ? 't' : 'lt'] = x === auto2 || x === auto ? '' : x; cafeSave(s, d, v);
   };
   $('post').oninput = e => { const id = e.target.dataset.cm; if (!id) return; const o = !e.target.textContent.trim(); v.cm2 = v.cm2 || {}; v.cm2[id] = o ? '' : e.target.innerHTML; e.target.parentNode.classList.toggle('off', o); cafeSave(s, d, v); };
@@ -1174,7 +1175,7 @@ function nvDraw() {
 function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오늘 카페별 · 최근 7일
   if (!$('ntoday')) return;
   const P = (NV && NV.posts) || [], cs = cafesOf(), kd = t => { const d = new Date(t + 9 * 3600e3); return d.toISOString().slice(0, 10); };
-  const today = kd(Date.now()), mine = c => P.filter(p => String(p.club) === String(c.c) && String(p.menu) === String(c.m) && (!p.f || !c.f || p.f === c.f));   // 같은 게시판 여러 줄(대전·세종): 꼬리표로 나눔 (12.28 전 글은 꼬리표 없음 → 같이)
+  const today = kd(Date.now()), mine = c => P.filter(p => String(p.club) === String(c.c) && String(p.menu) === String(c.m) && (!p.f || !c.f || p.f.split('@')[0] === c.f));   // 같은 게시판 여러 줄(대전·세종): 꼬리표로 나눔 (12.28 전 글은 꼬리표 없음 → 같이)
   if (!NV || NV.err) { $('ntoday').innerHTML = '<p class="ano">글 기록을 못 불러왔어요</p>'; return; }
   let ok = 0, no = 0, wt = 0;
   $('ntoday').innerHTML = cs.length ? cs.map(c => {
@@ -1250,7 +1251,7 @@ $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
   const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
 const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0; return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
 async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래 · 청약 브리핑 · 한 장뿐인 글)
-  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content); fd.append('f', c.f || '');
+  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content); fd.append('f', (c.f || '') + '@' + CS);   // 꼬리표@지역 — 한 줄에 지역 여럿인 카페도 지역마다 올렸는지 (자동 업로드 중복 방지)
   files.forEach(f => fd.append('image', f, f.name));
   fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래|_브리핑/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
   const r = await fetch(NVA + '/naver/post', { method: 'POST', headers: nvHd(), body: fd }), j = await r.json().catch(() => ({}));
@@ -1288,17 +1289,57 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
     CF.from = f0; CF.lock = 0; delete b.dataset.busy; nvSel(); await cafeDraw(); show();
   }
 };
+// ---------- 자동 업로드 실행 (12.28): AutoPost.yml 의 화면 없는 브라우저가 07:30 에 window.AUTO() 를 부름 ----------
+//  켜 둔 카페(c.a) × 그 카페 지역마다 주요거래 글 하나 — 화~토 일간(그날 공개분이 있어야) · 월 주간 · 일요일 쉼 · 오늘 이미 올린 카페·지역은 건너뜀 · 글 사이 '카페 사이' 간격
+//  check: true → 올리지 않고 할 일·준비 상태만 돌려줌 (그날 공개 전이면 ready: false → 기다렸다 다시)
+window.AUTO = async (o = {}) => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), today = kst(), wd = new Date(Date.now() + 9 * 3600e3).getUTCDay(), wk = wd === 1;
+  await Promise.all([auLoad(), nvLoad()]);
+  if (!AU || !NV || NV.err) return { err: '설정·연결 상태를 못 불러옴' };
+  if (wd === 0) return { skip: '일요일' };
+  if (!AU.on) return { skip: '자동 업로드 꺼짐' };
+  if (!NV.on) return { err: '네이버 로그인 풀림 — 게시 현황 탭에서 다시 연결' };
+  const kd = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+  const posted = (NV.posts || []).filter(p => p.url && kd(p.t) === today);
+  const jobs = [];
+  cafesOf().forEach((c, i) => { if (c.a) SIDOS.forEach(([, x]) => { if (rgOf(c).includes(x)) jobs.push({ i, c, x }); }); });
+  const noRg = cafesOf().filter(c => c.a && !rgOf(c).length).length;
+  for (const j of jobs) j.done = posted.some(p => String(p.club) === String(j.c.c) && String(p.menu) === String(j.c.m) && p.f === `${j.c.f || ''}@${j.x}`);
+  const todo = jobs.filter(j => !j.done);
+  if (!wk && todo.length) {   // 일간: 그날 공개분이 올라왔는지 (실거래 배포가 늦으면 기다림)
+    const ds = await Promise.all([...new Set(todo.map(j => j.x))].map(x => load(x).then(d => d.d)));
+    if (ds.some(d => d !== today)) { if (o.check) return { ready: false, jobs: jobs.length, todo: todo.length }; for (const x of Object.keys(DATA)) delete DATA[x]; return { ready: false }; }
+  }
+  const res = jobs.filter(j => j.done).map(j => ({ i: j.i, x: j.x, r: '이미 올림' }));
+  if (o.check) return { ready: true, wk, jobs: jobs.length, todo: todo.length, noRg };
+  const gap = Math.max(0, +AU.gap || 0) * 60e3, f0 = CF.from, cs0 = CS;
+  CF.m = 'list'; CF.w = wk; let n = 0;
+  try {
+    for (const j of todo) {
+      if (n && gap) await wait(gap);
+      CS = j.x; CF.from = j.c.f; CF.lock = 1; CF.g = gOf(j.c); nvSel(); CF.from = j.c.f; CF.g = gOf(j.c);
+      await cafeDraw();
+      if (!IMGS.length) { res.push({ i: j.i, x: j.x, r: '신규 거래 없음' }); continue; }
+      const subj = (($('cti') || {}).value || '').trim();
+      if (o.dry) { res.push({ i: j.i, x: j.x, r: '연습 (안 올림)', t: subj }); n++; continue; }
+      try { await nvPost(j.c, subj, bodyHTML(true), await Promise.all(IMGS.slice().map(asFile))); res.push({ i: j.i, x: j.x, r: '올림', ok: 1 }); }
+      catch (e) { res.push({ i: j.i, x: j.x, r: '실패: ' + e.message }); if (/로그인/.test(e.message)) break; }
+      n++;
+    }
+  } finally { CF.from = f0; CF.lock = 0; CS = cs0; }
+  return { ready: true, wk, noRg, res };
+};
 // ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 올리는 시각(하루 한 번) · 카페 사이 간격 ----------
 let AU = null;
 function auDraw() {
   if (!AU) return;
   $('au').classList.toggle('off', !AU.on); $('aon').classList.toggle('on', AU.on);
-  $('aamt').value = AU.am.t; $('agap').value = String(AU.gap);
+  $('agap').value = String(AU.gap);
   const cs = cafesOf(), nOn = cs.filter(c => c.a).length;   // 카페별 켜기·끄기 (c.a) — 맨 위 버튼은 일괄 (12.28)
   $('acl').innerHTML = cs.length ? cs.map((c, i) => `<div class="cf"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div></div><button type="button" class="sw sm${c.a ? ' on' : ''}" data-au="${i}" aria-label="${esc(c.n || '카페')} 자동 업로드"></button></div>`).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
-  const ts = `매일 ${AU.am.t} 한 번`;   // 하루 한 번 (예전 오전·오후 두 칸 중 오전 칸만 씀)
+  const ts = '화~토 07:30';   // 올리는 시각은 Cloudflare 예약(07:30 KST)으로 고정 (12.28)
   $('aus').textContent = AU.on ? `켜짐 · ${ts} · 카페 ${nOn}/${cs.length}곳` : '꺼짐 · 버튼을 눌러야 올라가요';
-  const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · ${AU.am.t}</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
+  const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · 07:30</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
   document.querySelector('#p3 > .sub').innerHTML = au; if (CAFE) $('dl').innerHTML = au;   // 카페 공유: 맨 위 제목 아래 줄 하나만
 }
 async function auLoad() {
@@ -1313,7 +1354,6 @@ async function auSave() {
 }
 $('aon').onclick = () => { if (!AU) return; AU.on = !AU.on; AU.cafes = cafesOf().map(c => ({ ...c, a: AU.on })); auSave(); };   // 일괄: 모든 카페 같이 켜기·끄기
 $('acl').onclick = e => { const b = e.target.closest('[data-au]'); if (!b || !AU) return; const i = +b.dataset.au; AU.cafes = cafesOf().map((c, k) => k === i ? { ...c, a: !c.a } : c); AU.on = AU.cafes.some(c => c.a); auSave(); };   // 카페 하나: 하나라도 켜져 있으면 전체 켜짐
-$('aamt').onchange = () => { if (!AU || !$('aamt').value) return; AU.am.t = $('aamt').value; auSave(); };
 $('agap').onchange = () => { if (!AU) return; AU.gap = +$('agap').value; auSave(); };
 // ---------- 통계 탭: 카페 글 링크 유입 (꼬리표 → 카페 지역) · 지역 골라 선 그래프 + 표 ----------
 let SX = { r: +LS.get('sxr', 14) || 14, k: '' };

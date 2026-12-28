@@ -76,6 +76,22 @@ async function sessOk(env, tok) {
   if (!env.HITS || !/^[\w-]{30,80}$/.test(tok || '')) return false;
   try { await pinDb(env); const r = await env.HITS.prepare('SELECT exp FROM auth_sess WHERE h = ?1').bind(await hex('s|' + tok)).first(); return !!(r && r.exp > Date.now()); } catch (e) { return false; }
 }
+async function ghOidc(auth) {   // GitHub Actions OIDC 토큰 확인: 서명(GitHub 공개키) · 발급자 · 대상 · 만료 · 저장소 · 워크플로(main 의 AutoPost.yml)
+  try {
+    const t = auth.replace(/^Bearer\s+/i, ''), [h, p, sg] = t.split('.'); if (!sg) return null;
+    const dec = x => JSON.parse(new TextDecoder().decode(b64u(x))), H = dec(h), P = dec(p);
+    if (H.alg !== 'RS256') return null;
+    const ks = await fetch('https://token.actions.githubusercontent.com/.well-known/jwks').then(r => r.json()), jwk = (ks.keys || []).find(k => k.kid === H.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sg), new TextEncoder().encode(h + '.' + p)))) return null;
+    const now = Date.now() / 1e3;
+    if (P.iss !== 'https://token.actions.githubusercontent.com' || P.aud !== 'nextdoorprice-autopost' || !(P.exp > now) || !(P.nbf === undefined || P.nbf <= now + 60)) return null;
+    if (P.repository !== 'msg8348/Dashboard' || P.ref !== 'refs/heads/main' || P.workflow_ref !== 'msg8348/Dashboard/.github/workflows/AutoPost.yml@refs/heads/main') return null;
+    return P;
+  } catch (e) { return null; }
+}
+function b64u(x) { const s = atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)); return Uint8Array.from(s, ch => ch.charCodeAt(0)); }
 async function pinApi(req, env, url) {
   const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-key, x-tok', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' } : {};
   const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
@@ -86,6 +102,13 @@ async function pinApi(req, env, url) {
   const pin = typeof b.pin === 'string' && /^\d{4}$/.test(b.pin) ? b.pin : '';
   const row = await env.HITS.prepare('SELECT salt, h, bad FROM auth_pin WHERE id = 1').first();
   if (url.pathname === '/api/pin/check') return out({ ok: await sessOk(env, req.headers.get('x-tok')), set: !!(row && row.h) });
+  if (url.pathname === '/api/pin/gh') {   // 카페 자동 업로드 (AutoPost.yml): GitHub Actions 가 실행마다 발급하는 OIDC 서명 토큰 → 2시간짜리 로그인 토큰 (비밀값 없이 · 이 저장소 main 의 AutoPost.yml 실행만) (12.28)
+    const c = await ghOidc(req.headers.get('authorization') || '');
+    if (!c) return out({ error: 'key' }, 401);
+    const tok = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    await env.HITS.prepare('INSERT INTO auth_sess (h, exp, app) VALUES (?1, ?2, ?3)').bind(await hex('s|' + tok), Date.now() + 2 * 3600e3, 'autopost').run();
+    return out({ ok: true, tok });
+  }
   if (url.pathname === '/api/pin/set') {   // 접속 키로 들어온 화면에서만 설정·변경
     const key = req.headers.get('x-key') || '';
     if (!env.ACCESS_KEY || !same(key, env.ACCESS_KEY)) return out({ error: 'key' }, 401);
