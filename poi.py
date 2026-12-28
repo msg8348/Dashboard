@@ -330,6 +330,12 @@ SC_FIX = {
 }
 
 
+# 대형마트까지 걸리는 시간을 운영자가 직접 확인해 고친 곳 — 단지번호: 분 (마트 이름은 그대로)
+MT_FIX = {
+    "26290-3238": 2,   # 더비치푸르지오써밋 — 12.29 운영자 확인 (추정 4분)
+}
+
+
 # 단지 땅과 배정 초등학교 땅이 맞닿은 단지 (브이월드 연속지적도로 판정 · tools/vw/vw_judge.py, 한국 IP에서 실행) — 단지번호: 1
 ADJ_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "school_adj.json")
 
@@ -342,6 +348,10 @@ def linked(cache):
     for k, stn in LINKED_ALWAYS.items():
         if (cache.get(k) or {}).get("x"):   # 위치를 찾은 단지만
             cache[k]["st"] = [stn, 1]
+    for k, m in MT_FIX.items():
+        mt = (cache.get(k) or {}).get("mt")
+        if mt:
+            mt[1] = m
     for k, st in ST_FIX.items():
         if (cache.get(k) or {}).get("x"):
             cache[k]["st"] = list(st)
