@@ -752,6 +752,7 @@ async function nvDb(env) {
     env.HITS.prepare('CREATE TABLE IF NOT EXISTS naver_post (t INTEGER NOT NULL, club TEXT, menu TEXT, subject TEXT, url TEXT, err TEXT)'),
   ]);
   if (!nvDb.pk) { await env.HITS.prepare('ALTER TABLE naver_post ADD COLUMN pk TEXT').run().catch(() => {}); nvDb.pk = 1; }   // 글마다 유입 꼬리표 (12.24) — 이미 있으면 그냥 넘어감
+  if (!nvDb.f) { await env.HITS.prepare('ALTER TABLE naver_post ADD COLUMN f TEXT').run().catch(() => {}); nvDb.f = 1; }   // 어느 카페 줄(링크 꼬리표)로 올린 글인지 — 한 게시판에 지역 여러 줄(대전·세종) (12.28)
 }
 async function nvGet(env) { const r = await env.HITS.prepare('SELECT v FROM naver_tok WHERE id = 1').first(); return r ? JSON.parse(r.v) : null; }
 const nvPut = (env, v) => env.HITS.prepare('INSERT INTO naver_tok (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
@@ -798,7 +799,7 @@ async function naver(req, env, url) {
   if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
   if (url.pathname === '/naver/status') {
     const t = keyOk ? await nvGet(env) : null;
-    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err, pk FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
+    const last = await env.HITS.prepare('SELECT t, club, menu, subject, url, err, pk, f FROM naver_post WHERE t > ?1 ORDER BY t DESC LIMIT 400').bind(Date.now() - 8 * 864e5).all()   // 게시 현황: 최근 8일.catch(() => ({ results: [] }));
     let fr = {};   // 오늘(KST) 꼬리표별 유입 수
     try { const q = await env.HITS.prepare("SELECT page, n FROM events WHERE day = ?1 AND ev = 'fr'").bind(kstDate()).all(); for (const x of q.results || []) fr[x.page] = x.n; } catch (e) {}
     let fp = {};   // 글마다 유입 (최근 8일 · 글 꼬리표 pk 별 합계)
@@ -843,7 +844,7 @@ async function naver(req, env, url) {
   }
   if (url.pathname === '/naver/post') {
     const f = await req.formData().catch(() => null);
-    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), content = String(f && f.get('content') || '');
+    const club = String(f && f.get('club') || ''), menu = String(f && f.get('menu') || ''), subject = String(f && f.get('subject') || '').slice(0, 200), tagf = String(f && f.get('f') || '').replace(/[^\w-]/g, '').slice(0, 30) || null, content = String(f && f.get('content') || '');
     if (!/^\d{1,12}$/.test(club) || !/^\d{1,8}$/.test(menu) || !subject.trim() || !content.trim()) return out({ error: 'bad' }, 400);
     const at = await nvAccess(env);
     if (!at) return out({ error: 'login' }, 401);
@@ -882,7 +883,7 @@ async function naver(req, env, url) {
       const o = await send(a, w); if (o.link) { link = o.link; how = h; err = ''; break; }
       err = o.err; errs.push(o.err); if (o.st !== 403) break;   // 403 만 다시 (로그인 풀림 · 횟수 초과 · 서버 오류는 다시 보내도 같거나 두 번 올라갈 수 있음)
     }
-    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err, pk) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(Date.now(), club, menu, how ? `${subject} · (${how} 올라감)` : subject, link, err, link ? pk : null).run();   // 다시 보내서 올라갔으면 게시 현황에 방법 표시 — 원인 찾기
+    await env.HITS.prepare('INSERT INTO naver_post (t, club, menu, subject, url, err, pk, f) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)').bind(Date.now(), club, menu, how ? `${subject} · (${how} 올라감)` : subject, link, err, link ? pk : null, tagf).run();   // 다시 보내서 올라갔으면 게시 현황에 방법 표시 — 원인 찾기
     return link ? out({ ok: true, url: link, how }) : out({ error: err }, 502);
   }
   return out({ error: 'bad' }, 404);
