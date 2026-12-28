@@ -109,6 +109,11 @@ def kname(rows, n):
     return (km.group(1) if _gbase(n) in GENERIC_NAMES else "") + n.replace(" ", "") + km.group(3)
 
 
+try:   # 단지 화면 이름 직접 지정 (단지번호 → 이름)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "name_fix.json"), encoding="utf-8") as _f:
+        NAME_FIX = {k: v for k, v in json.load(_f).items() if not k.startswith("_")}
+except (OSError, ValueError):
+    NAME_FIX = {}
 BRAND_PRETTY = (("에스케이", "SK"), ("지에스", "GS"), ("엘지", "LG"), ("엘에이치", "LH"), ("케이씨씨", "KCC"), ("이편한", "e편한"))
 _ALIAS = (("에스케이", "sk"), ("이편한", "e편한"), ("아이파크", "ipark"), ("지에스", "gs"), ("엘에이치", "lh"), ("케이씨씨", "kcc"), ("엘지", "lg"),
           ("더샵", "thesharp"), ("자이", "xi"), ("힐스테이트", "hillstate"), ("푸르지오", "prugio"), ("래미안", "raemian"), ("롯데캐슬", "lottecastle"),
@@ -1116,6 +1121,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])
+        dn = NAME_FIX.get(k) or dn   # 직접 정한 이름 (tools/name_fix.json — 네이버 이름과 맞추기)
         a["dn2"] = dn
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
