@@ -122,11 +122,32 @@ def diag():
                 print(url.split(":")[0], "헤더" if h else "기본", "오류", type(e).__name__, str(e).replace(VW, "***")[:160])
 
 
+def sxy(pre):
+    """판정할 단지의 단지 좌표·배정 초등학교 좌표(카카오)를 로그로 — 브이월드 판정은 한국 IP(맥)에서."""
+    subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "data"], check=True)
+    cache = json.loads(subprocess.run(["git", "show", "FETCH_HEAD:poi.json"], capture_output=True, check=True).stdout)
+    keys = [k for k, c in cache.items() if k.startswith(pre) and c.get("x") and c.get("as") and c["as"][0][1] and c["as"][0][1] <= 6]
+    from concurrent.futures import ThreadPoolExecutor
+
+    def job(k):
+        c = cache[k]
+        return k, c, school_xy(c["x"], c["y"], c["as"][0][0])
+    n = 0
+    with ThreadPoolExecutor(6) as ex:
+        for k, c, s in ex.map(job, keys):
+            if s:
+                n += 1
+                print(f"SXY\t{k}\t{c['x']}\t{c['y']}\t{c['as'][0][0]}\t{c['as'][0][1]}\t{s[0]}\t{s[1]}")
+    print(f"학교 좌표 {n}/{len(keys)}곳")
+
+
 def main():
-    if not VW:
+    if not VW and not SIDO.startswith("sxy"):
         print("VWORLD_KEY 없음"); return
     if SIDO == "diag":
         return diag()
+    if SIDO.startswith("sxy"):
+        return sxy(SIDO[3:])
     subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "data"], check=True)
     cache = json.loads(subprocess.run(["git", "show", "FETCH_HEAD:poi.json"], capture_output=True, check=True).stdout)
     cand = [(c["as"][0][1], k) for k, c in cache.items()
