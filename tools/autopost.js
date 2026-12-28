@@ -10,6 +10,12 @@ if (share.length < 12 || !tok) { console.log('설정 없음 (SHARE_PATH · TOK)'
 const url = `https://nextdoorprice.com/${share}/#cafe`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const NVA = 'https://nextdoorprice-push.newreds22.workers.dev';
+const names = xs => {   // 실패한 지역 이름: 같은 이름은 ×2 · 길면 '외 N곳' (알림 본문이 잘리지 않게 이름 부분 40자 안)
+  const c = new Map(); xs.forEach(x => { const l = x.l || x.x; c.set(l, (c.get(l) || 0) + 1); });
+  const ls = [...c].map(([l, n]) => n > 1 ? `${l}×${n}` : l), out = []; let len = 0, left = xs.length;
+  for (const [k, l] of ls.entries()) { if (out.length && len + l.length + 2 > 40) break; out.push(l); len += l.length + 2; left -= c.get([...c.keys()][k]); }
+  return out.join(', ') + (left > 0 ? ` 외 ${left}곳` : '');
+};
 const notify = async (title, body) => {   // 운영자 휴대폰에 결과 알림 (카페 공유 > 자동업로드 > 결과 알림에 등록한 기기)
   try { const r = await fetch(NVA + '/naver/ops/send', { method: 'POST', headers: { 'x-tok': tok, 'content-type': 'application/json' }, body: JSON.stringify({ title: (dry ? '[연습] ' : '') + title, body, url: `/${share}/#cafe` }) }); const j = await r.json().catch(() => ({})); console.log(`📱 결과 알림 ${j.sent || 0}대`); } catch (e) { console.log('📱 결과 알림 못 보냄'); }
 };
@@ -51,7 +57,7 @@ const notify = async (title, body) => {   // 운영자 휴대폰에 결과 알�
   console.log(`끝 — 올림 ${ok} · 실패 ${bad} · 그 밖 ${res.length - ok - bad}`);
   const none = res.filter(x => x.r === '신규 거래 없음').length, done = res.filter(x => x.r === '이미 올림').length, prac = res.filter(x => /^연습/.test(x.r)).length, login = res.some(x => /로그인/.test(x.r));
   if (ok || bad || none || prac) await notify(login ? '네이버 로그인 풀림 — 다시 연결해 주세요' : bad ? `카페 자동 업로드 · ${bad}곳 실패` : `카페 자동 업로드 · ${prac || ok}곳 ${prac ? '만듦' : '올림'}`,
-    [prac ? `${prac}곳 글 만들기 확인 (안 올림)` : `${ok}곳 올림`, bad && `${bad}곳 실패`, none && `거래 없음 ${none}곳`, done && `이미 올림 ${done}곳`].filter(Boolean).join(' · ') + ` (${r.wk ? '주간' : '일간'})`);
+    [prac ? `${prac}곳 글 만들기 확인 (안 올림)` : `${ok}곳 올림`, bad && `${bad}곳 실패 (${names(res.filter(x => /^실패/.test(x.r)))})`, none && `거래 없음 ${none}곳`, done && `이미 올림 ${done}곳`].filter(Boolean).join(' · ') + ` · ${r.wk ? '주간' : '일간'}`);
   await br.close();
   process.exit(bad ? 1 : 0);
 })().catch(async e => { console.log('❌ ' + String(e && e.message || e).replace(/https?:\/\/\S+/g, '(주소)')); await notify('카페 자동 업로드 오류', '실행 중 오류가 났어요 — 게시 현황을 확인해 주세요'); process.exit(1); });
