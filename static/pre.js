@@ -52,13 +52,14 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     + (hasAir ? ` 시스템 에어컨도 분양권 거래가에 포함되는 경우가 많아, 가장 많이 다는 안(전체 설치) 금액을 같이 뺐어요 (${grpTxt(AIR)}).` : '')
     + ' 그 밖의 유상 옵션(가전·마감재 등) 선택 여부에 따라 실제 프리미엄은 다를 수 있어요.';   // 개별 옵션 안내 (12.24)
 
+  const PYG = g => { const c = {}; TY.forEach(r => { if (grp(r[0]) === g && r[3]) c[r[3]] = (c[r[3]] || 0) + (r[1] || 1); }); const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k || '-'; };   // 평형 버튼 아래 평: 그 평형 타입 중 세대가 가장 많은 타입의 공급 평 (모집공고) (12.28)
   const G = [...new Set(TY.map(t => grp(t[0])))].filter(g => T.some(t => grp(t[3]) === g));
   let cur = 'all';   // 처음엔 전체 평형
   let shown = 20, full = true;   // full = 목록 전용 화면 (그래프 숨김, 처음 화면) · 20건씩 · 그래프/목록 전환해도 길이 유지
   const inCur = g => cur === 'all' || g === cur;
 
   function draw() {
-    $('types').innerHTML = G.length > 1 ? ['all', ...G].map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g === 'all' ? '전체' : g + '㎡'}</button>`).join('') : '';
+    $('types').innerHTML = G.length > 1 ? ['all', ...G].map(g => `<button type="button" class="${g === cur ? 'on' : ''}" data-k="${g}">${g === 'all' ? '전체<i>평형</i>' : g + '㎡<i>' + PYG(g) + '평</i>'}</button>`).join('') : '';
     $('types').querySelectorAll('button').forEach(b => b.onclick = () => { cur = b.dataset.k; shown = 20; draw(); });
     const R = T.filter(t => inCur(grp(t[3]))), sup = TY.filter(t => inCur(grp(t[0]))).reduce((s, t) => s + t[1], 0);
     if (!R.length) return;

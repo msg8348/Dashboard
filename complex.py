@@ -1173,13 +1173,20 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 data["py"] = pyd
         pp = pp5984(a["s"], data.get("py") or {}, now)   # 59·84 평당가 비교 (단지 페이지 apt.js 와 같은 계산) — 카페 글
         pg = {}   # 평형 묶기 (단지 페이지 평형 버튼): 전용 정수 → 평 — 지도 단지 카드와 같은 계산 (확인된 공급면적, 없으면 전용 ÷ 0.75)
+        pgc, pya = {}, {}   # 같은 정수 m² 에 공급 평이 다른 타입(84A 33평 · 84B 34평)이 섞이면 거래가 가장 많은 쪽 (12.28)
         for x in a["s"] + a["r"]:
-            if x[4] and str(int(x[4])) not in pg:
+            if not x[4]:
+                continue
+            if x[4] not in pya:
                 try:
                     v = pyf({"c": a["c"], "n": a["n"], "d": gu, "u": a["u"], "j": a["j"], "a": x[4]}) if pyf else None
                 except Exception:
                     v = None
-                pg[str(int(x[4]))] = v or round(float(x[4]) / 0.75 / 3.3058)
+                pya[x[4]] = v or round(float(x[4]) / 0.75 / 3.3058)
+            c = pgc.setdefault(str(int(x[4])), {})
+            c[pya[x[4]]] = c.get(pya[x[4]], 0) + 1
+        for k, c in pgc.items():
+            pg[k] = max(c, key=lambda v: (c[v], -v))
         if pg:   # 늘 저장 — 단지 페이지 m² | 평 토글 (12.28 · 예전엔 같은 평이 있을 때만: 평형 버튼 묶기용)
             data["pg"] = pg
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름

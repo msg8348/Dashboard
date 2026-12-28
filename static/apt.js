@@ -37,7 +37,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     Object.keys(fp).sort((a, b) => a - b).forEach(f => { const p = fp[f]; if (!byP[p]) byP[p] = f; REP[f] = byP[p]; (MEM[byP[p]] = MEM[byP[p]] || []).push(f); }); }
   const grp = a => REP[af(a)] || af(a);
   const UNIT = 'm';   // 평형 버튼: 위 m² · 아래 평 (m²|평 전환 버튼 없앰 12.28)
-  const PYi = {}; Object.entries(D.py || {}).forEach(([a, v]) => { const i = String(Math.floor(+a)); if (v && !PYi[i]) PYi[i] = v; });   // py: 확인된 공급 평 (청약홈 공고 단지) — pg 가 아직 없는 페이지도
+  const PYi = {}, PYc = {}; Object.entries(D.py || {}).forEach(([a, v]) => { const i = String(Math.floor(+a)); if (!v) return; const c = PYc[i] = PYc[i] || {}; c[v] = (c[v] || 0) + 1; if (!PYi[i] || c[v] > c[PYi[i]]) PYi[i] = v; });   // 같은 정수 m² 에 평이 다른 타입이 섞이면 가장 많은 쪽   // py: 확인된 공급 평 (청약홈 공고 단지) — pg 가 아직 없는 페이지도
   const PGv = k => (D.pg && D.pg[k]) || PYi[k] || Math.round(+k / 0.75 / 3.3058);   // 평: 단지 데이터(확인된 공급면적) · 아직 없으면 전용 ÷ 0.75 추정 (다음 전체 배포부터 모든 단지에 들어감)
   const tyN = k => UNIT === 'p' ? PGv(k) + '평' : (MEM[k] && MEM[k].length > 1 ? MEM[k].join('·') : k) + '㎡';   // 평 = 확인된 공급면적 (없으면 전용 ÷ 0.75 추정)
   const dong = v => !v ? '' : /^\d+$/.test(v) ? v + '동 ' : (!/\d/.test(v) && !/동$/.test(v) && v.replace(/\s/g, '').length >= 4) ? '' : v + ' ';   // 한 동짜리는 동 칸에 단지 이름이 들어옴 → 생략
