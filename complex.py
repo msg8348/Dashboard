@@ -1185,8 +1185,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 pya[x[4]] = v or round(float(x[4]) / 0.75 / 3.3058)
             c = pgc.setdefault(str(int(x[4])), {})
             c[pya[x[4]]] = c.get(pya[x[4]], 0) + 1
-        for k, c in pgc.items():
-            pg[k] = max(c, key=lambda v: (c[v], -v))
+        for m2, c in pgc.items():   # 변수 이름 k 는 단지번호 — 덮어쓰지 않게
+            pg[m2] = max(c, key=lambda v, c=c: (c[v], -v))
         if pg:   # 늘 저장 — 단지 페이지 m² | 평 토글 (12.28 · 예전엔 같은 평이 있을 때만: 평형 버튼 묶기용)
             data["pg"] = pg
         l2n = l2_name[l2k] if l2k and len(sd["l2"]) > 1 else gu   # 인기단지(실시간 검색)용: 지역 2단계 이름
