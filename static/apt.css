@@ -220,3 +220,5 @@ html.dk .acard .aside .nb{background:#fff !important;color:#0b7a40 !important}
 html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !important;stroke:#f5b301 !important}
 @media(max-width:600px){.favs{height:27px}}
 
+
+#sale .kinds .useg{display:flex;margin-left:auto;background:#eceef2;border-radius:8px;padding:2px;align-self:center}#sale .kinds .useg+.back{margin-left:0}#sale .kinds .useg button{flex:none;font-size:12px;font-weight:800;padding:4px 9px;border-radius:6px;background:none;color:#8a92a3}#sale .kinds .useg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}   /* m² | 평 토글 (12.28) */
