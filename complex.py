@@ -463,6 +463,31 @@ def collect(hist, sale, rent, oldest_ym, rhist=None):
     return apts
 
 
+def merge_orphans(apts, ckey):
+    """국토부가 같은 단지의 전월세 몇 건을 지번 없는 다른 단지번호로 따로 올린 경우 (서대구역서한이다음더퍼스트 27170-2464·2465):
+    같은 법정동·같은 이름에 지번 있는 단지가 딱 하나면, 지번·매매 없고 전월세 3건 이하인 조각을 그쪽에 합친다 (12.29)."""
+    groups = defaultdict(list)
+    for k, a in apts.items():
+        groups[(a["c"], a["u"], ckey(a["n"]))].append(k)
+    alias = {}
+    for ks in groups.values():
+        if len(ks) < 2:
+            continue
+        main = [k for k in ks if apts[k]["j"]]
+        if len(main) != 1:
+            continue
+        for k in ks:
+            a = apts[k]
+            if k == main[0] or a["j"] or a["s"] or len(a["r"]) > 3:
+                continue
+            b = apts[main[0]]
+            b["r"] = sorted(b["r"] + apts.pop(k)["r"], key=lambda x: -x[0])
+            alias[k] = main[0]
+    if alias:
+        print(f"🧩 지번 없는 전월세 조각 {len(alias)}곳을 같은 이름 단지에 합침")
+    return alias
+
+
 def merge_rebuild(apts, ckey):
     """재건축: 같은 법정동·같은 지번에 15년 넘게 뒤 준공한 새 단지(다른 단지번호·이름)가 있고, 옛 단지 거래가 새 단지
     준공 해까지 끝난 경우 — 옛 단지 거래를 새 단지의 'o'(재건축 전)로 옮긴다. 최고가·신고가·그래프엔 섞지 않고 목록 아래에만.
@@ -966,6 +991,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
     idx = kapt_index(sd["sido"])
     alias = merge_split(apts, ckey, idx)
+    alias.update(merge_orphans(apts, ckey))
     xrows = defaultdict(list)   # 계약 해제 매매 (최근 수집분) — 목록에만 회색 '해제'로 표시, 통계·신고가 계산에는 넣지 않음
     for t in sdb["sale"].get("cx", []):
         if t.get("s"):
