@@ -226,36 +226,42 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!full && !$('pane-t').hidden) draw(); } });
 })();
 
-// 기본정보 + 거래 활발도를 한 장 이미지로 공유
+// 단지 정보 이미지 공유 — 단지 페이지와 같이 두 장: ① 기본정보 + 매매가 순위·거래 활발도 ② 기본정보 + 주변 정보·중학교 진학실적 (12.29)
+const CAP2 = ['npoi', 'mid'];   // 두 번째 장에 들어가는 카드 (주변 시세는 이미지에서 뺌)
+async function capSummary(part) {
+  const el = document.getElementById('summary');
+  const canvas = await html2canvas(el, {
+    scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
+    onclone: doc => {
+      const c = doc.getElementById('summary');
+      c.querySelectorAll('#tabs, #nprc').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만 (주변 시세 뺌)
+      const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
+      if (part && pa) [...pa.children].forEach(x => { if (CAP2.includes(x.id) !== (part === 2)) x.remove(); });
+      c.style.width = '400px'; c.style.padding = '16px';
+      const br = doc.querySelector('.topbar .brand');
+      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
+      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');
+      siteMark(doc, c);
+    }
+  });
+  return new Promise(r => canvas.toBlob(r, 'image/png'));
+}
 async function shareSummary(btn) {
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = '준비 중…';
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const el = document.getElementById('summary');
-    const canvas = await html2canvas(el, {
-      scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
-      onclone: doc => {
-        const c = doc.getElementById('summary');
-        c.querySelectorAll('#tabs, #nprc').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만 (주변 시세 뺌)
-        const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
-        c.style.width = '400px'; c.style.padding = '16px';
-        const br = doc.querySelector('.topbar .brand');
-        if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
-        c.querySelectorAll('.aside, .pshr, .favs').forEach(x => x.style.display = 'none');
-        siteMark(doc, c);
-      }
-    });
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    const name = ((document.querySelector('h1') || {}).firstChild || {}).textContent || '단지';
-    const file = new File([blob], `${name.trim()}_분양권_${TODAY}.png`, { type: 'image/png' });
+    const pa = document.getElementById('pane-a');
+    const has2 = pa && [...pa.children].some(x => CAP2.includes(x.id) && !x.hidden);
+    const blobs = has2 ? [await capSummary(1), await capSummary(2)] : [await capSummary(0)];
+    const name = (((document.querySelector('h1') || {}).firstChild || {}).textContent || '단지').trim();
+    const files = blobs.map((b, i) => new File([b], `${name}_분양권_${TODAY}${blobs.length > 1 ? '_' + (i + 1) : ''}.png`, { type: 'image/png' }));
     ndEv('pre');
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); }
-      catch (e) { if (e.name !== 'AbortError') window.open(URL.createObjectURL(blob), '_blank'); }
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); }
+      catch (e) { if (e.name !== 'AbortError') blobs.forEach(b => window.open(URL.createObjectURL(b), '_blank')); }
     } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name;
-      document.body.appendChild(a); a.click(); a.remove();
+      files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
     }
   } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }

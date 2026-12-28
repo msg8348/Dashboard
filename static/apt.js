@@ -375,7 +375,7 @@ async function capSummary(part) {
       c.style.width = '400px'; c.style.padding = '16px';
       const br = doc.querySelector('.topbar .brand');
       if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
-      c.querySelectorAll('.aside, .pshr, .favs').forEach(x => x.style.display = 'none');
+      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');   // 중학교 진학실적 아래 작은 안내도 뺌 (12.29)
       siteMark(doc, c);
     }
   });

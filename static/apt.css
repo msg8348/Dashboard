@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse}
 .asg{display:inline-block;font-size:10px;font-weight:800;color:#0f6b5c;background:#e3f3ec;border-radius:5px;padding:1px 4px;margin-right:4px;vertical-align:2px}
 .sharebtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:-2px 0 12px;font:inherit;font-size:14.5px;font-weight:800;border:1px solid #d6dce4;background:#fff;border-radius:14px;padding:12px;color:var(--ink);cursor:pointer}
 .sharebtn svg{width:19px;height:19px}
-.cap-brand{display:flex;margin:0 0 12px}
+.cap-brand{display:flex;margin:0 0 12px}.brand.cap-brand{gap:8px}.brand.cap-brand .brand-ic{width:34px;height:25px}.brand.cap-brand .brand-tx b{font-size:17px}.brand.cap-brand .brand-tx small{font-size:8.5px;margin-top:3px}   /* 저장 이미지 로고: 80% (12.29) */
 .rk{display:flex;gap:8px}
 .rki{text-decoration:none;color:inherit;cursor:pointer;position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;background:#f6f8fa;border-radius:10px;padding:14px 4px 7px}
 .rty{font-size:12px;font-weight:800;border-radius:6px;padding:2px 6px}
