@@ -274,7 +274,8 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   (function act() {   // 실거래 신고는 계약 후 30일까지 → 최근 한 달은 덜 들어와 있어 30일 앞당긴 3개월·1년으로 (거래활발도 순위 스티커와 같은 기준)
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
-    const c3 = S.filter(t => t[0] > l3 && t[0] <= le).length, c1 = S.filter(t => t[0] > l1 && t[0] <= le).length;
+    const SM = S.filter(t => !t[6]);   // 매매만 (분양권·입주권 거래 제외 — 거래활발도 순위와 같은 기준)
+    const c3 = SM.filter(t => t[0] > l3 && t[0] <= le).length, c1 = SM.filter(t => t[0] > l1 && t[0] <= le).length;
     const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;   // 최근 3개월 속도(×4) ÷ 1년 — 최대 4배 (1년 안에 3개월이 들어 있음)
     const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
     $('actk').textContent = `거래 활발도 · 신고 끝난 한 달 전(~${md(le)})까지`;
