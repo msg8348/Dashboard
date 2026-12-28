@@ -227,3 +227,30 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 #sale .types button{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:5px 12px;border-radius:13px}
 #sale .types button i{font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink-3,#8a92a3);margin-top:1px}
 #sale .types button.on i{color:#c6ccd8}
+
+/* 거래 활발도 · 59·84 평당가 — 결론 문장 + 막대 (12.28) */
+#act .ahd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:11px}
+.ak{display:block;font-size:12px;color:var(--muted);font-weight:700}
+#acth,.ah{font-size:19px;font-weight:900;margin:3px 0 0;letter-spacing:-.3px}
+#acth small,.ah small{font-size:13.5px;font-weight:700;color:var(--muted)}
+.ah{margin-bottom:11px}
+.aup{color:#e0472c}.adn{color:#2754d6}.a0{color:var(--ink-2,#4a5566)}
+#act .ahd~.act{display:block;background:#f6f8fa;border-radius:12px;padding:12px}
+#act .ahd~.act>div{background:none;border-radius:0;padding:0}
+#act .ahd~.act>.abar{background:#fff;border-radius:6px}
+#act .abar b{font-size:0}
+#ppc .ppg>div{background:none;border-radius:0;padding:0}
+#act .atop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+#act .atop small{display:inline;font-size:12.5px;color:var(--muted);font-weight:700}
+#act .atop b{font-size:18px;font-weight:900}#act .atop b.c3{color:#c46a1c}
+#act .atop i{font-style:normal;font-size:12px;color:var(--muted);font-weight:600}#act .atop i em{font-style:normal;color:#c46a1c;font-weight:800}
+.abar{position:relative;height:12px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px #d9dde4;overflow:hidden;margin-top:10px}
+.abar i{display:block;height:100%;border-radius:6px;background:#e0a06a}
+.abar b{position:absolute;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#137a6c;box-shadow:0 0 0 1.5px #fff}
+.alab{position:relative;height:18px;margin-top:5px}.alab span{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:800;color:#137a6c;white-space:nowrap}
+#ppc .ppg{display:block}
+#ppc .pr{margin-bottom:10px}#ppc .pr>div:first-child{display:flex;align-items:baseline;gap:5px}
+#ppc .pr b{font-size:15px;font-weight:800;color:var(--ink)}#ppc .pr i{font-style:normal;font-size:12px;color:var(--muted);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ppc .pr span{font-size:16px;font-weight:900;color:var(--ink)}#ppc .pr.on span{color:#e0472c}
+.pbar{height:12px;border-radius:6px;background:#eceef2;overflow:hidden;margin-top:5px}.pbar i{display:block;height:100%;border-radius:6px;background:#a9b3c4}.pr.on .pbar i{background:#e8735a}
+@media(max-width:600px){#act .atop b{font-size:16px}#acth,.ah{font-size:17.5px}}

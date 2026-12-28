@@ -274,12 +274,16 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   (function act() {   // 실거래 신고는 계약 후 30일까지 → 최근 한 달은 덜 들어와 있어 30일 앞당긴 3개월·1년으로 (거래활발도 순위 스티커와 같은 기준)
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
     const c3 = S.filter(t => t[0] > l3 && t[0] <= le).length, c1 = S.filter(t => t[0] > l1 && t[0] <= le).length;
-    const ch = c1 ? Math.round((c3 * 4 / c1 - 1) * 100) : 0;
-    const tr = !c1 ? ['', '-'] : ch >= 20 ? ['strong', '▲ 강세'] : ch >= 10 ? ['up', '▲ 증가'] : ch <= -20 ? ['weak', '▼ 약세'] : ch <= -10 ? ['down', '▼ 감소'] : ['', '보합'];
-    const rate = n => D.hh ? `<div class="sub">회전율 ${(n / D.hh * 100).toFixed(2)}%</div>` : '';
-    $('actb').innerHTML = `<div><small>3개월 (~${md(le)})</small><b style="color:#c46a1c">${c3}건</b>${rate(c3)}</div>` +
-      `<div><small>1년 (~${md(le)})</small><b class="g1">${c1}건</b>${rate(c1)}</div>` +
-      `<div><small>추세</small>${c1 ? `<span class="badge ${tr[0]}">${tr[1]} ${ch > 0 ? '+' : ''}${ch}%</span>` : '<b>-</b>'}</div>`;
+    const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;   // 최근 3개월 속도(×4) ÷ 1년 — 최대 4배 (1년 안에 3개월이 들어 있음)
+    const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
+    $('actk').textContent = `거래 활발도 · 신고 끝난 한 달 전(~${md(le)})까지`;
+    const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 20 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -20 ? '크게' : '조금'} 줄었어요</span>`;
+    $('acth').innerHTML = c1 ? `거래가 ${w} <small>(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)}%)</small>` : '최근 1년 거래가 없어요';
+    // 막대: 1년 평균 = 초록 원. 1.6배까지 원은 가운데, 넘으면 막대 끝은 80→90%(4배)로만 늘고 원이 왼쪽으로 — 오른쪽 10%는 늘 비움 (12.28)
+    const e = q <= 1.6 ? 50 * q : 80 + 10 * (Math.min(q, 4) - 1.6) / 2.4, mk = q <= 1.6 ? 50 : e / q;
+    $('actb').innerHTML = `<div class="atop"><span><small>3개월</small> <b class="c3">${c3}건</b>${D.hh ? ` <i>(${rt(c3)} · 1년 기준 <em>${rt(c3 * 4)}</em>)</i>` : ''}</span>` +
+      `<span><small>1년</small> <b class="g1">${c1}건</b>${D.hh ? ` <i>(${rt(c1)})</i>` : ''}</span></div>` +
+      (c1 ? `<div class="abar"><i style="width:${e.toFixed(1)}%"></i><b style="left:${mk.toFixed(2)}%"></b></div><div class="alab"><span style="left:${mk.toFixed(2)}%">1년 평균${D.hh ? ' ' + rt(c1) : ''}</span></div>` : '');
   })();
 
   (function pp() {   // 59·84 평당가 — 최근 3개월 매매, 공급면적 평형을 아는 거래만 (둘 중 하나라도 없으면 칸을 숨김)
@@ -296,13 +300,12 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const a = one(59), b = one(84), hi = a.u > b.u ? 59 : b.u > a.u ? 84 : 0;
     const won = v => Math.round(v).toLocaleString('ko-KR');
     const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
-    const box = (ty, x) => `<div class="${hi === ty ? 'h' + ty : ''}"><small>${ty}타입<i>${x.py}평</i></small><b>${won(x.u)}<em>만</em></b><div class="sub">${eok(x.p)} · ${x.n}건</div></div>`;
-    const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0;
-    $('ppb').innerHTML = box(59, a) + box(84, b) +
-      (hi ? `<div class="gap g${hi}">${hi}가 평당 ${r.toFixed(1)}% 비싸요<span>평당 +${won(Math.abs(a.u - b.u))}만</span></div>` : '<div class="gap g0">59·84 평당가가 같아요</div>') +
-      (EST ? '<div class="est">평형은 전용면적으로 추정 (공급면적 미확인)</div>' : '');
-    const c = $('ppc'); c.hidden = false;
-    c.appendChild($('actf'));   // 공유 버튼은 평당가 칸 아래로 (이미지에 평당가까지 들어감)
+    const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0, mx = Math.max(a.u, b.u), same = r < 1;   // 1% 안쪽이면 '비슷해요'
+    const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${(x.u / mx * 100).toFixed(1)}%"></i></div></div>`; };
+    $('pph').innerHTML = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
+      : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
+    $('ppb').innerHTML = row(59, a) + row(84, b) + (EST ? '<div class="est">평형은 전용면적으로 추정 (공급면적 미확인)</div>' : '');
+    $('ppc').hidden = false;
   })();
 
 
