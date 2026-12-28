@@ -239,7 +239,7 @@ async function capSummary(part) {
       if (part && pa) [...pa.children].forEach(x => { if (CAP2.includes(x.id) !== (part === 2)) x.remove(); });
       c.style.width = '400px'; c.style.padding = '16px';
       const br = doc.querySelector('.topbar .brand');
-      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
+      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); capLogo(b); }
       c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');
       siteMark(doc, c);
     }
@@ -265,6 +265,13 @@ async function shareSummary(btn) {
     }
   } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }
+}
+
+function capLogo(b) {   // 저장 이미지 로고: 60% 크기 · 오른쪽 끝 (12.29)
+  Object.assign(b.style, { display: 'flex', width: 'max-content', margin: '0 2px 10px auto', gap: '6px' });
+  const i = b.querySelector('.brand-ic'); if (i) { i.setAttribute('width', '25'); i.setAttribute('height', '19'); Object.assign(i.style, { width: '25px', height: '19px' }); }
+  const t = b.querySelector('.brand-tx b'); if (t) t.style.fontSize = '12.5px';
+  const s = b.querySelector('.brand-tx small'); if (s) Object.assign(s.style, { fontSize: '6.5px', marginTop: '2px' });
 }
 
 function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 회색 주소
