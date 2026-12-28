@@ -31,7 +31,7 @@
   const KIND = { '🏫': '초등학교', '🚇': '지하철', '🚌': '버스', '📚': '500m 안', '🍽️': '500m 안', '🛒': '대형마트' };
   let sc = null, st = null;
   const rows = [...box.children].map(d => {
-    const t = d.textContent.trim(), e = Object.keys(KIND).find(k => t.startsWith(k)); if (!e) return '';
+    const t = d.textContent.trim(), e = Object.keys(KIND).find(k => t.startsWith(k)); if (!e || e === '🚌') return '';   // 버스 정류장은 뺌 (12.28)
     const m = t.slice(e.length).trim().match(/^(.*?)\s*(\d+)\s*(분|곳)$/), nm = m ? m[1] : t.slice(e.length).trim(), n = m ? +m[2] : null, u = m ? m[3] : '';
     let tag = '', g = false, nn = nm === '버스' ? '버스 정류장' : nm, kd = e === '🚌' ? '' : KIND[e];
     if (e === '🏫') { nn = nm.replace(/초$/, '초등학교'); kd = ''; if (n != null) { sc = n; if (n <= 5) { tag += '<span class="asg stg">초품아급</span>'; g = true; } } }
@@ -40,6 +40,7 @@
     if (e === '🍽️' && n >= 200) tag = '<span class="asg stg">상권우수</span>';
     return `<div class="nr"><span class="ne">${e}</span><b>${esc(nn)}</b>${tag}<i>${kd}</i><em${g ? ' class="g"' : ''}>${n != null ? n + u : ''}</em></div>`;
   }).join('');
+  if (!rows) { sec.hidden = true; return; }   // 버스만 있던 단지
   const nearS = sc != null && sc <= 5, nearT = st != null && st <= 10;
   const h = nearS && nearT ? '초등학교·지하철역 <span class="g">모두 가까워요</span>'
     : nearT && sc != null ? `지하철역 <span class="g">걸어서 ${st}분</span> <small>· 초등학교 ${sc}분</small>`
