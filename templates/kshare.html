@@ -247,7 +247,7 @@
       <div class="cset">
         <div class="kv"><i>지역</i><div class="tabs" id="ctabs"></div></div>
         <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래<span class="qm" id="cqm" role="button" aria-label="주요거래 카드 고르는 기준">?</span></button><button type="button" data-m="sub">청약</button></div></div>
-        <div class="qinfo" id="cqi" hidden><button type="button" class="qx" aria-label="닫기" onclick="this.parentNode.hidden=true">✕</button><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요. <b>4억 미만 거래는 카드에서 빼요</b> (신고가도 · 맨 앞 주요거래 이미지는 그대로).<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
+        <div class="qinfo" id="cqi" hidden><button type="button" class="qx" aria-label="닫기" onclick="this.parentNode.hidden=true">✕</button><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요.<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
         <div class="kv"><i>기간</i><div class="sub2 sg" id="cper" hidden><button type="button" data-w="0">일간 (오늘)</button><button type="button" data-w="1">주간 (화~토)</button></div></div>
         <div class="kv"><i>카페</i><select id="ccafe" aria-label="올릴 카페"></select></div>
       </div>
@@ -785,7 +785,8 @@ const wonT = p => p >= 1e4 ? `${+(Math.round(p / 1e3) / 10).toFixed(1)}억` : `$
 const tPart = r => `${tnm(r.n)} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 제목: 카페 검색에 걸리게 '신고가' 글자로 (🔥 는 검색 안 됨)
 const hiOk = (d, r) => r.up && r.p >= 50000;   // 나열형 신고가 카드는 5억 이상만 (낮은 금액은 관심 적음)
 function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순, 같은 단지 빼고 최대 4 (앞 2곳만 금액)
-  const src = [...d.all.filter(r => hiOk(d, r)), ...d.all.filter(r => !hiOk(d, r))], out = [], names = new Set();
+  const pool = d.all.some(r => r.p >= 40000) ? d.all.filter(r => r.p >= 40000) : d.all.slice(0, 5);   // 카드와 같은 거래로 (4억 이상 · 없으면 금액 상위 5건) (12.28)
+  const src = [...pool.filter(r => hiOk(d, r)), ...pool.filter(r => !hiOk(d, r))], out = [], names = new Set();
   for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; }   // 최대 4곳 · 세 번째부터는 금액 없이 단지명만 (12.24)
   return out.join(' · ');
 }
@@ -797,6 +798,7 @@ function listPick(d) {
     cards.push(...rs.slice(0, n));
     const up = rs.slice(n).find(r => r.up); if (up) cards.push(up);
   }
+  if (!cards.length) cards.push(...d.all.slice(0, 5));   // 4억 이상 거래가 없으면 4억 미만 금액 상위 최대 5건 (12.28)
   cards.sort((a, b) => b.p - a.p);
   const by = {};
   d.all.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
