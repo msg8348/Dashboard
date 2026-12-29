@@ -27,6 +27,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .pr{text-align:right;flex:none}.hiw .pr b{display:block;font-size:16px;font-weight:800;color:#2754d6}.hiw .pr.j b{color:#0f6b5c}
 .hiw .pr small{font-size:11.5px;color:#8a94a3;font-weight:400}.hiw .pr .ty{font-style:normal}
 .hiw .empty{text-align:center;color:#8a94a3;font-size:14px;padding:34px 0;line-height:1.6;border-top:1px solid #f0f2f5}
+.hiw .bd+.r{border-top:0}.hiw .bd{display:flex;align-items:baseline;gap:6px;margin:10px 0 0;padding:5px 10px;background:#f3f5fa;border-radius:8px}.hiw .bd span{font-size:13px;font-weight:900;color:#2c3563}.hiw .bd em{font-style:normal;font-size:11.5px;color:#8a94a3;font-weight:600}html.dk .hiw .bd{background:#232c3f}html.dk .hiw .bd span{color:#c9d1ff}
 .hiw .note{font-size:11.5px;color:#8a94a3;text-align:right;padding:6px 0 4px}
 .hiw .h-sh{display:flex;justify-content:flex-end;padding:4px 0 6px}
 .hiw .h-sh button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}
@@ -111,7 +112,14 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
       }
       const rs = [...best.values()].sort((a, b) => b[1][4] - a[1][4]).slice(0, 20);
       const rkOf = p => 1 + rs.filter(x => x[1][4] > p).length;   // 같은 금액은 같은 순위 (단지 페이지 매매가 순위와 같은 방식)
+      // 가격대 묶음 (12.29): 서울 10억 · 1위 20억 이상 5억 · 나머지 1억 단위
+      const bs = S.s === 'seoul' ? 100000 : rs.length && rs[0][1][4] >= 200000 ? 50000 : 10000;
+      const bOf = p => Math.floor(p / bs) * bs;
+      const bN = {}; rs.forEach(x => { const b = bOf(x[1][4]); bN[b] = (bN[b] || 0) + 1; });
+      const bLb = b => bs === 50000 ? `${b / 10000}억~${b / 10000 + 5}억` : `${b / 10000}억대`;
+      let bPrev = null;
       list.innerHTML = rs.length ? rs.map(([m, [mi, kind, ty, mo, p, f, dd, a], ry], j) => {
+        const bb = bOf(p), bh = bb !== bPrev ? (bPrev = bb, `<div class="bd" data-b="${bb}"><span>${bLb(bb)}</span><em>${bN[bb]}곳</em></div>`) : '';
         const i = rkOf(p) - 1;
         const pre = kind === 1;
         const loc = S.d ? '' : S.g ? m[3] : m[2];   // 전체: 구·군 / 구·군 선택: 동 / 동 선택: 생략
@@ -120,7 +128,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
         const inner = `<span class="rk ${i < 3 ? 't3' : ''}">${i + 1}</span><span class="nm"><b><span>${esc(m[1])}</span>${pre ? '<i class="pt">분양권</i>' : ''}</b><small>${esc(sub)}</small></span>`
           + `<span class="pr ${kind === 2 ? 'j' : ''}"><b>${eok(p)}</b><small><i class="ty">${ty || Math.round(a) + '㎡'} · </i>${/^-?\d+$/.test(f) ? f + '층' : esc(f)} · ${when}</small></span>`;
         const me = o.hl && m[0] === o.hl ? ' me' : '';
-        return m[0].endsWith('.html') ? `<a class="r${me}" href="${esc(root + m[0] + (a ? '?a=' + Math.floor(a) : ''))}">${inner}</a>` : `<div class="r${me}">${inner}</div>`;
+        return bh + (m[0].endsWith('.html') ? `<a class="r${me}" data-b="${bb}" href="${esc(root + m[0] + (a ? '?a=' + Math.floor(a) : ''))}">${inner}</a>` : `<div class="r${me}" data-b="${bb}">${inner}</div>`);
       }).join('') : '<div class="empty">이 조건에 맞는 거래가 없어요</div>';
       const meEl = o.hl && list.querySelector('.r.me');
       if (meEl && !o.scrolled) { o.scrolled = true; setTimeout(() => meEl.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150); }
@@ -157,6 +165,12 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               c.querySelectorAll('.r.me').forEach(x => x.classList.remove('me'));
               if (+S.t) c.querySelectorAll('.pr .ty').forEach(x => x.remove());   // 제목에 타입이 있으면 순위마다 '84 ·' 생략   // 저장 이미지엔 해당 단지 강조 없음
               c.querySelectorAll('.h-list .r').forEach((r, i) => { if (i < from || i >= to) r.style.display = 'none'; });
+              const rows = [...c.querySelectorAll('.h-list .r')];
+              c.querySelectorAll('.h-list .bd').forEach(h => {   // 이 장에 그 가격대 줄이 없으면 머리글도 숨김 · 앞 장에서 이어지면 '이어서'
+                const ix = rows.map((r, i) => r.dataset.b === h.dataset.b ? i : -1).filter(i => i >= 0);
+                if (!ix.some(i => i >= from && i < to)) h.style.display = 'none';
+                else if (ix[0] < from) h.querySelector('em').textContent += ' · 앞 장에서 이어서';
+              });
               const cap = c.querySelector('.h-cap');
               cap.style.display = 'block';
               const br = doc.querySelector('.topbar .brand');   // 맨 위 옆집얼마 로고
@@ -166,7 +180,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               Object.assign(mk.style, { textAlign: 'center', fontSize: '11.5px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
               c.appendChild(mk);
               // 저장 이미지 글자 +1.5px (로고 제외 · 12.29)
-              const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}`; doc.head.appendChild(fz);
+              const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}.hiw .bd span{font-size:14.5px}.hiw .bd em{font-size:13px}`; doc.head.appendChild(fz);
             } });
           const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
           files.push(new File([blob], `${t1.replace(/\s+/g, '_')}_${S.y === 'r1' ? '최근1년' : S.y}${S.m ? '_' + S.m + '월' : ''}${parts.length > 1 ? `_${from + 1}-${to}위` : ''}.png`, { type: 'image/png' }));
