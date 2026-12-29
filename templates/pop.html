@@ -79,6 +79,7 @@
   .fl>*{position:relative}
   .fl .rk2{font-weight:900;color:var(--ink);width:20px;text-align:center;flex:none;font-size:15px}
   .fl .n{flex:1;min-width:0;display:flex;align-items:baseline;gap:5px;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden}
+  .fl .n.n2{flex-wrap:wrap;row-gap:1px}.fl .n.n2>span{max-width:100%}.fl .n.n2 small{flex-basis:100%;overflow:hidden;text-overflow:ellipsis}   /* 실시간 검색: 단지명 아래 구·입주·세대수 (12.29) */
   .fl .n span{overflow:hidden;text-overflow:ellipsis}.fl .n small{font-size:11.5px;color:var(--muted);font-weight:600;flex:none}
   .fl .v{font-size:16px;font-weight:900;color:var(--ink)}.fl .v small{font-size:11px;color:var(--muted);font-weight:600}
   /* 화면도 이미지 저장과 같은 크기 (한눈에 더 많이) */
@@ -110,7 +111,7 @@ async function data(s) {
   return cache[s];
 }
 function sub(name, l2, dong, yr, hh, pre) {   // 지역 전체: 구·군 / 구·군 선택: 동
-  const y = yr ? (String(yr).slice(2) + '년' + (pre ? ' 예정' : '')) : '';
+  const ys = String(yr || ''), y = !yr ? '' : ys.length >= 6 ? `${ys.slice(2, 4)}.${ys.slice(4, 6)}${pre ? ' 입주예정' : ''}` : (ys.slice(2) + '년' + (pre ? ' 예정' : ''));   // 입주 연월 25.06 (실시간 검색 · 12.29)
   return [S.g && S.t === 'buy' ? dong : l2, y, hh ? `${(+hh).toLocaleString()}세대` : ''].filter(Boolean).join(' · ');
 }
 const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000 / 1000) / 10; return e ? (e + m) + '억' : Math.round(v).toLocaleString() + '만'; };
@@ -127,7 +128,7 @@ function board(items, title, max) {
   if (two.length) h += '<div class="cards">' + two.map((b, j) => tag(b.href, 'cd', `<span class="md">${j + 2}</span><div class="n"><span>${esc(b.name)}</span>${pt(b.pre)}</div><div class="s">${esc(b.sub)}</div><div class="c">${b.val}</div>`
     + spark(b.x && b.x[2], 24))).join('') + '</div>';
   const more = rest.slice(2);
-  if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:calc((100% - var(--vw, 0px)) * ${(r.n / max).toFixed(3)})"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
+  if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:calc((100% - var(--vw, 0px)) * ${(r.n / max).toFixed(3)})"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n${r.s2 ? ' n2' : ''}"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.s2 || r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
   return h;
 }
 function fitFill() {   // 막대가 오른쪽 건수·비율 칸을 넘지 않게: 가장 긴 값 칸 + 여백만큼 비움
@@ -185,7 +186,7 @@ async function render() {
     const chg = r => r.chg === 'new' ? '<span class="chg nw">NEW</span>' : r.chg == null ? '' : r.chg > 0 ? `<span class="chg up">▲${r.chg}</span>` : r.chg < 0 ? `<span class="chg dn">▼${-r.chg}</span>` : '<span class="chg eq">-</span>';
     list.innerHTML = items.length ? board(items.map(r => {
       const l2 = all ? [(SIDO_NAME.find(x => x[1] === r.sido) || [''])[0], r.l2].filter(Boolean).join(' ') : r.l2;   // 전국: '부산 해운대구'
-      return { href: r.path, name: r.name, sub: sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), l2, pre: r.pre, val: chg(r) };
+      return { href: r.path, name: r.name, sub: sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), s2: sub(r.name, l2, r.dong, r.yr, r.hh, r.pre), l2, pre: r.pre, val: chg(r) };
     }), `${all ? '전국' : sel.options[sel.selectedIndex].text} · ${per[1]} 조회 1위`, 0)
       : '<div class="sec"><div class="empty" style="border:0">아직 집계된 조회가 없어요<br><small>단지 페이지를 볼 때마다 순위가 쌓여요</small></div></div>';
     note.textContent = `${range} · 순위 변동은 어제 대비`;
