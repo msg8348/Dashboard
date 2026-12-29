@@ -281,11 +281,13 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 
   (function act() {   // 실거래 신고는 계약 후 30일까지 → 최근 한 달은 덜 들어와 있어 30일 앞당긴 3개월·1년으로 (거래활발도 순위 스티커와 같은 기준)
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;
-    const SM = S.filter(t => !t[6]);   // 매매만 (분양권·입주권 거래 제외 — 거래활발도 순위와 같은 기준)
+    const inW = t => t[0] > l1 && t[0] <= le;
+    const SM0 = S.filter(t => !t[6]), PREI = S.filter(inW).length > SM0.filter(inW).length * 2;   // 새 입주 단지: 1년 거래 대부분이 분양권(등기 전 전매)이면 분양권도 셈 (12.29 드파인광안)
+    const SM = PREI ? S : SM0;   // 보통은 매매만 (분양권·입주권 제외 — 거래활발도 순위와 같은 기준)
     const c3 = SM.filter(t => t[0] > l3 && t[0] <= le).length, c1 = SM.filter(t => t[0] > l1 && t[0] <= le).length;
     const q = c1 ? c3 * 4 / c1 : 0, ch = c1 ? Math.round((q - 1) * 100) : 0;   // 최근 3개월 속도(×4) ÷ 1년 — 최대 4배 (1년 안에 3개월이 들어 있음)
     const rt = n => D.hh ? (n / D.hh * 100).toFixed(1) + '%' : '';
-    $('actk').textContent = `거래 활발도 · 신고 끝난 한 달 전(~${md(le)})까지`;
+    $('actk').textContent = `거래 활발도${PREI ? ' · 분양권 포함' : ''} · 신고 끝난 한 달 전(~${md(le)})까지`;
     const w = !c1 ? '' : Math.abs(ch) < 5 ? '<span class="a0">평소와 비슷해요</span>' : ch > 0 ? `<span class="aup">${ch >= 30 ? '크게' : '조금'} 늘었어요</span>` : `<span class="adn">${ch <= -30 ? '크게' : '조금'} 줄었어요</span>`;
     $('acth').innerHTML = c1 ? `최근에 거래가 ${w} <small>(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)}%)</small>` : '최근 1년 거래가 없어요';
     // 막대: 1년 평균 = 초록 원. 1.6배까지 원은 가운데, 넘으면 막대 끝은 80→90%(4배)로만 늘고 원이 왼쪽으로 — 오른쪽 10%는 늘 비움 (12.28)
