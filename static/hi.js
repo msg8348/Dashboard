@@ -25,7 +25,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .nm small{display:block;font-size:12px;color:#8a94a3;font-weight:400;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hiw .pt{font-style:normal;font-size:11px;font-weight:800;color:#d12f62;background:#fde8ee;border-radius:6px;padding:1px 6px;flex:none}
 .hiw .pr{text-align:right;flex:none}.hiw .pr b{display:block;font-size:16px;font-weight:800;color:#2754d6}.hiw .pr.j b{color:#0f6b5c}
-.hiw .pr small{font-size:11.5px;color:#8a94a3;font-weight:400}
+.hiw .pr small{font-size:11.5px;color:#8a94a3;font-weight:400}.hiw .pr .ty{font-style:normal}
 .hiw .empty{text-align:center;color:#8a94a3;font-size:14px;padding:34px 0;line-height:1.6;border-top:1px solid #f0f2f5}
 .hiw .note{font-size:11.5px;color:#8a94a3;text-align:right;padding:6px 0 4px}
 .hiw .h-sh{display:flex;justify-content:flex-end;padding:4px 0 6px}
@@ -118,7 +118,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
         const sub = [loc, m[4] ? String(m[4]).slice(2) + '년' + (pre ? (+m[4] >= new Date().getFullYear() ? ' 예정' : ' 입주') : '') : ''].filter(Boolean).join(' · ');   // 입주가 지난 분양권(등기 전)은 '예정' 대신 '입주'
         const when = `${ry.slice(2)}.${String(mo).padStart(2, '0')}.${String(dd).padStart(2, '0')}`;
         const inner = `<span class="rk ${i < 3 ? 't3' : ''}">${i + 1}</span><span class="nm"><b><span>${esc(m[1])}</span>${pre ? '<i class="pt">분양권</i>' : ''}</b><small>${esc(sub)}</small></span>`
-          + `<span class="pr ${kind === 2 ? 'j' : ''}"><b>${eok(p)}</b><small>${ty || Math.round(a) + '㎡'} · ${/^-?\d+$/.test(f) ? f + '층' : esc(f)} · ${when}</small></span>`;
+          + `<span class="pr ${kind === 2 ? 'j' : ''}"><b>${eok(p)}</b><small><i class="ty">${ty || Math.round(a) + '㎡'} · </i>${/^-?\d+$/.test(f) ? f + '층' : esc(f)} · ${when}</small></span>`;
         const me = o.hl && m[0] === o.hl ? ' me' : '';
         return m[0].endsWith('.html') ? `<a class="r${me}" href="${esc(root + m[0] + (a ? '?a=' + Math.floor(a) : ''))}">${inner}</a>` : `<div class="r${me}">${inner}</div>`;
       }).join('') : '<div class="empty">이 조건에 맞는 거래가 없어요</div>';
@@ -154,16 +154,19 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               const pg = c.closest('.page'); if (pg) pg.hidden = false;
               Object.assign(c.style, { width: '500px', padding: '16px 18px 10px', background: '#fff', borderRadius: '0', border: '0' });
               c.querySelectorAll('.sels2, .fxu, .fxp, .h-sh').forEach(x => { x.style.display = 'none'; });
-              c.querySelectorAll('.r.me').forEach(x => x.classList.remove('me'));   // 저장 이미지엔 해당 단지 강조 없음
+              c.querySelectorAll('.r.me').forEach(x => x.classList.remove('me'));
+              if (+S.t) c.querySelectorAll('.pr .ty').forEach(x => x.remove());   // 제목에 타입이 있으면 순위마다 '84 ·' 생략   // 저장 이미지엔 해당 단지 강조 없음
               c.querySelectorAll('.h-list .r').forEach((r, i) => { if (i < from || i >= to) r.style.display = 'none'; });
               const cap = c.querySelector('.h-cap');
               cap.style.display = 'block';
               const br = doc.querySelector('.topbar .brand');   // 맨 위 옆집얼마 로고
-              cap.innerHTML = `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="flex:1;min-width:0;line-height:1.3;font-size:20px;font-weight:900;color:#17202c">${esc(t1)}${parts.length > 1 ? ` <span style="font-size:14px;color:#8a94a3;font-weight:700">${from + 1}~${to}위</span>` : ''}</div><div class="cap-logo" style="flex:none;line-height:0;margin-top:1px"></div></div><div style="font-size:13px;font-weight:700;color:#4a5566;margin:4px 0 10px">${esc(t2)}</div>`;
+              cap.innerHTML = `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div style="flex:1;min-width:0;line-height:1.3;font-size:21.5px;font-weight:900;color:#17202c">${esc(t1)}${parts.length > 1 ? ` <span style="font-size:15.5px;color:#8a94a3;font-weight:700">${from + 1}~${to}위</span>` : ''}</div><div class="cap-logo" style="flex:none;line-height:0;margin-top:1px"></div></div><div style="font-size:14.5px;font-weight:700;color:#4a5566;margin:4px 0 10px">${esc(t2)}</div>`;
               if (br) { const lg = br.cloneNode(true); lg.style.gap = '7px'; Object.assign(lg.querySelector('.brand-ic').style, { width: '38px', height: '28px' }); lg.querySelector('.brand-tx b').style.fontSize = '18px'; const sm = lg.querySelector('.brand-tx small'); if (sm) { sm.style.fontSize = '9px'; sm.style.marginTop = '3px'; } cap.querySelector('.cap-logo').appendChild(lg); }
               const mk = doc.createElement('div'); mk.textContent = 'nextdoorprice.com';
-              Object.assign(mk.style, { textAlign: 'center', fontSize: '10px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
+              Object.assign(mk.style, { textAlign: 'center', fontSize: '11.5px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
               c.appendChild(mk);
+              // 저장 이미지 글자 +1.5px (로고 제외 · 12.29)
+              const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}`; doc.head.appendChild(fz);
             } });
           const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
           files.push(new File([blob], `${t1.replace(/\s+/g, '_')}_${S.y === 'r1' ? '최근1년' : S.y}${S.m ? '_' + S.m + '월' : ''}${parts.length > 1 ? `_${from + 1}-${to}위` : ''}.png`, { type: 'image/png' }));
