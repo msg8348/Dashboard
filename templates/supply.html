@@ -67,7 +67,7 @@
 <section class="card"><div class="sec-t"><h2>입주 예정 단지</h2><small id="pn"></small></div>
 <div class="yt" id="yt"></div>
 <div id="l1"></div>
-<div class="note">입주 완료 = K-apt 단지 사용승인일 기준(관리 대상 단지라 소규모 단지는 빠질 수 있음) · 입주 예정 = 청약홈 입주자모집공고의 입주예정월(분양한 단지만) · 적정 수요 = 주민등록인구 × 0.5% (업계에서 흔히 쓰는 어림값이라 지역 특성에 따라 다를 수 있어요)</div></section>
+<div class="note" hidden>입주 완료 = K-apt 단지 사용승인일 기준(관리 대상 단지라 소규모 단지는 빠질 수 있음) · 입주 예정 = 청약홈 입주자모집공고의 입주예정월(분양한 단지만) · 적정 수요 = 주민등록인구 × 0.5% (업계에서 흔히 쓰는 어림값이라 지역 특성에 따라 다를 수 있어요)</div></section>
 </div>
 <div id="pun" hidden>
 <section class="card"><div class="sec-t"><h2>미분양 추이</h2><small id="un"></small></div>
@@ -76,7 +76,7 @@
 </section>
 <section class="card" id="gcard"><div class="sec-t"><h2 id="gt">구·군별 미분양</h2><small id="gm"></small></div>
 <div id="l2"></div>
-<div class="note">국토교통부 '주택 미분양 현황' (매월 말 전월분 발표) · 통계청 KOSIS</div></section>
+<div class="note" style="text-align:right">국토교통부 '주택 미분양 현황' (매월 말 전월분 발표) · 통계청 KOSIS</div></section>
 </div>
 <button class="save" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button>
 </div>
@@ -214,7 +214,7 @@ $('save').onclick = async () => {
 </script>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
-<style>.shin{display:flex!important;width:max-content!important;margin:10px 0 0 auto!important;align-items:center;gap:5px;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1.2!important;color:#17202c!important;background:#fff!important;border:1.5px solid #c9d0da!important;border-radius:10px!important;padding:5px 11px!important;cursor:pointer;box-shadow:none!important}.shin svg{width:14px!important;height:14px!important;flex:none}.shin:disabled{opacity:.55}html.dk .shin{background:#1b2230!important;color:#e9edf3!important;border-color:#3a4456!important}.acts{margin:0!important}.svw:not(:has(*)){display:none!important}</style>
+<style>.shin{display:flex!important;width:max-content!important;margin:10px 0 0 auto!important;align-items:center;gap:5px;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1.2!important;color:#17202c!important;background:#fff!important;border:1.5px solid #c9d0da!important;border-radius:10px!important;padding:5px 11px!important;cursor:pointer;box-shadow:none!important}.shin svg{width:14px!important;height:14px!important;flex:none}.shin:disabled{opacity:.55}html.dk .shin{background:#1b2230!important;color:#e9edf3!important;border-color:#3a4456!important}.acts{margin:0!important}.card>.shin{margin-bottom:-4px!important}.svw:not(:has(*)){display:none!important}</style>
 <script>(function () {   // 공유 버튼: 지금 보이는 마지막 흰 카드 안 오른쪽 아래 · 이미지 저장 땐 빼고 찍음 (data-html2canvas-ignore → 아래 길이도 줄어듦 · 12.29)
   const SEL = "section.card", B = "#save";
   let q = 0, k = null;   // k: 카드가 다시 그려져(innerHTML) 떨어져 나가도 같은 버튼을 다시 붙임
