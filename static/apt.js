@@ -310,7 +310,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const won = v => Math.round(v).toLocaleString('ko-KR');
     const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
     const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0, mx = Math.max(a.u, b.u), same = r < 1;   // 1% 안쪽이면 '비슷해요'
-    const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${(x.u / mx * 100).toFixed(1)}%"></i></div></div>`; };
+    const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${Math.max(8, 90 * (1 - (mx - x.u) / mx * 2)).toFixed(1)}%"></i></div></div>`; };
     $('pph').innerHTML = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
       : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
     $('ppb').innerHTML = row(59, a) + row(84, b);   // 추정 평형 문구는 안 보임 (12.29)
@@ -374,8 +374,8 @@ async function capSummary(part) {
       if (part) [...pa.children].forEach(x => { if (CAP2.includes(x.id) !== (part === 2)) x.remove(); });
       c.style.width = '400px'; c.style.padding = '16px';
       const br = doc.querySelector('.topbar .brand');
-      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
-      c.querySelectorAll('.aside, .pshr, .favs').forEach(x => x.style.display = 'none');
+      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); capLogo(b); }
+      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');   // 중학교 진학실적 아래 작은 안내도 뺌 (12.29)
       siteMark(doc, c);
     }
   });
@@ -400,6 +400,13 @@ async function shareSummary(btn) {
     }
   } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }
+}
+
+function capLogo(b) {   // 저장 이미지 로고: 75% 크기 · 오른쪽 끝 (12.29)
+  Object.assign(b.style, { display: 'flex', width: 'max-content', margin: '0 2px 10px auto', gap: '8px' });
+  const i = b.querySelector('.brand-ic'); if (i) { i.setAttribute('width', '32'); i.setAttribute('height', '23'); Object.assign(i.style, { width: '32px', height: '23px' }); }
+  const t = b.querySelector('.brand-tx b'); if (t) t.style.fontSize = '16px';
+  const s = b.querySelector('.brand-tx small'); if (s) Object.assign(s.style, { fontSize: '8px', marginTop: '3px' });
 }
 
 function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 회색 주소

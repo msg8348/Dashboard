@@ -168,7 +168,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const won = v => Math.round(v).toLocaleString('ko-KR');
     const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
     const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0, mx = Math.max(a.u, b.u), same = r < 1;
-    const row = (ty, x) => `<div class="pr${!same && hi === ty ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${x.u / mx * 100}%"></i></div></div>`;
+    const row = (ty, x) => `<div class="pr${!same && hi === ty ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${Math.max(8, 90 * (1 - (mx - x.u) / mx * 2)).toFixed(1)}%"></i></div></div>`;
     const h = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
       : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
     const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'ppc';
@@ -226,39 +226,52 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!full && !$('pane-t').hidden) draw(); } });
 })();
 
-// 기본정보 + 거래 활발도를 한 장 이미지로 공유
+// 단지 정보 이미지 공유 — 단지 페이지와 같이 두 장: ① 기본정보 + 매매가 순위·거래 활발도 ② 기본정보 + 주변 정보·중학교 진학실적 (12.29)
+const CAP2 = ['npoi', 'mid'];   // 두 번째 장에 들어가는 카드 (주변 시세는 이미지에서 뺌)
+async function capSummary(part) {
+  const el = document.getElementById('summary');
+  const canvas = await html2canvas(el, {
+    scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
+    onclone: doc => {
+      const c = doc.getElementById('summary');
+      c.querySelectorAll('#tabs, #nprc').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만 (주변 시세 뺌)
+      const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
+      if (part && pa) [...pa.children].forEach(x => { if (CAP2.includes(x.id) !== (part === 2)) x.remove(); });
+      c.style.width = '400px'; c.style.padding = '16px';
+      const br = doc.querySelector('.topbar .brand');
+      if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); capLogo(b); }
+      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');
+      siteMark(doc, c);
+    }
+  });
+  return new Promise(r => canvas.toBlob(r, 'image/png'));
+}
 async function shareSummary(btn) {
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = '준비 중…';
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const el = document.getElementById('summary');
-    const canvas = await html2canvas(el, {
-      scale: 2, backgroundColor: '#eef1f4', useCORS: true, windowWidth: 420, scrollX: 0, scrollY: -window.scrollY,
-      onclone: doc => {
-        const c = doc.getElementById('summary');
-        c.querySelectorAll('#tabs, #nprc').forEach(x => x.remove());   // 이미지: 단지 정보 + 단지분석만 (주변 시세 뺌)
-        const pa = c.querySelector('#pane-a'); if (pa) pa.hidden = false;
-        c.style.width = '400px'; c.style.padding = '16px';
-        const br = doc.querySelector('.topbar .brand');
-        if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); }
-        c.querySelectorAll('.aside, .pshr, .favs').forEach(x => x.style.display = 'none');
-        siteMark(doc, c);
-      }
-    });
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    const name = ((document.querySelector('h1') || {}).firstChild || {}).textContent || '단지';
-    const file = new File([blob], `${name.trim()}_분양권_${TODAY}.png`, { type: 'image/png' });
+    const pa = document.getElementById('pane-a');
+    const has2 = pa && [...pa.children].some(x => CAP2.includes(x.id) && !x.hidden);
+    const blobs = has2 ? [await capSummary(1), await capSummary(2)] : [await capSummary(0)];
+    const name = (((document.querySelector('h1') || {}).firstChild || {}).textContent || '단지').trim();
+    const files = blobs.map((b, i) => new File([b], `${name}_분양권_${TODAY}${blobs.length > 1 ? '_' + (i + 1) : ''}.png`, { type: 'image/png' }));
     ndEv('pre');
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); }
-      catch (e) { if (e.name !== 'AbortError') window.open(URL.createObjectURL(blob), '_blank'); }
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); }
+      catch (e) { if (e.name !== 'AbortError') blobs.forEach(b => window.open(URL.createObjectURL(b), '_blank')); }
     } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name;
-      document.body.appendChild(a); a.click(); a.remove();
+      files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
     }
   } catch (e) { alert('이미지를 만들지 못했습니다: ' + e); }
   finally { btn.disabled = false; btn.innerHTML = label; }
+}
+
+function capLogo(b) {   // 저장 이미지 로고: 75% 크기 · 오른쪽 끝 (12.29)
+  Object.assign(b.style, { display: 'flex', width: 'max-content', margin: '0 2px 10px auto', gap: '8px' });
+  const i = b.querySelector('.brand-ic'); if (i) { i.setAttribute('width', '32'); i.setAttribute('height', '23'); Object.assign(i.style, { width: '32px', height: '23px' }); }
+  const t = b.querySelector('.brand-tx b'); if (t) t.style.fontSize = '16px';
+  const s = b.querySelector('.brand-tx small'); if (s) Object.assign(s.style, { fontSize: '8px', marginTop: '3px' });
 }
 
 function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 회색 주소

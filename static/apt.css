@@ -176,6 +176,7 @@ html.dk .lns .asg.stg{color:#9db4ff;background:#1f2b4d}html.dk .lns .asg.stg.s1{
 
 /* 단지분석 탭 하위 섹션 제목 한 단계 작게 */
 #pane-a .sec-t h2{font-size:18px}
+#pane-a>.card{margin-bottom:8px}   /* 단지분석 카드 사이 = 실거래/단지분석 탭 위아래 간격 8px (12.29) */
 /* 실거래 필터(거래유형·평형)는 스크롤해도 상단 탭 아래에 붙어 있게 */
 .fwrap{position:sticky;z-index:11;top:var(--fwt,100px)}
 .fwrap.stuck{border-radius:0;box-shadow:0 6px 10px -8px rgba(20,30,60,.25)}
@@ -253,7 +254,7 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 #ppc .pr+.pr{margin-top:10px}#ppc .pr>div:first-child{display:flex;align-items:baseline;gap:5px}
 #ppc .pr b{font-size:15px;font-weight:800;color:var(--ink)}#ppc .pr i{font-style:normal;font-size:12px;color:var(--muted);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ppc .pr span{font-size:16px;font-weight:900;color:var(--ink)}#ppc .pr.on span{color:#e0472c}
-.pbar{height:12px;border-radius:6px;background:#eceef2;overflow:hidden;margin-top:5px}.pbar i{display:block;height:100%;border-radius:6px;background:#a9b3c4}.pr.on .pbar i{background:#e8735a}
+.pbar{height:12px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px #d9dde4;overflow:hidden;margin-top:5px}.pbar i{display:block;height:100%;border-radius:6px;background:#a9b3c4}.pr.on .pbar i{background:#e8735a}
 @media(max-width:600px){#act .atop b{font-size:16px}#acth,.ah{font-size:17.5px}}
 #act .pshr.pico{padding:2px 10px;gap:0;border-radius:9px;line-height:1}   /* 기호만 (12.28) */
 #act .ahd .ak{line-height:16px}#act .ahd .pshr.pico{height:24px;margin-top:1px}   /* 공유 버튼 위 = 첫 줄 글자 위 (12.28) */
