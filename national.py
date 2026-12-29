@@ -395,6 +395,24 @@ def subset(dbs, codes):
             for src, db in dbs.items()}
 
 
+def pre_orphans(sd, sdb, oldest_ym, houses):
+    """청약홈 공고를 못 찾은 분양권 거래 (옛 공고 등) → {(시군구코드, 단지키): [[계약일, 금액, 층, 면적]]} — 최근 13개월 + 과거(history).
+    입주 뒤 같은 구·군·같은 이름 단지 페이지 실거래에 '분양권'으로 붙임 (12.29 브레인시티2BL: 순위엔 분양권 120건인데 단지 페이지엔 0건)."""
+    out = defaultdict(list)
+    for t in sdb["pre"]["trades"]:
+        if t.get("c") and not match_house(houses, sd, t):
+            out[(t["c"], ckey(t["n"]))].append([int(t["dt"]), t["p"], t["f"], t["a"]])
+    p = os.path.join(HIST, f"pre_{sd['key']}.json.gz")
+    if os.path.exists(p):
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            db = json.load(f)
+        for a in db.get("apts", {}).values():
+            if not a.get("c") or match_house(houses, sd, {"d": sd["codes"].get(a["c"], ""), "n": a["n"]}):
+                continue
+            out[(a["c"], ckey(a["n"]))] += [[int(x[0]), x[1], x[2], x[4]] for x in a["t"] if str(x[0])[:6] < oldest_ym and not (len(x) > 6 and x[6])]
+    return out
+
+
 def pre_history(key):
     """과거 분양권(2020년~, history 브랜치) → {(시군구코드, 단지키): [전용면적, ...]}"""
     p = os.path.join(HIST, f"pre_{key}.json.gz")
@@ -1168,7 +1186,7 @@ def main():
             pby = PS.group(sd, sdb, HIST, months[-1], houses, match_house)
             D.PRE_BY[key] = pby
             done, srch, aurls, moved, alias = CX.build(sd, sdir, sdb, HIST, months[-1], now, env, SITE, l2slug, l2_of, ckey, SITE_URL, STORE,
-                                                pre=PS.moving(pby, houses, now), houses=houses, pre_all=pby, pyf=D.TYPE_PY)
+                                                pre=PS.moving(pby, houses, now), houses=houses, pre_all=pby, pyf=D.TYPE_PY, pre_orphan=pre_orphans(sd, sdb, months[-1], houses))
             D.APT_PAGES |= done
             D.APT_ALIAS.update(alias)
             D.PRE_MOVED.update(moved)
