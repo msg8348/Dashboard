@@ -242,7 +242,7 @@ async function capSummary(part) {
       if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); capLogo(b); }
       c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');
       c.querySelectorAll('.card').forEach(x => x.style.marginBottom = '8px');   // 큰 흰 카드 사이 간격 8px 로 통일 (맨 위 카드만 12px 이던 것 · 12.29)
-      siteMark(doc, c);
+      c.style.paddingBottom = '8px';   // 맨 아래 주소는 뺌 — 맨 위 한 줄 로고에 주소가 있음 · 마지막 카드 아래 8px + 8px = 위·옆과 같은 16px 여백 (12.29)
     }
   });
   return new Promise(r => canvas.toBlob(r, 'image/png'));
