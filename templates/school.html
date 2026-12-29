@@ -54,7 +54,7 @@
   .tr{display:flex;align-items:flex-end;gap:10px;height:62px;margin:4px 0 2px}.tr div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:800;color:var(--ink-2)}
   .tr i{display:block;width:60%;max-width:48px;background:#c9d6f7;border-radius:5px 5px 2px 2px}.tr div:last-child i{background:var(--blue)}
   .more{width:100%;font:inherit;font-size:14px;font-weight:800;border:1px solid #d6dbe2;background:#fff;border-radius:12px;padding:11px;margin-top:8px;cursor:pointer;color:var(--ink-2)}
-  .save{width:100%;font:inherit;font-size:14.5px;font-weight:800;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:13px;cursor:pointer;margin-bottom:10px}
+  .box .bnote{margin:12px 0 0;font-size:11px;line-height:1.55}.save{display:flex;width:max-content;margin:10px 0 0 auto;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.save svg{width:14px;height:14px;flex:none}.save:disabled{opacity:.55}html.dk .save{background:#1b2230;color:#e9edf3;border-color:#3a4456}
   .none{color:var(--muted);font-size:14px;text-align:center;padding:30px 0}
   .note{font-size:12px;color:var(--muted);font-weight:600;line-height:1.6;margin:4px 4px 0}
   /* 저장 이미지 (화면 밖에서 그림) */
@@ -177,9 +177,9 @@ async function render() {
     const rs = midRows(D), list = rs.slice(0, 30), MX = Math.max(1, ...list.map(x => x.p));
     const lg = KINDS[S.k][1].map(k => `<span><i style="background:var(--${k})"></i>${kn(k)}</span>`).join('');
     $('out').innerHTML = `<div class="box"><div class="bh"><b>진학률 순</b><span class="tg" id="by"><button type="button" data-b="rate" class="${S.by === 'rate' ? 'on' : ''}">비율</button><button type="button" data-b="n" class="${S.by === 'n' ? 'on' : ''}">인원</button></span></div><div class="lg">${lg}</div>`
-      + (list.length ? list.map((x, i) => midRow(x, i, MX) + (S.open === i ? midDetail(x) : '')).join('') : '<div class="none">해당 학교가 없어요</div>') + '</div>'
-      + (list.length ? `<button class="save" type="button" id="save">이미지 저장 (${Math.ceil(list.length / 10)}장 · 10곳씩)</button>` : '');
-    $('note').innerHTML = `· 진학률 = ${kn(S.k)} 진학자 ÷ 졸업생 · 졸업생 30명 이상 학교만 · 상위 30곳<br>· 영재학교 진학은 '기타'로 공시돼 포함하지 않아요 · ▲▼ 전년 대비(%p)<br>· 국제·예술중 등 '선발' 학교는 기본으로 빼고 봐요`;
+      + (list.length ? list.map((x, i) => midRow(x, i, MX) + (S.open === i ? midDetail(x) : '')).join('') : '<div class="none">해당 학교가 없어요</div>')
+      + (list.length ? `<button class="save" type="button" id="save" aria-label="이미지 공유 (${Math.ceil(list.length / 10)}장 · 10곳씩)">${SHARE_SV}공유</button>` : '') + '</div>';   // 공유: 흰 카드 안 오른쪽 아래 (다른 화면과 같은 모양)
+    $('note').innerHTML = `· 진학률 = ${kn(S.k)} 진학자 ÷ 졸업생 · 졸업생 30명 이상 학교만 · 상위 30곳<br>· 영재학교 진학은 '기타'로 공시돼 포함하지 않아요 · ▲▼ 전년 대비(%p)<br>· 국제·예술중 등 '선발' 학교는 기본으로 빼고 봐요`; inNote();
     if (list.length) $('save').onclick = () => saveImgs(list, D, MX);
     $('out').querySelectorAll('.sr').forEach(el => el.onclick = () => { const i = +el.dataset.i; S.open = S.open === i ? -1 : i; render(); });
     $('by').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { S.by = b.dataset.b; S.open = -1; render(); } };
@@ -189,7 +189,7 @@ async function render() {
     $('out').innerHTML = `<div class="box"><div class="bh"><b>${EK[S.ek]} 순</b><small style="color:var(--muted);font-weight:700;font-size:12px">${rs.length}곳</small></div>`
       + (list.length ? list.map((x, i) => eleRow(x, i) + (S.open === i ? eleDetail(x, D) : '')).join('') : '<div class="none">해당 학교가 없어요</div>')
       + (rs.length > list.length ? '<button class="more" type="button" id="more">더보기</button>' : '') + '</div>';
-    $('note').innerHTML = `· 학생 수·학급당 학생·교사 1인당 학생은 학교알리미 공시 기준 · 학생 증가는 전년 대비<br>· 배정 단지는 통학구역(학구도) 기준으로, 공동통학구역은 여러 학교에 함께 나와요`;
+    $('note').innerHTML = `· 학생 수·학급당 학생·교사 1인당 학생은 학교알리미 공시 기준 · 학생 증가는 전년 대비<br>· 배정 단지는 통학구역(학구도) 기준으로, 공동통학구역은 여러 학교에 함께 나와요`; inNote();
     if ($('more')) $('more').onclick = () => { S.n += 30; render(); };
     $('out').querySelectorAll('.sr').forEach(el => el.onclick = () => { const i = +el.dataset.i; S.open = S.open === i ? -1 : i; render(); });
   }
@@ -227,6 +227,12 @@ async function shareFiles(files, fromSheet) {
     alert('공유에 실패했습니다: ' + e.message);
   }
 }
+function inNote() {   // 아래 설명 문구도 흰 카드 안 (공유 버튼 바로 위 · 다른 화면과 같은 모양)
+  const bx = $('out').querySelector('.box'), n = $('note'); if (!bx) { n.hidden = false; return; }
+  const d = document.createElement('div'); d.className = 'note bnote'; d.innerHTML = n.innerHTML; n.hidden = true;
+  const sv = $('save'); bx.insertBefore(d, sv && bx.contains(sv) ? sv : null);
+}
+const SHARE_SV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>';
 async function saveImgs(list, D, MX) {
   const btn = $('save'); btn.disabled = true; btn.textContent = '이미지 만드는 중…';
   const n = Math.ceil(list.length / 10), files = [], where = (S.g || D.name);
@@ -243,7 +249,7 @@ async function saveImgs(list, D, MX) {
     }
     $('cap').innerHTML = '';
     await shareFiles(files);
-  } finally { btn.disabled = false; btn.textContent = `이미지 저장 (${n}장 · 10곳씩)`; }
+  } finally { btn.disabled = false; btn.innerHTML = SHARE_SV + '공유'; }
 }
 render();
 </script>
