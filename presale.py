@@ -346,6 +346,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             kidx = cx.kapt_index(sd["sido"])
         nl_fin = cx.nland_multi(h["name"], [r["name"] for r in kidx[1].get(dong, [])]
                                 + [hmap[x]["name"] for x in by if x != hid and x in hmap and dong and dong in hmap[x]["addr"].split()])
+        __import__("complex").FAV_SUM.setdefault(sdir, {})[f"{PRE_DIR}/{hid}"] = __import__("complex").fav_sum(
+            [[int(t[0]), t[1]] for t in trades if len(t) < 7], [], now, pre=True)   # 관심단지 목록 요약 (12.29)
         pm = {"p": f"{sdir}/{PRE_DIR}/{hid}.html", "n": h["name"], "s": sdir, "g": l2_name.get(l2k, gu) if l2k and len(sd["l2"]) > 1 else gu,
               "d": dong, "y": int(mv) if len(mv) == 6 and mv.isdigit() else 0, "h": hh_all, "k": 1}   # 인기단지(실시간 검색)용
         ctx = {"ranks": (ranks or {}).get(hid, []), "sido_short": sd["short"], "pm": pm, "poi": pp if pp.get("x") else None, "name": h["name"], "nl_fin": nl_fin, "fav": [h["name"], f"{sd['short']} {gu} · 분양권", f"{sdir}/{PRE_DIR}/{hid}.html"], "addr": h["addr"].replace(sd["sido"], sd["short"]), "loc2": gu + (" " + next((w for w in h["addr"].split() if w[-1] in "동리가읍면" and not w[0].isdigit()), "") if gu else ""), "meta": meta, "crumbs": crumbs,
