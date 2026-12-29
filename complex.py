@@ -1012,7 +1012,7 @@ def _sup_budget(key):
     return int(by.get(str(key), os.environ.get("BLDG_SUP_MAX", "250")))
 
 
-def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None, pyf=None):
+def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, ckey, site_url, store="store", pre=None, houses=None, pre_all=None, pyf=None, pre_orphan=None):
     """pre {주택관리번호: (청약홈 단지, 분양권 거래)}: 입주예정월이 지난 분양권 — 같은 시군구·같은 이름의 매매 단지가
     있으면 그 단지 거래에 분양권 거래를 합친다. 반환: (단지번호 집합, 검색 목록, 주소 목록, {주택관리번호: 단지번호})."""
     """시도 하나의 단지 페이지를 만들고 (단지번호 집합, 검색 목록, 주소 목록) 반환."""
@@ -1056,6 +1056,30 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             pinfo[k] = h
         if moved:
             print(f"🔁 {sd['short']}: 입주한 분양권 {len(moved)}곳 거래를 매매 단지로 옮김")
+    if pre_orphan:   # 청약홈 공고를 못 찾은 분양권 (옛 공고): 같은 구·군·같은 이름의 입주한 단지 페이지에 '분양권'으로 (12.29)
+        nm = defaultdict(list)
+        for k, a in apts.items():
+            if a["s"] or a["r"]:
+                nm[(a["c"], ckey(a["n"]))].append(k)
+        got, done_k = 0, set(moved.values())
+        for (c, nk), rows in pre_orphan.items():
+            ks = [k for k in nm.get((c, nk), []) if k not in done_k]
+            if not ks:
+                continue
+            k = max(ks, key=lambda x: (len(apts[x]["s"]), len(apts[x]["r"])))
+            by = int(str(apts[k].get("by") or "0")[:4] or 0)
+            if by and by < now.year - 3:
+                continue   # 준공 3년이 넘은 단지는 같은 이름의 다른(옛) 분양권일 수 있어 뺌
+            rows = [r for r in rows if r[0] >= ((by or now.year) - 5) * 10000]   # 준공(모르면 올해) 5년 전부터 — 같은 이름 옛 단지 거래 빼기
+            if not rows:
+                continue
+            have = {(x[0], x[1], _fl(x[2]), x[4]) for x in apts[k]["s"]}
+            add = [[dt, p, _fl(f), "", a, "", 1] for dt, p, f, a in rows if (dt, p, _fl(f), a) not in have]
+            if add:
+                apts[k]["s"] = sorted(apts[k]["s"] + add, key=lambda x: -x[0])
+                got += 1
+        if got:
+            print(f"🔁 {sd['short']}: 공고 못 찾은 분양권 {got}곳 거래를 입주한 단지 페이지에 붙임")
     rb = merge_rebuild(apts, ckey)
     rb.update(merge_rebuild_kapt(apts, ckey, idx))   # 지번이 바뀐 재건축 (K-apt 로 확인)
     if rb:
