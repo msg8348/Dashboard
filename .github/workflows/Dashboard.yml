@@ -98,7 +98,7 @@ jobs:
           # 예약 실행엔 inputs.fetch 가 비어 있음(null) — GitHub 식에서 null == false 가 참이라 예전엔 예약 실행이 수집 없이 화면만 만들었음. 수동 실행에서만 끔
           # 낮 예약(KST 11:00)은 수집 없이 화면만 다시 만들며 건축물대장 공급면적(카드 평형)을 채움 — 아침 수집 실행에선 이 조회를 건너뜀 (national.py)
           # 낮 예약은 공급면적 조회를 길게 — 하루 호출 한도 1만 회 안쪽: 서울(11)·경기(41) 각 3,500회 · 부산(26) 1,000회 · 나머지 13개 시도 150회씩 (합 9,950) (12.27~, 12.23~ 서울·경기 4,800 · 나머지 25)
-          if [ "${{ github.event.schedule }}" = '0 2 * * *' ] || [ "${{ inputs.sup }}" = 'true' ]; then export BLDG_SUP_MAX=150 BLDG_SUP_BY=11=3500,41=3500,26=1000 BLDG_SUP_SEC=1500 BLDG_SUP_YEARS=10 BLDG_SUP_THREADS=12 BLDG_SUP_FAILS=60; fi
+          if [ "${{ github.event.schedule }}" = '0 2 * * *' ] || [ "${{ inputs.sup }}" = 'true' ]; then export BLDG_SUP_MAX=150 BLDG_SUP_BY=11=3000,41=3000,26=1000 BLDG_SUP_SEC=1800 BLDG_SUP_YEARS=10 BLDG_SUP_THREADS=12 BLDG_SUP_FAILS=60; fi
           if [[ "$SUP_ONLY" =~ ^[0-9]{2}$ ]]; then export BLDG_SUP_MAX=0 BLDG_SUP_BY="$SUP_ONLY=4000" BLDG_SUP_SEC=12600 BLDG_SUP_FAILS=200; fi   # 한 시도만 · 시간 한도 사실상 없음 (3.5시간 — 실행 한도 355분 안) · 다른 시도는 조회 안 함 (12.28)
           python national.py --minutes 85 ${{ inputs.ip_only && '--ip-only' || '' }} ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch == false) || github.event.schedule == '0 2 * * *') && '--no-fetch' || '' }} ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 2 * * *') || inputs.probe) && '--probe' || '' }} ${{ (github.event.schedule == '0 22 * * 1-5' || inputs.skip_done) && '--skip-if-done' || '' }}
           if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
