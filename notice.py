@@ -336,18 +336,35 @@ AIR_FREE = re.compile(r"(?:무상|기본)\s*(?:제공|설치)(?!\s*되는)")   #
 AIR_PAGES = 120   # 에어컨 표를 찾을 쪽 수 (청주 푸르지오 씨엘리체 62쪽 · 힐스테이트 가장더퍼스트 64쪽)
 
 
-def _air_cnt(line):
-    """금액만 있는 표의 한 줄: '4대 거실, 침실1, 침실2, 침실3 7,290,000' · '59 거실… 4개소 7,480,000 748,000 …' → (대수, 만원) — 대수 뒤 첫 금액."""
-    m = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소)(?![가-힣])", line)
-    if not m:
-        return None
-    nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])", line[m.end():])]
+AIR_ROOM = re.compile(r"거실|주방|식당|안방|침실\s*\d?|알파\s*룸|다목적실|드레스\s*룸|멀티\s*룸|서재|팬트리")
+AIR_PREM = re.compile(r"공기\s*청정|고급형|프리미엄|무풍|평면\s*변화|부분")   # 기본 제품·전실(전체) 안이 아닌 줄
+AIR_NUM = re.compile(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])")
+
+
+def _air_n(line):
+    """설치 대수: '4대' · '5개소' · '실내기-5대' · '1-1안 2 거실+침실1' — 없으면 적힌 방 개수 (거실+주방+안방 = 3) · 0."""
+    m = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소)(?![가-힣])", line) or re.search(r"\d\s*안\s+(\d{1,2})\s+(?=\D)", line)
+    if m:
+        return int(m.group(1)), m.end()
+    return len(AIR_ROOM.findall(line)), 0
+
+
+def _air_cnt(line, near=()):
+    """금액만 있는 표의 한 줄: '4대 거실, 침실1, 침실2, 침실3 7,290,000' · '59 거실… 4개소 7,480,000 748,000 …' → (대수, 만원) — 대수 뒤 첫 금액.
+    대수가 없으면 적힌 방 개수, 그것도 없으면 위아래 줄(금액 없는 줄)의 대수 (더 플래티넘 스카이헤론 '실내기-5대')."""
+    n, at = _air_n(line)
+    nums = [int(x.replace(",", "")) for x in AIR_NUM.findall(line[at:])]
     man = round(nums[0] / 10000) if nums else 0
-    return (int(m.group(1)), man) if 100 <= man <= 3000 else None
+    if not 100 <= man <= 3000:
+        return None
+    for x in near:
+        if not n and not AIR_NUM.search(x):
+            n = _air_n(x)[0]
+    return (n, man) if n else None
 
 
 def _air_labs(blk, types):
-    """표 안에서 타입 이름이 나온 줄 [(줄, 타입)] — '84A' · '84A/B' · '59㎡A,B' · '84' (글자 없는 타입)."""
+    """표 안에서 타입 이름이 나온 줄 [(줄, 타입)] — '84A' · '84A/B' · '59㎡A,B' · '84 A,B,C형' · '84' (글자 없는 타입) · 숫자만 있는 줄 '49' (49A·49B 모두)."""
     labs = []
     for t in types:
         if len(t) < 5:
@@ -357,39 +374,61 @@ def _air_labs(blk, types):
         let = lab[len(whole):] if lab[:len(whole)].isdigit() else ""
         pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*(?:㎡|m2)?\s*(?:[A-Z]\s*[/,·]\s*)*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
         for i, ln in enumerate(blk):
-            if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)):
+            if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)) or (let and re.fullmatch(rf"\s*{whole}\s*(?:㎡|형|타입)?\s*", ln)):
                 labs.append((i, lab))
     return labs
 
 
+def _air_hdr(blk, types):
+    """타입이 칸 머리에 나란한 표: '항목 내용 70A 70B 84A …' / '선택2. 5개소 … 8,400,000 8,400,000 …' (더샵 탕정인피니티시티 2차 · 시티오씨엘 6단지 '134PA')
+    칸 수가 맞는 줄 중 기본 제품·전실 안(공기청정·고급형·부분 줄 빼고)의 가장 큰 금액."""
+    names = [t[2] for t in types if len(t) >= 5]
+    def lab_of(w):
+        return None if not re.fullmatch(r"\d{2,3}[A-Z]{0,2}", w) else w if w in names else next((n for n in names if w.startswith(n) and len(w) == len(n) + 1), None)
+    for k, ln in enumerate(blk):
+        ws = ln.split()
+        if sum(bool(lab_of(w)) for w in ws) < 2 or AIR_NUM.search(ln):
+            continue
+        hdr = [lab_of(w) for w in ws if re.fullmatch(r"\d{2,3}[A-Z]{0,2}", w)]
+        if None in hdr or len(hdr) < 2:
+            continue
+        best = {}
+        for ln2 in blk[k + 1:]:
+            cells = re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])|(?<=\s)-(?=\s|$)", ln2)
+            if len(cells) != len(hdr) or AIR_PREM.search(ln2):
+                continue
+            for lab, c in zip(hdr, cells):
+                if c == "-":
+                    continue
+                man, area = round(int(c.replace(",", "")) / 10000), next((t[4] for t in types if t[2] == lab), 0)
+                if area and 1.5 <= man / area <= 40:
+                    best[lab] = max(best.get(lab, 0), man)
+        if best:
+            return best
+    return {}
+
+
 def _air_loose(text, types):
-    """계약금·잔금 칸 없이 '설치 대수 + 금액'만 있는 표 (아산탕정자이 · 천안 아이파크 · 운암자이포레나 · 힐스테이트 가장더퍼스트).
+    """계약금·잔금 칸 없이 '설치 대수 + 금액'만 있는 표 (아산탕정자이 · 천안 아이파크 · 운암자이포레나 · 힐스테이트 가장더퍼스트 · e편한세상 신곡 'ALT-2 거실 + 침실1 + 침실2').
     금액 줄마다 가장 가까운 타입 줄에 배정 → 타입별로 대수가 가장 많은 안의 첫 줄(앞쪽 = 기본 제품·일반형) 금액."""
     for m in AIR_HEAD.finditer(text):
-        lines = text[m.start():m.start() + 6000].splitlines()
+        lines = text[m.start():m.start() + 8000].splitlines()
         if AIR_FREE.search(lines[0][:40]):
             return {}
         blk = []
-        for i, ln in enumerate(lines[1:80]):
-            if re.match(r"\s*(?:※|•|■|\d\)\s*(?!.*에어\s*컨))", ln) and i > 2:
+        for i, ln in enumerate(lines[1:90]):
+            if re.match(r"\s*(?:※|•|■|▣|\(\d\)|\d\)\s*(?!.*에어\s*컨))", ln) and i > 2:
                 break
             blk.append(ln)
-        names = {t[2] for t in types if len(t) >= 5}
-        hdr = next(([w for w in ln.split() if w in names] for ln in blk if sum(w in names for w in ln.split()) >= 2 and not _air_cnt(ln)), None)
-        if hdr:   # 타입이 칸 머리에 나란한 표: '항목 내용 70A 70B 84A …' / '선택2. 5개소 … 8,400,000 8,400,000 8,800,000 …' (더샵 탕정인피니티시티 2차)
-            best = {}
-            for ln in blk:
-                m2 = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소)(?![가-힣])", ln)
-                nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])", ln[m2.end():])] if m2 else []
-                if len(nums) == len(hdr):
-                    for lab, v in zip(hdr, nums):
-                        man, area = round(v / 10000), next((t[4] for t in types if t[2] == lab), 0)
-                        if area and 1.5 <= man / area <= 40 and int(m2.group(1)) > best.get(lab, (0, 0))[0]:
-                            best[lab] = (int(m2.group(1)), man)
-            if best:
-                return {k: v for k, (n, v) in best.items()}
-        rows = [(i, v) for i, ln in enumerate(blk) if (v := _air_cnt(ln))]
+        hd = _air_hdr(blk, types)
+        if hd:
+            return hd
+        rows = [(i, v) for i, ln in enumerate(blk) if (v := _air_cnt(ln, blk[max(0, i - 1):i] + blk[i + 1:i + 2]))]
         labs = _air_labs(blk, types)
+        for i in sorted({l[0] for l in labs}):   # '84A, 84B, 84C,' 다음 줄 '84D, 84E, 84F' — 이어진 이름은 첫 줄로 (원주역 우미 린)
+            nx = next((l[0] for l in sorted(labs) if l[0] > i), None)
+            if blk[i].rstrip().endswith(",") and nx is not None and nx - i <= 3:
+                labs = [(i, lab) if j == nx else (j, lab) for j, lab in labs]
         if len(rows) < 2 or not labs:
             continue
         best = {}
