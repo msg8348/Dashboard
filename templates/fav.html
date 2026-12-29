@@ -88,6 +88,8 @@
   .fnote{font-size:12.5px;color:var(--muted);margin:0 0 4px;flex:none}
   .addbtn{margin-top:12px;font:inherit;font-size:15px;font-weight:800;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:13px;cursor:pointer;flex:none}
   .fempty{color:var(--muted);text-align:center;font-size:14px;padding:24px 0}
+  .fl .n .ac.u.b{background:#e0472c;color:#fff}.fl .n .ac.w.b{background:#2754d6;color:#fff}   /* 크게 = 진한 바탕 흰 글씨 · 조금 = 연한 바탕 색 글씨 */
+  html.dk .fl .n .ac.u.b{background:#c8442b;color:#fff}html.dk .fl .n .ac.w.b{background:#3b63d9;color:#fff}
 </style>
 </head>
 <body><div class="wrap">
@@ -179,7 +181,7 @@ function favLine(f, cs, pre) {
   else if (pd) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span> <span class="z">${ymd(pd)}</span>`;
   else a = '<span class="z">거래 기록 없음</span>';
   if (!c1) return a;
-  const w = Math.abs(ch) < 5 ? ['n', '비슷해요'] : ch > 0 ? ['u', ch >= 30 ? '크게 늘었어요' : '많아요'] : ['w', ch <= -30 ? '크게 줄었어요' : '적어요'];
+  const w = Math.abs(ch) < 5 ? ['n', '비슷해요'] : ch > 0 ? (ch >= 30 ? ['u b', '크게 늘었어요'] : ['u', '조금 늘었어요']) : (ch <= -30 ? ['w b', '크게 줄었어요'] : ['w', '조금 줄었어요']);
   return `${a}<i>·</i><span class="d">3개월 ${c3}건</span> <span class="ac ${w[0]}">${w[1]}</span>`;
 }
 function ymd0(days) { const t = new Date(+KTODAY.slice(0, 4), +KTODAY.slice(4, 6) - 1, +KTODAY.slice(6, 8) - days); return `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`; }
