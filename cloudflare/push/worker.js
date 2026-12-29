@@ -326,14 +326,13 @@ function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과
   if (!rec.daily || !rec.region) return null;
   const sido = rec.region.split('/')[0] + '/index.html';   // 주요거래 소식은 시·도 단위 (예전에 구·군을 고른 기기도 그 시·도로)
   const g = data.regions && data.regions[sido];
-  const d = data.date || '', td = kstNow().toISOString().slice(0, 10).replace(/-/g, ''), late = built(data) < td;
+  const td = kstNow().toISOString().slice(0, 10).replace(/-/g, ''), late = built(data) < td;
   const dl = ` (${td.slice(2, 4)}.${td.slice(4, 6)}.${td.slice(6)})`;   // 제목은 오늘 날짜
   const name = (g && g.n) || '관심지역';
-  const md = d ? `${d.slice(4, 6)}.${d.slice(6)} 기준 ` : '';
   const nums = g ? `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h.toLocaleString()}건` + (g.r != null ? ` · 전월세 ${g.r.toLocaleString()}건` : '') : '';
+  if (!late && !data.new) return null;   // 국토부 새 공개가 없는 날(배포는 끝남)은 주요거래 알림 안 보냄 (12.30)
   const body = late ? '오늘 실거래 반영이 늦어지고 있어요\n반영되면 앱에서 바로 확인할 수 있어요'   // 10시까지 오늘 배포가 안 끝남 — 지난 숫자는 안 붙임
     : !g ? '오늘의 실거래를 확인해 보세요'
-    : !data.new ? `오늘은 새로 공개된 실거래가 없어요\n${md}${nums}`   // 지난 숫자는 그날 기준이라고 밝힘
     : nums + (g.t ? `\n${g.t}` : '');
   return { title: `🔥 ${name} 오늘의 주요거래${dl}`, body, url: 'major.html?s=' + encodeURIComponent(rec.region.split('/')[0]), tag: 'sum' };   // 누르면 그 시도 주요거래 화면
 }
