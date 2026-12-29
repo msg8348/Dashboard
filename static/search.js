@@ -477,7 +477,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     async sync(create) {
       if (Push.pn()) return Push.app(create);
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
-      const v = nGet(), on = v.fav || v.daily || subOf(v);
+      const v = nGet(), on = v.fav || v.daily || subOf(v) || v.rate;
       const reg = await navigator.serviceWorker.getRegistration();
       if (!reg) return 'no-sw';
       let sub = await reg.pushManager.getSubscription();
@@ -492,7 +492,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
         sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
       }
       const r = await fetch(PUSH_API + '/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sub: sub.toJSON(), favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, region: v.region || '', rname: v.rname || '' }) });
+        body: JSON.stringify({ sub: sub.toJSON(), favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, rateOn: !!v.rate, region: v.region || '', rname: v.rname || '' }) });
       return r.ok ? 'ok' : 'server';
     },
   };
@@ -503,11 +503,11 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const P = Push.pn(), hs = [], end = () => hs.forEach(h => h && h.remove && h.remove());
     const t = setTimeout(() => { end(); no(new Error('timeout')); }, 15000);
     Promise.all([P.addListener('registration', r => { clearTimeout(t); end(); ok(r.value); }), P.addListener('registrationError', e => { clearTimeout(t); end(); no(e); })])
-      .then(a => { hs.push(...a); return Push.droid() && P.createChannel ? P.createChannel({ id: 'ndp', name: '옆집얼마 알림', description: '관심단지 실거래 · 관심 청약 · 주요거래 소식', importance: 4 }).catch(() => {}) : null; })   // 안드로이드 알림 종류(채널)
+      .then(a => { hs.push(...a); return Push.droid() && P.createChannel ? P.createChannel({ id: 'ndp', name: '옆집얼마 알림', description: '관심단지 실거래 · 관심 청약 · 주요거래 소식 · 금통위 결과', importance: 4 }).catch(() => {}) : null; })   // 안드로이드 알림 종류(채널)
       .then(() => P.register()).catch(e => { clearTimeout(t); end(); no(e); });
   });
   Push.app = async create => {
-    const P = Push.pn(), v = nGet(), on = v.fav || v.daily || subOf(v);
+    const P = Push.pn(), v = nGet(), on = v.fav || v.daily || subOf(v) || v.rate;
     let tok = ''; try { tok = localStorage.getItem('ndp_apns') || ''; } catch (e) {}
     const post = (path, body) => fetch(PUSH_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const tk = t => Push.droid() ? { fcm: t } : { apns: t };   // 안드로이드는 Firebase 토큰
@@ -521,14 +521,14 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const day = new Date().toDateString(); let td = ''; try { td = localStorage.getItem('ndp_apns_d') || ''; } catch (e) {}
     if (!tok || create || td !== day) { tok = await Push.token(); try { localStorage.setItem('ndp_apns', tok); localStorage.setItem('ndp_apns_d', day); } catch (e) {} }   // 토큰은 바뀔 수 있어 하루 한 번 새로 받음
     let hi = false; try { hi = create && !localStorage.getItem('ndp_apns_hi'); } catch (e) {}
-    const r = await post('/sub', { ...tk(tok), favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, region: v.region || '', rname: v.rname || '', hello: hi });
+    const r = await post('/sub', { ...tk(tok), favOn: !!v.fav, subOn: subOf(v), fav: Fav.get().map(x => x[2]), daily: !!v.daily, rateOn: !!v.rate, region: v.region || '', rname: v.rname || '', hello: hi });
     if (r.ok && hi) try { localStorage.setItem('ndp_apns_hi', '1'); } catch (e) {}
     return r.ok ? 'ok' : 'server';
   };
   Push.perm = async () => { const P = Push.pn(); return P ? (await P.checkPermissions()).receive : ''; };   // 'granted' | 'denied' | 'prompt'
   if (Push.pn()) {   // 알림을 누르면 그 화면으로 · 앱을 열 때마다 토큰·관심단지 갱신
     Push.pn().addListener('pushNotificationActionPerformed', a => { const u = a && a.notification && a.notification.data && a.notification.data.url; location.href = new URL(u || '', location.origin + '/').href; });
-    setTimeout(() => { const v = nGet(); let td = ''; try { td = localStorage.getItem('ndp_apns_d'); } catch (e) {} if ((v.fav || v.daily || subOf(v)) && td !== new Date().toDateString()) Push.sync().catch(() => {}); }, 1500);   // 하루 한 번
+    setTimeout(() => { const v = nGet(); let td = ''; try { td = localStorage.getItem('ndp_apns_d'); } catch (e) {} if ((v.fav || v.daily || subOf(v) || v.rate) && td !== new Date().toDateString()) Push.sync().catch(() => {}); }, 1500);   // 하루 한 번
   }
   window.NDPPush = Push;
   // ---- 인기단지 '실시간 검색': 단지·분양권 페이지를 보면 서버에 1회 기록 (같은 기기·같은 단지는 하루 한 번, 개인 정보 없음)

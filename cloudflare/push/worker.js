@@ -22,6 +22,10 @@ const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt'
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
 const SUB_HOUR = 8;          // 관심 청약 일정 알림 시각 (그날 일정이 있는 단지)
+const RPRE_HOUR = 20;        // 금통위 전날 미리 알림 시각
+const RATE_HOUR = 11;        // 금통위 결정 날: 이 시각부터 한국은행(ECOS) 기준금리를 10분마다 확인 → 결과 알림 (결정 이틀 뒤까지)
+// 금통위 통화정책방향 결정회의 (한국은행 발표 일정 — 해마다 추가 · templates/rate.html MPC 와 같게)
+const MPC = ['20261126', '20270114', '20270225', '20270409', '20270527', '20270715', '20270826', '20271015', '20271125'];
 
 export default {
   async fetch(req, env, ctx) {
@@ -60,11 +64,12 @@ export default {
           favOn: !!b.favOn,
           subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn,   // 관심 청약 (예전 앱·웹은 관심단지 스위치와 같이)
           daily: !!b.daily,
+          rateOn: !!b.rateOn,   // 금통위 결과 (결정 날 · 전날 저녁)
           region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
           rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
           at: Date.now(),
         };
-        if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
+        if (!rec.favOn && !rec.subOn && !rec.daily && !rec.rateOn) { await env.SUBS.delete(await subKey(s.endpoint)); return json({ ok: true, removed: true }); }
         await env.SUBS.put(await subKey(s.endpoint), JSON.stringify(rec));
         return json({ ok: true });
       }
@@ -210,6 +215,11 @@ async function run(env) {
   } catch (e) { return; }
   const today = kstDate();
   if (!st.job) {
+    const rj = await rateJob(env, st, today).catch(() => null);   // 금통위 결과·전날 알림이 먼저 (시간이 중요)
+    if (rj) st.job = rj;
+    else if (st.dirty) { delete st.dirty; await save(env, st); }
+  }
+  if (!st.job) {
     if (data.new && data.date && data.date > (st.favDate || '')) st.job = { type: 'fav', date: data.date, cursor: null, sent: 0 };
     else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 (12.25: 주석이 대입을 덮어 화~토 주요거래·청약 알림이 안 나가던 것 고침)
     else if (kstHour() >= SUB_HOUR && today > (st.subDate || '') && data.subs) st.job = { type: 'sub', date: today, cursor: null, sent: 0 };   // 관심 청약: 일정 당일 아침
@@ -221,20 +231,63 @@ async function run(env) {
   for (const k of list.keys) {
     const rec = JSON.parse(await env.SUBS.get(k.name) || 'null');
     if (!rec) continue;
-    const msg = job.type === 'fav' ? favMsg(rec, data) : job.type === 'sub' ? subMsg(rec, data, job.date) : sumMsg(rec, data);
+    const msg = job.type === 'rate' || job.type === 'rpre' ? rateMsg(rec, st, job.type) : job.type === 'fav' ? favMsg(rec, data) : job.type === 'sub' ? subMsg(rec, data, job.date) : sumMsg(rec, data);
     if (!msg) continue;
     const res = rec.apns ? await sendApns(env, rec, msg, k.name).catch(() => null) : rec.fcm ? await sendFcm(env, rec, msg).catch(() => null) : await sendPush(rec.sub, msg, keys).catch(() => null);
     if (res && (res.status === 404 || res.status === 410)) await env.SUBS.delete(k.name);   // 알림을 끄거나 앱을 지운 기기
     else if (res && res.ok) job.sent++;
   }
   if (list.list_complete) {
-    if (job.type === 'fav') st.favDate = job.date; else if (job.type === 'sub') st.subDate = job.date; else st.sumDate = job.date;
+    if (job.type === 'fav') st.favDate = job.date; else if (job.type === 'sub') st.subDate = job.date; else if (job.type === 'rate') st.rateDate = job.date; else if (job.type === 'rpre') st.rpreDate = job.date; else st.sumDate = job.date;
     st.last = { type: job.type, date: job.date, sent: job.sent, at: Date.now() };
     st.job = null;
   } else job.cursor = list.cursor;
   await save(env, st);
 }
 const save = (env, st) => env.SUBS.put('_state', JSON.stringify(st));
+
+// ───────── 금통위 결과 알림 (한국은행 ECOS 기준금리 · secret ECOS_API_KEY — 주소에 키가 들어가 기록하지 않음) ─────────
+async function ecosBase(env, from, to) {   // [[날짜, 기준금리]] (722Y001 한국은행 기준금리 · 항목 0101000 · 일별)
+  const r = await fetch(`https://ecos.bok.or.kr/api/StatisticSearch/${encodeURIComponent(env.ECOS_API_KEY)}/json/kr/1/5000/722Y001/D/${from}/${to}/0101000`, { cf: { cacheTtl: 0 } });
+  if (!r.ok) return null;
+  const rows = ((await r.json()).StatisticSearch || {}).row || [];
+  return rows.map(x => [String(x.TIME), +x.DATA_VALUE]).filter(x => x[0] && isFinite(x[1]));
+}
+const ymdShift = (d, days) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)) + days * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+async function rateJob(env, st, today) {
+  if (!env.ECOS_API_KEY) return null;
+  const h = kstHour(), tmr = kstDate(1);
+  if (MPC.includes(tmr) && h >= RPRE_HOUR && (st.rpreDate || '') < tmr) {   // 전날 저녁: 지금 금리
+    const rows = await ecosBase(env, ymdShift(today, -40), today);
+    if (!rows || !rows.length) return null;
+    st.rpre = { d: tmr, v: rows[rows.length - 1][1] };
+    return { type: 'rpre', date: tmr, cursor: null, sent: 0 };
+  }
+  const d = MPC.find(x => x <= today && x >= kstDate(-2) && (st.rateDate || '') < x);   // 결정 날 ~ 이틀 뒤
+  if (!d || (today === d && h < RATE_HOUR)) return null;
+  if (st.rateChk && Date.now() - st.rateChk < 9 * 60e3) return null;   // 10분마다 확인
+  st.rateChk = Date.now(); st.dirty = 1;
+  const rows = await ecosBase(env, ymdShift(d, -1100), today);
+  if (!rows) return null;
+  const before = rows.filter(x => x[0] < d), after = rows.filter(x => x[0] >= d);
+  if (!before.length || !after.length) return null;   // 아직 결과가 안 올라옴
+  let lc = null;   // 결정 전 마지막 변경 [날짜, 인상]
+  for (let i = before.length - 1; i > 0; i--) if (before[i][1] !== before[i - 1][1]) { lc = [before[i][0], before[i][1] > before[i - 1][1]]; break; }
+  st.rate = { d, a: before[before.length - 1][1], b: after[0][1], lc, nx: MPC.find(x => x > d) || '' };
+  delete st.dirty;
+  return { type: 'rate', date: d, cursor: null, sent: 0 };
+}
+function rateMsg(rec, st, type) {   // 제목 1줄 + 본문 1줄
+  if (!rec.rateOn) return null;
+  const md = d => `${d.slice(4, 6)}.${d.slice(6)}(${'일월화수목금토'[new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))).getUTCDay()]})`;
+  const p = v => v.toFixed(2) + '%';
+  if (type === 'rpre') { const r = st.rpre; return r && { title: '📅 내일 금통위 · 기준금리 발표', body: `지금 ${p(r.v)} · ${md(r.d)} 오전 10시쯤 발표`, url: 'rate.html', tag: 'rpre-' + r.d }; }
+  const r = st.rate; if (!r) return null;
+  const dl = `${r.d.slice(2, 4)}.${r.d.slice(4, 6)}.${r.d.slice(6)}`, nx = r.nx ? ` · 다음 금통위 ${md(r.nx)}` : '';
+  if (r.a === r.b) return { title: `🏦 기준금리 ${p(r.b)} 동결 (${dl})`, body: (r.lc ? `${r.lc[0].slice(2, 4)}.${r.lc[0].slice(4, 6)} ${r.lc[1] ? '인상' : '인하'} 이후 동결` : '동결') + nx, url: 'rate.html', tag: 'rate-' + r.d };
+  const up = r.b > r.a;
+  return { title: `${up ? '📈' : '📉'} 기준금리 ${Math.abs(r.b - r.a).toFixed(2)}%p ${up ? '인상' : '인하'} (${dl})`, body: `${p(r.a)} → ${p(r.b)}` + nx, url: 'rate.html', tag: 'rate-' + r.d };
+}
 
 function favMsg(rec, data) {   // 관심단지 알림: 매매만 — 여러 단지면 단지마다 대표 매매 한 줄(최대 3줄), 한 단지면 그 단지 매매 최대 3줄
   if (!rec.favOn || !rec.fav || !rec.fav.length) return null;
@@ -390,15 +443,15 @@ async function subApns(env, b) {   // 앱이 알림 설정을 저장 (POST /sub 
   const rec = {
     apns: tok, sb: old ? !!old.sb : false,
     fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
-    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily,
+    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily, rateOn: !!b.rateOn,
     region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
     rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
     at: Date.now(), ...(old && old.hi ? { hi: 1 } : {}),
   };
-  if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
+  if (!rec.favOn && !rec.subOn && !rec.daily && !rec.rateOn) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
   await env.SUBS.put(kvKey, JSON.stringify(rec));
   if ((b.hello || !rec.hi) && apnsOn(env)) {   // 처음 켰을 때 확인 알림 1회 (실제로 보내진 뒤에야 hi 로 기억)
-    const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
+    const r = await sendApns(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : '', rec.rateOn ? '금통위 결과' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }, kvKey).catch(() => null);
     if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
     return { ok: true, push: r ? r.status : 0 };
   }
@@ -450,15 +503,15 @@ async function subFcm(env, b) {   // 안드로이드 앱이 알림 설정을 저
   const rec = {
     fcm: tok,
     fav: Array.isArray(b.fav) ? b.fav.filter(p => typeof p === 'string' && p.length < 120).slice(0, 200) : [],
-    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily,
+    favOn: !!b.favOn, subOn: b.subOn === undefined ? !!b.favOn : !!b.subOn, daily: !!b.daily, rateOn: !!b.rateOn,
     region: typeof b.region === 'string' ? b.region.slice(0, 120) : '',
     rname: typeof b.rname === 'string' ? b.rname.slice(0, 40) : '',
     at: Date.now(), ...(old && old.hi ? { hi: 1 } : {}),
   };
-  if (!rec.favOn && !rec.subOn && !rec.daily) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
+  if (!rec.favOn && !rec.subOn && !rec.daily && !rec.rateOn) { await env.SUBS.delete(kvKey); return { ok: true, removed: true }; }
   await env.SUBS.put(kvKey, JSON.stringify(rec));
   if ((b.hello || !rec.hi) && fcmOn(env)) {   // 처음 켰을 때 확인 알림 1회
-    const r = await sendFcm(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }).catch(() => null);
+    const r = await sendFcm(env, rec, { title: '🔔 옆집얼마 알림이 켜졌어요', body: [rec.favOn ? '관심단지 실거래' : '', rec.subOn ? '관심 청약' : '', rec.daily ? '주요거래' : '', rec.rateOn ? '금통위 결과' : ''].filter(Boolean).join(' · ') + ' 소식을 알려드릴게요', url: '', tag: 'hello' }).catch(() => null);
     if (r && r.ok) { rec.hi = 1; await env.SUBS.put(kvKey, JSON.stringify(rec)); }
     return { ok: true, push: r ? r.status : 0 };
   }
