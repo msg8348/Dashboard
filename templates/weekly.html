@@ -63,6 +63,7 @@
   .mg .t b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;letter-spacing:-.5px}.mg .t span{font-size:14px;font-weight:900;letter-spacing:-.4px}
   .mg .t.h b{font-size:15px;font-weight:900}.mg .t.h span{font-size:15px}
   @media(max-width:520px){.maps{grid-template-columns:1fr}.two{grid-template-columns:minmax(0,1fr)}.ch .tt{font-size:18px}.ch .brand-tx small{display:none}.ch .brand-ic{width:32px;height:24px}.ch .brand-tx b{font-size:16px}}
+  .acts{display:flex!important;justify-content:flex-end;margin-top:10px!important}.acts #saveBtn{display:none!important}.acts .btn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.acts .btn svg{width:14px;height:14px;flex:none}html.dk .acts .btn{background:#1b2230;color:#e9edf3;border-color:#3a4456}   /* 공유하기·저장하기 큰 버튼 둘 → 오른쪽 작은 '공유' 하나 (12.29 · 최고가와 같은 모양) */
 </style>
 </head>
 <body><div class="wrap">
@@ -70,7 +71,7 @@
 <div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">오른·내린 곳</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
 <div class="rbh" id="rbh"><button id="rb" aria-label="시군구를 볼 시도"></button><select id="sido" aria-label="시군구를 볼 시도"></select></div>
 <div class="card" id="card"><div class="empty">불러오는 중…</div></div>
-<div class="acts"><button class="btn" id="shareBtn" type="button">공유하기</button><button class="btn" id="saveBtn" type="button">저장하기</button></div>
+<div class="acts"><button class="btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" aria-hidden="true"></button></div>
 </div>
 <script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
@@ -203,17 +204,16 @@ async function makeImage() {
 }
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function act(kind) {
-  const btns = [...document.querySelectorAll('.acts .btn')], lb = btns.map(b => b.textContent);
+  const btns = [...document.querySelectorAll('.acts .btn')], lb = btns.map(b => b.innerHTML);
   btns.forEach(b => { b.disabled = true; }); (kind === 'share' ? btns[0] : btns[1]).textContent = '준비 중…';
   try {
     const f = await makeImage();
     ndEv('weekly');
     const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); };
     if (kind === 'share' && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
-    else if (kind === 'share' && navigator.share) await navigator.share({ title: document.title, url: location.href }).catch(() => {});
     else dl();
   } catch (e) { alert('이미지를 만들지 못했어요'); }
-  btns.forEach((b, i) => { b.disabled = false; b.textContent = lb[i]; });
+  btns.forEach((b, i) => { b.disabled = false; b.innerHTML = lb[i]; });
 }
 document.getElementById('shareBtn').onclick = () => act('share');
 document.getElementById('saveBtn').onclick = () => act('save');

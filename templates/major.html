@@ -78,13 +78,14 @@
   html.pw .pwx{height:40px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
   html.pw #out{position:static;left:0;width:900px}
   html.pw .sels select,html.pw .det,html.pw .pwx{height:34px;font-size:13px}html.pw .det svg{width:14px;height:14px}   /* PC: 다른 화면 버튼(지도 필터 등) 크기에 맞춤 */
+  .acts{display:flex!important;justify-content:flex-end;margin-top:10px!important}.acts #saveBtn{display:none!important}.acts .btn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.acts .btn svg{width:14px;height:14px;flex:none}html.dk .acts .btn{background:#1b2230;color:#e9edf3;border-color:#3a4456}   /* 공유하기·저장하기 큰 버튼 둘 → 오른쪽 작은 '공유' 하나 (12.29 · 최고가와 같은 모양) */
 </style>
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">주요거래</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 <div class="sels"><select id="sido" aria-label="시도">{% for s in sidos %}<option value="{{ s[1] }}">{{ s[0] }}</option>{% endfor %}</select><a class="det" id="det" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="4.5" width="14" height="6" rx="1.6"/><rect x="5" y="13.5" width="14" height="6" rx="1.6"/></svg>상세내역 ›</a></div>
 <div class="shot" id="shot"><div class="empty">불러오는 중…</div></div>
-<div class="acts"><button class="btn" id="shareBtn" type="button" disabled>공유하기</button><button class="btn" id="saveBtn" type="button" disabled>저장하기</button></div>
+<div class="acts"><button class="btn" id="shareBtn" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" disabled aria-hidden="true"></button></div>
 <div class="sheet" id="out" aria-hidden="true"></div>
 </div>
 <script>
@@ -203,7 +204,6 @@ document.getElementById('shareBtn').onclick = async () => {   // 공유하기: �
   ndEv('major');
   try {
     if (navigator.canShare && navigator.canShare({ files: [FILE] })) await navigator.share({ files: [FILE] });
-    else if (navigator.share) await navigator.share({ title: document.title, url: location.href });
     else download();
   } catch (e) {}
 };
