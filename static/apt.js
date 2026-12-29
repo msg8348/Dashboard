@@ -378,7 +378,8 @@ async function capSummary(part) {
       c.style.width = '400px'; c.style.padding = '16px';
       const br = doc.querySelector('.topbar .brand');
       if (br) { const b = br.cloneNode(true); b.classList.add('cap-brand'); c.insertBefore(b, c.firstChild); capLogo(b); }
-      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');   // 중학교 진학실적 아래 작은 안내도 뺌 (12.29)
+      c.querySelectorAll('.aside, .pshr, .favs, #mid .note').forEach(x => x.style.display = 'none');
+      c.querySelectorAll('.card').forEach(x => x.style.marginBottom = '8px');   // 큰 흰 카드 사이 간격 8px 로 통일 (맨 위 카드만 12px 이던 것 · 12.29)   // 중학교 진학실적 아래 작은 안내도 뺌 (12.29)
       siteMark(doc, c);
     }
   });
@@ -405,11 +406,13 @@ async function shareSummary(btn) {
   finally { btn.disabled = false; btn.innerHTML = label; }
 }
 
-function capLogo(b) {   // 저장 이미지 로고: 75% 크기 · 오른쪽 끝 (12.29)
-  Object.assign(b.style, { display: 'flex', width: 'max-content', margin: '0 2px 10px auto', gap: '8px' });
-  const i = b.querySelector('.brand-ic'); if (i) { i.setAttribute('width', '32'); i.setAttribute('height', '23'); Object.assign(i.style, { width: '32px', height: '23px' }); }
-  const t = b.querySelector('.brand-tx b'); if (t) t.style.fontSize = '16px';
-  const s = b.querySelector('.brand-tx small'); if (s) Object.assign(s.style, { fontSize: '8px', marginTop: '3px' });
+function capLogo(b) {   // 저장 이미지 로고: 한 줄 (집 기호 + 옆집얼마 | nextdoorprice.com) · 오른쪽 끝 · 카드 바로 위 (12.29)
+  Object.assign(b.style, { display: 'flex', alignItems: 'center', width: 'max-content', margin: '0 0 6px auto', gap: '5px', lineHeight: '1' });
+  const i = b.querySelector('.brand-ic'); if (i) { i.setAttribute('width', '22'); i.setAttribute('height', '16'); Object.assign(i.style, { width: '22px', height: '16px' }); }
+  const tx = b.querySelector('.brand-tx'); if (tx) Object.assign(tx.style, { flexDirection: 'row', alignItems: 'center', gap: '5px', lineHeight: '1' });
+  const t = b.querySelector('.brand-tx b'); if (t) Object.assign(t.style, { fontSize: '13px', letterSpacing: '-.3px' });
+  const s = b.querySelector('.brand-tx small');
+  if (s) { s.textContent = 'nextdoorprice.com'; Object.assign(s.style, { fontSize: '11px', fontWeight: '600', color: '#8a94a3', letterSpacing: '.2px', margin: '0', paddingLeft: '7px', borderLeft: '1px solid #c9d0da', lineHeight: '10px' }); }
 }
 
 function siteMark(doc, el) {   // 저장 이미지 맨 아래 가운데 작은 회색 주소
