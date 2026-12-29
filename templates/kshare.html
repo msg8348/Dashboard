@@ -739,7 +739,7 @@ function locS(r) {   // 초등학교·역 + 시도 매매가 순위 (단지 페�
   return out.length ? ' ' + out.join(' ') : '';
 }
 function pcS(r) {   // 분양권 손바뀜 문장 (카드 아래 줄과 같은 숫자) (12.23)
-  return r.k === 'pre' && r.sup && r.pc ? ` ${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} 분양 ${r.sup.toLocaleString()}세대 중 ${HL(`${r.pc.toLocaleString()}건(${Math.round(r.pc / r.sup * 100)}%)`)}이 손바뀜됐습니다.` : '';
+  return r.k === 'pre' && r.sup && r.pc ? ` ${r.ty === '기타' ? Math.round(r.a) + '㎡' : r.ty} 분양 ${r.sup.toLocaleString()}세대 중 ${HL(`${r.pc.toLocaleString()}회(${Math.round(r.pc / r.sup * 100)}%)`)} 손바뀜됐습니다.` : '';
 }
 function cmt1a(r) {   // 1건짜리 글 카드 밑 설명 — 문장형 '가. 차분한 설명형' (12.23): 층·타입·가격 → 신고가 / 전고점 대비
   const ty = r.ty === '84타입' || r.ty === '59타입' ? (r.tl ? `${r.tl}타입` : r.ty) : r.py ? `${r.py}평` : `${Math.round(r.a)}㎡`, fl = tFl(r.f);   // 층만 (저층·중층·고층은 빼기로 · 12.24)
