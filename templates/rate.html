@@ -326,5 +326,13 @@ document.getElementById('saveBtn').onclick = async () => {
 </div>
 <script src="search.js?v={{ today }}{{ AV }}"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "abacec54a0cc4c2a9c18d8b390e67068"}'></script><!-- End Cloudflare Web Analytics -->
+<style>.shin{display:flex!important;width:max-content!important;margin:10px 0 0 auto!important;align-items:center;gap:5px;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1.2!important;color:#17202c!important;background:#fff!important;border:1.5px solid #c9d0da!important;border-radius:10px!important;padding:5px 11px!important;cursor:pointer;box-shadow:none!important}.shin svg{width:14px!important;height:14px!important;flex:none}.shin:disabled{opacity:.55}html.dk .shin{background:#1b2230!important;color:#e9edf3!important;border-color:#3a4456!important}.acts{margin:0!important}.svw:not(:has(*)){display:none!important}</style>
+<script>(function () {   // 공유 버튼: 지금 보이는 마지막 흰 카드 안 오른쪽 아래 · 이미지 저장 땐 빼고 찍음 (data-html2canvas-ignore → 아래 길이도 줄어듦 · 12.29)
+  const SEL = "#cap .sec:not(.al)", B = "#saveBtn";
+  let q = 0, k = null;   // k: 카드가 다시 그려져(innerHTML) 떨어져 나가도 같은 버튼을 다시 붙임
+  const go = () => { q = 0; const b = document.querySelector(B) || k; if (!b) return; k = b; b.setAttribute('data-html2canvas-ignore', ''); b.classList.add('shin');
+    const c = [...document.querySelectorAll(SEL)].filter(e => e.offsetParent !== null).pop(); if (c && b.parentElement !== c) c.appendChild(b); };
+  go(); new MutationObserver(() => { if (!q) q = requestAnimationFrame(go); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+})();</script>
 </body>
 </html>
