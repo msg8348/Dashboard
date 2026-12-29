@@ -35,9 +35,9 @@ function tCard(r, i) {
   return `<div class="tcard ${r.up ? 'hi' : ''}" data-i="${i}"${r.h && APTB ? ` data-h="${r.h}"` : ''}${r.a ? ` data-a="${Math.floor(r.a)}"` : ''}>
     <div class="c1"><span class="ty ${tc}">${tl}</span><span class="nm">${r.n}</span>${badge}</div>
     <div class="c2">${meta}</div>
-    <div class="c3"><div class="price"><span class="kl ${kl[0]}">${kl[1]}</span><span class="v">${price}</span></div><button class="tshare" type="button" aria-label="공유" onclick="shareCard(this)">${SHARE_I}공유</button></div>
+    <div class="c3"><div class="price"><span class="kl ${kl[0]}">${kl[1]}</span><span class="v">${price}</span></div></div>
     <div class="c4"><span class="spec"><span class="kl ghost" aria-hidden="true">${kl[1]}</span>${r.tl || r.a.toFixed(2) + '㎡'}<i>·</i>${r.py}평<i>·</i>${tFl(r.f)}</span><span class="dt">${tDt(r.dt)} 계약</span></div>
-    <div class="c5"><span class="ft">${foot}</span><span class="logo-slot">${GLOGO}옆집얼마</span></div></div>`;
+    <div class="c5"><span class="ft">${foot}</span><button class="tshare" type="button" aria-label="공유" onclick="shareCard(this)">${SHARE_I}공유</button><span class="logo-slot">${GLOGO}옆집얼마</span></div></div>`;
 }
 async function shareCard(btn) {   // 카드 1장 이미지 — 실거래 탭·관심단지 공통
   const label = btn.innerHTML;
@@ -65,7 +65,7 @@ async function cardFile(el) {   // 카드 1장 → PNG 파일. 카드 테두리�
         c.style.width = '390px';
         c.style.borderRadius = '20px';   // 카톡 사진 모서리 (아이폰 기준 이미지 폭의 약 5.3%)
         c.style.borderWidth = c.classList.contains('hi') ? '3px' : '2px';   // 신고가 빨간 테두리는 조금 더 굵게
-        c.querySelector('.tshare').style.visibility = 'hidden';
+        c.querySelector('.tshare').style.display = 'none';
         const nm = c.querySelector('.nm');
         if (nm) nm.style.fontSize = '18.9px';   // 저장 이미지만 단지명 5% 크게 (화면 18px)
         // 저장 이미지만 줄마다 키움: 84·단지명·전고점 108% · 둘째 줄 107% · 매매·금액·타입·평·층 112% · 계약일 107%(전세가 줄과 같게) · 전세가 줄 107%
