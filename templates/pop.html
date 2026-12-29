@@ -86,6 +86,20 @@
   .hero{padding:13px 15px}.hero .n{font-size:20px;margin:6px 0 2px}.hero .t,.hero .s,.hero .e{font-size:12px}.hero .c b{font-size:34px}.hero .c small{font-size:12.5px}
   .cd{padding:10px 12px}.cd .n{font-size:13.5px}.cd .s{font-size:11px}.cd .c{font-size:21px;margin-top:5px}
   .fl{padding:7px 12px;margin-bottom:5px;border-radius:11px}.fl .n{font-size:13.5px}.fl .rk2{font-size:13.5px}.fl .v{font-size:14.5px}.lh{font-size:12.5px}.note{font-size:10.5px}
+  /* 많이 산 단지: 시상대 (1~3위) · 4위부터 한 장 리스트 (12.29) */
+  .cards.pod{display:flex;align-items:flex-end;gap:8px;margin:2px 0 12px}
+  .pd{flex:1;min-width:0;text-align:center;display:block;color:inherit;text-decoration:none}
+  .pd .pn{font-size:13px;font-weight:800;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+  .pd .ps{font-size:11px;color:var(--muted);font-weight:600;margin:2px 0 6px}
+  .pd .pb{border-radius:14px 14px 4px 4px;color:#fff;padding:11px 4px 0;background:#5f7fe0;height:118px}.pd.p1 .pb{background:#2f46c4;height:158px}.pd.p3 .pb{background:#8aa2ec;height:98px}
+  .pd .pr{font-size:12px;font-weight:900;opacity:.9}.pd .pc b{font-size:25px;font-weight:900;letter-spacing:-.5px;line-height:1.1}.pd .pc small{font-size:12px;font-weight:800}
+  .pd .pg{display:inline-block;margin-top:6px;font-size:11px;font-weight:800;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 7px;line-height:1.35;max-width:100%;word-break:keep-all}.pd.p1{flex:1.15}   /* 배지: 좁으면 '세대,' 뒤에서 두 줄 */
+  @media(max-width:374px){.pd .pg{font-size:10.5px;padding:2px 5px}.pd .pc b{font-size:22px}}
+  .flc{background:#fff;border:1px solid #e3e8ee;border-radius:16px;overflow:hidden}
+  .flc .fl{border:0;border-radius:0;margin:0;border-top:1px solid #eef1f4;padding:9px 14px}.flc .fl:first-child{border-top:0}
+  .flc .fl .n{font-size:14px}.flc .fl .n small{font-size:11.5px}
+  .flc .fl .v{text-align:right;font-size:15.5px;line-height:1.2}.flc .fl .v .rt2{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:var(--ink-2);white-space:nowrap}.flc .fl .v .rt2 i{font-style:normal}.flc .fl .v .rt2 i.hi{color:#e0472c}
+  html.dk .pd .pn{color:#f2f5fa}html.dk .flc{background:#1a2130 !important;border-color:#2c3547 !important}html.dk .flc .fl{border-top-color:#2c3547 !important;background:transparent !important}html.dk .flc .fl .v .rt2{color:#aab3c0}html.dk .flc .fl .v .rt2 i.hi{color:#ff8a70}
 </style>
 </head>
 <body><div class="wrap">
@@ -131,6 +145,28 @@ function board(items, title, max) {
   if (more.length) h += more.map((r, j) => tag(r.href, 'fl', `${max ? `<span class="fill" style="width:calc((100% - var(--vw, 0px)) * ${(r.n / max).toFixed(3)})"></span>` : ''}<span class="rk2">${j + 4}</span><span class="n${r.s2 ? ' n2' : ''}"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc(r.s2 || r.l2)}</small></span><span class="v">${r.val}</span>`)).join('');
   return h;
 }
+// 많이 산 단지 (12.29 C-1안): 1~3위 시상대 · 4위부터 한 장 리스트 (구·입주 연월 / 세대수, 거래 비율)
+const NEWTOWN = ['에코델타시티'];   // 긴 단지명은 신도시 이름 뒤에서 줄바꿈 (docs/TODO.md 화면 규칙)
+function nbr(t) {   // 긴 이름 줄바꿈: ① 신도시 이름 뒤 ② 가운데에 가까운 띄어쓰기 ③ 글자 단위(CSS)
+  if (t.length <= 8) return esc(t);
+  for (const w of NEWTOWN) { const i = t.indexOf(w); if (i >= 0 && i + w.length < t.length) return esc(t.slice(0, i + w.length)) + '<br>' + esc(t.slice(i + w.length).trim()); }
+  const sp = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0);
+  if (!sp.length) return esc(t);
+  const k = sp.reduce((a, b) => Math.abs(b - t.length / 2) < Math.abs(a - t.length / 2) ? b : a);
+  return esc(t.slice(0, k)) + '<br>' + esc(t.slice(k + 1));
+}
+const ym = (yr, pre) => { const y = String(yr || ''); return !yr ? '' : y.length >= 6 ? `${y.slice(2, 4)}.${y.slice(4, 6)}${pre ? ' 예정' : ''}` : `${y.slice(2)}년${pre ? ' 예정' : ''}`; };
+function podium(items) {
+  if (!items.length) return '';
+  const top = items.slice(0, 3), ord = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
+  let h = '<div class="cards pod">' + ord.map(i => { const r = top[i];
+    return tag(r.href, `pd p${i + 1}`, `<div class="pn">${nbr(r.name)}</div><div class="ps">${esc([r.l2, r.pre ? '분양권' : ''].filter(Boolean).join(' · '))}</div>`
+      + `<div class="pb"><div class="pr">${i + 1}위</div><div class="pc"><b>${r.n}</b><small>건</small></div>${r.hh ? `<div class="pg">${(+r.hh).toLocaleString()}세대${r.rt ? ', ' + r.rt + '%' : ''}</div>` : ''}</div>`); }).join('') + '</div>';
+  const more = items.slice(3);
+  if (more.length) h += '<div class="flc">' + more.map((r, j) => tag(r.href, 'fl', `<span class="rk2">${j + 4}</span><span class="n n2"><span>${esc(r.name)}</span>${pt(r.pre)}<small>${esc([r.l2, ym(r.yr, r.pre)].filter(Boolean).join(' · '))}</small></span>`
+    + `<span class="v"><b>${r.n}</b><small>건</small>${r.hh ? `<em class="rt2">${(+r.hh).toLocaleString()}세대${r.rt ? `, <i class="${+r.rt >= 20 ? 'hi' : ''}">${r.rt}%</i>` : ''}</em>` : ''}</span>`)).join('') + '</div>';
+  return h;
+}
 function fitFill() {   // 막대가 오른쪽 건수·비율 칸을 넘지 않게: 가장 긴 값 칸 + 여백만큼 비움
   const vs = [...document.querySelectorAll('.fl .v')]; if (!vs.length) return;
   const w = Math.max(...vs.map(v => v.getBoundingClientRect().width));
@@ -170,9 +206,8 @@ async function render() {
   if (S.t === 'buy') {
     const rs = ((d.r[per[0]] || {})[S.g] || []).slice(0, TOPN()), xs = ((d.x || {})[per[0]] || {})[S.g] || [];
     const place = S.g || sel.options[sel.selectedIndex].text;
-    list.innerHTML = rs.length ? board(rs.map(([k, n], i) => { const m = d.m[k] || [k, '', '', 0, 0, 0];
-      return { href: k.endsWith('.html') ? k : '', name: m[0], sub: sub(m[0], m[1], m[2], m[3], m[4], m[5]), l2: S.g ? m[2] : m[1], pre: m[5], n, x: xs[i], val: `<b>${n}</b><small>건</small>` + (m[4] && per[0] !== 'lm' ? `<small class="rt">${(n / m[4] * 100).toFixed(1)}%</small>` : '') }; }),   // 세대수 대비 거래 비율 (연도 기준만: 올해·작년·연도 선택)
-      `${place} · ${per[1]} 거래 1위`, rs[0][1])
+    list.innerHTML = rs.length ? podium(rs.map(([k, n]) => { const m = d.m[k] || [k, '', '', 0, 0, 0];   // 세대수 대비 거래 비율은 연도 기준만 (올해·작년·연도 선택)
+      return { href: k.endsWith('.html') ? k : '', name: m[0], l2: S.g ? m[2] : m[1], pre: m[5], yr: m[3], hh: m[4], n, rt: m[4] && per[0] !== 'lm' ? (n / m[4] * 100).toFixed(1) : '' }; }))
       : '<div class="sec"><div class="empty" style="border:0">이 기간에 거래가 없어요</div></div>';
     note.textContent = `국토부 실거래 · 계약일 기준 (${range})${per[0] !== 'lm' ? ' · %는 세대수 대비 거래 비율' : ''}`;
     fitFill();
