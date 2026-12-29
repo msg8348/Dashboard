@@ -475,6 +475,10 @@ def hi_build(sd, sdir, sdb, cinfo, l2_of, l2_name):
             for x in a["t"]:
                 if str(x[0])[:6] < oldest:
                     put(k, m, kind, x[0], x[1], x[2], x[4])
+    for k, m in meta.items():   # 단지 페이지가 있으면 페이지와 같은 이름 (12.29)
+        dn = CX.PAGE_DN.get(k.replace("/apt/", "/").removesuffix(".html")) if k.endswith(".html") else None
+        if dn:
+            m[0] = dn
     base = os.path.join(SITE, "hi", sdir)
     os.makedirs(base, exist_ok=True)
     years = sorted({kk[0] for kk in best})
@@ -559,7 +563,8 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
             continue
         hh = sum(it.pop("hhs").values())
         pk = it["h"].replace("/apt/", "/").removesuffix(".html") if it["h"] else ""
-        hh = CX.PAGE_HH.get(pk) or hh   # 단지 페이지가 있으면 페이지와 같은 세대수(K-apt 지번 기준)
+        hh = CX.PAGE_HH.get(pk) or hh
+        it["name"] = CX.PAGE_DN.get(pk) or it["name"]   # 단지 페이지와 같은 이름 (12.29)   # 단지 페이지가 있으면 페이지와 같은 세대수(K-apt 지번 기준)
         it.pop("hp")
         if hh < min_hh:
             continue
@@ -721,7 +726,7 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
              f"{sdir}/apt/{t['s']}.html" if t.get("s") and t["s"] in D.APT_PAGES else f"{t['n']}|{l2}")
         yr = int(ap[:4]) if ap and ap[:4].isdigit() else (int(t["by"]) if str(t.get("by", "")).isdigit() else 0)
         if k not in meta:
-            meta[k] = [D.APT_ALIAS.get(t.get("s"), (0, t["n"]))[1], l2, t.get("u", ""), yr, hh or 0, 0]
+            meta[k] = [CX.PAGE_DN.get(k.replace("/apt/", "/").removesuffix(".html")) or D.APT_ALIAS.get(t.get("s"), (0, t["n"]))[1], l2, t.get("u", ""), yr, hh or 0, 0]   # 단지 페이지 이름 (12.29)
         rows.append((k, l2, str(t.get("dt", "")), t.get("p") or 0, t.get("a") or 0))
     oldest = min((r[2][:6] for r in rows), default="999999")
     pth = os.path.join(HIST, f"{sd['key']}.json.gz")   # 과거 매매 (최근 13개월 창 이전) — 작년·연도 선택용

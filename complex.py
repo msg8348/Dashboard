@@ -785,6 +785,7 @@ def near_at(skey, x, y, types=("59", "84"), me=None):
 PAGE_X = {}   # 단지 페이지 순위·초등학교·역 {"시도/단지번호": {rk, sc, st}} — 카페 글 (12.24)
 PAGE_MF = {}   # 단지 페이지 최고층수 {"시도/단지번호": 층} — 카페 글 저층·중층·고층 (12.24)
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
+PAGE_DN = {}   # 단지 페이지 이름 {"시도/단지번호": 화면 이름} — 최고가·인기단지·거래활발도 목록도 같은 이름으로 (12.29 대연SKVIEWHills → 대연SK뷰힐스)
 PAGE_HH = {}   # 단지 페이지 세대수 {"시도/단지번호": 세대수} — 거래활발도 단지별이 같은 세대수를 쓰도록
 
 
@@ -1236,6 +1237,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         for sn, _ in ((pcache.get(k) or {}).get("as") or []):
             SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([dn, f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
+        PAGE_DN[f"{sdir}/{k}"] = dn
         gc = pcache.get(k) or {}
         if gc.get("x") and a["s"]:
             t0 = a["s"][0]
