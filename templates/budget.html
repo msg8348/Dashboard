@@ -121,7 +121,7 @@
   .regb{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 4px;background:#fff4f1;border:1px solid #f6d3ca;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#7a3b2e}.regb b{color:#c2410c;font-weight:800}
   .sub{font-size:14px;font-weight:800;margin:12px 4px 6px;color:var(--ink-2)}
   .subr{display:flex;align-items:center;justify-content:space-between;gap:8px}.subr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:4px}
-  .shb{flex:none;display:grid;place-items:center;width:44px;height:28px;border-radius:999px;border:1px solid #dcd3fb;background:#fff;color:var(--vio2);cursor:pointer;box-shadow:0 2px 6px rgba(90,70,230,.12)}.shb svg{width:16px;height:16px}.shb:disabled{opacity:.5}
+  .shb{flex:none;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.shb svg{width:14px;height:14px}.shb:disabled{opacity:.5}
   .rc{display:block;background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:13px 14px 11px;margin-bottom:8px}
   .rc .t{display:flex;align-items:center;gap:8px}.rc .rk{width:24px;height:24px;border-radius:50%;background:var(--vio);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;flex:none}
   .rc .t b{font-size:16.5px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -670,7 +670,7 @@ async function recommend(go) {
       <div class="stat"><div>분석한 단지<b>${nA.toLocaleString()}곳</b></div><div>예산 안<b>${nB.toLocaleString()}곳</b></div><div>추천<b>${Math.min(3, ok.length)}곳</b></div></div></div>`
     + (ok.length ? `<details class="pxq"><summary><i>i</i>예상가는 어떻게 계산하나요?<em>⌄</em></summary><div>· <b>같은 평형 최근 실거래 평균</b>이에요 (국토부 실거래)<br>· 최근 1개월에 3건 이상이면 1개월 평균, 적으면 2·3개월로 넓혀요 (최대 6개월)<br>· 취득세·중개수수료·등기비는 집값으로 따로 계산해 더해요</div></details>` : '')   // 예상가 기준 (12.27 시안 A)
     + (ok.length ? ok.slice(0, 3).map((x, i) => card(x, i + 1)).join('') : '<div class="sec"><div class="empty">예산 안에 맞는 거래가 없어요<br>다른 지역·평형을 골라 보세요</div></div>')
-    + (ok.length ? `<div class="sub subr"><span>${over.length ? '조금만 더 보태면 <small>최대 +5천만원</small>' : ''}</span><button type="button" class="shb" id="aiShare" aria-label="추천 결과 이미지 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div>` : '')
+    + (ok.length ? `<div class="sub subr"><span>${over.length ? '조금만 더 보태면 <small>최대 +5천만원</small>' : ''}</span><button type="button" class="shb" id="aiShare" aria-label="추천 결과 이미지 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>공유</button></div>` : '')
     + over.map(x => card(x, '+')).join('') + ban;
   SHF = null;   // 공유 이미지는 새 결과로 다시 만듦
   if (!anim) { out.innerHTML = html; if (RET && !RET.done) { RET.done = 1; requestAnimationFrame(() => window.scrollTo(0, RET.y)); } return; }

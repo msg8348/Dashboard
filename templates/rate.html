@@ -54,7 +54,7 @@
   .in input{font:inherit;font-size:16px;font-weight:800;color:#17202c;background:rgba(255,255,255,.96);border:0;border-radius:10px;padding:8px 10px;width:100%;min-width:0}
   .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;padding:9px 0;border-top:1px solid #f0f2f5}.row:first-of-type{border-top:0}.row b{font-size:17px}
   .svw{display:flex;justify-content:flex-end;margin:0 0 10px}
-  .svb{width:46px;height:40px;border-radius:12px;border:1.5px solid #cfd6de;background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.svb svg{width:20px;height:20px}.svb:disabled{opacity:.5}
+  .svb{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.svb svg{width:14px;height:14px}.svb:disabled{opacity:.5}
   .note{font-size:11px;color:var(--muted);text-align:right;padding:4px 2px}
   .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
   .scr-hide{display:none}
@@ -88,7 +88,7 @@
     <div class="row"><span id="ld1"></span><b class="dn" id="ld"></b></div>
     <div class="row"><span id="lt1"></span><b id="lt" style="color:var(--ink-2)"></b></div></div>
 </div>
-<div class="svw" id="svw"><button class="svb" id="saveBtn" type="button" aria-label="이미지로 저장·공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button></div>
+<div class="svw" id="svw"><button class="svb" id="saveBtn" type="button" aria-label="이미지로 저장·공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>공유</button></div>
 </div>
 <div class="note">출처: 한국은행 경제통계시스템(ECOS) · 주담대 평균 = 예금은행 신규취급액 가중평균 · 미국 = 연준 목표금리 범위(월별) 상단 · {{ rate.date[2:4] }}.{{ rate.date[4:6] }}.{{ rate.date[6:] }} 갱신</div>
 <div class="toast" id="toast"></div>
