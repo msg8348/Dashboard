@@ -177,7 +177,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   })();
   if (D.gen) {   // 분양 세대 대비 분양권 거래(손바뀜) — 입주권(t[7]) 빼고 (거래 활발도는 둘 다)
     const n = T.filter(t => !t[7]).length, pct = Math.round(n / D.gen * 100);
-    $('turn').innerHTML = `<span>분양 <b>${D.gen.toLocaleString()}</b>세대 중 <b>${n.toLocaleString()}</b>건 거래 · <b class="tg">손바뀜 ${pct}%</b></span>`;
+    $('turn').innerHTML = `<span>분양 <b>${D.gen.toLocaleString()}</b>세대 · <b>${n.toLocaleString()}</b>회 <b class="tg">손바뀜 (${pct}%)</b></span>`   // 횟수(회) — 같은 집 여러 번 거래 포함 (12.29);
   } else $('turn').remove();
   const nm = document.querySelector('.nmap[data-lat]');   // 네이버지도 앱: 단지 위치 핀
   if (nm && /Android/i.test(navigator.userAgent))   // 아이폰은 https 링크 그대로 (묻는 창 없이 네이버지도 앱이 열림)
