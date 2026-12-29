@@ -1090,7 +1090,7 @@ def main():
     bud_sidos = []   # 나의 예산
     sub_sidos = []   # 청약단지
     # 알림 서버(cloudflare/push)가 읽는 오늘의 알림 재료: 관심단지별 신규 거래 문구, 지역별 요약 숫자
-    push = {"date": now.strftime("%Y%m%d"), "new": not fallback, "apts": {}, "regions": {}}
+    push = {"date": now.strftime("%Y%m%d"), "built": datetime.now(D.KST).strftime("%Y%m%d"), "new": not fallback, "apts": {}, "regions": {}}
 
     def pwon(p):   # 알림용 금액: 1억 이상은 소수 둘째 자리까지 (백만 단위 반올림) → '11.26억' / '7.8억' / '21억', 1억 미만은 '9,500만'
         if p < 10000:

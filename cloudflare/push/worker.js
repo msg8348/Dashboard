@@ -21,6 +21,8 @@ const dwBin = s => { const i = DW_BINS.findIndex(x => s < x); return i < 0 ? DW_
 const EV_PAGES = ['report', 'major', 'hi', 'weekly', 'act', 'card', 'fav', 'apt', 'pre', 'rate'];   // 이미지 저장 버튼이 있는 화면
 const BATCH = 15;            // 한 번 실행에 보내는 기기 수 (무료 요금제 CPU 한도 고려)
 const SUMMARY_HOUR = 7;      // 한국시간 아침 요약 시각
+const SUMMARY_LATE = 10;     // 이 시각까지 오늘 배포가 안 끝나면 '반영이 늦어지고 있어요' 로 보냄
+const built = data => String(data.built || data.date || '');   // push.json 을 만든 날 (예전 파일엔 built 가 없어 date 로)
 const SUB_HOUR = 8;          // 관심 청약 일정 알림 시각 (그날 일정이 있는 단지)
 const RPRE_HOUR = 20;        // 금통위 전날 미리 알림 시각
 const RATE_HOUR = 11;        // 금통위 결정 날: 이 시각부터 한국은행(ECOS) 기준금리를 10분마다 확인 → 결과 알림 (결정 이틀 뒤까지)
@@ -221,7 +223,7 @@ async function run(env) {
   }
   if (!st.job) {
     if (data.new && data.date && data.date > (st.favDate || '')) st.job = { type: 'fav', date: data.date, cursor: null, sent: 0 };
-    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 (12.25: 주석이 대입을 덮어 화~토 주요거래·청약 알림이 안 나가던 것 고침)
+    else if (kstHour() >= SUMMARY_HOUR && today > (st.sumDate || '') && kstNow().getUTCDay() > 1 && (built(data) >= today.replace(/-/g, '') || kstHour() >= SUMMARY_LATE)) st.job = { type: 'sum', date: today, cursor: null, sent: 0 };   // 오늘 배포가 아직이면 기다렸다가(5분마다 확인) 끝나면 바로 · 10시까지 안 끝나면 '늦어져요' (12.30)   // 일·월요일은 새 실거래 공개가 없어 주요거래 소식 쉼 (12.25: 주석이 대입을 덮어 화~토 주요거래·청약 알림이 안 나가던 것 고침)
     else if (kstHour() >= SUB_HOUR && today > (st.subDate || '') && data.subs) st.job = { type: 'sub', date: today, cursor: null, sent: 0 };   // 관심 청약: 일정 당일 아침
     else return;
   }
@@ -324,12 +326,14 @@ function sumMsg(rec, data) {   // 주요거래 소식 (예전 '아침 요약'과
   if (!rec.daily || !rec.region) return null;
   const sido = rec.region.split('/')[0] + '/index.html';   // 주요거래 소식은 시·도 단위 (예전에 구·군을 고른 기기도 그 시·도로)
   const g = data.regions && data.regions[sido];
-  const d = data.date || '';
-  const dl = d ? ` (${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)})` : '';
+  const d = data.date || '', td = kstNow().toISOString().slice(0, 10).replace(/-/g, ''), late = built(data) < td;
+  const dl = ` (${td.slice(2, 4)}.${td.slice(4, 6)}.${td.slice(6)})`;   // 제목은 오늘 날짜
   const name = (g && g.n) || '관심지역';
+  const md = d ? `${d.slice(4, 6)}.${d.slice(6)} 기준 ` : '';
   const nums = g ? `신규 매매 ${g.c.toLocaleString()}건 · 신고가 ${g.h.toLocaleString()}건` + (g.r != null ? ` · 전월세 ${g.r.toLocaleString()}건` : '') : '';
-  const body = !g ? '오늘의 실거래를 확인해 보세요'
-    : !data.new ? `오늘은 새로 공개된 실거래가 없어요\n${nums}`
+  const body = late ? '오늘 실거래 반영이 늦어지고 있어요\n반영되면 앱에서 바로 확인할 수 있어요'   // 10시까지 오늘 배포가 안 끝남 — 지난 숫자는 안 붙임
+    : !g ? '오늘의 실거래를 확인해 보세요'
+    : !data.new ? `오늘은 새로 공개된 실거래가 없어요\n${md}${nums}`   // 지난 숫자는 그날 기준이라고 밝힘
     : nums + (g.t ? `\n${g.t}` : '');
   return { title: `🔥 ${name} 오늘의 주요거래${dl}`, body, url: 'major.html?s=' + encodeURIComponent(rec.region.split('/')[0]), tag: 'sum' };   // 누르면 그 시도 주요거래 화면
 }
