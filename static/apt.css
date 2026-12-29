@@ -259,7 +259,7 @@ html.dk .favs svg{stroke:#5d6778 !important}html.dk .favs.on svg{fill:#f5b301 !i
 #act .pshr.pico{font-size:13px;gap:5px;padding:5px 11px;border-radius:10px;line-height:1.2}#act .pshr.pico svg{width:14px;height:14px}   /* 기호 + 공유 (12.29 공유 버튼 통일) */
 #act .ahd .ak{line-height:16px}#act .ahd .pshr.pico{margin-top:-2px}   /* 공유 버튼 위 = 첫 줄 글자 위 (12.28) */
 #act .turn b{color:var(--ink)}#act .turn b.tg{color:#c2185b}   /* 분양권 손바뀜: '손바뀜 N%' — 분양권 표시와 같은 분홍 (12.28) */
-#act .turn{height:35px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;justify-content:center}#act .turn>span{line-height:1;transform:translateY(-.5px)}#act .turn b.tg{font-size:18px;font-weight:900}@media(max-width:600px){#act .turn b.tg{font-size:16px}}   /* 손바뀜 N% = 3개월 건수 크기 · 박스 높이 그대로 · 위아래 같게 (12.28) */
+#act .turn{height:35px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;justify-content:center}#act .turn>span{line-height:1;transform:translateY(-.5px)}#act .turn b.tg{font-size:13px;font-weight:900}   /* 손바뀜 N% = 3개월 건수 크기 · 박스 높이 그대로 · 위아래 같게 (12.28) */
 #npoi .npoi.nl{display:block;background:#f6f8fa;border-radius:12px;padding:4px 12px}   /* 주변 정보 목록형 (12.28) */
 #npoi .nl .nr{display:flex;align-items:center;gap:7px;padding:10px 0;border-top:1px solid #eceff3;background:none;border-radius:0;text-align:left;font-size:14px;font-weight:800;line-height:1.2}
 #npoi .nl .nr:first-child{border-top:0}#npoi .nl .ne{width:22px;text-align:center;flex:none}
