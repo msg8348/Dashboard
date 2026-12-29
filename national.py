@@ -557,7 +557,7 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
         hh, _ = cinfo(t)
         if hh:
             it["hhs"][t["n"]] = hh   # 통합 단지(예: 1·2·3단지)는 이름별 세대수 합
-    # 새 입주 단지: 1년 거래 대부분이 분양권(등기 전 전매)이면 분양권도 셈 — 단지 페이지 '거래 활발도'와 같은 기준 (PREI, 12.29 롯데캐슬인피니엘)
+    # 입주한 단지(단지 페이지로 이어지는 분양권): 1년 안 분양권 거래도 셈 — 단지 페이지 '거래 활발도'와 같은 기준 (12.29 롯데캐슬인피니엘)
     pg = {}
     for t in sdb["pre"]["trades"]:
         dt = str(t.get("dt", ""))
@@ -571,11 +571,12 @@ def act_cx(sd, sdir, sdb, cinfo, l2_of, l2_name, now, houses=(), top=10, min_hh=
             p[1] += dt > l3
     for k, (p1, p3, t0, hh) in pg.items():
         it = g.get(k)
-        if p1 > (it["c1"] if it else 0):   # 분양권+매매 > 매매×2
-            if not it:
-                pk = k.replace("/apt/", "/").removesuffix(".html")
-                it = g[k] = {"name": CX.PAGE_DN.get(pk) or t0["n"], "district": l2_name.get(l2_of.get(t0.get("c")), ""), "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {t0["n"]: hh} if hh else {}, "hp": 0, "h": k, "le": lab}
-            it["c1"] += p1; it["t1"] += p1; it["c3"] += p3; it["t3"] += p3
+        if not it:
+            pk = k.replace("/apt/", "/").removesuffix(".html")
+            it = g[k] = {"name": CX.PAGE_DN.get(pk) or t0["n"], "district": l2_name.get(l2_of.get(t0.get("c")), ""), "c1": 0, "c3": 0, "t1": 0, "t3": 0, "hhs": {t0["n"]: hh} if hh else {}, "hp": 0, "h": k, "le": lab}
+        it["c1"] += p1; it["t1"] += p1; it["c3"] += p3; it["t3"] += p3
+    if pg:
+        print(f"📊 거래활발도 {sd['short']}: 분양권 함께 센 입주 단지 {len(pg)}곳 · 분양권 {sum(v[0] for v in pg.values()):,}건")
     out = []
     for it in g.values():
         if not it["c1"]:   # 추세 비교용(한 달 앞당긴 1년)에만 걸린 단지는 빼기

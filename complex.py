@@ -791,13 +791,12 @@ FAV_SUM = {}   # 관심단지 목록 요약 {"시도": {"apt/단지번호": [최
 
 def fav_sum(s, r, now, pre=False):
     """관심단지 목록 한 줄 요약 — 3개월 건수·추세는 단지 페이지 '거래 활발도'(apt.js act)와 같은 계산
-    (신고 기한 30일 앞당긴 3개월·1년 · 보통 매매만, 1년 거래 대부분이 분양권이면 분양권도)."""
+    (신고 기한 30일 앞당긴 3개월·1년 · 매매 + 입주 전·등기 전 분양권)."""
     import datetime as _dt
     ago = lambda d: int((now - _dt.timedelta(days=d)).strftime("%Y%m%d"))
     le, l3, l1 = ago(30), ago(30 + 92), ago(30 + 365)
     inw = lambda t: l1 < t[0] <= le
-    sm0 = s if pre else [t for t in s if not (len(t) > 6 and t[6])]
-    sm = s if sum(map(inw, s)) > sum(map(inw, sm0)) * 2 else sm0
+    sm = s   # 입주한 단지: 1년 안 분양권도 늘 셈 (12.29 — 단지 페이지 '거래 활발도'와 같은 기준)
     c3, c1 = sum(1 for t in sm if l3 < t[0] <= le), sum(1 for t in sm if inw(t))
     ch = round((c3 * 4 / c1 - 1) * 100) if c1 else 0
     t0 = max(s, key=lambda t: t[0]) if s else None
