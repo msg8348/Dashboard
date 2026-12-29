@@ -27,6 +27,7 @@ html.dk .nts .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !importa
   <label class="tg"><span class="ni" aria-hidden="true">🔥</span><span class="t"><b>주요거래 소식</b><small>화~토 아침 7시</small></span><span class="rgw" id="rgBox" hidden><button type="button" class="rgbtn" id="nRg"></button></span><span class="sw"><input type="checkbox" id="nDaily" aria-label="주요거래 소식 알림"><i></i></span></label>
   <label class="tg"><span class="ni" aria-hidden="true">⭐</span><span class="t"><b>관심단지 실거래</b><small>화~토 아침 · 새 매매가 공개된 날만</small></span><span class="sw"><input type="checkbox" id="nFav" aria-label="관심단지 실거래 알림"><i></i></span></label>
   <label class="tg"><span class="ni" aria-hidden="true">📅</span><span class="t"><b>관심 청약 일정</b><small>접수·발표·계약일 당일 아침 8시</small></span><span class="sw"><input type="checkbox" id="nSub" aria-label="관심 청약 일정 알림"><i></i></span></label>
+  <label class="tg"><span class="ni" aria-hidden="true">🏦</span><span class="t"><b>금통위 결과</b><small>기준금리 결정 날 · 전날 저녁 8시 미리 알림</small></span><span class="sw"><input type="checkbox" id="nRate" aria-label="금통위 결과 알림"><i></i></span></label>
   </div>
   <p class="st" id="nSt"></p>
 {% endmacro %}
@@ -34,7 +35,7 @@ html.dk .nts .need a{background:#2f5fe8 !important;border-color:#2f5fe8 !importa
 window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정이 같이 씀 (저장소 ndp_notify · 서버 등록 NDPPush.sync)
   var NKEY = 'ndp_notify';
   var $ = function (id) { return document.getElementById(id); };
-  var fav = $('nFav'), sub = $('nSub'), daily = $('nDaily'), rb = $('nRg'), box = $('rgBox'), st = $('nSt');
+  var fav = $('nFav'), sub = $('nSub'), daily = $('nDaily'), rate = $('nRate'), rb = $('nRg'), box = $('rgBox'), st = $('nSt');
   var ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -50,12 +51,12 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     if (native && Capacitor.getPlatform && Capacitor.getPlatform() === 'android' && !/ndp-fcm/.test(navigator.userAgent)) return '이 버전 앱은 알림을 받을 수 없어요. 앱을 업데이트해 주세요.';
     if (native) {   // iOS 앱: Apple 푸시 허용 상태 (nperm)
       var nv = nGet();
-      if (!nv.fav && !nv.daily && !subOf(nv)) return '알림이 모두 꺼져 있어요.';
+      if (!nv.fav && !nv.daily && !subOf(nv) && !nv.rate) return '알림이 모두 꺼져 있어요.';
       return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — ' + (Capacitor.getPlatform && Capacitor.getPlatform() === 'android' ? '휴대폰 설정 → 애플리케이션 → 옆집얼마 → 알림' : '아이폰 설정 → 옆집얼마 → 알림') + '에서 켜 주세요.' }[nperm] || '알림을 켜면 휴대폰의 알림 허용 창이 열려요.';
     }
     if (!('Notification' in window)) return isIOS && !standalone ? '아이폰은 <b>홈 화면에 추가한 옆집얼마</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.';
     var v = nGet();
-    if (!v.fav && !v.daily && !subOf(v)) return '알림이 모두 꺼져 있어요.';
+    if (!v.fav && !v.daily && !subOf(v) && !v.rate) return '알림이 모두 꺼져 있어요.';
     return { granted: '✓ 휴대폰 알림 허용됨', denied: '휴대폰 알림: <b>차단됨</b> — 휴대폰 설정에서 옆집얼마 알림을 켜 주세요.', 'default': '알림을 켜면 휴대폰의 알림 허용 창이 열려요.' }[Notification.permission];
   }
   function favCount() {   // 설정 페이지 '관심' 개수 (있을 때만)
@@ -67,7 +68,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   function load() {
     var v = nGet();
     rgPaint();
-    fav.checked = !!v.fav; sub.checked = subOf(v); daily.checked = !!v.daily; box.hidden = !v.daily;
+    fav.checked = !!v.fav; sub.checked = subOf(v); daily.checked = !!v.daily; rate.checked = !!v.rate; box.hidden = !v.daily;
     favCount(); say(base());
     if (native && window.NDPPush && NDPPush.perm) NDPPush.perm().then(function (p) { nperm = p; say(base()); }).catch(function () {});
   }
@@ -78,12 +79,12 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
   var busy = false;
   async function save() {
     if (busy) return; busy = true;
-    var on = fav.checked || sub.checked || daily.checked;
+    var on = fav.checked || sub.checked || daily.checked || rate.checked;
     box.hidden = !daily.checked;
     var rr = NDPRg.get();   // 주요거래 소식은 관심지역(시·도) 기준
     if (daily.checked && !rr) { busy = false; pickRg(); return; }
     var rname = rr ? rr[1] : '';
-    nSet({ fav: fav.checked, sub: sub.checked, daily: daily.checked, region: rr ? rr[2] + '/index.html' : '', rname: rname, at: Date.now() });
+    nSet({ fav: fav.checked, sub: sub.checked, daily: daily.checked, rate: rate.checked, region: rr ? rr[2] + '/index.html' : '', rname: rname, at: Date.now() });
     try {
       if (native) {   // iOS 앱: 허용 창 → 기기 토큰 → 알림 서버
         if (!on) { await NDPPush.sync().catch(function () {}); say('알림을 모두 껐어요.'); return; }
@@ -91,7 +92,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
         var nr = 'error';
         try { nr = await NDPPush.sync(true); } catch (e) { nr = 'error'; }
         try { nperm = await NDPPush.perm(); } catch (e) {}
-        if (nr === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', sub.checked ? '관심 청약' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : ''].filter(Boolean).join(' · '), 'ok');
+        if (nr === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', sub.checked ? '관심 청약' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : '', rate.checked ? '금통위 결과' : ''].filter(Boolean).join(' · '), 'ok');
         else say(nr === 'denied' ? '휴대폰 알림이 <b>차단됨</b> — 아이폰 설정 → 옆집얼마 → 알림에서 켜 주세요.' : '알림 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
         return;
       }
@@ -103,7 +104,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
       say('저장 중…');
       var res = 'error';
       try { res = await NDPPush.sync(true); } catch (e) { res = 'error'; }
-      if (res === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', sub.checked ? '관심 청약' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : ''].filter(Boolean).join(' · '), 'ok');
+      if (res === 'ok') say('알림 설정을 저장했어요 · ' + [fav.checked ? '관심단지 실거래' : '', sub.checked ? '관심 청약' : '', daily.checked ? '주요거래 소식(' + esc(rname) + ')' : '', rate.checked ? '금통위 결과' : ''].filter(Boolean).join(' · '), 'ok');
       else say(res === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요.' : '알림 서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
     } finally { busy = false; }
   }
@@ -111,7 +112,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     NDPRg.open(function (r) { rgPaint(); if (!r && daily.checked) { daily.checked = false; } save(); });
   }
   rb.onclick = function (e) { e.preventDefault(); pickRg(); };
-  fav.onchange = save; sub.onchange = save; daily.onchange = save;
+  fav.onchange = save; sub.onchange = save; daily.onchange = save; rate.onchange = save;
   window.addEventListener('ndpfav', favCount);
   window.addEventListener('ndprg', function () { rgPaint(); });
   window.addEventListener('load', favCount);
@@ -119,7 +120,7 @@ window.NDPNoti = (function () {   // 알림: 설정 페이지·홈 알림 설정
     var ask = $('ask'), dim = $('askDim'); if (app || !ask) return;
     var shut = function () { ask.hidden = dim.hidden = true; };
     $('needApp').hidden = false;
-    [fav, sub, daily].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
+    [fav, sub, daily, rate].forEach(function (i) { i.checked = false; var l = i.closest('label'); l.classList.add('off'); l.onclick = function (e) { e.preventDefault(); ask.hidden = dim.hidden = false; }; });
     box.hidden = true; $('askNo').onclick = shut; dim.onclick = shut;
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))   // 아이폰: 앱스토어로 바로 (12.24)
       document.querySelectorAll('#needApp a, #ask .bt a').forEach(function (x) { x.href = 'https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219'; x.setAttribute('aria-label', 'App Store에서 받기'); x.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#111;border-color:#111;color:#fff;line-height:1.1;text-align:left;padding-top:7px;padding-bottom:7px'; x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z"/></svg><span style="display:flex;flex-direction:column"><small style="font-size:10px;font-weight:600;opacity:.85">Download on the</small><b style="font-size:15px;font-weight:800">App Store</b></span>'; });
