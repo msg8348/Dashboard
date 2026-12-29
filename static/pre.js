@@ -141,7 +141,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     if (st) {
       const h = document.createElement('div'); h.className = 'ahd';
       h.innerHTML = '<div><small class="ak" id="actk"></small><h2 id="acth"></h2></div>'; st.replaceWith(h);
-      if (btn) { btn.classList.add('pico'); btn.setAttribute('aria-label', '공유'); [...btn.childNodes].forEach(x => { if (x.nodeType === 3 || (x.tagName && x.tagName !== 'svg' && x.tagName !== 'SVG')) x.remove(); }); h.appendChild(btn); }
+      if (btn) { btn.classList.add('pico'); btn.setAttribute('aria-label', '공유'); [...btn.childNodes].forEach(x => { if (x.nodeType === 3 || (x.tagName && x.tagName !== 'svg' && x.tagName !== 'SVG')) x.remove(); }); btn.append('공유'); h.appendChild(btn); }   // 기호 + '공유' (12.29 통일)
     }
     if (f) f.remove();
     const le = ago(30), l3 = ago(30 + 92), l1 = ago(30 + 365), md = d => `${+String(d).slice(4, 6)}.${+String(d).slice(6, 8)}`;

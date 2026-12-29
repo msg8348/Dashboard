@@ -274,6 +274,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const a = $('act'); if (!a || $('acth')) return;
     const st = a.querySelector('.sec-t'), btn = $('sumshare'), f = $('actf');
     if (st) { const h = document.createElement('div'); h.className = 'ahd'; h.innerHTML = '<div><small class="ak" id="actk"></small><h2 id="acth"></h2></div>'; st.replaceWith(h); if (btn) { btn.classList.add('pico'); btn.setAttribute('aria-label', '공유'); btn.querySelectorAll('svg~*').forEach(x => x.remove()); [...btn.childNodes].forEach(x => { if (x.nodeType === 3) x.remove(); }); h.appendChild(btn); } }
+    if (btn && !btn.textContent.trim()) btn.append('공유');   // 공유 버튼은 기호 + '공유' (12.29 통일)
     if (f) f.remove();
     const pc = $('ppc'), ps = pc && pc.querySelector('.sec-t');
     if (ps) { const d = `${TODAY.slice(2, 4)}.${TODAY.slice(4, 6)}.${TODAY.slice(6, 8)}`; ps.outerHTML = `<small class="ak">59·84 평당가 · 최근 3개월 매매 평균 · ${d} 기준</small><h2 class="ah" id="pph"></h2>`; }
