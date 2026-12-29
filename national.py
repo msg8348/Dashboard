@@ -1033,9 +1033,9 @@ def main():
     except Exception as e:
         print(f"⚠️ 지난 청약 경쟁률 건너뜀: {str(e)[:150]}")
     today_s = now.strftime("%Y%m%d")
-    d7 = (now - timedelta(days=6)).strftime("%Y%m%d")
+    d7 = (now - timedelta(days=30)).strftime("%Y%m%d")   # 날짜 선택: 공개일 7일치 (오늘 + 지난 공개일 6개 · 주말·월요일 빼고 · 12.29 — 예전엔 달력 7일)
     seen_days = {t.get("seen") for src in ("sale", "rent") for db in dbs[src].values() for t in db["trades"]}
-    days = [today_s] + sorted((d for d in seen_days if d and d7 <= d < today_s), reverse=True)
+    days = [today_s] + sorted((d for d in seen_days if d and d7 <= d < today_s), reverse=True)[:6]
     print(f"🗓️ 날짜 선택: {', '.join(days)}")
     theme.build()   # static/dark.css (다크 모드) — asset_ver 보다 먼저
     env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
