@@ -1271,7 +1271,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             "pp": pp,   # [더 비싼 타입, 평당 몇 % 비싼지] (최근 3개월 매매 평균)
         }.items() if v}
         PAGE_INFO[f"{sdir}/{k}"] = (info.get("hh") or None, (ad[:6] if len(ad) >= 6 else str(year) if year else None))
-        pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": year, "h": info.get("hh", 0), "k": 0}
+        pm = {"p": f"{sdir}/{APT_DIR}/{k}.html", "n": dn, "s": sdir, "g": l2n, "d": a["u"], "y": int(ad[:6]) if len(ad) >= 6 and ad[:6].isdigit() else year, "h": info.get("hh", 0), "k": 0}   # y: 입주 YYYYMM (없으면 연도) — 실시간 검색 25.06 (12.29)
         ctx = {"pm": pm, "ranks": ranks.get(k, []), "sido_short": sd["short"], "name": dn, "nq_name": nland_q(dn, krows), "nl_fin": nl_fin, "loc": loc, "loc2": " ".join(x for x in (gu, a["u"]) if x), "poi": pcache.get(k) if (pcache.get(k) or {}).get("x") else None, "fav": [dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html"], "jibun": a["j"], "road": info.get("road", ""), "info": info,
                "near": f"../near/{a['c']}.json", "selfk": k, "nearr": near_at(sd["key"], (pcache.get(k) or {}).get("x"), (pcache.get(k) or {}).get("y"), me=k), "mid": __import__("school").mid_card(MIDX.get(sd["key"]), (pcache.get(k) or {}).get("mz"), gu), "cmeta": {"hh": info.get("hh") or 0, "pk": info.get("pk") or 0, "ad": ad[:6] if len(ad) >= 6 and not ad.startswith("9999") else (str(year) if year else ""),   # 단지비교용
                          "sc": ((pcache.get(k) or {}).get("as") or [None])[0] or (pcache.get(k) or {}).get("sc"), "sca": bool((pcache.get(k) or {}).get("as")),
