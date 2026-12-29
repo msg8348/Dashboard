@@ -44,7 +44,11 @@
   .fl small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
   .fl .n{display:block;font-size:12.5px;letter-spacing:-.4px;font-weight:700;margin-top:4px;color:#b4bcc8;line-height:1.45}
   .fl .n span{white-space:nowrap}.fl .n .d{color:var(--ink-2)}.fl .n .s{color:#2754d6}.fl .n .h{color:#e0472c}.fl .n .r{color:#0f8a74}.fl .n .z{color:#b4bcc8;font-weight:600}.fl .n i{font-style:normal;margin:0 3px;color:#cfd5dd}
+  .fl .n .pv{color:var(--ink)}
+  .fl .n .ac{display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:2px;vertical-align:1px;background:rgba(238,241,244,1);color:#6b7684}.fl .n .ac.u{background:rgba(255,241,236,1);color:#e0472c}.fl .n .ac.w{background:rgba(235,241,255,1);color:#2754d6}
+  html.dk .fl .n .ac{background:rgba(255,255,255,.08);color:#aab3c0}html.dk .fl .n .ac.u{background:rgba(224,71,44,.18);color:#ff8a70}html.dk .fl .n .ac.w{background:rgba(39,84,214,.22);color:#8fa9f5}
   .fl .go{color:#b4bcc8;font-size:22px;flex:none}
+  #ff{align-items:center}#ff .tcnt{margin:0 2px 0 auto;flex:none}   /* 건수: 신고가 버튼 줄 오른쪽 끝 (12.29) */
   .sub{font-size:12.5px;color:var(--muted);font-weight:700;margin:-6px 2px 12px}
 {% include "_tcard_css.html" %}
   .tcard[data-h]{cursor:pointer}
@@ -82,12 +86,10 @@
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">관심단지<small id="fcnt"></small></h1><span class="tbtns"><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><a class="menu-btn on" href="fav.html" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></a></span></div>
 <div class="head"><button class="rgbtn" id="rgbtn" type="button" onclick="openRg()"></button><button class="setbtn" type="button" onclick="openSet()">관심단지 설정</button></div>
-<div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">최근 7일 실거래</button></div>
+<div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">오늘 실거래</button></div>
 <div id="vlist"></div>
 <div id="vcard" hidden>
-<div class="sub">최근 7일 신규 공개 실거래 · 금액순</div>
-<div class="tf1" id="ff"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="ffhi" type="button">신고가</button></div>
-<div class="tcnt" id="tcnt"></div>
+<div class="tf1" id="ff"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="ffhi" type="button">신고가</button><span class="tcnt" id="tcnt"></span></div>
 <div id="tout"></div>
 </div>
 </div>
@@ -152,6 +154,28 @@ function subLine(h) {   // 관심 청약 한 줄: 오늘 일정 / 다음 일정 
   return `<span class="d">청약</span> <span class="v">${dd ? 'D-' + dd : '오늘'}</span><i>·</i><span class="d">${dd ? '다음' : '오늘'} ${e[0]} ${md(e[1])}</span>`;
 }
 const favs = () => NDPFav.get();
+const FSUM = {};
+// 관심단지 목록 한 줄 (12.29): 오늘 새 거래가 있으면 '오늘 신고가/매매 금액' · 없으면 최근 매매가(1년 매매가 없으면 최근 전세) · 3개월 거래 + 평소 대비
+const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString()}만`;
+const mdd = d => { d = String(d); return `${+d.slice(4, 6)}.${d.slice(6, 8)}`; };
+const ymd = d => { d = String(d); return `${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6, 8)}`; };
+function favLine(f, cs, pre) {
+  const m = /^([^/]+)\/(.+)\.html$/.exec(f[2]), v = m && FSUM[m[1]] && FSUM[m[1]][m[2]];
+  if (!v) return null;
+  const [pd, pp, pk, c3, ch, c1, jd, jp] = v, sl = pre || pk ? '분양권' : '매매', y1 = +ymd0(365);
+  const td = cs.filter(c => c.nw && c.k !== 'rent'), hi = td.filter(c => c.up);
+  let a;
+  if (hi.length) a = `<span class="h">오늘 신고가</span> <span class="pv">${eok(Math.max(...hi.map(c => c.p)))}</span>`;
+  else if (td.length) a = `<span class="s">오늘 ${sl}</span> <span class="pv">${eok(Math.max(...td.map(c => c.p)))}</span>`;
+  else if (pd && pd > y1) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span> <span class="z">${mdd(pd)}</span>`;
+  else if (jd) a = `<span class="z">1년간 ${sl} 없음</span><i>·</i><span class="d">전세</span> <span class="pv">${eok(jp)}</span> <span class="z">${jd > y1 ? mdd(jd) : ymd(jd)}</span>`;
+  else if (pd) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span> <span class="z">${ymd(pd)}</span>`;
+  else a = '<span class="z">거래 기록 없음</span>';
+  if (!c1) return a;
+  const w = Math.abs(ch) < 5 ? ['n', '비슷해요'] : ch > 0 ? ['u', ch >= 30 ? '크게 늘었어요' : '많아요'] : ['w', ch <= -30 ? '크게 줄었어요' : '적어요'];
+  return `${a}<i>·</i><span class="d">3개월 ${c3}건</span> <span class="ac ${w[0]}">${w[1]}</span>`;
+}
+function ymd0(days) { const t = new Date(+KTODAY.slice(0, 4), +KTODAY.slice(4, 6) - 1, +KTODAY.slice(6, 8) - days); return `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`; }
 async function loadCards() {
   if (!loadCards.mig) { loadCards.mig = true; await NDPFav.migrate('').catch(() => {}); }
   const list = favs(), isSub = p => p.startsWith('sub.html'), dirs = [...new Set(list.filter(f => !isSub(f[2])).map(f => f[2].split('/')[0]))];
@@ -159,6 +183,7 @@ async function loadCards() {
   await Promise.all(sdirs.map(d => fetch(`sub/${d}.json?v=${DATE}`).then(r => r.ok ? r.json() : { h: [] }).catch(() => ({ h: [] }))
     .then(j => (j.h || []).forEach(h => { SUBH[`sub.html?s=${d}#${h.id}`] = h; }))));
   const want = new Set(list.map(f => f[2]));
+  await Promise.all(dirs.filter(d => !(d in FSUM)).map(d => fetch(`fav/s_${d}.json?v=${DATE}`).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { FSUM[d] = j; })));   // 단지별 요약 (최근 가격 · 3개월 거래)
   const all = await Promise.all(dirs.map(d => fetch(`fav/${d}.json?v=${DATE}`).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(cs => cs.map(c => Object.assign(c, { path: `${d}/${c.h}.html` })))));
   CARDS = all.flat().filter(c => want.has(c.path));
@@ -178,7 +203,7 @@ function renderList() {   // 관심단지 목록: 단지마다 최근 7일 신�
     if (f[2].startsWith('sub.html')) return `<a class="fl" href="${esc(f[2])}"><span class="st" role="button" aria-label="관심단지 해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}<span class="pt sb">청약</span></b><span class="n">${subLine(SUBH[f[2]])}</span></span><span class="go">›</span></a>`;
     const cs = CARDS.filter(c => c.path === f[2]), rent = cs.filter(c => c.k === 'rent'), pre = f[2].includes('/pre/');
     const it = (c, n, t) => `<span class="${c}${n ? '' : ' z'}">${t} ${n}건</span>`;
-    const n = `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;
+    const n = favLine(f, cs, pre) || `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;
     return `<a class="fl" href="${esc(f[2])}"><span class="st" role="button" aria-label="관심단지 해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span><span class="go">›</span></a>`;
   }).join('');
 }
@@ -203,11 +228,11 @@ function render() {
     document.getElementById('tcnt').textContent = '';
     return;
   }
-  const rs = CARDS.filter(r => (F.k === 'all' || (F.k === 'sale' ? r.k !== 'rent' : r.k === 'rent')) && (!F.hi || r.up))
+  const rs = CARDS.filter(r => r.nw && (F.k === 'all' || (F.k === 'sale' ? r.k !== 'rent' : r.k === 'rent')) && (!F.hi || r.up))
     .sort((a, b) => tConv(b) - tConv(a));
   document.getElementById('tcnt').textContent = `${rs.length.toLocaleString()}건`;
   out.innerHTML = rs.length ? rs.map(r => tCard(r, CARDS.indexOf(r)).replace('class="tcard', `data-h="${r.path}" class="tcard`)).join('')
-    : '<div class="empty">최근 7일 동안 공개된 해당 거래가 없어요</div>';
+    : `<div class="empty">오늘 새로 공개된 해당 거래가 없어요${[0, 1].includes(new Date(Date.now() + 9 * 3600e3).getUTCDay()) ? '<br>일·월요일은 새 실거래 공개가 없어요' : ''}</div>`;
 }
 document.querySelectorAll('#ff [data-k]').forEach(b => b.onclick = () => {
   F.k = b.dataset.k; document.querySelectorAll('#ff [data-k]').forEach(x => x.classList.toggle('on', x === b)); render();

@@ -786,6 +786,26 @@ PAGE_X = {}   # 단지 페이지 순위·초등학교·역 {"시도/단지번호
 PAGE_MF = {}   # 단지 페이지 최고층수 {"시도/단지번호": 층} — 카페 글 저층·중층·고층 (12.24)
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
 PAGE_DN = {}   # 단지 페이지 이름 {"시도/단지번호": 화면 이름} — 최고가·인기단지·거래활발도 목록도 같은 이름으로 (12.29 대연SKVIEWHills → 대연SK뷰힐스)
+FAV_SUM = {}   # 관심단지 목록 요약 {"시도": {"apt/단지번호": [최근 매매일, 금액, 분양권(1), 3개월 건수, 추세 %, 1년 건수, 최근 전세일, 보증금]}} (12.29)
+
+
+def fav_sum(s, r, now, pre=False):
+    """관심단지 목록 한 줄 요약 — 3개월 건수·추세는 단지 페이지 '거래 활발도'(apt.js act)와 같은 계산
+    (신고 기한 30일 앞당긴 3개월·1년 · 보통 매매만, 1년 거래 대부분이 분양권이면 분양권도)."""
+    import datetime as _dt
+    ago = lambda d: int((now - _dt.timedelta(days=d)).strftime("%Y%m%d"))
+    le, l3, l1 = ago(30), ago(30 + 92), ago(30 + 365)
+    inw = lambda t: l1 < t[0] <= le
+    sm0 = s if pre else [t for t in s if not (len(t) > 6 and t[6])]
+    sm = s if sum(map(inw, s)) > sum(map(inw, sm0)) * 2 else sm0
+    c3, c1 = sum(1 for t in sm if l3 < t[0] <= le), sum(1 for t in sm if inw(t))
+    ch = round((c3 * 4 / c1 - 1) * 100) if c1 else 0
+    t0 = max(s, key=lambda t: t[0]) if s else None
+    j = max((t for t in r if not t[2]), key=lambda t: t[0], default=None)   # 전세 (월세 0)
+    return [t0[0] if t0 else 0, t0[1] if t0 else 0, 1 if t0 and (pre or (len(t0) > 6 and t0[6])) else 0, c3, ch, c1,
+            j[0] if j else 0, j[1] if j else 0]
+
+
 PAGE_HH = {}   # 단지 페이지 세대수 {"시도/단지번호": 세대수} — 거래활발도 단지별이 같은 세대수를 쓰도록
 
 
@@ -1238,6 +1258,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([dn, f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_DN[f"{sdir}/{k}"] = dn
+        FAV_SUM.setdefault(sdir, {})[f"{APT_DIR}/{k}"] = fav_sum(a["s"], a["r"], now)
         gc = pcache.get(k) or {}
         if gc.get("x") and a["s"]:
             t0 = a["s"][0]

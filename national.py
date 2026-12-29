@@ -1413,6 +1413,8 @@ def main():
             os.makedirs(os.path.join(SITE, "fav"), exist_ok=True)
             with open(os.path.join(SITE, "fav", f"{sdir}.json"), "w", encoding="utf-8") as f:
                 json.dump(favc, f, ensure_ascii=False, separators=(",", ":"))
+            with open(os.path.join(SITE, "fav", f"s_{sdir}.json"), "w", encoding="utf-8") as f:   # 관심단지 목록 요약 (최근 가격 · 3개월 거래 · 12.29)
+                json.dump(CX.FAV_SUM.get(sdir, {}), f, ensure_ascii=False, separators=(",", ":"))
         home.append({"key": key, "short": sd["short"], "sido": sd["sido"], "href": f"{sdir}/index.html",
                      "ready": ready, "cnt": sale_ctx["cnt"], "high": sale_ctx["high_cnt"], "rent": rent_ctx["cnt"],
                      "avg84": avg84(sdb["sale"]["trades"], now), "l2_word": l2_word, "chips": chips,
