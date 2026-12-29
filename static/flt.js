@@ -12,7 +12,7 @@
 .fxr span{overflow:hidden;text-overflow:ellipsis;min-width:0}.fxr svg{width:15px;height:15px;flex:none}.fxr svg.dn{width:12px;height:12px}
 .fxp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.fxp::-webkit-scrollbar{display:none}
 .fxp>button,.fxp>select{flex:none;font:inherit;font-size:14px;font-weight:700;color:#5d6676;background:#f1f3f6;border:0;border-radius:999px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}
-.fxp>button.on,.fxp>select.on{background:#2c3563;color:#fff}
+.fxp>button.on{background:#2c3563;color:#fff}.fxp>select.on{background-color:#2c3563;color:#fff}   /* select 는 background 단축 속성 금지 — 화살표 그림 크기·반복이 풀려 큰 ✓✓ 로 깔림 (12.29) */
 .fxp>select{-webkit-appearance:none;appearance:none;padding:0 26px 0 14px;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d6676' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px}
 .fxp>select.on{background-color:#2c3563;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
 .fxo{position:absolute;z-index:71;background:#fff;border:1px solid #dfe5ea;border-radius:16px;box-shadow:0 10px 28px rgba(20,30,60,.18);padding:9px 12px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box}
