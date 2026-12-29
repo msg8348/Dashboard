@@ -76,7 +76,7 @@ async function cardFile(el) {   // 카드 1장 → PNG 파일. 카드 테두리�
           if (pad) e.style.padding = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => parseFloat(s[k]) * f + 'px').join(' ');
         });
         sc('.c1 .ty', 1.08, 1); sc('.c1 .nm', 1.08); sc('.c1 .tbadge', 1.08, 1); sc('.c2', 1.07);
-        sc('.c3 .kl', 1.12); sc('.c4 .kl.ghost', 1.12); sc('.c3 .v', 1.12); sc('.c4 .spec', 1.12); sc('.c4 .dt', 1.07); sc('.c5 .ft', 1.07);
+        sc('.c3 .kl', 1.12); sc('.c4 .kl.ghost', 1.12); sc('.c3 .v', 1.12); sc('.c4 .spec', 1.12); sc('.c4 .dt', 1.07); c.querySelectorAll('.c5 .ft').forEach(e => { e.style.fontSize = '12.84px'; });   // 아래 줄: 화면만 13px 로 키움 (12.29) — 저장 이미지는 예전 그대로 12px×107%
         // 맨 아래: 전세가 줄 왼쪽 · 오른쪽에 옆집얼마 로고 + 바로 아래 주소 (하단 높이 최소)
         c.style.paddingBottom = '8px';
         const c5 = c.querySelector('.c5'), ls = c5.querySelector('.logo-slot');
