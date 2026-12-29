@@ -310,7 +310,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
     const won = v => Math.round(v).toLocaleString('ko-KR');
     const eok = v => { const e = Math.floor(v / 10000), m = Math.round(v % 10000); return (e ? e + '억' : '') + (m ? (e ? ' ' : '') + m.toLocaleString('ko-KR') : ''); };
     const r = hi ? (Math.max(a.u, b.u) / Math.min(a.u, b.u) - 1) * 100 : 0, mx = Math.max(a.u, b.u), same = r < 1;   // 1% 안쪽이면 '비슷해요'
-    const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${Math.max(8, 100 - (mx - x.u) / mx * 200).toFixed(1)}%"></i></div></div>`; };
+    const row = (ty, x) => { const on = !same && hi === ty; return `<div class="pr${on ? ' on' : ''}"><div><b>${ty}타입</b> <i>${x.py}평 · ${x.n}건 · ${eok(x.p)}</i><span>${won(x.u)}만</span></div><div class="pbar"><i style="width:${Math.max(8, 90 * (1 - (mx - x.u) / mx * 2)).toFixed(1)}%"></i></div></div>`; };
     $('pph').innerHTML = same ? `59·84 평당가가 <span class="a0">비슷해요</span> <small>평당 ${won(Math.abs(a.u - b.u))}만 차이</small>`
       : `<span class="aup">${hi}</span>가 평당 <span class="aup">${r.toFixed(1)}%</span> 비싸요 <small>평당 +${won(Math.abs(a.u - b.u))}만</small>`;
     $('ppb').innerHTML = row(59, a) + row(84, b);   // 추정 평형 문구는 안 보임 (12.29)
