@@ -299,7 +299,7 @@ async function makeImage() {
         c.querySelector('h1').replaceWith(b);
       }
       const mk = doc.createElement('div'); mk.textContent = `한국은행 ECOS · ${TODAY_L} 기준`;
-      mk.style.cssText = 'text-align:right;font-size:10.5px;color:#8a94a3;font-weight:600;padding:10px 0 2px';
+      mk.style.cssText = 'text-align:right;font-size:10.5px;color:#8a94a3;font-weight:600;padding:1px 0 11px';
       ([...c.querySelectorAll('.sec')].filter(x => !x.closest('[hidden]')).pop() || c).appendChild(mk);   // 출처·날짜는 마지막 흰 카드 안 오른쪽 아래
       const sm = doc.createElement('div'); sm.textContent = 'nextdoorprice.com';   // 사이트 주소 (가운데 · 보통 굵기)
       sm.style.cssText = 'text-align:center;font-size:11px;color:#a3abb7;font-weight:400;letter-spacing:.6px;padding:8px 0 2px';
