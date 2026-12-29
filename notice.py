@@ -314,7 +314,9 @@ def _air_rows(line):
     nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])", line)]
     for i in range(len(nums) - 1):
         v, d = nums[i], nums[i + 1]
-        if v and any(abs(d - v * r) <= max(10, v * 0.002) for r in (0.05, 0.1, 0.2, 0.3)) and (i + 2 >= len(nums) or abs(nums[i + 2] - (v - d)) <= max(10, v * 0.002)):
+        tol = max(10, v * 0.002)
+        split = any(abs(sum(nums[i + 1:i + 1 + j]) - v) <= tol for j in range(3, 6) if i + j < len(nums))   # 계약금·중도금…·잔금 합이 금액 (10/10/80 · 10/40/40/10)
+        if v and any(abs(d - v * r) <= tol for r in (0.05, 0.1, 0.2, 0.3)) and (i + 2 >= len(nums) or abs(nums[i + 2] - (v - d)) <= tol or split):
             man = v / 10000 if v >= 100000 else v / 10   # 원 · 천원
             if 100 <= man <= 3000:
                 return round(man)
@@ -438,6 +440,7 @@ def _aircon(texts, types):
                     labs.append((i, lab, any(r[0] == i for r in rows)))
         if not labs:
             continue
+        prev, closed = set(), set()   # 한 타입의 줄들이 끝난 뒤 다시 나오면 다음 제품 표(공기청정형·고급형) → 건너뜀 (힐스테이트 어울림 청주사직)
         for i, v in rows:
             same = [l for l in labs if l[0] == i]
             if same:
@@ -446,10 +449,13 @@ def _aircon(texts, types):
                 dmin = min(abs(l[0] - i) for l in labs)
                 cand = [l for l in labs if abs(l[0] - i) == dmin]
                 cand.sort(key=lambda l: (l[2], l[0]))   # 같은 거리면 금액 없는 타입 줄(가운데 이름 칸) 먼저 · 그다음 위쪽
-            for l in ([l for l in cand if l[0] == cand[0][0]] if not same else cand):   # 한 줄에 여러 타입('84A/B')이면 모두
-                area = next((t[4] for t in types if t[2] == l[1]), 0)
+            got = {l[1] for l in ([l for l in cand if l[0] == cand[0][0]] if not same else cand)}   # 한 줄에 여러 타입('84A/B')이면 모두
+            closed |= prev - got
+            prev = got
+            for lab in got - closed:
+                area = next((t[4] for t in types if t[2] == lab), 0)
                 if area and 1.5 <= v / area <= 40:   # 전용 1㎡당 1.5만~40만원
-                    out[l[1]] = max(out.get(l[1], 0), v)
+                    out[lab] = max(out.get(lab, 0), v)
         if out:
             break   # 첫 표(일반형)만
     return out or _air_loose(text, types)

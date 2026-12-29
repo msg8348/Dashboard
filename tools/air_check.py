@@ -41,15 +41,21 @@ for hid in sys.argv[1:]:
         air = notice._aircon(texts, h["types"])
         pages = [i + 1 for i, t in enumerate(texts) if notice.AIR_HEAD.search(t)]
         print(f"  PDF {len(texts)}쪽 · 에어컨 글자 쪽 {pages[:8]} · 60쪽까지 {air60 or '없음'} · 전체 {air or '없음'}")
-        if not air:
+        if not air:   # 금액표가 있는 쪽만 (주의 문구 줄은 빼고)
             shown = 0
             for pi in pages:
-                lines = texts[pi - 1].splitlines()
+                lines = texts[pi - 1].splitlines() + (texts[pi].splitlines() if pi < len(texts) else [])
                 for i, ln in enumerate(lines):
-                    if notice.AIR_HEAD.search(ln) and shown < 3:
+                    seg = [x for x in lines[i:i + 45] if not x.strip().startswith(("※", "•", "- ", "ㆍ", "·"))]
+                    if notice.AIR_HEAD.search(ln) and shown < 2 and sum(bool(re.search(r"\d{1,3},\d{3},\d{3}", x)) for x in seg[:25]) >= 2:
                         shown += 1
                         print(f"  --- p{pi} 줄 {i}")
-                        for x in lines[i:i + 22]:
-                            print("    " + x.strip()[:160])
+                        for x in seg[:32]:
+                            print("    " + x.strip()[:170])
+                        break
+                if shown >= 2:
+                    break
+            if not shown:
+                print("  (에어컨 금액표 없음 — 무상이거나 그림 표)")
         if air or pages:
             break
