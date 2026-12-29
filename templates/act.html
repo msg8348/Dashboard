@@ -63,6 +63,7 @@
   .ah li b{font-weight:800}.ah li small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
   .ah .stk5{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ah .stk5 .trend{font-size:11px;padding:2px 7px}
   .ah .row2{display:flex;margin-top:14px}.ah .row2 button{flex:1;height:48px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--navy);color:#fff}
+  .acts{display:flex!important;justify-content:flex-end;margin-top:10px!important}.acts #saveBtn{display:none!important}.acts .btn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;line-height:1.2;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}.acts .btn svg{width:14px;height:14px;flex:none}html.dk .acts .btn{background:#1b2230;color:#e9edf3;border-color:#3a4456}   /* 공유하기·저장하기 큰 버튼 둘 → 오른쪽 작은 '공유' 하나 (12.29 · 최고가와 같은 모양) */
 </style>
 </head>
 <body><div class="wrap">
@@ -83,7 +84,7 @@
 <div class="apanel" id="p6" hidden><div class="asec v-cx"><div class="ahd"><b>전국 단지별순위</b><span class="alg"><button type="button" data-k="r3" class="on"><i style="background:#f0a35e"></i>3개월<em>▼</em></button><button type="button" data-k="r1"><i style="background:#1f9b85"></i>1년<em></em></button></span></div>
   {% for r in nat.c %}{% if r.h %}<a class="ar" href="{{ r.h }}" data-r3="{{ r.r3 }}" data-r1="{{ r.r1 }}">{% else %}<div class="ar" data-r3="{{ r.r3 }}" data-r1="{{ r.r1 }}">{% endif %}<span class="ark {% if loop.index0 < 3 %}t3{% endif %}">{{ loop.index }}</span><span class="anm"><span class="cxn"><b>{{ r.name }}</b><small>{{ r.sido }} {{ r.district }} · {{ "{:,}".format(r.households) }}세대</small></span>{{ trendb(r) }}</span><span class="av m">{{ "%.1f"|format(r.r3) }}%<small>{{ "{:,}".format(r.c3) }}건</small></span><span class="av y">{{ "%.1f"|format(r.r1) }}%<small>{{ "{:,}".format(r.c1) }}건</small></span>{% if r.h %}</a>{% else %}</div>{% endif %}{% endfor %}
   <div class="anote cxnote">조건 : 500세대 이상 · 분양권 제외 · 회전율 = 거래 건수 ÷ 세대수 · {% if nat.c %}신고 끝난 한 달 전(~{{ nat.c[0].le }})까지{% endif %}</div></div></div>
-<div class="acts"><button class="btn" id="shareBtn" type="button">공유하기</button><button class="btn" id="saveBtn" type="button">저장하기</button></div>
+<div class="acts"><button class="btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" aria-hidden="true"></button></div>
 </div>
 <script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
@@ -218,17 +219,16 @@ async function makeImage() {
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function act(kind) {
   const btns = [document.getElementById('shareBtn'), document.getElementById('saveBtn')];
-  btns.forEach(b => { b.disabled = true; }); const lb = btns.map(b => b.textContent);
+  btns.forEach(b => { b.disabled = true; }); const lb = btns.map(b => b.innerHTML);
   (kind === 'share' ? btns[0] : btns[1]).textContent = '준비 중…';
   try {
     const f = await makeImage();
     ndEv('act');
     const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); };
     if (kind === 'share' && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
-    else if (kind === 'share' && navigator.share) await navigator.share({ title: document.title, url: location.href }).catch(() => {});
     else dl();
   } catch (e) { alert('이미지를 만들지 못했어요'); }
-  btns.forEach((b, i) => { b.disabled = false; b.textContent = lb[i]; });
+  btns.forEach((b, i) => { b.disabled = false; b.innerHTML = lb[i]; });
 }
 document.getElementById('shareBtn').onclick = () => act('share');
 document.getElementById('saveBtn').onclick = () => act('save');
