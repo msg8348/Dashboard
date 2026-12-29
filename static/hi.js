@@ -27,7 +27,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
 .hiw .pr{text-align:right;flex:none}.hiw .pr b{display:block;font-size:16px;font-weight:800;color:#2754d6}.hiw .pr.j b{color:#0f6b5c}
 .hiw .pr small{font-size:11.5px;color:#8a94a3;font-weight:400}.hiw .pr .ty{font-style:normal}
 .hiw .empty{text-align:center;color:#8a94a3;font-size:14px;padding:34px 0;line-height:1.6;border-top:1px solid #f0f2f5}
-.hiw .bd+.r{border-top:0}.hiw .bd{display:flex;align-items:baseline;gap:6px;margin:10px 0 0;padding:6px 11px;background:#f0f2fa;border-left:4px solid #2c3563;border-radius:4px 8px 8px 4px}.hiw .bd span{font-size:13px;font-weight:900;color:#2c3563}.hiw .bd em{font-style:normal;font-size:11.5px;color:#7a84a8;font-weight:600}html.dk .hiw .bd{background:#232c3f;border-left-color:#8a9ae0}html.dk .hiw .bd span{color:#c9d1ff}html.dk .hiw .bd em{color:#9aa3c4}.hiw .bd~.r{padding:8px 2px}   /* 가격대 머리글: 연한 바탕 + 왼쪽 남색 띠 · 묶음 안 줄 간격 조금 좁게 (12.29) */
+.hiw .bd+.r{border-top:0}.hiw .bd{display:flex;align-items:baseline;gap:6px;margin:10px 0 0;padding:5px 11px 3px;line-height:15px;background:#f0f2fa;border-left:4px solid #2c3563;border-radius:4px 8px 8px 4px}.hiw .bd span{font-size:13px;font-weight:900;color:#2c3563}.hiw .bd em{font-style:normal;font-size:11.5px;color:#7a84a8;font-weight:600}html.dk .hiw .bd{background:#232c3f;border-left-color:#8a9ae0}html.dk .hiw .bd span{color:#c9d1ff}html.dk .hiw .bd em{color:#9aa3c4}.hiw .bd~.r{padding:8px 2px}   /* 가격대 머리글: 연한 바탕 + 왼쪽 남색 띠 · 묶음 안 줄 간격 조금 좁게 (12.29) */
 .hiw .note{font-size:11.5px;color:#8a94a3;text-align:right;padding:6px 0 4px}
 .hiw .h-sh{display:flex;justify-content:flex-end;padding:4px 0 6px}
 .hiw .h-sh button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;color:#17202c;background:#fff;border:1.5px solid #c9d0da;border-radius:10px;padding:5px 11px;cursor:pointer}
@@ -180,7 +180,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               Object.assign(mk.style, { textAlign: 'center', fontSize: '11.5px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
               c.appendChild(mk);
               // 저장 이미지 글자 +1.5px (로고 제외 · 12.29)
-              const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}.hiw .bd span{font-size:14.5px}.hiw .bd em{font-size:13px}`; doc.head.appendChild(fz);
+              const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}.hiw .bd{line-height:17px;padding:2.8px 11px 5.2px}.hiw .bd span{font-size:14.5px}.hiw .bd em{font-size:13px}`; doc.head.appendChild(fz);
             } });
           const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
           files.push(new File([blob], `${t1.replace(/\s+/g, '_')}_${S.y === 'r1' ? '최근1년' : S.y}${S.m ? '_' + S.m + '월' : ''}${parts.length > 1 ? `_${from + 1}-${to}위` : ''}.png`, { type: 'image/png' }));
