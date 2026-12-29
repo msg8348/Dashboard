@@ -278,7 +278,8 @@
 <script type="application/json" id="hData">{"sw":{{ (subw or {})|tojson }},"w":{{ wks|tojson }},"wf":{{ wfade }},"by":{{ weekly_by|tojson }},"tot":{{ tot|tojson }},"rg":{ {%- for s in sidos %}{{ s.key|tojson }}:[{{ ('전남광주' if s.short == '광주전남' else s.short)|tojson }},{{ s.cnt }},{{ s.high }},{{ s.rent }},{{ s.href.split('/')[0]|tojson }}]{{ ',' if not loop.last }}{% endfor %}}}</script>
 <script>
 // 홈에 오면 메뉴마다 보던 탭·선택을 지움 → 다음에 메뉴에 들어가면 첫 번째 탭부터 (12.29)
-try { Object.keys(sessionStorage).forEach(k => { if (/^(ndp_(pop|act|sup|sub|major|weekly|near_m|hi)|page:|view:)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {}
+const tabReset = () => { try { Object.keys(sessionStorage).forEach(k => { if (/^(ndp_(pop|act|sup|sub|major|weekly|near_m|hi)|page:|view:)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {} };
+tabReset(); addEventListener('pageshow', tabReset);   // 뒤로 가기로 홈에 돌아온 경우(페이지 캐시)도
 function openSheet(i) {
   const s = document.getElementById('sheet');
   s.innerHTML = document.getElementById('sh' + i).innerHTML;
