@@ -198,7 +198,7 @@
 <div class="wrap">
   <div class="top">{{ brand("index.html") }}<span class="tr"><span class="dt">{{ date_label }} 신규 공개</span><button class="menu-btn" type="button" aria-label="메뉴" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
   {%- set n = weekly|length %}{% set full = weekly[:n - wfade] %}{% set mx = ((weekly|max) or 1) * 1.05 %}{% set avg = (full|sum) / (full|length or 1) %}
-  <div class="hero" id="hero" role="link" tabindex="0" onclick="heroGo()" onkeydown="if(event.key==='Enter')heroGo()"><div class="t"><h1><span id="hTitle">전국 실거래</span><small class="hsub">신규 매매 · {{ date_label }}<span id="hWd"></span></small></h1><span class="go">전체 보기 ›</span></div>
+  <div class="hero" id="hero" role="link" tabindex="0" onclick="heroGo()" onkeydown="if(event.key==='Enter')heroGo()"><div class="t"><h1><span id="hTitle">전국 실거래</span><small class="hsub">신규 매매 · <span style="color:#fff">{{ date_label }}<span id="hWd"></span></span></small></h1><span class="go">전체 보기 ›</span></div>
     <div class="bd"><div class="l"><div class="v"><b id="hCnt">{{ "{:,}".format(tot.cnt) }}</b><span>건</span></div>
       <div class="s">신고가 <b><span id="hHigh">{{ "{:,}".format(tot.high) }}</span>건</b> · 전월세 <span id="hRent">{{ "{:,}".format(tot.rent) }}</span>건</div></div>
     <div class="c"><svg class="ch" id="hCh" viewBox="0 0 {{ n * 10 }} 62" preserveAspectRatio="none" aria-label="최근 1년 주별 계약 매매 건수">
