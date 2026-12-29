@@ -1268,6 +1268,10 @@ def main():
                         extra["h"] = f"apt/{D.PRE_MOVED[h['id']]}"   # 입주 후 매매 단지로 옮겨 간 곳
                     elif not extra.get("h") and (ap := next((r for w, r in aptn.get(ckey(t["n"]), []) if (t.get("d") or "-").split()[-1] in w), None)):
                         extra["h"] = ap   # 옛 공고라 청약홈에 없지만 같은 구·군에 같은 이름 단지 페이지가 있음
+                    if extra.get("h", "").startswith("apt/") and (px := CX.PAGE_X.get(f"{sdir}/{extra['h'][4:]}")):   # 입주한 단지: 단지 페이지와 같은 학교·역 소요시간 (12.29 드파인 광안 — 분양 공고 주소 기준이라 달랐음)
+                        for k2 in ("sc", "st"):
+                            if px.get(k2):
+                                extra[k2] = list(px[k2])
                     if h:
                         sup = sum(n for a, n, *_ in h["types"] if same_type(a, t["a"]))
                         if sup:
