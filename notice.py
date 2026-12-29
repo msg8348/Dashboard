@@ -330,6 +330,82 @@ def _air_one(line):
     return man if 100 <= man <= 3000 else 0
 
 
+AIR_FREE = re.compile(r"(?:무상|기본)\s*(?:제공|설치)(?!\s*되는)")   # 제목 줄의 '(발코니 확장시 무상제공)' — 주의 문구 '기본 제공되는 냉매배관'은 아님 (힐스테이트 가장더퍼스트)
+AIR_PAGES = 120   # 에어컨 표를 찾을 쪽 수 (청주 푸르지오 씨엘리체 62쪽 · 힐스테이트 가장더퍼스트 64쪽)
+
+
+def _air_cnt(line):
+    """금액만 있는 표의 한 줄: '4대 거실, 침실1, 침실2, 침실3 7,290,000' · '59 거실… 4개소 7,480,000 748,000 …' → (대수, 만원) — 대수 뒤 첫 금액."""
+    m = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소)(?![가-힣])", line)
+    if not m:
+        return None
+    nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])", line[m.end():])]
+    man = round(nums[0] / 10000) if nums else 0
+    return (int(m.group(1)), man) if 100 <= man <= 3000 else None
+
+
+def _air_labs(blk, types):
+    """표 안에서 타입 이름이 나온 줄 [(줄, 타입)] — '84A' · '84A/B' · '59㎡A,B' · '84' (글자 없는 타입)."""
+    labs = []
+    for t in types:
+        if len(t) < 5:
+            continue
+        lab, area = t[2], t[4]
+        whole = str(int(area))
+        let = lab[len(whole):] if lab[:len(whole)].isdigit() else ""
+        pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*(?:㎡|m2)?\s*(?:[A-Z]\s*[/,·]\s*)*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
+        for i, ln in enumerate(blk):
+            if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)):
+                labs.append((i, lab))
+    return labs
+
+
+def _air_loose(text, types):
+    """계약금·잔금 칸 없이 '설치 대수 + 금액'만 있는 표 (아산탕정자이 · 천안 아이파크 · 운암자이포레나 · 힐스테이트 가장더퍼스트).
+    금액 줄마다 가장 가까운 타입 줄에 배정 → 타입별로 대수가 가장 많은 안의 첫 줄(앞쪽 = 기본 제품·일반형) 금액."""
+    for m in AIR_HEAD.finditer(text):
+        lines = text[m.start():m.start() + 6000].splitlines()
+        if AIR_FREE.search(lines[0][:40]):
+            return {}
+        blk = []
+        for i, ln in enumerate(lines[1:80]):
+            if re.match(r"\s*(?:※|•|■|\d\)\s*(?!.*에어\s*컨))", ln) and i > 2:
+                break
+            blk.append(ln)
+        names = {t[2] for t in types if len(t) >= 5}
+        hdr = next(([w for w in ln.split() if w in names] for ln in blk if sum(w in names for w in ln.split()) >= 2 and not _air_cnt(ln)), None)
+        if hdr:   # 타입이 칸 머리에 나란한 표: '항목 내용 70A 70B 84A …' / '선택2. 5개소 … 8,400,000 8,400,000 8,800,000 …' (더샵 탕정인피니티시티 2차)
+            best = {}
+            for ln in blk:
+                m2 = re.search(r"(?<![\d.])(\d{1,2})\s*(?:대|개소)(?![가-힣])", ln)
+                nums = [int(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d{1,3}(?:,\d{3}){2,}(?![\d.])", ln[m2.end():])] if m2 else []
+                if len(nums) == len(hdr):
+                    for lab, v in zip(hdr, nums):
+                        man, area = round(v / 10000), next((t[4] for t in types if t[2] == lab), 0)
+                        if area and 1.5 <= man / area <= 40 and int(m2.group(1)) > best.get(lab, (0, 0))[0]:
+                            best[lab] = (int(m2.group(1)), man)
+            if best:
+                return {k: v for k, (n, v) in best.items()}
+        rows = [(i, v) for i, ln in enumerate(blk) if (v := _air_cnt(ln))]
+        labs = _air_labs(blk, types)
+        if len(rows) < 2 or not labs:
+            continue
+        best = {}
+        for i, (n, v) in rows:
+            same = [l for l in labs if l[0] == i]
+            if not same:
+                dmin = min(abs(l[0] - i) for l in labs)
+                near = sorted(l[0] for l in labs if abs(l[0] - i) == dmin)
+                same = [l for l in labs if l[0] == near[0]]   # 같은 거리면 위쪽 이름
+            for _, lab in same:
+                area = next((t[4] for t in types if t[2] == lab), 0)
+                if area and 1.5 <= v / area <= 40 and n > best.get(lab, (0, 0))[0]:
+                    best[lab] = (n, v)
+        if best:
+            return {k: v for k, (n, v) in best.items()}
+    return {}
+
+
 def _aircon(texts, types):
     """'시스템 에어컨' 유상옵션 첫 표(일반형)에서 타입별 가장 많이 다는 안(가장 비싼 금액, 만원).
     분양권 거래가에 포함되는 경우가 많아 프리미엄 계산 때 확장비처럼 뺀다. 무상 제공이면 {} (뺄 것 없음).
@@ -338,7 +414,7 @@ def _aircon(texts, types):
     out = {}
     for m in AIR_HEAD.finditer(text):
         lines = text[m.start():m.start() + 4000].splitlines()
-        if re.search(r"무상\s*(?:제공|설치)|기본\s*(?:제공|설치)", lines[0]):
+        if AIR_FREE.search(lines[0][:40]):
             return {}
         blk = []
         for i, ln in enumerate(lines[1:60]):
@@ -356,7 +432,7 @@ def _aircon(texts, types):
             lab, area = t[2], t[4]
             whole = str(int(area))
             let = lab[len(whole):] if lab[:len(whole)].isdigit() else ""
-            pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*(?:[A-Z]\s*/\s*)*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
+            pat = re.compile(rf"(?<![\d.,]){whole}(?:\.\d+)?\s*(?:㎡|m2)?\s*(?:[A-Z]\s*[/,·]\s*)*{let}(?![A-Za-z])" if let else rf"(?<![\d.,])0?{whole}(?:\.\d+)?(?![\d,.A-Za-z㎡])")
             for i, ln in enumerate(blk):
                 if pat.search(re.sub(r"\(\s*\d+\s*개소\s*\)|\[\s*\d+\s*개소\s*\]|\d+\s*(?:개소|대)", " ", ln)):
                     labs.append((i, lab, any(r[0] == i for r in rows)))
@@ -376,7 +452,7 @@ def _aircon(texts, types):
                     out[l[1]] = max(out.get(l[1], 0), v)
         if out:
             break   # 첫 표(일반형)만
-    return out
+    return out or _air_loose(text, types)
 
 
 def parse(data, types):
@@ -423,7 +499,7 @@ def parse(data, types):
         more = [(pg.extract_text() or "") for pg in pdf.pages[30:BAL_PAGES]]   # 확장비 표는 뒤쪽(옵션 안내, 40쪽 넘는 경우도 많음)에 있음
         info["bal"] = _balcony(texts + more, types)   # 발코니 확장비 (타입별, 만원) — 못 읽으면 {}
         info["bv"] = BV
-        info["air"] = _aircon(texts + more, types)   # 시스템 에어컨 (타입별 가장 많이 다는 안, 만원) — 무상·못 읽으면 {}
+        info["air"] = _aircon(texts + more, types) or _aircon([(pg.extract_text() or "") for pg in pdf.pages[BAL_PAGES:AIR_PAGES]], types)   # 시스템 에어컨 (타입별 가장 많이 다는 안, 만원) — 무상·못 읽으면 {}
         info["av"] = AV
     return best, info
 
@@ -494,8 +570,8 @@ def _add_balcony(house, c, budget):
                 continue
             import pdfplumber
             with pdfplumber.open(io.BytesIO(r.content)) as pdf:
-                texts = [(pg.extract_text() or "") for pg in pdf.pages[:BAL_PAGES]]
-            bal = _balcony(texts, house["types"])
+                texts = [(pg.extract_text() or "") for pg in pdf.pages[:AIR_PAGES]]
+            bal = _balcony(texts[:BAL_PAGES], house["types"])
             air = _aircon(texts, house["types"])
             if bal or air:
                 break
