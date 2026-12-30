@@ -156,7 +156,7 @@ def _summarize(series, year):
     flat.sort(key=lambda x: -x[1])
     ytd = sorted([f for f in flat if f[2] is not None], key=lambda x: -x[2])
     return {"t": last, "nat": nat, "sido": sido, "sub": dict(sub),
-            "up": [f[:2] for f in flat[:10]], "dn": [f[:2] for f in flat[::-1][:10]], "ytd": [[f[0], f[2]] for f in ytd[:5]]}
+            "up": [f[:2] for f in flat[:10]], "dn": [f[:2] for f in flat[::-1][:10]], "ytd": [[f[0], f[2]] for f in ytd[:6]]}
 
 
 def build(site, store, now=None):
