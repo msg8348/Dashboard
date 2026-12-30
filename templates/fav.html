@@ -100,7 +100,7 @@
 <div class="vseg" id="vseg"><button type="button" class="on" data-v="list">관심단지 목록</button><button type="button" data-v="card">오늘 실거래</button></div>
 <div id="vlist"></div>
 <div id="vcard" hidden>
-<div class="tf1 nx" id="ff"><button class="all on" data-k="all">전체</button><button class="sale" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="ffhi" type="button">신고가</button><span class="tcnt" id="tcnt"></span></div>
+<div class="tf1 nx" id="ff"><button class="all" data-k="all">전체</button><button class="sale on" data-k="sale">매매</button><button class="rent" data-k="rent">전월세</button><button class="hi" id="ffhi" type="button">신고가</button><span class="tcnt" id="tcnt"></span></div>
 <div id="tout"></div>
 </div>
 </div>
@@ -152,7 +152,7 @@ async function shareFiles(files, fromSheet) {
   }
 }
 function closeSheet() { document.getElementById('save-sheet').hidden = true; }
-const F = { k: 'all', hi: false };
+const F = { k: 'sale', hi: false };   // 오늘 실거래: 매매부터 (12.30)
 let CARDS = [];
 const SUBH = {};   // 관심 청약 주소 → 청약 단지 정보
 const KTODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
