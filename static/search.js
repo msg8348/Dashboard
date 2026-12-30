@@ -1148,7 +1148,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
 .ndpv .hd b{font-size:17px;font-weight:800;color:#171c3b;flex:none}.ndpv .hd span{font-size:12.5px;color:#8a93a6;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ndpv .im{flex:0 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 14px;border-radius:14px;background:#eef1f4;padding:10px;border:1px solid #e3e7ee;display:flex;flex-direction:column;gap:10px}
 .ndpv .im img{width:100%;display:block;border-radius:8px;box-shadow:0 2px 10px rgba(20,30,60,.12);-webkit-touch-callout:default;filter:none!important;opacity:1!important}
-.ndpv .tip{text-align:center;font-size:12.5px;color:#7a8396;padding:10px 12px 0}
+.ndpv .tip{position:static;pointer-events:auto;background:none;border-radius:0;white-space:normal;font-weight:400;line-height:normal;text-align:center;font-size:12.5px;color:#7a8396;padding:10px 12px 0}
 .ndpv .bt{display:flex;gap:8px;padding:12px 14px 14px}
 .ndpv .bt button{height:48px;border-radius:24px;border:0;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer}
 .ndpv .bt .x{flex:0 0 96px;background:#f0f2f6;color:#34404f}.ndpv .bt .s{flex:1;background:#171c3b;color:#fff}
