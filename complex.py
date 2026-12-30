@@ -1176,6 +1176,9 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     for k, a in apts.items():   # 주변 시세 줄에 쓸 세대수·입주 (아래 페이지 루프와 같은 출처 — 여러 차수 나누기는 빼고)
         if a["s"] or a["r"]:
             i0 = info_from(kfound[k], sd["sido"]) or ({} if a.get("mem") else bldg.get(bcache, a["c"], bname(a), a["j"])) or (pre_info(pinfo[k], ncache) if k in pinfo else {})
+            am = applyhome.apt_manual((sd["codes"].get(a["c"], "").split() or [""])[-1], a["n"])   # 직접 넣은 세대수·사용승인 (tools/apt_manual.json)
+            if am.get("hh") or am.get("ad"):
+                i0 = dict(i0 or {}, **{x: am[x] for x in ("hh", "ad") if am.get(x)})
             ad0 = (i0 or {}).get("ad") or ""
             NINFO[k] = ((i0 or {}).get("hh") or 0, ad0[:6] if len(ad0) >= 6 else str(a["by"]) if str(a.get("by") or "").isdigit() else "")
     for k, a in apts.items():
@@ -1199,6 +1202,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                     info = dict(info, hh=g["hh"], bd=g["bd"], mf=g["mf"] or info.get("mf"), ad=g["ad"] or info.get("ad"))
                 else:
                     info = dict(info, hhs="·".join(re.findall(r"\d+", mm.group(1))) + mm.group(2) + " 합계")
+        am = applyhome.apt_manual((gu.split() or [""])[-1], a["n"])   # 직접 넣은 세대수·사용승인 (tools/apt_manual.json) — K-apt 가 여러 지번을 한 줄로 묶은 단지 등
+        if am.get("hh") or am.get("ad"):
+            info = dict(info or {}, **{x: am[x] for x in ("hh", "ad") if am.get(x)})
+            info.pop("hhs", None)
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])

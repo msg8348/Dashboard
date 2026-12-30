@@ -1175,8 +1175,8 @@ def main():
             return tlc[k]
         D.TYPE_LABEL = tlabel
         def tpy(t, sd=sd):
-            """평형 — 청약홈 공고 공급면적, 없으면 건축물대장 공급면적 (둘 다 없으면 None → 전용면적 환산)."""
-            py = applyhome.area_py(ttypes(t), t["a"])
+            """평형 — 직접 넣은 평형, 청약홈 공고 공급면적, 없으면 건축물대장 공급면적 (둘 다 없으면 None → 전용면적 환산)."""
+            py = applyhome.py_manual(t["d"].split()[-1] if t.get("d") else "", t["n"], t["a"]) or applyhome.area_py(ttypes(t), t["a"])   # 직접 넣은 평형 (tools/apt_manual.json) 우선
             if not py and CX.BLDG and t.get("j") and t.get("c"):
                 py = bldg.py_of(CX.BLDG["cache"], t["c"], CX.BLDG["name"]({"c": t["c"], "u": t.get("u", "")}), t["j"], t["a"])
             return py
