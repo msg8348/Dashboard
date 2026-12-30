@@ -143,12 +143,12 @@
   const save = () => { try { localStorage.setItem('ndp_pc_cl', cl ? '1' : '0'); } catch (e) {} };
   const search = () => {   // 검색창: 지도 목록이면 지도 안에서(그 단지로 이동), 아니면 왼쪽 화면에서
     if (mj) closeW();
-    if (cl && mode !== 'list') { cl = false; save(); lay(); }
-    const w = mode === 'list' ? mw() : lw();
+    const inMap = mode === 'list' || (cl && !!mf);   // 왼쪽 칸이 접혀 있으면 펼치지 않고 지도 위에서 검색 (커서만 · 12.30)
+    const w = inMap ? mw() : lw();
     try { w && w.focus && w.focus(); } catch (e) {}   // 칸(iframe)에 먼저 초점을 줘야 바로 글자가 쳐짐
     try { w && w.openSearch && w.openSearch(); } catch (e) {}
   };
-  W.NDPPC = { sopen: (w, on) => { if (w === lw()) box.classList.toggle('so', !!on); }, map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, wide, close: closeW, search,
+  W.NDPPC = { sopen: (w, on) => { if (w === lw() || w === mw()) box.classList.toggle('so', !!on); }, map: href => { mapAt(href); }, left: href => { lf.src = href; }, major, wide, close: closeW, search,
     fromW: () => { let h = ''; try { h = lf.contentWindow.location.href; } catch (_) {} ret = { prev: h, cur: null }; },
     list: () => { closeW(); mode = 'list'; cl = false; save(); unpick(); lay(); },   // 카드의 '목록 보기': 왼쪽 칸에 지도 목록
     picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
@@ -266,8 +266,10 @@ if (!/[?&]pc=1/.test(location.search)) try { const ss = sessionStorage; if (ss.g
 @media (prefers-reduced-motion:reduce){.stf,.ssheet.top,.stf .sbox{transition:none}}
 /* PC 화면 안쪽: 위 검색칸 자리에서 아래로 펼쳐짐 */
 .sdim.pct{background:linear-gradient(#eef1f4 0 68px,rgba(20,28,50,.28) 68px)}html.dk .sdim.pct{background:linear-gradient(#0f141d 0 68px,rgba(0,0,0,.4) 68px)}   /* 위 검색칸이 있던 줄은 원래 배경 그대로 */
-.ssheet.pct{top:14px;bottom:auto;left:14px;right:14px;max-width:none;margin:0;height:auto;max-height:calc(100vh - 28px);border:2px solid #2c3563;border-radius:14px;padding:0;transform:none;opacity:0;transition:none;box-shadow:0 12px 32px rgba(20,30,60,.2)}
+.ssheet.pct{top:14px;bottom:auto;left:14px;right:14px;max-width:none;margin:0;height:auto;max-height:50vh;border:2px solid #2c3563;border-radius:14px;padding:0;transform:none;opacity:0;transition:none;box-shadow:0 12px 32px rgba(20,30,60,.2)}
 .ssheet.pct.open{opacity:1}
+html.pcm .ssheet.pct{left:16px;right:auto;width:400px}
+.ssheet.pct .empty2{display:none}
 @keyframes pctin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}.ssheet.pct.open .sres{animation:pctin .2s cubic-bezier(.22,.8,.24,1)}   /* 검색칸 줄은 위 검색칸과 같은 자리·모양 그대로, 아래 목록만 펼쳐짐 */
 .ssheet.pct{background:#fff;overflow:hidden}html.dk .ssheet.pct{background:#181f2c}
 .ssheet.pct .grab,.ssheet.pct .sback{display:none}
