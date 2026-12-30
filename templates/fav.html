@@ -179,9 +179,9 @@ function favLine(f, cs, pre) {
   const ft = (p, d) => `<span class="fty" data-p="${p}" data-d="${d || ''}"></span>`;   // 평형·타입 자리 (단지 페이지 거래 자료에서 채움 · 12.30)
   if (hi.length) { const p = Math.max(...hi.map(c => c.p)); a = `<span class="h">오늘 신고가</span> <span class="pv">${eok(p)}</span>${ft(p)}`; }
   else if (td.length) { const p = Math.max(...td.map(c => c.p)); a = `<span class="s">오늘 ${sl}</span> <span class="pv">${eok(p)}</span>${ft(p)}`; }
-  else if (pd && pd > y1) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${mdd(pd)}</span>`;
+  else if (pd && pd > y1) a = `<span class="d">최근</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${mdd(pd)}</span>`;
   else if (jd) a = `<span class="z">1년간 ${sl} 없음</span><i>·</i><span class="d">전세</span> <span class="pv">${eok(jp)}</span> <span class="z">${jd > y1 ? mdd(jd) : ymd(jd)}</span>`;
-  else if (pd) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${ymd(pd)}</span>`;
+  else if (pd) a = `<span class="d">최근</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${ymd(pd)}</span>`;
   else a = '<span class="z">거래 기록 없음</span>';
   favLine.r = '';
   if (!c1) return a;
