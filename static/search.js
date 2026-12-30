@@ -18,7 +18,8 @@
   if (P || D.documentElement.classList.contains('pclt')) {   // PC: 드롭다운(select)을 윈도우 기본 목록 대신 4칸 버튼 판으로 (앱 지역 선택과 같은 모양 · 시안 B · 12.30)
     const st = D.createElement('style');
     st.textContent = '.ndsp{position:fixed;z-index:2147483600;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(20,30,60,.18);padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:300px;box-sizing:border-box;max-height:70vh;overflow-y:auto;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}'
-      + '.ndsp button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#f0f2f5;color:#17202c;padding:10px 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ndsp button:hover{background:#e4e8ee}.ndsp button.on{background:#2c3563;color:#fff}.ndsp button:disabled{opacity:.4;cursor:default}';
+      + '.ndsp button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#f0f2f5;color:#17202c;padding:10px 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ndsp button:hover{background:#e4e8ee}.ndsp button.on{background:#2c3563;color:#fff}.ndsp button:disabled{opacity:.4;cursor:default}'
+      + '.ndsp.a{grid-template-columns:1fr;gap:0;padding:6px;border-radius:14px;width:auto}.ndsp.a button{background:none;text-align:left;font-size:15px;padding:9px 12px;border-radius:9px}.ndsp.a button:hover{background:#f1f3f7}.ndsp.a button.on{background:#2c3563;color:#fff}';   // .a: 작은 팝업 안 선택 상자(인기단지 등 지역 ⌄ 팝업) — 목록형 (시안 A)
     D.head.appendChild(st);
     let pop = null;
     const shut = () => { if (pop) { pop.remove(); pop = null; } };
@@ -27,7 +28,8 @@
       const sel = e.target.closest && e.target.closest('select');
       if (!sel || sel.multiple || sel.disabled || e.button !== 0) { shut(); return; }
       e.preventDefault(); if (pop && pop._s === sel) { shut(); return; } shut();
-      pop = D.createElement('div'); pop.className = 'ndsp'; pop._s = sel;
+      pop = D.createElement('div'); pop.className = sel.closest('.fxo') ? 'ndsp a' : 'ndsp'; pop._s = sel;
+      if (pop.classList.contains('a')) pop.style.minWidth = Math.max(140, sel.getBoundingClientRect().width) + 'px';
       [...sel.options].forEach(o => { if (o.hidden) return; const b = D.createElement('button'); b.type = 'button'; b.textContent = o.textContent; b.title = o.textContent; b.disabled = o.disabled; if (o.selected) b.className = 'on';
         b.onclick = () => { sel.value = o.value; shut(); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }; pop.appendChild(b); });
       D.body.appendChild(pop);
