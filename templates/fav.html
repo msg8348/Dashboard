@@ -47,6 +47,7 @@
   .fl .n .pv{color:var(--ink)}
   .fl .ac{display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:2px;vertical-align:1px;background:rgba(238,241,244,1);color:#6b7684}.fl .ac.u{background:#ffe1d8;color:#c4321a}.fl .ac.w{background:#dfe8f6;color:#2a4f8f}.fl .ac.n{background:#eef0f3;color:#4a5566}
   html.dk .fl .ac{background:rgba(255,255,255,.08);color:#aab3c0}html.dk .fl .ac.u{background:rgba(224,71,44,.18);color:#ff8a70}html.dk .fl .ac.w{background:rgba(39,84,214,.22);color:#8fa9f5}
+  .fl .n .fty{color:var(--ink-2)}
   .fl .rt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:2px}.fl .rt .cn{font-size:12px;font-weight:700;letter-spacing:-.3px;color:var(--ink-2);white-space:nowrap}.fl .rt .ac{margin-left:0;padding:2px 7px}   /* 관심단지 오른쪽: 3개월 건수 + 스티커 두 줄 */
   .fl .go{color:#b4bcc8;font-size:22px;flex:none}
   /* 종류 탭: 지역 실거래(리스트형) 탭과 같은 밑줄 모양·크기 (12.29) */
@@ -175,11 +176,12 @@ function favLine(f, cs, pre) {
   const [pd, pp, pk, c3, ch, c1, jd, jp] = v, sl = pre || pk ? '분양권' : '매매', y1 = +ymd0(365);
   const td = cs.filter(c => c.nw && c.k !== 'rent'), hi = td.filter(c => c.up);
   let a;
-  if (hi.length) a = `<span class="h">오늘 신고가</span> <span class="pv">${eok(Math.max(...hi.map(c => c.p)))}</span>`;
-  else if (td.length) a = `<span class="s">오늘 ${sl}</span> <span class="pv">${eok(Math.max(...td.map(c => c.p)))}</span>`;
-  else if (pd && pd > y1) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span> <span class="z">${mdd(pd)}</span>`;
+  const ft = (p, d) => `<span class="fty" data-p="${p}" data-d="${d || ''}"></span>`;   // 평형·타입 자리 (단지 페이지 거래 자료에서 채움 · 12.30)
+  if (hi.length) { const p = Math.max(...hi.map(c => c.p)); a = `<span class="h">오늘 신고가</span> <span class="pv">${eok(p)}</span>${ft(p)}`; }
+  else if (td.length) { const p = Math.max(...td.map(c => c.p)); a = `<span class="s">오늘 ${sl}</span> <span class="pv">${eok(p)}</span>${ft(p)}`; }
+  else if (pd && pd > y1) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${mdd(pd)}</span>`;
   else if (jd) a = `<span class="z">1년간 ${sl} 없음</span><i>·</i><span class="d">전세</span> <span class="pv">${eok(jp)}</span> <span class="z">${jd > y1 ? mdd(jd) : ymd(jd)}</span>`;
-  else if (pd) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span> <span class="z">${ymd(pd)}</span>`;
+  else if (pd) a = `<span class="d">최근 ${sl}</span> <span class="pv">${eok(pp)}</span>${ft(pp, pd)} <span class="z">${ymd(pd)}</span>`;
   else a = '<span class="z">거래 기록 없음</span>';
   favLine.r = '';
   if (!c1) return a;
@@ -219,6 +221,31 @@ function renderList() {   // 관심단지 목록: 단지마다 최근 7일 신�
     const n = favLine(f, cs, pre) || `<span class="d">최근7일</span> ${it('s', cs.length - rent.length, pre ? '분양권' : '매매')}<i>·</i>${it('h', cs.filter(c => c.up).length, '신고가')}<i>·</i>${it('r', rent.filter(c => !c.m).length, '전세')}<i>·</i>${it('r', rent.filter(c => c.m).length, '월세')}`;
     return `<a class="fl" href="${esc(f[2])}"><span class="st" role="button" aria-label="관심단지 해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span class="t"><b>${esc(f[0])}${pre ? '<span class="pt">분양권</span>' : ''}</b><span class="n">${n}</span></span>${favLine.r}<span class="go">›</span></a>`;
   }).join('');
+  fillTy(box);
+}
+// 관심단지 목록 평형·타입: 단지 페이지의 거래 자료(같은 금액·날짜 거래)에서 84A㎡ 처럼 (12.30)
+const TYD = {};
+function tyData(p) {
+  if (!(p in TYD)) TYD[p] = fetch(p).then(r => r.ok ? r.text() : '').then(h => {
+    const x = /<script type="application\/json" id="(?:adata|pdata)">([\s\S]*?)<\/script>/.exec(h), u = /const DATA_URL = '([^']+)'/.exec(h);
+    return x ? JSON.parse(x[1]) : u ? fetch(u[1]).then(r => r.ok ? r.json() : null) : null;
+  }).catch(() => null);
+  return TYD[p];
+}
+function fillTy(box) {
+  box.querySelectorAll('.fl .fty').forEach(sp => {
+    const a = sp.closest('.fl'), p = a && a.getAttribute('href');
+    if (!p) return;
+    tyData(p).then(D => {
+      if (!D || !sp.isConnected) return;
+      const pre = !!D.t, rows = (pre ? D.t : D.s) || [], pv = +sp.dataset.p, dd = +sp.dataset.d || 0;
+      const m = rows.filter(t => t[1] === pv && (!dd || +t[0] === dd)).sort((x, y) => y[0] - x[0])[0] || rows.filter(t => t[1] === pv).sort((x, y) => y[0] - x[0])[0];
+      if (!m) return;
+      let lab = pre ? String(m[3]) : ((D.tl && D.tl[String(m[4])]) || String(Math.floor(m[4])));
+      if (/^\d+(\.\d+)?$/.test(lab)) lab = String(Math.floor(+lab));   // 타입을 못 가른 면적 84.98 → 84
+      sp.innerHTML = `<i>·</i>${esc(lab)}㎡`;
+    });
+  });
 }
 // 목록의 별: 누르면 관심단지 해제(빈 별) · 다시 누르면 원래 자리로 되돌림. 목록은 그대로 두고 화면을 다시 열면 빠짐
 const UNDO = {};
