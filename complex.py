@@ -1131,7 +1131,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     # 공급면적(카드 평형) — 청약홈 공고가 없는 단지만 건축물대장 전유공용면적으로 (거래 많은 단지부터, 한 번 찾으면 계속 씀)
     bldg.fill_sup(bcache, [(apts[k]["c"], bname(apts[k]), apts[k]["j"], {round(x[4], 4) for x in apts[k]["s"] + apts[k]["r"] if x[4] and x[0] >= recent2})
                            for k in order if apts[k]["j"] and not apts[k].get("mem") and not tlab.get((apts[k]["c"], ckey(apts[k]["n"])))
-                           and not old_lab.get((apts[k]["c"], "".join(sorted(ckey(applyhome.name_alias(apts[k]["n"]))))))],
+                           and not old_lab.get((apts[k]["c"], "".join(sorted(ckey(applyhome.name_alias(apts[k]["n"]))))))
+                           # 직접 이은 공고(tools/type_link.json)·직접 넣은 평형(tools/apt_manual.json) 단지는 반영한 걸로 — 조회·남은 수에서 뺌
+                           and not applyhome.type_link((sd["codes"].get(apts[k]["c"], "").split() or [""])[-1], apts[k]["n"])
+                           and not applyhome.apt_manual((sd["codes"].get(apts[k]["c"], "").split() or [""])[-1], apts[k]["n"]).get("py")],
                   os.environ.get("MOLIT_API_KEY", ""), now, budget=_sup_budget(sd["key"]))
     bldg.save(bpath, bcache)
     BLDG.update(cache=bcache, name=bname)
