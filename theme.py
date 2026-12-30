@@ -318,7 +318,9 @@ def build():
 # <head> 바로 뒤에 넣는 것: 화면 모드 정하기 (그리기 전에 실행 → 깜빡임 없음) + 다크 CSS
 HEAD = ("<script>(function(){var d=document.documentElement,m,q=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');"
         "try{m=localStorage.getItem('ndp_theme')}catch(e){}m=m||'system';"
-        "function a(){var k=m==='dark'||(m==='system'&&q&&q.matches);d.classList.toggle('dk',!!k);"
+        # PC 화면(넓은 화면 + 마우스 · 앱·홈 화면 앱 아님)은 무조건 라이트 — 안쪽 칸(iframe)도 맨 바깥 창으로 판단 (12.30)
+        "var pc=(function(){try{var w=window.top;return!w.Capacitor&&!w.navigator.standalone&&w.matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches&&!w.matchMedia('(display-mode: standalone)').matches}catch(e){return false}})();d.classList.toggle('pclt',pc);"
+        "function a(){var k=!pc&&(m==='dark'||(m==='system'&&q&&q.matches));d.classList.toggle('dk',!!k);"
         "var t=document.querySelector('meta[name=theme-color]');if(t){t.dataset.l=t.dataset.l||t.content;t.content=k?'#0e131c':t.dataset.l}"
         "try{window.dispatchEvent(new Event('ndptheme'))}catch(e){}}"
         "a();if(q&&q.addEventListener)q.addEventListener('change',function(){if(m==='system')a()});"
