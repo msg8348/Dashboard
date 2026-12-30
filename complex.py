@@ -668,6 +668,28 @@ def merge_split(apts, ckey, idx=None):
             b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
             b["by"] = min(x for x in (b["by"], a["by"]) if x) if (b["by"] or a["by"]) else b["by"]
             alias[k] = to
+    # 직접 합치는 단지 (tools/merge_manual.json — 법정동이 달라도: 리첸시아용산 A 원효로1가 · B 문배동 · 12.30)
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "merge_manual.json"), encoding="utf-8") as _f:
+            _mm = [v for k, v in json.load(_f).items() if not k.startswith("_")]
+    except Exception:
+        _mm = []
+    for codes, nm in _mm:
+        ks = [k for k in codes if k in apts]
+        if len(ks) < 2:
+            continue
+        to = max(ks, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
+        b = apts[to]
+        b["mem"] = [m for k in ks for m in (apts[k].get("mem") or [(apts[k]["j"], apts[k]["n"])])]
+        b["n"] = nm
+        for k in ks:
+            if k == to:
+                continue
+            a = apts.pop(k)
+            b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
+            b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
+            b["by"] = min(x for x in (b["by"], a["by"]) if x) if (b["by"] or a["by"]) else b["by"]
+            alias[k] = to
     # 같은 법정동·같은 이름인데 국토부 단지번호만 둘로 나뉘고 지번이 없는 경우 (지번 없는 신축 전월세 신고 — 에코델타시티푸르지오린
     # 26440-327·328): 한 단지로 (지도에 같은 자리 마커가 둘 겹치지 않게). 지번이 하나라도 있으면 다른 단지일 수 있어 그대로
     # (26.12 전국 1년치 기준 걸리는 곳: 이 단지 하나)
