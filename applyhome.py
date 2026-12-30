@@ -281,6 +281,29 @@ def area_py(rows, area):
     return pys.pop() if len(pys) == 1 and len(hit) == sum(1 for x in hit if x[6]) else None
 
 
+_APTM = None
+
+
+def apt_manual(gu, name):
+    """직접 넣은 단지 정보 (tools/apt_manual.json) — K-apt 가 여러 지번을 한 줄로 묶었거나 공고·건축물대장으로 평형을 못 찾는 단지.
+    {"hh": 세대수, "ad": "YYYYMM" 사용승인, "py": {전용면적: 평형}} 중 넣은 것만. 없으면 {}."""
+    global _APTM
+    if _APTM is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__) or ".", "tools", "apt_manual.json"), encoding="utf-8") as f:
+                _APTM = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+        except Exception:
+            _APTM = {}
+    return _APTM.get((gu or "") + "|" + re.sub(r"\s+", "", name or "")) or {}
+
+
+def py_manual(gu, name, area):
+    """직접 넣은 평형 (tools/apt_manual.json 의 py) — 넷째 자리까지 넣은 면적은 정확히, 둘째 자리까지면 ±0.006. 없으면 None."""
+    a = float(area or 0)
+    pys = {int(v) for x, v in (apt_manual(gu, name).get("py") or {}).items() if abs(float(x) - a) < (0.00006 if round(float(x), 2) != float(x) else 0.006)}
+    return pys.pop() if len(pys) == 1 else None
+
+
 _MANUAL = None
 
 
