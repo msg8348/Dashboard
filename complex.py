@@ -646,6 +646,28 @@ def merge_split(apts, ckey, idx=None):
             b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
             b["by"] = min(x for x in (b["by"], a["by"]) if x) if (b["by"] or a["by"]) else b["by"]
             alias[k] = to
+    # 국토부가 한 단지를 'OO(A동)'·'OO(B동)'처럼 영문 동으로 나눠 신고: 같은 법정동이면 한 단지로 (네이버도 한 단지 — 중화동 한솔e · 12.30)
+    AB = re.compile(r"(.+?)\s*\(([A-Za-z])동\)$")
+    groups = defaultdict(list)
+    for k, a in apts.items():
+        m = AB.match(a["n"].strip())
+        if m:
+            groups[(a["c"], a["u"], m.group(1).replace(" ", ""))].append(k)
+    for (c, u, nm), ks in groups.items():
+        if len(ks) < 2:
+            continue
+        to = max(ks, key=lambda k: len(apts[k]["s"]) + len(apts[k]["r"]))
+        b = apts[to]
+        b["mem"] = [m for k in ks for m in (apts[k].get("mem") or [(apts[k]["j"], apts[k]["n"])])]
+        b["n"] = nm
+        for k in ks:
+            if k == to:
+                continue
+            a = apts.pop(k)
+            b["s"] = sorted(b["s"] + a["s"], key=lambda x: -x[0])
+            b["r"] = sorted(b["r"] + a["r"], key=lambda x: -x[0])
+            b["by"] = min(x for x in (b["by"], a["by"]) if x) if (b["by"] or a["by"]) else b["by"]
+            alias[k] = to
     # 같은 법정동·같은 이름인데 국토부 단지번호만 둘로 나뉘고 지번이 없는 경우 (지번 없는 신축 전월세 신고 — 에코델타시티푸르지오린
     # 26440-327·328): 한 단지로 (지도에 같은 자리 마커가 둘 겹치지 않게). 지번이 하나라도 있으면 다른 단지일 수 있어 그대로
     # (26.12 전국 1년치 기준 걸리는 곳: 이 단지 하나)
