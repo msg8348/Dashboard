@@ -15,6 +15,29 @@
     const H = D.documentElement, off = () => { if (H.classList.contains('dk')) H.classList.remove('dk'); };
     off(); try { new MutationObserver(off).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   }
+  if (P || D.documentElement.classList.contains('pclt')) {   // PC: 드롭다운(select)을 윈도우 기본 목록 대신 4칸 버튼 판으로 (앱 지역 선택과 같은 모양 · 시안 B · 12.30)
+    const st = D.createElement('style');
+    st.textContent = '.ndsp{position:fixed;z-index:2147483600;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(20,30,60,.18);padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:300px;box-sizing:border-box;max-height:70vh;overflow-y:auto;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}'
+      + '.ndsp button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#f0f2f5;color:#17202c;padding:10px 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ndsp button:hover{background:#e4e8ee}.ndsp button.on{background:#2c3563;color:#fff}.ndsp button:disabled{opacity:.4;cursor:default}';
+    D.head.appendChild(st);
+    let pop = null;
+    const shut = () => { if (pop) { pop.remove(); pop = null; } };
+    D.addEventListener('mousedown', e => {
+      if (pop && pop.contains(e.target)) return;
+      const sel = e.target.closest && e.target.closest('select');
+      if (!sel || sel.multiple || sel.disabled || e.button !== 0) { shut(); return; }
+      e.preventDefault(); if (pop && pop._s === sel) { shut(); return; } shut();
+      pop = D.createElement('div'); pop.className = 'ndsp'; pop._s = sel;
+      [...sel.options].forEach(o => { if (o.hidden) return; const b = D.createElement('button'); b.type = 'button'; b.textContent = o.textContent; b.title = o.textContent; b.disabled = o.disabled; if (o.selected) b.className = 'on';
+        b.onclick = () => { sel.value = o.value; shut(); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }; pop.appendChild(b); });
+      D.body.appendChild(pop);
+      const r = sel.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+      pop.style.top = (r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : r.bottom + 6) + 'px';
+    }, true);
+    D.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+    addEventListener('resize', shut); D.addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) shut(); }, true);
+  }
   { const st = D.createElement('style'); st.textContent = 'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}'; D.head.appendChild(st);
     D.addEventListener('copy', e => { const t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); }); }   // 앱·웹 모두: 글자 드래그(선택)·복사 막기 · 길게 눌러 나오는 메뉴도 끔 · 입력칸은 그대로
   if (P) {   // 이 페이지가 PC 화면 안쪽
