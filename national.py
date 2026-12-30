@@ -30,6 +30,7 @@ import Dashboard as D
 import applyhome
 import bldg
 import complex as CX
+D.PAGE_NAME = CX.CODE_DN   # 실거래 카드·리스트 이름 = 단지 페이지 이름 (같은 dict · 12.30)
 import presale as PS
 import kapt
 import regions
