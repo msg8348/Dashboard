@@ -501,8 +501,17 @@ def disp_name(n):
     return out or n
 
 
+try:   # 직접 정한 단지 이름 (tools/name_fix.json — 단지 페이지와 같은 이름 · 12.30)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "name_fix.json"), encoding="utf-8") as _f:
+        CARD_FIX = {k: v for k, v in json.load(_f).items() if not k.startswith("_")}
+except Exception:
+    CARD_FIX = {}
+
+
 def card_name(t):
     """실거래 카드·리스트에 쓸 단지 이름 — 합친 단지는 합친 이름 (KEEP_DANJI 는 'N단지' 를 붙여서)."""
+    if t.get("s") in CARD_FIX:
+        return CARD_FIX[t["s"]]
     if t.get("s") not in APT_ALIAS:
         return disp_name(t["n"])
     nm = APT_ALIAS[t["s"]][1]
