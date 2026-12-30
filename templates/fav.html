@@ -243,7 +243,7 @@ function fillTy(box) {
       if (!m) return;
       let lab = pre ? String(m[3]) : ((D.tl && D.tl[String(m[4])]) || String(Math.floor(m[4])));
       if (/^\d+(\.\d+)?$/.test(lab)) lab = String(Math.floor(+lab));   // 타입을 못 가른 면적 84.98 → 84
-      sp.innerHTML = `<i>·</i>${esc(lab)}㎡`;
+      sp.innerHTML = `<i>·</i>${esc(lab)}㎡` + (dd ? '' : ` <span class="z">${mdd(+m[0])}</span>`);   // 오늘 거래도 계약일 (12.30)
     });
   });
 }
