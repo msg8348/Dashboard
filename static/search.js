@@ -133,7 +133,7 @@
     wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in'); lay();
   };
   const unpick = () => { const w = mw(); try { w && w.ndpUnpick && w.ndpUnpick(); } catch (e) {} };   // 지도에 떠 있는 단지 카드 닫기
-  const wW = () => Math.max(560, Math.min(1180, Math.round((W.innerWidth - 76) * 0.5)));   // 주요거래 칸: 메뉴 빼고 화면 절반쯤
+  const wW = () => Math.max(420, Math.min(1000, Math.round((W.innerWidth - 76) / 3)));   // 주요거래 칸: 메뉴 빼고 화면 1/3 (표는 칸에 맞춰 작게 · 아래로 스크롤 · 12.30)
   W.addEventListener('resize', () => { if (wf && !wf.hidden) { wf.style.width = wW() + 'px'; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } });
   const closeW = () => { if (wf) wf.hidden = true; wc = false; if (mj) { mj = false; cl = mjc; box.classList.remove('mj'); lay(); } setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };
   let ret = null;   // 주요거래·주간변동률 칸에서 단지를 열었을 때: {prev: 그 전 왼쪽 화면, cur: 연 단지 화면} — 단지 화면에서 뒤로 가면 그 칸 다시 열기
@@ -353,7 +353,8 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       try { sessionStorage.setItem('ndp_kok', ok ? '1' : '0'); sessionStorage.setItem('ndp_kok_k', j.kakao ? '1' : '0'); sessionStorage.setItem('ndp_kok_a', j.apple ? '1' : '0'); } catch (e) {}
       return ok;
     },
-    has(p) { try { return sessionStorage.getItem('ndp_kok_' + p[0]) === '1'; } catch (e) { return false; } },   // 'kakao' | 'apple' 로그인 가능한지 (ready() 뒤)
+    has(p) { try { return sessionStorage.getItem('ndp_kok_' + p[0]) === '1' && (p !== 'apple' || Cloud.appleOk()); } catch (e) { return false; } },
+    appleOk() { const u = navigator.userAgent || ''; return Cloud.app() || /Macintosh|iPhone|iPad|iPod/.test(u) || (/Safari\//.test(u) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(u)); },   // Apple 로그인은 앱(iOS)·맥·아이폰·사파리에서만 (윈도우·안드로이드 크롬엔 안 보임 · 12.30)   // 'kakao' | 'apple' 로그인 가능한지 (ready() 뒤)
     prov() { try { return localStorage.getItem(AKEY + '_p') || 'kakao'; } catch (e) { return 'kakao'; } },   // 지금 로그인한 방법
     app() { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('AppleLogin')); },   // 앱(빌드 4~): Apple 로그인은 아이폰 기본 창
     async native() {   // Face ID 한 번 → code → 알림 서버가 애플과 확인 → 세션 토큰
@@ -644,9 +645,11 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       acc.hidden = false;
       const ap = Cloud.prov() === 'apple';
       if (!Cloud.on()) await Cloud.ready();
-      acc.innerHTML = Cloud.on()
+      const html = Cloud.on()
         ? `<div class="on"><i class="kd${ap ? ' ad' : ''}">${ap ? AS : KS}</i><span>${ap ? 'Apple' : '카카오'} 로그인 중</span><button type="button" class="del" aria-label="계정 삭제">계정<br>삭제</button><button type="button" class="out">로그아웃</button></div>`   // 계정 삭제를 로그인 줄에 (12.24)
         : `<div class="lr"><button type="button" class="kb">${KS}카카오 로그인</button>${Cloud.has('apple') ? `<button type="button" class="ab">${AS}Apple 로그인</button>` : ''}</div><small>로그인해서 관심단지 소식을 챙겨보세요</small>`;
+      [acc, document.getElementById('ndpAcc')].filter(Boolean).forEach(acc => {   // 메뉴 + 설정 화면 '계정' 칸(PC 는 메뉴가 없어서 · 12.30)
+      acc.innerHTML = html;
       const b = acc.querySelector('.kb'), a = acc.querySelector('.ab'), o = acc.querySelector('.out');
       const go = p => async () => { if (await Cloud.ready()) Cloud.login(p); else { try { sessionStorage.removeItem('ndp_kok'); } catch (e) {} alert('로그인을 잠시 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); } };
       if (b) b.onclick = go('kakao');
@@ -654,6 +657,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
       const d = acc.querySelector('.del');   // 계정 삭제: 저장된 관심단지·조건을 지우고 로그아웃 (Apple 은 연결 해제까지) — 앱스토어 규정상 앱 안에서 바로 찾을 수 있게
       if (d) d.onclick = async () => { if (!confirm('계정을 삭제할까요?\n계정에 저장된 관심단지·조건이 모두 지워지고 로그아웃돼요. 되돌릴 수 없어요.')) return; await Cloud.wipe(); alert('계정을 삭제했어요.'); };
       if (o) o.onclick = async () => { if (!confirm('로그아웃할까요? 관심단지는 계정에 남아 있고, 다시 로그인하면 볼 수 있어요.')) return; await Cloud.logout(); };
+      });
     };
     window.addEventListener('ndpauth', paintAcc);
     paintAcc();
