@@ -45,6 +45,7 @@ HIGH_DT = {}   # 신고가 비교 단위 → (역대 최고가, 그 계약일 YY
 TYPE_LABEL = None   # (거래) → '84A' 같은 청약홈 약식표기 (national.py 가 시도마다 설정)
 TYPE_PY = None      # (거래) → 청약홈 공고 공급면적으로 구한 평형 (national.py 가 시도마다 설정, 모르면 None)
 APT_PAGES = set()   # 단지 페이지가 만들어진 단지번호 (national.py 가 채움)
+PAGE_NAME = {}   # {단지번호: 단지 페이지 이름} — national.py 가 complex.CODE_DN 을 넣음 (실거래 카드·리스트 이름 = 단지 페이지 이름)
 APT_ALIAS = {}   # 1·2·3단지를 합친 단지: {단지번호: (대표 단지번호, 합친 이름)}
 PRE_PAGES = set()   # 분양권 페이지가 만들어진 청약홈 주택관리번호
 PRE_BY = {}   # 시도 키 → 분양권 거래 {주택관리번호: [[계약일, 금액, 층, 면적]]} (분양기록: 입주 전 단지의 지금 분양권 시세)
@@ -513,7 +514,8 @@ _APT_TAIL = re.compile(r"\s*아파트(?=\s*(?:\([^)]*\))?$|\s*\d+\s*(?:단지|�
 
 def drop_apt(n):
     """화면 이름 끝 '아파트' 떼기 (네이버 표기) — 북한산현대힐스테이트3차아파트 → 북한산현대힐스테이트3차, 주공아파트 5단지 → 주공 5단지. 남는 글자가 2자 미만이면 그대로 (12.30)"""
-    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", n or "")).strip()
+    out = re.sub(r"\s*\d+동?(?:\s*[~∼,·]\s*\d+동?)+(?<=동)$", "", n or "")   # 끝 동 번호 범위 (푸른마을아파트101동~111동 → 푸른마을)
+    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", out)).strip()
     return out if len(re.sub(r"\([^)]*\)", "", out).strip()) >= 2 else n
 
 
@@ -522,10 +524,10 @@ def card_name(t):
     if t.get("s") in CARD_FIX:
         return CARD_FIX[t["s"]]
     if t.get("s") not in APT_ALIAS:
-        return drop_apt(disp_name(t["n"]))
-    nm = drop_apt(APT_ALIAS[t["s"]][1])
+        return PAGE_NAME.get(t.get("s")) or drop_apt(disp_name(t["n"]))   # 단지 페이지 이름 그대로 (12.30)
+    nm = APT_ALIAS[t["s"]][1]
     m = re.search(r"(\d+)단지", t["n"]) if nm in KEEP_DANJI else None
-    return f"{nm} {m.group(1)}단지" if m else nm
+    return f"{nm} {m.group(1)}단지" if m else (PAGE_NAME.get(APT_ALIAS[t["s"]][0]) or drop_apt(nm))
 
 
 def trade_card(t, cnt3, jeon1, cinfo, sale1=None):

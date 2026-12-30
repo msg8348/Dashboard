@@ -172,7 +172,8 @@ _APT_TAIL = re.compile(r"\s*아파트(?=\s*(?:\([^)]*\))?$|\s*\d+\s*(?:단지|�
 
 def drop_apt(n):
     """화면 이름 끝 '아파트' 떼기 (네이버 표기 · Dashboard.drop_apt 와 같은 규칙 · 12.30)"""
-    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", n or "")).strip()
+    out = re.sub(r"\s*\d+동?(?:\s*[~∼,·]\s*\d+동?)+(?<=동)$", "", n or "")   # 끝 동 번호 범위 (푸른마을아파트101동~111동 → 푸른마을)
+    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", out)).strip()
     return out if len(re.sub(r"\([^)]*\)", "", out).strip()) >= 2 else n
 
 
@@ -838,6 +839,7 @@ def near_at(skey, x, y, types=("59", "84"), me=None):
 PAGE_X = {}   # 단지 페이지 순위·초등학교·역 {"시도/단지번호": {rk, sc, st}} — 카페 글 (12.24)
 PAGE_MF = {}   # 단지 페이지 최고층수 {"시도/단지번호": 층} — 카페 글 저층·중층·고층 (12.24)
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
+CODE_DN = {}   # {단지번호: 단지 페이지 이름} — Dashboard.PAGE_NAME 으로 넘김
 PAGE_DN = {}   # 단지 페이지 이름 {"시도/단지번호": 화면 이름} — 최고가·인기단지·거래활발도 목록도 같은 이름으로 (12.29 대연SKVIEWHills → 대연SK뷰힐스)
 FAV_SUM = {}   # 관심단지 목록 요약 {"시도": {"apt/단지번호": [최근 매매일, 금액, 분양권(1), 3개월 건수, 추세 %, 1년 건수, 최근 전세일, 보증금]}} (12.29)
 
@@ -1205,6 +1207,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     for x, ax in apts.items():
         if ax["s"] or ax["r"]:
             dshort[(ax["c"], ax["u"], disp_name(ax["n"], ax["u"]))] += 1
+    dapt = defaultdict(int)   # '아파트'·동 번호 범위를 뗀 이름이 같은 동에 겹치는지 (개나리1,4동·개나리2,3동 → 둘 다 '개나리' 가 되지 않게 · 12.30)
+    for x, ax in apts.items():
+        if ax["s"] or ax["r"]:
+            dapt[(ax["c"], ax["u"], drop_apt(disp_name(ax.get("dn") or ax["n"], ax["u"])))] += 1
     kfound, renamed, rcount = {}, {}, defaultdict(int)   # K-apt 행 · K-apt 이름으로 바꾼 화면 이름
     for x, ax in apts.items():
         if not ax["s"] and not ax["r"]:
@@ -1265,7 +1271,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])
-        dn = NAME_FIX.get(k) or drop_apt(re.sub(r"SK-?VIEW", "SK뷰", dn))   # 직접 정한 이름 (tools/name_fix.json) · SKVIEW → SK뷰 (네이버 표기, 12.28)
+        dn = re.sub(r"SK-?VIEW", "SK뷰", dn)
+        if dapt.get((a["c"], a["u"], drop_apt(dn)), 0) <= 1:
+            dn = drop_apt(dn)   # 끝 '아파트'·동 번호 범위 떼기 (네이버 표기 · 같은 동에 같은 이름이 되면 그대로)
+        dn = NAME_FIX.get(k) or dn   # 직접 정한 이름 (tools/name_fix.json) · SKVIEW → SK뷰 (네이버 표기, 12.28)
         a["dn2"] = dn
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
@@ -1344,6 +1353,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             SCHOOL_APTS.setdefault(sdir, {}).setdefault(sn, []).append([dn, f"{sdir}/{APT_DIR}/{k}.html", info.get("hh") or 0])
         PAGE_HH[f"{sdir}/{k}"] = info.get("hh") or 0
         PAGE_DN[f"{sdir}/{k}"] = dn
+        CODE_DN[k] = dn   # 실거래 카드·리스트도 단지 페이지와 같은 이름 (Dashboard.card_name · 12.30)
         FAV_SUM.setdefault(sdir, {})[f"{APT_DIR}/{k}"] = fav_sum(a["s"], a["r"], now)
         gc = pcache.get(k) or {}
         if gc.get("x") and a["s"]:
