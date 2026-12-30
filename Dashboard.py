@@ -508,13 +508,22 @@ except Exception:
     CARD_FIX = {}
 
 
+_APT_TAIL = re.compile(r"\s*아파트(?=\s*(?:\([^)]*\))?$|\s*\d+\s*(?:단지|차)$)")
+
+
+def drop_apt(n):
+    """화면 이름 끝 '아파트' 떼기 (네이버 표기) — 북한산현대힐스테이트3차아파트 → 북한산현대힐스테이트3차, 주공아파트 5단지 → 주공 5단지. 남는 글자가 2자 미만이면 그대로 (12.30)"""
+    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", n or "")).strip()
+    return out if len(re.sub(r"\([^)]*\)", "", out).strip()) >= 2 else n
+
+
 def card_name(t):
     """실거래 카드·리스트에 쓸 단지 이름 — 합친 단지는 합친 이름 (KEEP_DANJI 는 'N단지' 를 붙여서)."""
     if t.get("s") in CARD_FIX:
         return CARD_FIX[t["s"]]
     if t.get("s") not in APT_ALIAS:
-        return disp_name(t["n"])
-    nm = APT_ALIAS[t["s"]][1]
+        return drop_apt(disp_name(t["n"]))
+    nm = drop_apt(APT_ALIAS[t["s"]][1])
     m = re.search(r"(\d+)단지", t["n"]) if nm in KEEP_DANJI else None
     return f"{nm} {m.group(1)}단지" if m else nm
 

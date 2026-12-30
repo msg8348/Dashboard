@@ -167,6 +167,15 @@ def disp_name(n, dong):
     return m
 
 
+_APT_TAIL = re.compile(r"\s*아파트(?=\s*(?:\([^)]*\))?$|\s*\d+\s*(?:단지|차)$)")
+
+
+def drop_apt(n):
+    """화면 이름 끝 '아파트' 떼기 (네이버 표기 · Dashboard.drop_apt 와 같은 규칙 · 12.30)"""
+    out = re.sub(r"\s{2,}", " ", _APT_TAIL.sub("", n or "")).strip()
+    return out if len(re.sub(r"\([^)]*\)", "", out).strip()) >= 2 else n
+
+
 _PAREN = re.compile(r"\([^)]*\)")
 MULTI_KAPT = re.compile(r"(\d+(?:\s*[,·]\s*\d+)+)\s*(차|단지)")   # K-apt 이름 '대우마리나1,2차' (여러 차수 한 줄)
 
@@ -1256,7 +1265,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
         dn = a.get("dn") or a["n"]
         if k not in renamed and dshort.get((a["c"], a["u"], disp_name(dn, a["u"]))) == 1:   # 같은 동에 같은 이름이 되면 그대로
             dn = disp_name(dn, a["u"])
-        dn = NAME_FIX.get(k) or re.sub(r"SK-?VIEW", "SK뷰", dn)   # 직접 정한 이름 (tools/name_fix.json) · SKVIEW → SK뷰 (네이버 표기, 12.28)
+        dn = NAME_FIX.get(k) or drop_apt(re.sub(r"SK-?VIEW", "SK뷰", dn))   # 직접 정한 이름 (tools/name_fix.json) · SKVIEW → SK뷰 (네이버 표기, 12.28)
         a["dn2"] = dn
         if a.get("mem"):
             nl_fin = True   # 1·2단지 합친 단지 — 네이버엔 따로 있음
