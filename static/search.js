@@ -91,7 +91,7 @@
   const box = D.createElement('div'); box.id = 'pcs';
   box.innerHTML = '<nav class="rl">' + '<a class="lg" data-h="index.html" title="옆집얼마 홈"><svg viewBox="0 0 60 44"><path d="M3 19 L17 5 L31 19 V41 H3 Z" fill="#2b3a67"/><rect x="9" y="22" width="7" height="7" rx="1.5" fill="#fff"/><path d="M25 26 L40 12 L55 26 V41 H25 Z" fill="#5c9e86"/><rect x="37" y="30" width="6" height="6" rx="1.2" fill="#e9b07a"/></svg></a>'
     + RAIL.map(r => r === '-' ? '<i class="ln"></i>' : `<a data-h="${r[1]}"><span class="ic">${r[2]}</span>${r[0]}</a>`).join('')
-    + '<span class="sp"></span><a class="me" data-h="settings.html" title="설정·로그인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></nav>'
+    + '<span class="sp"></span><i class="ln"></i><a class="thm" role="button" title="화면 모드 바꾸기"><span class="ic"></span><b></b></a><a class="me" data-h="settings.html" title="설정·로그인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></nav>'
     + '<div class="lc"><div class="sb"><button type="button" class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>단지명 초성으로 검색<kbd>/</kbd></button></div><iframe class="l" name="ndpl" title="옆집얼마"></iframe></div>'
     + '<button type="button" class="tg" aria-label="왼쪽 칸 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
   const lc = box.querySelector('.lc'), lf = box.querySelector('.l'), sb = box.querySelector('.sb'), tg = box.querySelector('.tg');
@@ -152,6 +152,14 @@
     list: () => { closeW(); mode = 'list'; cl = false; save(); unpick(); lay(); },   // 카드의 '목록 보기': 왼쪽 칸에 지도 목록
     picked: () => { closeW(); if (mode !== 'list' && !cl) { cl = true; save(); lay(); } },   // 지도에서 단지를 누름: 주요거래 칸 닫고 왼쪽 화면도 접기 (지도 목록 칸이면 그 칸에 카드)
     size: px => { if (wf) { wf.style.width = Math.round(px) + 'px'; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } } };
+  { // 다크모드 버튼 (프로필 바로 위) — 누를 때마다 밝게↔어둡게 · 지금 모드를 보여 줌 (12.30)
+    const tb = box.querySelector('.rl .thm');
+    const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+    const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>';
+    const paintT = () => { const d = D.documentElement.classList.contains('dk'); tb.querySelector('.ic').innerHTML = d ? MOON : SUN; tb.querySelector('b').textContent = d ? '다크모드' : '라이트모드'; };
+    paintT(); window.addEventListener('ndptheme', paintT);
+    tb.addEventListener('click', e => { e.preventDefault(); const d = D.documentElement.classList.contains('dk'); if (window.ndpTheme) window.ndpTheme(d ? 'light' : 'dark'); paintT(); });
+  }
   box.querySelector('.rl').addEventListener('click', e => {
     const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
     const h = a.dataset.h;
@@ -172,7 +180,7 @@
     + '#pcs .rl a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;font-size:11px;font-weight:700;color:#4a5566;letter-spacing:-.3px;text-decoration:none;cursor:pointer}#pcs .rl a:hover{background:#f3f5f8}'
     + '#pcs .rl .ic{width:26px;height:26px;display:grid;place-items:center}#pcs .rl .ic svg{width:23px;height:23px}'
     + '#pcs .rl a{position:relative}#pcs .rl a.on{background:#e8ecf8;color:#2c3563;font-weight:800}#pcs .rl a.on::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:#2c3563}'
-    + '#pcs .rl .lg{padding:4px 0 10px}#pcs .rl .lg svg{width:36px;height:27px}#pcs .rl .ln{display:block;height:1px;background:#eceff3;margin:4px 12px}#pcs .rl .sp{flex:1;min-height:8px}'
+    + '#pcs .rl .thm b{font-weight:inherit}#pcs .rl .thm .ic{color:#6b7686}html.dk #pcs .rl .thm .ic{color:#c9d1dc}#pcs .rl .lg{padding:4px 0 10px}#pcs .rl .lg svg{width:36px;height:27px}#pcs .rl .ln{display:block;height:1px;background:#eceff3;margin:4px 12px}#pcs .rl .sp{flex:1;min-height:8px}'
     + '#pcs .rl .me{width:40px;height:40px;border-radius:50%;background:#eef1f4;margin:4px auto 0;padding:0;justify-content:center;color:#6b7686}#pcs .rl .me svg{width:22px;height:22px}'
     + '#pcs .lc{width:430px;flex:none;height:100%;display:flex;flex-direction:column;background:#eef1f4;box-shadow:2px 0 14px rgba(20,30,60,.12);position:relative;z-index:2}'
     + '#pcs .l{flex:1;min-height:0;width:100%;border:0;background:#eef1f4}#pcs.so .sb{visibility:hidden}#pcs.so .l{margin-top:-68px}'
@@ -187,7 +195,7 @@
     + '#pcs .m{flex:1;min-width:0;height:100%;border:0;background:#eef1f4}'
     + '#pcs .w.in{animation:pcin .28s ease-out}@keyframes pcin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}'
     + 'html.dk #pcs,html.dk #pcs .lc,html.dk #pcs .l,html.dk #pcs .m,html.dk #pcs .w,html.dk #pcs .sb{background:#0f141d}html.dk #pcs .rl,html.dk #pcs .tg{background:#181f2c;border-color:#283141;color:#c9d1dc}'
-    + 'html.dk #pcs .rl a{color:#c9d1dc}html.dk #pcs .rl a.on{background:#26304a;color:#fff}html.dk #pcs .rl a.on::before{background:#8ea2ec}html.dk #pcs .sb .in{background:#181f2c;border-color:#6d82d0}html.dk #pcs.list .sb{background:#181f2c}html.dk #pcs.cl .sb{background:transparent}';
+    + 'html.dk #pcs .rl a{color:#c9d1dc}html.dk #pcs .rl a.on{background:#26304a;color:#fff}html.dk #pcs .rl a.on::before{background:#8ea2ec}html.dk #pcs .rl .ic [stroke="#2c3563"]{stroke:#c9d1dc}html.dk #pcs .rl .ic [fill="#2c3563"]{fill:#c9d1dc}html.dk #pcs .rl .ic [fill="#3d4a85"]{fill:#8e9bb3}html.dk #pcs .rl .ic [stroke="#5a3f86"]{stroke:#a98bd6}html.dk #pcs .sb .in{background:#181f2c;border-color:#6d82d0}html.dk #pcs.list .sb{background:#181f2c}html.dk #pcs.cl .sb{background:transparent}';
   D.head.appendChild(st);
   lf.src = isMap || isMajor ? ROOT + 'index.html' : location.href;   // 지도·주요거래 주소로 들어오면 왼쪽은 홈
   lf.addEventListener('load', () => {
