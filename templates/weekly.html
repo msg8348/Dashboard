@@ -48,6 +48,16 @@
   .r .n{width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.ytd .r .n{width:120px}
   .r .bar{flex:1;height:8px;background:#e9edf2;border-radius:4px;overflow:hidden}.r .bar i{display:block;height:100%;border-radius:4px}
   .r .v{width:56px;text-align:right;font-weight:800;flex:none}
+  .card:has(.rkb){overflow:hidden}.rkb{background:#1c2340;color:#fff;margin:-18px -18px 14px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .rkb .tt{font-size:21px;font-weight:900;letter-spacing:-.4px;line-height:1.25}.rkb .st{font-size:12.5px;font-weight:700;opacity:.75;margin-top:3px}
+  .rkb .brand{display:none;flex:none;background:#fff;border-radius:14px;padding:6px 11px 6px 8px}.rkb .brand-ic{width:40px;height:30px}.rkb .brand-tx b{font-size:19px}.rkb .brand-tx small{font-size:9.5px}   /* 로고는 저장 이미지에만 · 남색 띠 위 흰 바탕 */
+  .pod{display:flex;align-items:flex-end;gap:5px;margin:4px 0 0}.pod>div{flex:1;min-width:0;text-align:center}.pod .pn{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod .pv{display:block;font-size:15.5px;font-weight:900;margin:1px 0 4px}
+  .pod i{display:block;font-style:normal;color:#fff;font-weight:900;font-size:17px;padding-top:5px;border-radius:8px 8px 0 0}
+  .rk .r{font-size:14.5px}.rk .r .n{flex:1;width:auto}.rk .r .v{width:auto}
+  .ytd2{margin-top:8px;padding:10px 12px 12px}.ytd2 .yt{font-size:14px;font-weight:800;margin-bottom:8px}.yg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .yg>div{background:#fff;border:1px solid #eceff3;border-radius:12px;padding:8px 3px;text-align:center;min-width:0}.yg small{display:block;font-size:11px;font-weight:800;color:var(--muted)}.yg b{display:block;font-size:12.5px;font-weight:800;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yg em{font-style:normal;font-size:15px;font-weight:900;color:#c2410c}
+  html.dk .yg>div{background:#212a39;border-color:#283141}
+  @media(max-width:520px){.yg{grid-template-columns:repeat(3,minmax(0,1fr))}.rkb .tt{font-size:19px}}
   .foot{text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding-top:10px}.foot{display:none!important}.foot.cap{display:block!important}   /* 사이트 주소·출처 줄: 화면엔 숨기고 이미지에만 · 범례는 화면에도 (12.30) */
   .empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:40px 0}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -139,11 +149,12 @@ async function render() {
       + `<div class="legend">하락${[-.35, -.15, -.04, 0, .04, .15, .4].map(v => `<i style="background:${col(v)[0]}"></i>`).join('')}상승</div>` + foot;
     card.querySelector('.ch').appendChild(rb);   // 지역 버튼: 카드 제목 오른쪽 빈자리
   } else {
-    const lst = (t, rows, c, suf, cls) => { const mx = Math.max(...rows.map(r => Math.abs(r[1])), 0.01);
-      return `<div class="sec ${cls || ''}"><span class="chip" style="background:${c}">${t}</span>${rows.map(([n, v], i) => `<div class="r"><span class="k" style="${i < 3 ? `background:${c};color:#fff` : ''}">${i + 1}</span><b class="n">${esc(n)}</b><span class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${c}"></i></span><b class="v" style="color:${c}">${sg(v)}${suf || ''}</b></div>`).join('')}</div>`; };
-    card.innerHTML = head('이번 주 많이 오른 곳 · 내린 곳', `${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 변동률 %`)
-      + `<div class="two">${lst('상승 Top 10', d.up || [], '#e0472c')}${lst('하락 Top 10', d.dn || [], '#2754d6')}</div>`
-      + `<div style="margin-top:8px">${lst('연초 대비 누적 상승 Top 5', d.ytd || [], '#c2410c', '%', 'ytd')}</div>` + foot;
+    const R = '#e0472c', B = '#2754d6', ytd = (d.ytd || []).slice(0, 6);   // 오른·내린 곳: 남색 타이틀 + 1~3위 시상대 + 4~10위 목록 + 연초 누적 카드 (12.30)
+    const pod = (rows, c) => `<div class="pod">${[1, 0, 2].map((k, j) => rows[k] ? `<div><b class="pn">${esc(rows[k][0])}</b><b class="pv" style="color:${c}">${sg(rows[k][1])}</b><i style="height:${[64, 92, 50][j]}px;background:${c};opacity:${[.75, 1, .55][j]}">${k + 1}</i></div>` : '<div></div>').join('')}</div>`;
+    const blk = (t, rows, c) => `<div class="sec"><span class="chip" style="background:${c}">${t}</span>${pod(rows, c)}${rows.slice(3).map(([n, v], i) => `<div class="r"><span class="k">${i + 4}</span><b class="n">${esc(n)}</b><b class="v" style="color:${c}">${sg(v)}</b></div>`).join('')}</div>`;
+    card.innerHTML = `<div class="rkb"><div><div class="tt">이번 주 많이 오른 곳 · 내린 곳</div><div class="st">${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 변동률 %</div></div>${brand}</div>`
+      + `<div class="two rk">${blk('상승 Top 10', d.up || [], R)}${blk('하락 Top 10', d.dn || [], B)}</div>`
+      + (ytd.length ? `<div class="sec ytd2"><div class="yt">연초 대비 누적 상승 Top ${ytd.length}</div><div class="yg">${ytd.map(([n, v], i) => `<div><small>${i + 1}위</small><b>${esc(n)}</b><em>+${v.toFixed(1)}%</em></div>`).join('')}</div></div>` : '') + foot;
   }
 }
 // ── 전국 지도 (지도 모양 배치: 12칸 × 행, 시도마다 연한 바탕 · 첫 칸은 시도) ──
@@ -196,7 +207,7 @@ async function makeImage() {
   await loadH2C();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const canvas = await html2canvas(document.getElementById('card'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: W.t === 'all' ? 960 : 600, scrollX: 0, scrollY: -window.scrollY,
-    onclone: doc => { const c = doc.getElementById('card'); c.querySelectorAll('.foot, .legend').forEach(x => x.classList.add('cap')); c.querySelectorAll('[style]').forEach(x => { const st = x.getAttribute('style'), t = st.replace(/#[0-9a-f]{6}/g, h => DKC[h] || h); if (t !== st) x.setAttribute('style', t); }); c.querySelectorAll('.fxrw, #rb').forEach(x => x.remove()); c.querySelectorAll('.ch .brand').forEach(x => { x.style.display = 'inline-flex'; const g = doc.defaultView.getComputedStyle, k = 1.2; [x, ...x.querySelectorAll('.brand-ic, .brand-tx b, .brand-tx small')].forEach(e => { const s = g(e); if (e === x) e.style.gap = parseFloat(s.columnGap || s.gap) * k + 'px'; else if (e.tagName.toLowerCase() === 'svg') { e.style.width = parseFloat(s.width) * k + 'px'; e.style.height = parseFloat(s.height) * k + 'px'; } else { e.style.fontSize = parseFloat(s.fontSize) * k + 'px'; if (e.tagName === 'SMALL') e.style.marginTop = parseFloat(s.marginTop) * k + 'px'; } }); });   /* 저장 이미지 로고 1.2배 (12.29) */ Object.assign(c.style, { width: W.t === 'all' ? '896px' : '540px', border: '0', borderRadius: '0' });
+    onclone: doc => { const c = doc.getElementById('card'); c.querySelectorAll('.foot, .legend').forEach(x => x.classList.add('cap')); c.querySelectorAll('[style]').forEach(x => { const st = x.getAttribute('style'), t = st.replace(/#[0-9a-f]{6}/g, h => DKC[h] || h); if (t !== st) x.setAttribute('style', t); }); c.querySelectorAll('.fxrw, #rb').forEach(x => x.remove()); c.querySelectorAll('.rkb .brand').forEach(x => { x.style.display = 'inline-flex'; }); c.querySelectorAll('.ch .brand').forEach(x => { x.style.display = 'inline-flex'; const g = doc.defaultView.getComputedStyle, k = 1.2; [x, ...x.querySelectorAll('.brand-ic, .brand-tx b, .brand-tx small')].forEach(e => { const s = g(e); if (e === x) e.style.gap = parseFloat(s.columnGap || s.gap) * k + 'px'; else if (e.tagName.toLowerCase() === 'svg') { e.style.width = parseFloat(s.width) * k + 'px'; e.style.height = parseFloat(s.height) * k + 'px'; } else { e.style.fontSize = parseFloat(s.fontSize) * k + 'px'; if (e.tagName === 'SMALL') e.style.marginTop = parseFloat(s.marginTop) * k + 'px'; } }); });   /* 저장 이미지 로고 1.2배 (12.29) */ Object.assign(c.style, { width: W.t === 'all' ? '896px' : '540px', border: '0', borderRadius: '0' });
       const m = c.querySelector('#mapc'); if (m) { m.style.transform = 'none'; m.parentElement.style.height = 'auto'; const lg = m.querySelector('.legend'), ft = m.querySelector('.foot'); if (lg && ft) { m.style.position = 'relative'; Object.assign(lg.style, { position: 'absolute', left: '0', bottom: (ft.offsetHeight + 4) + 'px', margin: '0' }); } }   // 전국지도 이미지: 범례를 왼쪽 아래 빈자리로 (12.30)
       c.querySelectorAll('.maps').forEach(x => { x.style.gridTemplateColumns = '1fr 1.25fr'; }); c.querySelectorAll('.two').forEach(x => { x.style.gridTemplateColumns = 'minmax(0,1fr) minmax(0,1fr)'; }); } });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
