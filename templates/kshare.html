@@ -249,7 +249,7 @@
       <div class="cset">
         <div class="kv"><i>지역</i><div class="tabs" id="ctabs"></div></div>
         <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래<span class="qm" id="cqm" role="button" aria-label="주요거래 카드 고르는 기준">?</span></button><button type="button" data-m="sub">청약</button></div></div>
-        <div class="qinfo" id="cqi" hidden><button type="button" class="qx" aria-label="닫기" onclick="this.parentNode.hidden=true">✕</button><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요.<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
+        <div class="qinfo" id="cqi" hidden><button type="button" class="qx" aria-label="닫기" onclick="this.parentNode.hidden=true">✕</button><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더 (서울·경기·부산·대구는 5억 이상만)</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요.<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
         <div class="kv"><i>기간</i><div class="sub2 sg" id="cper" hidden><button type="button" data-w="0">일간 (오늘)</button><button type="button" data-w="1">주간 (화~토)</button></div></div>
         <div class="kv"><i>카페</i><select id="ccafe" aria-label="올릴 카페"></select></div>
       </div>
@@ -794,13 +794,14 @@ function listTitle(d) {   // 신고가 먼저(금액순) → 나머지 금액순
   for (const r of src) { const t = tnm(r.n); if (names.has(t)) continue; names.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; }   // 최대 4곳 · 세 번째부터는 금액 없이 단지명만 (12.24)
   return out.join(' · ');
 }
-function listPick(d) {
-  // 카드: 84타입 상위 4 · 59타입 상위 4 · 기타 상위 2 (금액순) + 그 밖의 신고가를 타입마다 1건씩(없으면 생략) → 최대 13장 · 전체 금액순
+const UP5 = ['seoul', 'gyeonggi', 'busan', 'daegu'];   // 이 지역은 '그 밖의 신고가' 추가 카드도 5억 이상만 (12.31)
+function listPick(d, s) {
+  // 카드: 84타입 상위 4 · 59타입 상위 4 · 기타 상위 2 (금액순) + 그 밖의 신고가를 타입마다 1건씩(없으면 생략 · 서울·경기·부산·대구는 5억 미만이면 생략) → 최대 13장 · 전체 금액순
   const cards = [], seenH = new Set(), uniq = d.all.filter(r => { const k = r.h || r.n; if (seenH.has(k)) return false; seenH.add(k); return true; });   // 같은 단지는 가장 비싼 1건만 (d.all 은 금액순 · 타입이 달라도) (12.28)
   for (const [ty, n] of [['84타입', 4], ['59타입', 4], ['기타', 2]]) {
     const rs = uniq.filter(r => r.p >= 40000 && (r.ty === '84타입' || r.ty === '59타입' ? r.ty : '기타') === ty);   // d.all 은 금액순 · 카드는 4억 이상만 (모든 지역 · 신고가도) — 맨 앞 주요거래 이미지는 그대로 (12.28)
     cards.push(...rs.slice(0, n));
-    const up = rs.slice(n).find(r => r.up); if (up) cards.push(up);
+    const up = rs.slice(n).find(r => r.up && (!UP5.includes(s) || r.p >= 50000)); if (up) cards.push(up);
   }
   if (!cards.length) cards.push(...uniq.slice(0, 5));   // 4억 이상 거래가 없으면 4억 미만 금액 상위 최대 5건 (12.28)
   cards.sort((a, b) => b.p - a.p);
@@ -872,10 +873,10 @@ async function cafeDraw() {
     T = v.t || RP(s) + (() => { const out = [], ns = new Set(); for (const r of cards) { const t = tnm(r.n); if (ns.has(t)) continue; ns.add(t); out.push(out.length < 2 ? tPart(r) : t); if (out.length === 4) break; } return out.join(' · '); })();   // 주요거래 글 제목과 같게: 최대 4곳 · 앞 2곳만 금액 (12.24)
     B = cards.length ? INTRO(d, when, rn) + `<div class="gap"><br></div><div class="gap"><br></div>` + cards.map((r, i) => cardBlock(s, r, v, i + 1)).join('') : '<div class="empty">위에서 올릴 거래를 골라 주세요 (최대 10건, 고른 순서대로 글이 써져요)</div>';
     if (cards.length) { IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: `${String(IMGS.length + 1).padStart(2, '0')}_주요거래` }); B += `<div class="cap">📊 ${esc(rn)} 오늘 주요거래</div><img class="mji" id="cmj" alt="주요거래 이미지">`; }   // 두세 단지 글도 맨 끝에 주요거래 1장
-    if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
+    if (cards.length) B += '<div class="gap"><br></div><div class="gap"><br></div>' + guBlock(s, listPick(d, s).gus);   // 주요거래 사진 밑 빈 줄 두 번   // 묶은 글 맨 끝(주요거래 사진 다음): 구별 상위 거래 (주요거래 글과 같은 목록)
     }
   } else {
-    const P = listPick(d);
+    const P = listPick(d, s);
     T = v.lt || (d.wk ? '[지난주요약] ' : '') + RP(s) + listTitle(d);   // 월요일 주간 글: 제목 앞 [지난주요약] (12.28)
     if (!d.wk) IMGS.push({ id: 'mj', f: () => mjImg(s, d0, g), name: '00_주요거래' });
     B = INTRO(d, when, rn) + `
