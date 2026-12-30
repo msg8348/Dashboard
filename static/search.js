@@ -11,6 +11,10 @@
 (function () {
   const W = window, D = document, path = location.pathname;
   let P = null; try { P = W.parent !== W && W.parent.NDPPC; } catch (e) {}
+  if (P || D.documentElement.classList.contains('pclt')) {   // PC 화면은 무조건 라이트 — 예전 화면 모드 스크립트가 든 페이지(단지·분양권 페이지는 전체 배포 때만 새로 그려짐)도 여기서 다크를 끔 (12.30)
+    const H = D.documentElement, off = () => { if (H.classList.contains('dk')) H.classList.remove('dk'); };
+    off(); try { new MutationObserver(off).observe(H, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+  }
   { const st = D.createElement('style'); st.textContent = 'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}'; D.head.appendChild(st);
     D.addEventListener('copy', e => { const t = e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); }); }   // 앱·웹 모두: 글자 드래그(선택)·복사 막기 · 길게 눌러 나오는 메뉴도 끔 · 입력칸은 그대로
   if (P) {   // 이 페이지가 PC 화면 안쪽
