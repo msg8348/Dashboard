@@ -126,9 +126,14 @@ def _backfill(tid, hist, miss, budget):
             continue
         if time.time() - t0 > budget:
             return n, False
-        try:
-            rows = _rows_at(tid, wk)
-        except Exception:
+        rows = None
+        for k in range(3):   # 서버가 가끔 끊김 — 같은 주를 두 번 더 물어보고, 그래도 안 되면 다음 실행에
+            try:
+                rows = _rows_at(tid, wk)
+                break
+            except Exception:
+                time.sleep(5 * (k + 1))
+        if rows is None:
             return n, False
         n += 1
         if not rows:
