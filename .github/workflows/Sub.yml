@@ -1,0 +1,117 @@
+name: SUB
+
+# 청약 전용 배포 (5~10분) — Cloudflare 예약(cron-worker.js)이 평일 KST 11:00 에 요청 · 수동 실행도 됨
+# 전체 배포(Dashboard.yml) 없이: 청약홈을 새로 받아 청약 목록·상세·지도 · 관심 청약 알림 · 주간변동률(지난 주 채우기 포함)만 새로 만들어 올림
+# 나머지 화면은 마지막 전체 배포 저장본 그대로 (tools/sub_fast.py · tools/ui_fast.py)
+# 전체 배포가 돌거나 기다리는 중이면 아무것도 안 함
+on:
+  workflow_dispatch:
+    inputs:
+      bf_sec:
+        description: '주간변동률 지난 주 채우기 시간(초, 표마다) — 평소 600 · 한꺼번에 채울 땐 3600'
+        type: string
+        default: '600'
+      sub:
+        description: '청약도 새로 만들기 (끄면 주간변동률만)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # data 브랜치(주간변동률 저장본·청약 캐시) 저장
+  actions: read
+
+concurrency:
+  group: 'sub'
+  cancel-in-progress: false
+
+jobs:
+  sub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - name: 전체 배포가 돌고 있으면 건너뜀
+        id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          for s in in_progress queued waiting pending requested; do
+            c=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/Dashboard.yml/runs?status=$s&per_page=1" --jq '.total_count' || echo 0)
+            n=$((n + c))
+          done
+          if [ "$n" -gt 0 ]; then echo "⏳ 전체 배포 진행·대기 중 — 청약 전용 배포는 건너뜀 (전체 배포에 청약도 들어 있음)"; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.busy.outputs.skip != 'true'
+      - uses: actions/setup-python@v5
+        if: steps.busy.outputs.skip != 'true'
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      - if: steps.busy.outputs.skip != 'true'
+        run: pip install -q -r requirements.txt boto3
+
+      - name: 저장소(data 브랜치) · 저장본 받기
+        if: steps.busy.outputs.skip != 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          mkdir -p store
+          git fetch --depth 1 origin data
+          git --work-tree=store checkout FETCH_HEAD -- .
+          git reset -q
+          python tools/ui_fast.py fetch
+
+      - name: 청약 · 주간변동률 새로 만들기
+        id: gen
+        if: steps.busy.outputs.skip != 'true'
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+          KAKAO_API_KEY: ${{ secrets.KAKAO_API_KEY }}
+          REB_API_KEY: ${{ secrets.REB_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STORE_DIR: store
+          WEEKLY_BF_SEC: ${{ inputs.bf_sec || '600' }}
+          SUB_SKIP: ${{ github.event.inputs.sub == 'false' && '1' || '' }}
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python tools/sub_fast.py
+          if [ -f SKIP_DEPLOY ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: 사이트 그리기 · Cloudflare Pages 배포
+        if: steps.busy.outputs.skip != 'true' && steps.gen.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          python tools/ui_fast.py render cfsite --local
+          python tools/js_check.py cfsite
+          cd cloudflare/pages
+          for i in 1 2 3; do npx --yes wrangler@3.114.0 pages deploy --project-name nextdoorprice --branch main --commit-dirty=true && exit 0; sleep 20; done
+          exit 1
+
+      - name: 저장소 저장 (data 브랜치 — 주간변동률 지난 주 · 청약 캐시)
+        if: ${{ !cancelled() && steps.busy.outputs.skip != 'true' }}
+        env:
+          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          for s in in_progress queued waiting pending requested; do
+            c=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/Dashboard.yml/runs?status=$s&per_page=1" --jq '.total_count' || echo 0)
+            n=$((n + c))
+          done
+          if [ "$n" -gt 0 ]; then echo "⏳ 그사이 전체 배포가 시작돼 저장 안 함 (덮어쓰지 않게)"; exit 0; fi
+          [ -d store/sale ] || exit 0
+          cd store
+          rm -rf .git
+          git init -q -b data
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add -A
+          git commit -qm "data: 청약 전용 배포 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
