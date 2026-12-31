@@ -237,6 +237,27 @@ def _summarize(series, year):
             "sd": sorted([x for x in stk if x[1] < 0], key=lambda x: (x[1], x[2]))[:10]}
 
 
+YR0 = 2026   # 지역별 '올해' 연도 고르기: 2026년부터 (1.1)
+
+
+def _summ_all(series, year):
+    """_summarize + 연도별 누적 (yrs: {'2026': {sido, sub, yb, t}} — 그해 마지막 자료 주 ÷ 작년 마지막 주)"""
+    r = _summarize(series, year)
+    last = str(r.get("t") or "")[:4]
+    yrs = {}
+    if last.isdigit():
+        for y in range(YR0, int(last) + 1):
+            sy = {f: {t: v for t, v in d.items() if t[:4] <= str(y)} for f, d in series.items()}
+            sy = {f: d for f, d in sy.items() if any(t[:4] == str(y) for t in d)}
+            if not sy:
+                continue
+            q = _summarize(sy, y)
+            if q.get("sidoy"):
+                yrs[str(y)] = {"sido": q["sidoy"], "sub": q["suby"], "yb": q["yb"], "t": q["t"]}
+    r["yrs"] = yrs
+    return r
+
+
 def build(site, store, now=None):
     now = now or datetime.now()
     path = os.path.join(store, "weekly.json")
@@ -263,7 +284,7 @@ def build(site, store, now=None):
                 for full in list(h):
                     h[full] = {w: round(v, 3) for w, v in h[full].items() if w in keep}
                 print(f"📈 주간 {k}: 지난 주 {n}개 더 받음 · 저장 {len(keep)}주{' (다 채움)' if done else ' (다음 실행에 이어서)'}")
-                data[k] = _summarize(h, now.year)
+                data[k] = _summ_all(h, now.year)
             if any(v.get("sido") for v in data.values()):
                 st = {"v": 2, "fetched": now.strftime("%Y%m%d"), "data": data, "diag": DIAG, "hist": hist, "miss": miss, "hdone": hdone, "hw": HW}
                 print("📈 주간변동률: " + ", ".join(f"{k} {v.get('t')}" for k, v in data.items()))
@@ -281,7 +302,7 @@ def build(site, store, now=None):
         print("📈 REB_API_KEY 없음 — 주간변동률은 저장본 또는 준비 중")
     if (st or {}).get("hist"):   # 저장본 지수로 다시 셈 (계산 방식이 바뀌어도 바로 반영 · 1.1)
         try:
-            re_ = {k: _summarize(h, now.year) for k, h in st["hist"].items() if h}
+            re_ = {k: _summ_all(h, now.year) for k, h in st["hist"].items() if h}
             if all(v.get("sido") for v in re_.values()):
                 st["data"] = re_
         except Exception as e:
