@@ -55,7 +55,7 @@
   .rkb.cap .brand-tx b i{color:#f2f4f8!important}.rkb.cap .brand-tx b em{color:#6fb398!important}.rkb.cap .brand-tx small{color:#b3bccb!important}.rkb.cap svg.brand-ic [fill="#2c3563"]{fill:#f2f4f8}.rkb.cap svg.brand-ic [stroke="#2c3563"]{stroke:#f2f4f8}.rkb.cap svg.brand-ic [fill="#fff"]{fill:#1c2340}
   .pod{display:flex;align-items:flex-end;gap:5px;margin:4px 0 0}.pod>div{flex:1;min-width:0;text-align:center}.pod .pn{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod .pv{display:block;font-size:15.5px;font-weight:900;margin:1px 0 4px}
   .pod i{display:block;font-style:normal;color:#fff;font-weight:900;font-size:17px;padding-top:5px;border-radius:8px 8px 0 0}
-  .rk .r{font-size:14.5px}.rk .r .n{flex:1;width:auto}.rk .r .v{width:auto}
+  .rk .r{font-size:13.5px;padding:4px 0}.rk .r .k{width:18px;height:18px;font-size:10px}.rk .r .v{font-size:13.5px}.rk .r .n{flex:1;width:auto}.rk .r .v{width:auto}
   .ytd2{margin-top:8px;padding:10px 12px 12px}.ytd2 .yt{font-size:14px;font-weight:800;margin-bottom:8px}.yg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
   .yg>div{background:#fff;border:1px solid #eceff3;border-radius:12px;padding:8px 3px;text-align:center;min-width:0}.yg small{display:block;font-size:11px;font-weight:800;color:var(--muted)}.yg b{display:block;font-size:12.5px;font-weight:800;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yg em{font-style:normal;font-size:15px;font-weight:900;color:#c2410c}
   html.dk .yg>div{background:#212a39;border-color:#283141}
@@ -85,7 +85,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">주간변동률</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">Top 10</button><button type="button" data-t="stk" id="stkT" hidden>연속</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
+<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="rank">Top 10</button><button type="button" data-t="map">지역별</button><button type="button" data-t="stk" id="stkT" hidden>연속</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
 <div class="rbh" id="rbh"><button id="rb" aria-label="시군구를 볼 시도"></button><select id="sido" aria-label="시군구를 볼 시도"></select></div>
 <div class="card" id="card"><div class="empty">불러오는 중…</div></div>
 <div class="acts"><button class="btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" aria-hidden="true"></button></div>
