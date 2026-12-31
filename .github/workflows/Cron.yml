@@ -39,7 +39,7 @@ jobs:
           set -- $hit
           [ "$#" = 1 ] || { echo "05:00 예약 Worker 가 1개가 아님 ($#개) — 배포 안 함"; exit 1; }
           echo "name=$1" >> "$GITHUB_OUTPUT"; echo "→ $1"
-      - name: 배포 (05:00 · 07:00 · 11:00 예약 · 07:30 카페 자동 업로드 · 14·17·20·23시 화면만(당분간))
+      - name: 배포 (05:00 · 07:00 예약 · 07:30 카페 자동 업로드)
         working-directory: cloudflare
         run: |
           cat > wrangler.cron.toml <<TOML
@@ -47,7 +47,7 @@ jobs:
           main = "cron-worker.js"
           compatibility_date = "2024-09-23"
           [triggers]
-          crons = ["0 20 * * MON-FRI", "0 22 * * MON-FRI", "0 2,5,8,11,14 * * *", "30 22 * * SUN-FRI"]   # 숫자 1-5 는 Cloudflare 에서 일~목(1=일요일) → 이름으로 (12.28)
+          crons = ["0 20 * * MON-FRI", "0 22 * * MON-FRI", "30 22 * * SUN-FRI"]   # 11:00 화면+평형 예약은 12.31 에 뺌 (평형 다 채움 · 화면 배포는 요청할 때만)   # 숫자 1-5 는 Cloudflare 에서 일~목(1=일요일) → 이름으로 (12.28)
           TOML
           $WRANGLER deploy -c wrangler.cron.toml
       - name: 확인
