@@ -102,6 +102,62 @@ def _series(tid, year):
     return out
 
 
+HW = 156   # '연속' 탭: 지난 3년(156주) 주간 지수를 저장본에 쌓아 몇 주째 오르는지·내리는지 셈 (12.31)
+
+
+def _wk(d):
+    return f"{d.isocalendar()[0]}{d.isocalendar()[1]:02d}"
+
+
+def _backfill(tid, hist, miss, budget):
+    """저장본에 없는 지난 주들을 최신 주부터 거꾸로 한 주씩 받아 hist({지역: {주: 지수}})에 채움.
+    한국부동산원 서버가 느려서 실행마다 budget 초까지만 — 다 채울 때까지 며칠에 걸쳐 이어 받음. 자료 없는 주는 miss 에 적어 다시 안 물음."""
+    from datetime import date, timedelta
+    have = {w for d in hist.values() for w in d}
+    if not have:
+        return 0, False
+    last = max(have)
+    y, w = int(last[:4]), int(last[4:])
+    base = date.fromisocalendar(y, w, 4)
+    t0, n = time.time(), 0
+    for i in range(1, HW + 1):
+        wk = _wk(base - timedelta(days=7 * i))
+        if wk in have or wk in miss:
+            continue
+        if time.time() - t0 > budget:
+            return n, False
+        try:
+            rows = _rows_at(tid, wk)
+        except Exception:
+            return n, False
+        n += 1
+        if not rows:
+            miss.append(wk)
+            continue
+        for r in rows:
+            try:
+                v = float(r.get("DTA_VAL"))
+            except (TypeError, ValueError):
+                continue
+            hist.setdefault(str(r.get("CLS_FULLNM") or r.get("CLS_NM") or ""), {})[wk] = v
+    return n, True
+
+
+def _streak(d):
+    """주별 지수 → (방향 +1/-1/0, 연속 주 수, 저장 기간 끝까지 이어졌는지). 보합(소수 둘째 자리 0.00)은 끊지 않고 이어서 셈."""
+    ts = sorted(d)
+    ch = [round((d[b] / d[a] - 1) * 100, 2) for a, b in zip(ts, ts[1:]) if d[a]]
+    sgn = next((1 if c > 0 else -1 for c in reversed(ch) if c != 0), 0)
+    if not sgn:
+        return 0, 0, False
+    n = 0
+    for c in reversed(ch):
+        if c * sgn < 0:
+            break
+        n += 1
+    return sgn, n, n == len(ch)
+
+
 def _summarize(series, year):
     def chg(d):
         ts = sorted(d)
@@ -120,9 +176,10 @@ def _summarize(series, year):
         if w is None or not parts:
             continue
         last = max(last, t)
-        rows.append((parts, round(w, 2), round(y, 2) if y is not None else None))
-    parents = {p for parts, _, _ in rows for p in parts[:-1]}   # 다른 지역의 상위(예: 수원시)면 잎이 아님
-    for parts, w, y in rows:
+        rows.append((parts, round(w, 2), round(y, 2) if y is not None else None, _streak(d)))
+    parents = {p for parts, *_ in rows for p in parts[:-1]}   # 다른 지역의 상위(예: 수원시)면 잎이 아님
+    stk = []
+    for parts, w, y, sk in rows:
         name = parts[-1]
         if len(parts) == 1 and name == "지방권":
             name = "지방"
@@ -152,11 +209,16 @@ def _summarize(series, year):
         else:
             lab = name[:-1] if name.endswith("시") and len(name) > 2 else name   # 광명 · 익산 · 군은 그대로
         sub[sd].append([lab.replace(f"{sd} ", ""), w])   # 지도 칸 이름 (경기: 수원 영통구 · 광명)
+        lab = f"{sd} {lab}" if sd in ("서울", "경기") else lab   # 순위·연속 목록: 서울 구·경기 시만 앞에 '서울'·'경기' (다른 도는 그대로 · 지도 칸 이름도 그대로 · 12.31)
         flat.append([lab, w, y])
+        if sk[0]:
+            stk.append([lab, sk[0] * sk[1], w, 1 if sk[2] else 0, y])   # [이름, ±연속 주 수, 이번 주, 저장 기간 끝까지(=그 이상), 올해 누적]
     flat.sort(key=lambda x: -x[1])
     ytd = sorted([f for f in flat if f[2] is not None], key=lambda x: -x[2])
     return {"t": last, "nat": nat, "sido": sido, "sub": dict(sub),
-            "up": [f[:2] for f in flat[:10]], "dn": [f[:2] for f in flat[::-1][:10]], "ytd": [[f[0], f[2]] for f in ytd[:6]]}
+            "up": [f[:2] for f in flat[:10]], "dn": [f[:2] for f in flat[::-1][:10]], "ytd": [[f[0], f[2]] for f in ytd[:6]],
+            "su": sorted([x for x in stk if x[1] > 0], key=lambda x: (-x[1], -x[2]))[:10],
+            "sd": sorted([x for x in stk if x[1] < 0], key=lambda x: (x[1], x[2]))[:10]}
 
 
 def build(site, store, now=None):
@@ -167,12 +229,25 @@ def build(site, store, now=None):
         with open(path, encoding="utf-8") as f:
             st = json.load(f)
     fresh = st and st.get("fetched") == now.strftime("%Y%m%d") and st.get("v") == 2
-    if KEY and not fresh:
+    hist, miss, hdone = (st or {}).get("hist") or {}, (st or {}).get("miss") or {}, (st or {}).get("hdone") or {}
+    if KEY and (not fresh or not all(hdone.get(k) for k in ("s", "j"))):   # 오늘 받았어도 지난 주 채우기가 덜 끝났으면 이어 받음
         try:
             tabs = _find_tables()
-            data = {k: _summarize(_series(tid, now.year), now.year) for k, tid in tabs.items()}
+            data = {}
+            for k, tid in tabs.items():
+                h = hist.setdefault(k, {})
+                for full, d in _series(tid, now.year).items():
+                    h.setdefault(full, {}).update(d)
+                n, done = _backfill(tid, h, miss.setdefault(k, []), int(os.environ.get("WEEKLY_BF_SEC", "240")))
+                hdone[k] = done
+                wks = sorted({w for d in h.values() for w in d})
+                keep = set(wks[-(HW + 1):])   # 저장본은 최근 HW+1 주만
+                for full in list(h):
+                    h[full] = {w: round(v, 3) for w, v in h[full].items() if w in keep}
+                print(f"📈 주간 {k}: 지난 주 {n}개 더 받음 · 저장 {len(keep)}주{' (다 채움)' if done else ' (다음 실행에 이어서)'}")
+                data[k] = _summarize(h, now.year)
             if any(v.get("sido") for v in data.values()):
-                st = {"v": 2, "fetched": now.strftime("%Y%m%d"), "data": data, "diag": DIAG}
+                st = {"v": 2, "fetched": now.strftime("%Y%m%d"), "data": data, "diag": DIAG, "hist": hist, "miss": miss, "hdone": hdone}
                 print("📈 주간변동률: " + ", ".join(f"{k} {v.get('t')}" for k, v in data.items()))
             else:
                 st = dict(st or {}, diag=DIAG)
