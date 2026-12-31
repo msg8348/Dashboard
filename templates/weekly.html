@@ -60,6 +60,9 @@
   .yg>div{background:#fff;border:1px solid #eceff3;border-radius:12px;padding:8px 3px;text-align:center;min-width:0}.yg small{display:block;font-size:11px;font-weight:800;color:var(--muted)}.yg b{display:block;font-size:12.5px;font-weight:800;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yg em{font-style:normal;font-size:15px;font-weight:900;color:#c2410c}
   html.dk .yg>div{background:#212a39;border-color:#283141}
   @media(max-width:520px){.yg{grid-template-columns:repeat(3,minmax(0,1fr))}.rkb .tt{font-size:19px}}
+  /* 연속 탭: 몇 주째 오르는·내리는 곳 Top 10 — 연속 · 이번 주 · 올해 누적 (12.31) */
+  .stk .sec{margin-bottom:10px}.stk .sec:last-child{margin-bottom:0}.stk .hdr{display:flex;font-size:11px;font-weight:700;color:var(--muted);padding:0 0 4px 27px}.stk .hdr span:first-child{flex:1}.stk .hdr span:nth-child(2){width:40px;text-align:right}.stk .hdr span:nth-child(3){width:50px;text-align:right}.stk .hdr span:last-child{width:52px;text-align:right}
+  .stk .r{font-size:14.5px;padding:7px 0}.stk .r .n{flex:1;width:auto;min-width:0}.stk .r .w{width:40px;text-align:right;font-weight:900;flex:none}.stk .r .v{width:46px;font-weight:700;font-size:13px}.stk .r .y{width:52px;text-align:right;font-weight:700;font-size:13px;flex:none}
   .foot{text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding-top:10px}.foot{display:none!important}.foot.cap{display:block!important}   /* 사이트 주소·출처 줄: 화면엔 숨기고 이미지에만 · 범례는 화면에도 (12.30) */
   .empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:40px 0}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -80,7 +83,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">주간변동률</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">Top 10</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
+<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">Top 10</button><button type="button" data-t="stk" id="stkT" hidden>연속</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
 <div class="rbh" id="rbh"><button id="rb" aria-label="시군구를 볼 시도"></button><select id="sido" aria-label="시군구를 볼 시도"></select></div>
 <div class="card" id="card"><div class="empty">불러오는 중…</div></div>
 <div class="acts"><button class="btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" aria-hidden="true"></button></div>
@@ -128,6 +131,8 @@ async function render() {
     document.querySelectorAll('.acts .btn').forEach(b => { b.disabled = true; }); return;
   }
   document.querySelectorAll('.acts .btn').forEach(b => { b.disabled = false; });
+  const hasStk = !!((D.s || {}).su || []).length;   // 연속 탭: 지난 주 지수를 다 받아 둔 뒤에만 보임
+  document.getElementById('stkT').hidden = !hasStk; if (W.t === 'stk' && !hasStk) W.t = 'rank';
   const subs = Object.keys(d.sub || {});
   if (!subs.includes(W.s)) W.s = subs.includes(FVN) ? FVN : subs.includes('서울') ? '서울' : subs[0] || '';
   sel.innerHTML = subs.map(s => `<option${s === W.s ? ' selected' : ''}>${esc(s)}</option>`).join('');
@@ -150,6 +155,12 @@ async function render() {
       + `<div class="sum">${nat}</div><div class="maps"><div><div class="lbl">시도</div><div class="grid s">${SIDO.map(([n, c, r, sp]) => tile(n, d.sido[n], c, r, sp)).join('')}</div></div>${right}</div>`
       + `<div class="legend">하락${[-.35, -.15, -.04, 0, .04, .15, .4].map(v => `<i style="background:${col(v)[0]}"></i>`).join('')}상승</div>` + foot;
     card.querySelector('.ch').appendChild(rb);   // 지역 버튼: 카드 제목 오른쪽 빈자리
+  } else if (W.t === 'stk') {
+    const R = '#e0472c', B = '#2754d6';
+    const blk = (t, rows, c) => {
+      return `<div class="sec"><span class="chip" style="background:${c}">${t}</span><div class="hdr"><span>지역</span><span>연속</span><span>이번 주</span><span>올해</span></div>` + (rows.length ? rows.map(([n, w, v, cap, y], i) => `<div class="r"><span class="k"${i < 3 ? ` style="background:${c};color:#fff"` : ''}>${i + 1}</span><b class="n">${esc(n)}</b><b class="w" style="color:${c}">${Math.abs(w)}주${cap ? '+' : ''}</b><b class="v" style="color:${c}">${sg(v)}</b><b class="y" style="color:${y == null ? 'var(--muted)' : y > 0 ? R : y < 0 ? B : 'var(--ink-2)'}">${y == null ? '-' : (y > 0 ? '+' : '') + y.toFixed(1) + '%'}</b></div>`).join('') : '<div class="empty" style="padding:14px 0">없어요</div>') + '</div>'; };
+    card.innerHTML = `<div class="rkb"><div><div class="tt">몇 주째 오르는 곳 · 내리는 곳</div><div class="st">${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 · 보합(0.00%)은 이어서 셈</div></div>${brand}</div>`
+      + `<div class="stk">${blk('연속 상승 Top 10', d.su || [], R)}${blk('연속 하락 Top 10', d.sd || [], B)}</div>` + foot;
   } else {
     const R = '#e0472c', B = '#2754d6', ytd = (d.ytd || []).slice(0, 6);   // 오른·내린 곳: 남색 타이틀 + 1~3위 시상대 + 4~10위 목록 + 연초 누적 카드 (12.30)
     const pod = (rows, c) => `<div class="pod">${[1, 0, 2].map((k, j) => rows[k] ? `<div><b class="pn">${esc(rows[k][0])}</b><b class="pv" style="color:${c}">${sg(rows[k][1])}</b><i style="height:${[64, 92, 50][j]}px;background:${c};opacity:${[.75, 1, .55][j]}">${k + 1}</i></div>` : '<div></div>').join('')}</div>`;
@@ -213,7 +224,7 @@ async function makeImage() {
       const m = c.querySelector('#mapc'); if (m) { m.style.transform = 'none'; m.parentElement.style.height = 'auto'; const lg = m.querySelector('.legend'), ft = m.querySelector('.foot'); if (lg && ft) { m.style.position = 'relative'; Object.assign(lg.style, { position: 'absolute', left: '0', bottom: (ft.offsetHeight + 4) + 'px', margin: '0' }); } }   // 전국지도 이미지: 범례를 왼쪽 아래 빈자리로 (12.30)
       c.querySelectorAll('.maps').forEach(x => { x.style.gridTemplateColumns = '1fr 1.25fr'; }); c.querySelectorAll('.two').forEach(x => { x.style.gridTemplateColumns = 'minmax(0,1fr) minmax(0,1fr)'; }); } });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  return new File([blob], `주간변동률_${KN[W.k]}_${W.t === 'all' ? '전국지도' : W.t === 'map' ? W.s : '순위'}.png`, { type: 'image/png' });
+  return new File([blob], `주간변동률_${KN[W.k]}_${W.t === 'all' ? '전국지도' : W.t === 'map' ? W.s : W.t === 'stk' ? '연속' : '순위'}.png`, { type: 'image/png' });
 }
 function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newreds22.workers.dev/ev', 'img|' + k); } catch (e) {} }   // 이미지 저장·공유 횟수 (개인정보 없음)
 async function act(kind) {
