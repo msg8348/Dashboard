@@ -939,6 +939,7 @@ PROBE_MIN = int(os.environ.get("PROBE_MIN", "10"))   # 네 곳 합쳐 이만큼 
 
 
 TODO_FILE = os.path.join(STORE, "fetch_todo.json")
+SUB_REC = []   # 청약 전용 배포용 시도별 입력값 (UI_SNAP=1 일 때만)
 
 
 def probe(dbs, sidos, today):
@@ -1415,9 +1416,20 @@ def main():
         nm = "전남광주" if sd["short"] == "광주전남" else sd["short"]
         push["regions"][f"{sdir}/index.html"] = {"n": nm, "c": sale_ctx["cnt"], "h": sale_ctx["high_cnt"], "r": rent_ctx["cnt"], "t": push_top(sale_ctx["cards"])}
         import subscr, notice as NT   # 청약단지: 최근 60일 모집공고 단지 (전 시도)
+        sk_names = {subscr.nkey(n) for x in search if x[1].split()[:1] == [sd["short"]] for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}}
+        ci_memo, sub_ci = {}, cinfo
+        if os.environ.get("UI_SNAP") == "1":   # 청약 전용 배포(tools/sub_fast.py)용: 이 시도 입력값 기록 (cinfo 는 본 값만)
+            def sub_ci(t, f=cinfo, m=ci_memo):
+                r = f(t)
+                m[subscr.ci_key(t)] = r
+                return r
         nsub = subscr.build(SITE, STORE, sd, sdir, sdb["sale"]["trades"], houses, now, D.APT_ALIAS, D.APT_PAGES,
-                            NT.load(os.path.join(STORE, "notice.json")), cinfo, skip=D.PRE_PAGES | set(D.PRE_MOVED), moved=D.PRE_MOVED, pre_by=D.PRE_BY.get(key, {}), pre_pages=D.PRE_PAGES,
-                            skip_names={subscr.nkey(n) for x in search if x[1].split()[:1] == [sd["short"]] for n in {x[0], *(x[4].split("|") if len(x) > 4 else [])}})
+                            NT.load(os.path.join(STORE, "notice.json")), sub_ci, skip=D.PRE_PAGES | set(D.PRE_MOVED), moved=D.PRE_MOVED, pre_by=D.PRE_BY.get(key, {}), pre_pages=D.PRE_PAGES,
+                            skip_names=sk_names)
+        if os.environ.get("UI_SNAP") == "1":
+            d4 = (now - timedelta(days=400)).strftime("%Y%m%d")
+            SUB_REC.append({"sd": sd, "sdir": sdir, "ci": ci_memo, "skip_names": sk_names, "pre_by": D.PRE_BY.get(key, {}),
+                            "sale": [{k: t[k] for k in ("dt", "a", "s", "n", "c", "p", "u") if k in t} for t in sdb["sale"]["trades"] if str(t["dt"]) >= d4]})
         if nsub[1]:
             sub_sidos.append(["전남광주" if sd["short"] == "광주전남" else sd["short"], sdir, nsub[0]])
         if key in APT_SIDOS:   # 최고가: 연도별 단지·타입·월 최고 거래 (과거 데이터 있는 해부터)
@@ -1631,6 +1643,12 @@ def main():
     import subscr as _sub
     push["subs"] = _sub.EV   # 관심 청약 일정 알림
     _sub.write_map(SITE, D.PRE_PAGES | set(D.PRE_MOVED))   # 지도의 청약 단지 마커 (분양권 거래 생기면 빼고 일반 말풍선)
+    if SUB_REC:   # 청약 전용 배포(Sub.yml · tools/sub_fast.py)가 쓸 입력값 — ui_fast.py save 가 저장본에 같이 넣음
+        import pickle
+        with open("sub_rec.pkl", "wb") as f:
+            pickle.dump({"recs": SUB_REC, "alias": D.APT_ALIAS, "apt_pages": D.APT_PAGES, "pre_pages": D.PRE_PAGES, "pre_moved": D.PRE_MOVED,
+                         "cx": {k: getattr(CX, k) for k in ("NEARG", "NINFO", "NEARK", "PAGE_INFO")}, "near_r": CX.NEAR_R}, f, protocol=pickle.HIGHEST_PROTOCOL)
+        print(f"🏗️ 청약 전용 배포 기록 {len(SUB_REC)}개 시도 · {os.path.getsize('sub_rec.pkl') / 1e6:.0f}MB")
     with open(os.path.join(SITE, "push.json"), "w", encoding="utf-8") as f:
         json.dump(push, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(SITE, "nearby.html"), "w", encoding="utf-8") as f:   # 내 주변 단지 (앱 메뉴)

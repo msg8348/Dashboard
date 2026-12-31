@@ -3,6 +3,7 @@
     python tools/ui_fast.py save site cfsite     # 전체 배포(Dashboard.yml) 끝에: 정적 사이트 + 페이지별 템플릿·넘긴 값 → R2(비공개)
     python tools/ui_fast.py render cfsite        # UI.yml: 저장본을 받아 지금 템플릿으로 다시 그림 → cfsite/ (그다음 wrangler 배포)
     python tools/ui_fast.py render cfsite --local   # 전체 배포 끝 따라잡기: 받지 않고 방금 save 한 ui_snap/ 사용
+    python tools/ui_fast.py fetch                # 받기만 → ui_snap/ (청약 전용 배포 Sub.yml)
 
 - 기록은 national.py 가 UI_SNAP=1 일 때 남김 (theme.install → ui_rec.pkl: 템플릿 이름 · 출력 md5 · 넘긴 값).
   save 가 site/ 의 html 과 md5 로 짝지어 '어느 파일이 어느 템플릿으로 그려졌는지' 를 앎. 짝이 안 맞는 파일은 그대로 둠.
@@ -62,6 +63,8 @@ def save(site, cf):
     shutil.copytree(cf, os.path.join(SNAP, "cfsite"))
     with open(os.path.join(SNAP, "pages.pkl"), "wb") as f:
         pickle.dump(pages, f, protocol=pickle.HIGHEST_PROTOCOL)
+    if os.path.exists("sub_rec.pkl"):   # 청약 전용 배포(tools/sub_fast.py) 입력값
+        shutil.copy2("sub_rec.pkl", os.path.join(SNAP, "sub_rec.pkl"))
     tp = SNAP + ".tar"
     with tarfile.open(tp, "w") as t:
         t.add(SNAP, arcname=SNAP)
@@ -70,6 +73,17 @@ def save(site, cf):
         s3, b, k = bucket()
         s3.upload_file(tp, b, k)
         print("☁️ 저장본 올림 (비공개 경로)")
+
+
+def fetch():
+    s3, b, k = bucket()
+    try:
+        s3.download_file(b, k, SNAP + ".tar")
+    except Exception as e:
+        sys.exit(f"저장본을 받을 수 없음 ({type(e).__name__}) — 전체 배포가 한 번 끝나야 생김")
+    shutil.rmtree(SNAP, ignore_errors=True)
+    with tarfile.open(SNAP + ".tar") as t:
+        t.extractall(".", filter="data") if hasattr(tarfile, "data_filter") else t.extractall(".")
 
 
 def render(cf, local):
@@ -129,5 +143,7 @@ def render(cf, local):
 if __name__ == "__main__":
     if sys.argv[1] == "save":
         save(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "fetch":   # 받기만 (청약 전용 배포 tools/sub_fast.py 가 고친 뒤 render --local)
+        fetch()
     else:
         render(sys.argv[2], "--local" in sys.argv)
