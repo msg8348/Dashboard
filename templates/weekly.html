@@ -19,7 +19,7 @@
   .topbar{position:sticky;top:0;z-index:15;background:#eef1f4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:12px 0 8px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 0 100vmax #eef1f4;clip-path:inset(-100vmax -100vmax 0)}
   .menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid #dfe5ea;background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}.menu-btn svg{width:22px;height:22px}
   .head{margin:8px 2px 12px}.head h1{font-size:23px;font-weight:900;letter-spacing:-.4px}
-  /* 필터 한 줄: 보기 밑줄 탭(전국 지도·지역별·오른·내린 곳) + 맨 오른쪽 매매(파랑)·전세(초록) 탭 — flt.js
+  /* 필터 한 줄: 보기 밑줄 탭(전국 지도·지역별·Top 10 — 예전 '오른·내린 곳' · 12.31) + 맨 오른쪽 매매(파랑)·전세(초록) 탭 — flt.js
      지역별의 지역 버튼은 카드 제목 오른쪽 빈자리에 (누르면 작은 팝업 · 저장 이미지엔 안 나옴) */
   #tabs{gap:18px}
   #kind{display:flex;gap:14px;margin-left:auto;align-self:stretch;align-items:flex-end}
@@ -80,7 +80,7 @@
 </head>
 <body><div class="wrap">
 <div class="topbar">{{ brand('index.html', True) }}<h1 class="ptl">주간변동률</h1><button class="menu-btn" type="button" aria-label="단지 검색" onclick="openSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
-<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">오른·내린 곳</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
+<div class="fxu" id="tabs"><button type="button" data-t="all" class="on">전국 지도</button><button type="button" data-t="map">지역별</button><button type="button" data-t="rank">Top 10</button><span id="kind"><button type="button" data-k="s" class="on">매매</button><button type="button" data-k="j">전세</button></span></div>
 <div class="rbh" id="rbh"><button id="rb" aria-label="시군구를 볼 시도"></button><select id="sido" aria-label="시군구를 볼 시도"></select></div>
 <div class="card" id="card"><div class="empty">불러오는 중…</div></div>
 <div class="acts"><button class="btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>공유</button><button class="btn" id="saveBtn" type="button" aria-hidden="true"></button></div>
