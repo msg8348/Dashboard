@@ -4,7 +4,7 @@ name: HISTORY
 # 시간 제한으로 끊기면 스스로 다시 실행해 이어 받는다. 하루 호출 예산(--daily)을 넘기면 다음 날 이어 받음.
 on:
   schedule:
-    - cron: '17 23 * * *'   # KST 08:17 (매일 아침 갱신 이후)
+    - cron: '17 23 1 * *'   # KST 매월 2일 08:17 — 지난 수집은 다 끝나서 달마다 13개월 창에서 밀려난 한 달만 받음 (12.31~ · 예전 매일)
   workflow_dispatch:
 
 permissions:
