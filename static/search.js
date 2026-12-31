@@ -73,7 +73,7 @@
       D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]:not([download])'); if (a && !a.target && P.fromW && a.origin === location.origin && !/^#/.test(a.getAttribute('href'))) P.fromW(); }, true);   // 여기서 연 단지 화면의 '뒤로' → 이 칸 다시 열기
       if (!/\/major(\.html)?$/.test(location.pathname)) {   // 주간변동률 등: 제목 줄 빼고 칸 너비에 맞춰 크게 · 닫기 버튼
         const st = D.createElement('style'); st.textContent = 'html.pw .topbar{display:none!important}html.pw body{padding-top:56px!important}.ndp-pwx{position:fixed;top:16px;right:24px;z-index:50;height:34px;padding:0 14px;border-radius:10px;background:#2b3a67;color:#fff;border:0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.18)}'
-          + '.ndp-pwr{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ndp-pwr>.tabs,.ndp-pwr>.fxu{flex:1;min-width:0;margin-bottom:0!important}.ndp-pwr{gap:14px}.ndp-pwr .ndp-pwx{position:static;flex:none;box-shadow:none}html.pw.pwr body{padding-top:16px!important}'; D.head.appendChild(st);
+          + '.ndp-pwr{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ndp-pwr>.tabs,.ndp-pwr>.fxu{flex:1;min-width:0;margin-bottom:0!important}.ndp-pwr{gap:14px}.ndp-pwr .ndp-pwx{position:static;flex:none;box-shadow:none}html.pw.pwr body{padding-top:8px!important}'; D.head.appendChild(st);
         const go = () => { const x = D.createElement('button'); x.type = 'button'; x.className = 'ndp-pwx'; x.textContent = '닫기 ✕'; x.onclick = () => P.close();
           const tb = /\/weekly(\.html)?$/.test(location.pathname) && D.getElementById('tabs');   // 주간변동률: 닫기는 탭 줄 오른쪽 (오른·내린 곳 옆)
           if (tb) { const r = D.createElement('div'); r.className = 'ndp-pwr'; tb.parentNode.insertBefore(r, tb); r.append(tb, x); D.documentElement.classList.add('pwr'); } else D.body.appendChild(x); };
@@ -163,7 +163,7 @@
     wf.classList.remove('in'); void wf.offsetWidth; wf.classList.add('in'); lay();
   };
   const unpick = () => { const w = mw(); try { w && w.ndpUnpick && w.ndpUnpick(); } catch (e) {} };   // 지도에 떠 있는 단지 카드 닫기
-  const wW = () => Math.max(420, Math.min(1000, Math.round((W.innerWidth - 76) / 3)));   // 주요거래 칸: 메뉴 빼고 화면 1/3 (표는 칸에 맞춰 작게 · 아래로 스크롤 · 12.30)
+  const wW = () => Math.max(420, Math.min(1200, Math.round((W.innerWidth - 76) * 0.4)));   // 주요거래 칸: 메뉴 빼고 화면 40% (12.31 · 전엔 1/3) (표는 칸에 맞춰 작게 · 아래로 스크롤 · 12.30)
   W.addEventListener('resize', () => { if (wf && !wf.hidden) { wf.style.width = wW() + 'px'; lay(); setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); } });
   const closeW = () => { if (wf) wf.hidden = true; wc = false; if (mj) { mj = false; cl = mjc; box.classList.remove('mj'); lay(); } setTimeout(() => { const w = mw(); try { w && w.ndpResize && w.ndpResize(); } catch (e) {} }, 30); };
   let ret = null;   // 주요거래·주간변동률 칸에서 단지를 열었을 때: {prev: 그 전 왼쪽 화면, cur: 연 단지 화면} — 단지 화면에서 뒤로 가면 그 칸 다시 열기
