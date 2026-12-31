@@ -364,7 +364,7 @@ function ndEv(k) { try { navigator.sendBeacon('https://nextdoorprice-push.newred
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fitL(); if (!$('sale').hidden) draw(); } });
 })();
 
-// 단지 정보 이미지 공유 — 두 장: ① 기본정보 + 매매가 순위·거래 활발도·59·84 ② 기본정보 + 주변 정보·중학교 진학실적 (주변 시세는 뺌 · 12.28)
+// 단지 정보 이미지 공유 — 두 장 (매매가 순위·59·84 평당가가 둘 다 없으면 한 장): ① 기본정보 + 매매가 순위·거래 활발도·59·84 ② 기본정보 + 주변 정보·중학교 진학실적 (주변 시세는 뺌 · 12.28)
 const CAP2 = ['npoi', 'mid'];   // 두 번째 장에 들어가는 카드 (주변 시세는 이미지에서 뺌)
 async function capSummary(part) {
   const el = document.getElementById('summary');
@@ -392,7 +392,8 @@ async function shareSummary(btn) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const pa = document.getElementById('pane-a');
     const has2 = pa && [...pa.children].some(x => CAP2.includes(x.id) && !x.hidden);
-    const blobs = has2 ? [await capSummary(1), await capSummary(2)] : [await capSummary(0)];
+    const has1 = ['rank', 'ppc'].some(id => { const x = document.getElementById(id); return x && !x.hidden; });   // 매매가 순위·59·84 평당가가 둘 다 없으면 첫 장이 짧아서 한 장으로 (12.31)
+    const blobs = has2 && has1 ? [await capSummary(1), await capSummary(2)] : [await capSummary(0)];
     const name = ((document.querySelector('h1') || {}).textContent || '단지').trim();
     const files = blobs.map((b, i) => new File([b], `${name}_${TODAY}${blobs.length > 1 ? '_' + (i + 1) : ''}.png`, { type: 'image/png' }));
     ndEv('apt');
