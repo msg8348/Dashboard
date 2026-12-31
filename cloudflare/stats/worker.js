@@ -2,6 +2,7 @@
 // GET /api/stats   : 두 사이트 숫자 JSON (현황 페이지 · 아이폰 위젯 공용). ACCESS_KEY 또는 비밀번호 로그인 토큰(x-tok)이 맞아야 응답.
 // GET /api/ops     : 운영 센터용 요약 (오늘·어제·2일 전 방문자·가입자). 비밀번호 토큰(x-tok) — nextdoorprice.com 에서 호출
 // GET·POST /api/cafe : 카페 자동 업로드 설정 (켜기·끄기, 오전·오후 시각, 카페 사이 간격). 비밀번호 토큰(x-tok)
+// GET /api/runs    : 실행·예약 탭 — GitHub Actions 실행 시간·횟수 (30분 보관). ACCESS_KEY 또는 x-tok
 // POST /api/pin…   : 숫자 4자리 비밀번호 설정·로그인 (현황 페이지 · 카톡 공유 도우미)
 // 그 밖의 주소      : public/ 의 현황 페이지 · 로고 (숫자 없는 정적 파일)
 //
@@ -15,6 +16,7 @@
 //   JR_PUBLIC_KEY        : 매일자람 공개 키 (sb_publishable_…)
 //   JARAM_STATS_KEY      : 매일자람 통계 전용 열쇠 (jaram_stats_…) — get_jaram_stats 에만 쓰임
 //   ASC_ISSUER_ID · ASC_KEY_ID · ASC_P8 : App Store Connect API 키 (권한 '판매') — 앱 다운로드 수 (운영 센터)
+//   GH_TOKEN             : (선택) GitHub 읽기 토큰 — 없어도 됨 (공개 저장소 · 시간당 60번 한도라 30분 보관)
 //   ASC_VENDOR           : App Store Connect 판매자 번호 (결제 및 재무 보고서 화면 왼쪽 위)
 // 배포 때 넣는 값: ACCOUNT_ID (GitHub Secrets R2_ACCOUNT_ID)
 
@@ -29,6 +31,7 @@ export default {
     if (url.pathname === '/api/ops') return ops(req, env, ctx, url);
     if (url.pathname.startsWith('/api/pin')) return pinApi(req, env, url);
     if (url.pathname === '/api/cafe') return cafeCfg(req, env);
+    if (url.pathname === '/api/runs') return runsApi(req, env, url);
     const res = await env.ASSETS.fetch(req);
     if (/\.(js|html)$/.test(url.pathname) || url.pathname === '/') {   // 한글이 깨지지 않게 utf-8 명시 (위젯 스크립트 복사용)
       const h = new Headers(res.headers);
@@ -604,4 +607,89 @@ async function jaram(env, now) {
     families: ft.length, fam: { today: fc(R.today), week: fc(R.week), total: ft.length },
     logsToday: raw.logsToday, familiesToday: raw.familiesToday, ...extra,
   };
+}
+
+// ---------- 실행·예약 탭: GitHub Actions 실행 시간 (공개 저장소라 키 없이 읽음 · 선택 GH_TOKEN) ----------
+// 30분 동안 D1(runs_cache)에 보관 — GitHub 키 없는 조회는 시간당 60번까지라 자주 묻지 않음. 실패하면 보관본을 그대로
+const GH_REPO = 'msg8348/Dashboard', RULE_START = Date.parse('2026-12-31T08:00:00Z');   // 정기 일정을 05·07시만 남긴 때 (그 뒤 실행만으로 횟수 추정)
+const PEND_RE = /\.py$|^templates\/(apt|pre)\.html$|^tools\/.*\.json$|^data\//;   // 화면 배포(전체 배포)가 있어야 반영되는 파일
+function runKey(r) {
+  const f = (r.path || '').split('/').pop().replace(/\.ya?ml$/, '');
+  if (f === 'Dashboard') {
+    const k = new Date(Date.parse(r.created_at) + KST), h = k.getUTCHours(), m = k.getUTCMinutes();
+    return h === 5 && m < 10 ? 'col' : h === 7 && m < 10 ? 'chk' : 'full';   // 예약은 정각에 요청됨 — 그 밖은 화면 배포(요청)
+  }
+  return { AutoPost: 'post', History: 'hist', Sub: 'sub', UI: 'ui', Kshare: 'ks', Push: 'srv', Stats: 'srv', Cron: 'srv', Android: 'and' }[f] || 'etc';
+}
+async function gh(env, path) {
+  const h = { 'user-agent': 'nextdoorprice-stats', accept: 'application/vnd.github+json' };
+  if (env.GH_TOKEN) h.authorization = 'Bearer ' + env.GH_TOKEN;
+  const r = await fetch('https://api.github.com/repos/' + GH_REPO + path, { headers: h });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  return r.json();
+}
+async function runsCalc(env, now) {
+  const k = new Date(now + KST), mStart = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), 1) - KST;
+  const wStart = Math.max(RULE_START, now - 30 * 86400e3), aStart = now - 30 * 86400e3;
+  const since = Math.min(mStart, aStart), runs = [];
+  for (let p = 1; p <= 25; p++) {
+    const j = await gh(env, `/actions/runs?per_page=100&page=${p}&created=%3E%3D${new Date(since).toISOString().slice(0, 19)}Z`);
+    runs.push(...(j.workflow_runs || []));
+    if ((j.workflow_runs || []).length < 100) break;
+  }
+  const R = {}, live = [];
+  const row = key => R[key] || (R[key] = { m: [0, 0], w: [0, 0], d: [] });
+  let lastFull = null, lastDeploy = null;
+  for (const r of runs) {
+    if (!r.run_started_at) continue;
+    const st = Date.parse(r.run_started_at), cr = Date.parse(r.created_at), done = r.status === 'completed';
+    const min = Math.min(360, Math.max(1, Math.ceil(((done ? Date.parse(r.updated_at) : now) - st) / 60e3)));
+    const x = row(runKey(r));
+    if (cr >= mStart) { x.m[0]++; x.m[1] += min; }
+    if (cr >= wStart) { x.w[0]++; x.w[1] += min; }
+    if (done && r.conclusion === 'success' && cr >= aStart) x.d.push(min);
+    if (!done) live.push([runKey(r), st]);
+    const rk = runKey(r);
+    if (rk === 'full' && done && r.conclusion !== 'cancelled' && (!lastFull || cr > lastFull.t)) lastFull = { t: cr, c: r.conclusion, min };
+    if ((rk === 'full' || rk === 'col') && done && r.conclusion === 'success' && min >= 10 && (!lastDeploy || cr > lastDeploy.t)) lastDeploy = { t: cr, sha: r.head_sha };
+  }
+  for (const x of Object.values(R)) {   // 회당 시간: 최근 성공한 실행 7번의 가운뎃값 (튀는 실행에 덜 흔들리게)
+    const d = x.d.slice(0, 7).sort((a, b) => a - b); x.a = [x.d.length, d.length ? d[d.length >> 1] : 0]; delete x.d;   // 최근 7번 (요즘 하는 일 기준)
+  }
+  let pend = null;   // 마지막 전체 배포 뒤 main 에 들어온 변경 중 전체 배포가 있어야 반영되는 것
+  if (lastDeploy) {
+    try {
+      const c = await gh(env, `/compare/${lastDeploy.sha}...main`), list = (c.commits || []).slice(-15), hit = [];
+      for (const x of list) {
+        const d = await gh(env, '/commits/' + x.sha);
+        if ((d.files || []).some(f => PEND_RE.test(f.filename))) hit.push(String(x.commit.message || '').split('\n')[0].replace(/\s*\(#\d+\)$/, '').slice(0, 60));
+      }
+      pend = { n: hit.length, list: hit, more: (c.commits || []).length > 15 };
+    } catch (e) { pend = null; }
+  }
+  let cafe = null;
+  try {
+    const cr = env.HITS && await env.HITS.prepare('SELECT v FROM cafe_cfg WHERE id = 1').first();
+    if (cr) { const v = JSON.parse(cr.v); cafe = { on: !!v.on, gap: +v.gap || 0, n: (v.cafes || []).filter(c => c.a).length, all: (v.cafes || []).length }; }
+  } catch (e) {}
+  return { at: now, mStart, wDays: (now - wStart) / 86400e3, rows: R, live, lastFull, pend, cafe };
+}
+async function runsApi(req, env, url) {
+  const key = url.searchParams.get('k') || req.headers.get('x-key') || '', tok = req.headers.get('x-tok') || '';
+  const ipk = await ipKey(req);
+  if (await failed(env, ipk) >= 20) return json({ error: 'locked' }, 429);
+  if (!(env.ACCESS_KEY && key && same(key, env.ACCESS_KEY)) && !(tok && await sessOk(env, tok))) { await failed(env, ipk, true); return json({ error: 'key' }, 401); }
+  if (!env.HITS) return json({ error: 'db' }, 500);
+  await env.HITS.prepare('CREATE TABLE IF NOT EXISTS runs_cache (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, v TEXT NOT NULL)').run();
+  const c = await env.HITS.prepare('SELECT t, v FROM runs_cache WHERE id = 1').first(), now = Date.now();
+  const age = c ? now - c.t : Infinity, fresh = url.searchParams.get('fresh') === '1';
+  if (c && (age < 30 * 60e3 && !(fresh && age > 5 * 60e3))) return json(JSON.parse(c.v));
+  try {
+    const v = await runsCalc(env, now);
+    await env.HITS.prepare('INSERT INTO runs_cache (id, t, v) VALUES (1, ?1, ?2) ON CONFLICT(id) DO UPDATE SET t = ?1, v = ?2').bind(now, JSON.stringify(v)).run();
+    return json(v);
+  } catch (e) {
+    if (c) return json({ ...JSON.parse(c.v), stale: String(e.message || e).slice(0, 40) });
+    return json({ error: String(e.message || e).slice(0, 60) }, 502);
+  }
 }

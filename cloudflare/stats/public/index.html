@@ -81,6 +81,15 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fami
 .kl em{display:block;font-style:normal;font-size:12px;color:var(--mut);font-weight:600}.kl i{font-style:normal;font-weight:800;margin-left:3px}
 .kl i.up{color:#1f9d6b}.kl i.dn{color:#d2493b}.kl i.eq{color:var(--mut)}.spk{flex:none}
 .sec{background:var(--card);border-radius:18px;padding:16px 14px 14px;margin-top:12px}
+/* 실행·예약 탭 */
+.utab button.on.op{border-color:var(--ink)}
+.ob{display:flex;gap:8px}.ob div{flex:1;background:var(--bg);border-radius:12px;padding:10px 12px}.ob small{display:block;font-size:12px;color:var(--mut);font-weight:700}.ob b{display:block;font-size:24px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.obar{height:8px;border-radius:4px;background:var(--line);margin:12px 0 6px;overflow:hidden}.obar i{display:block;height:100%;background:var(--today);border-radius:4px}
+.onote{font-size:12px;color:var(--mut);font-weight:600;line-height:1.5}.onote b{color:var(--ink2)}
+.rt{width:100%;border-collapse:collapse;font-size:13.5px}.rt th{font-size:11.5px;color:var(--mut);font-weight:700;text-align:right;padding:0 2px 6px;white-space:nowrap}.rt th:first-child,.rt td:first-child{text-align:left}
+.rt td{padding:9px 2px;border-top:1px solid var(--line);text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.rt td.w{white-space:normal;color:var(--ink);text-align:left;padding-left:8px}.rt th.w{text-align:left;padding-left:8px}.rt td small{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.rt tr.sum td{border-top:2px solid var(--ink2);font-weight:900}.rt .off{color:var(--mut);font-weight:600;font-size:12px;margin-left:3px}.rt .gs{color:var(--mut);font-weight:600}
+.olive{background:var(--bg);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:13px;font-weight:700}.opl{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.6}
 .h2{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;font-weight:900;margin:0 2px 12px}
 .sec .chart{margin-top:4px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{font-size:11.5px;color:var(--mut);font-weight:700;text-align:right;padding:0 4px 8px}
@@ -568,18 +577,78 @@ const TH_I = {
 };
 const themeBtn = () => TH_I[THEME] + ({ light: '라이트', dark: '다크' })[THEME];
 let S = null;
+// ---- 실행·예약 탭: GitHub Actions 한 달 예상 · 예약 일정 (/api/runs, 30분 보관)
+let RUNS = null, RUNS_ING = false;
+async function loadRuns(fresh) {
+  RUNS_ING = true; const b = $('#rf'); if (b) b.classList.add('ing');
+  try {
+    const r = await fetch(`/api/runs${fresh ? '?fresh=1' : ''}`, { headers: KEY ? { 'x-key': KEY } : { 'x-tok': TOK } });
+    RUNS = await r.json();
+  } catch (e) { RUNS = { error: 'net' }; }
+  RUNS_ING = false; if (S) render(S);
+}
+const OPS_DEF = { col: 90, chk: 1, post: 15, sub: 7, hist: 20, ui: 2.5, ks: 1, srv: 1, full: 40, and: 3, etc: 2 };   // 실행 기록이 없을 때 회당(분)
+const OPS_PACE = { ui: 100, ks: 50, srv: 20, full: 12, and: 2, etc: 10 };   // 실행 기록이 3일치가 안 될 때 한 달 횟수 가정
+function wdays(at, dows) {   // 이번 달(KST)에 그 요일이 몇 번
+  const k = new Date(at + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth(), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  let c = 0; for (let d = 1; d <= n; d++) if (dows.includes(new Date(Date.UTC(y, m, d)).getUTCDay())) c++;
+  return c;
+}
+const fm = v => Math.round(v).toLocaleString('ko-KR');
+function opsView() {
+  const D = RUNS;
+  if (!D) return `<section class="sec"><div class="onote">불러오는 중…</div></section>`;
+  if (D.error) return `<section class="sec"><div class="onote">실행 기록을 못 받아 왔어요 (${esc(D.error)}) — 잠시 뒤 새로고침</div></section>`;
+  const R = D.rows || {}, rw = k => R[k] || { m: [0, 0], w: [0, 0], a: [0, 0] };
+  const per = k => { const a = rw(k).a; return a[0] ? a[1] : OPS_DEF[k]; };   // 최근 7번 가운뎃값
+  const cf = D.cafe, postOn = cf && cf.on;
+  const postPer = (rw('post').a[0] && per('post') > 3) ? per('post') : cf && cf.n ? cf.n * 0.5 + Math.max(0, cf.n - 1) * cf.gap : OPS_DEF.post;
+  const hasSub = rw('sub').a[0] > 0;
+  const sched = [
+    ['화~토 05:00', '실거래 수집', '', per('col'), wdays(D.at, [2, 3, 4, 5, 6])],
+    ['화~토 07:00', '재확인', '', per('chk'), wdays(D.at, [2, 3, 4, 5, 6])],
+    ['월~토 07:30', '카페 자동 업로드', postOn ? '' : '꺼짐', postPer, wdays(D.at, [1, 2, 3, 4, 5, 6]), cf && cf.n ? `카페 ${cf.n}곳 · 간격 ${cf.gap ? cf.gap + '분' : '동시에'}` : ''],
+    ['월~금 11:00', '청약 전용 배포', hasSub ? '' : '준비 중', per('sub'), wdays(D.at, [1, 2, 3, 4, 5])],
+    ['매월 2일 08:17', '지난 거래 (History)', '', per('hist'), 1],
+    ['5분마다', '알림 서버', 'Cloudflare', 0, 0],
+  ];
+  const pace = k => { const w = rw(k).w; return D.wDays >= 3 ? w[0] / D.wDays * 30 : OPS_PACE[k]; };
+  const ev = [['화면 자동 배포 (UI)', 'ui'], ['카페 공유 도우미', 'ks'], ['알림·현황 서버, 예약', 'srv']].map(([n, k]) => [n, pace(k), per(k)]);
+  const rq = [['화면 배포', 'full'], ['안드로이드 빌드', 'and'], ['확인용 실행 (Probe 등)', 'etc']].map(([n, k]) => [n, pace(k), per(k)]);
+  const sS = sched.reduce((a, x) => a + (x[2] && x[2] !== '꺼짐' ? 0 : x[3] * x[4]), 0);   // 꺼짐은 켰을 때 기준으로 더함, 준비 중·Cloudflare 는 뺌
+  const sE = ev.reduce((a, x) => a + x[1] * x[2], 0), sR = rq.reduce((a, x) => a + x[1] * x[2], 0);
+  const used = Object.values(R).reduce((a, x) => a + x.m[1], 0), est = sS + sE + sR;
+  const at = new Date(D.at + 9 * 3600e3), hm = `${at.getUTCMonth() + 1}.${at.getUTCDate()} ${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
+  const NM = { col: '실거래 수집', chk: '재확인', full: '화면 배포', post: '카페 자동 업로드', sub: '청약 전용 배포', hist: '지난 거래', ui: '화면 자동 배포', ks: '카페 공유 도우미', srv: '서버 배포', and: '안드로이드 빌드', etc: '기타' };
+  const live = (D.live || []).map(([k, st]) => `⏳ ${NM[k] || k} · ${Math.max(1, Math.round((D.at - st) / 60e3))}분째`).join('<br>');
+  const pm = v => v < 10 && v % 1 ? v.toFixed(1) : fm(v);
+  let h = sec('GitHub 실행 시간', `${at.getUTCMonth() + 1}월 · ${hm} 기준${D.stale ? ' · 이전 기록' : ''}`, `
+<div class="ob"><div><small>이번 달 쓴 시간</small><b>${fm(used)}분</b></div><div><small>한 달 예상</small><b>${fm(est)}분</b></div></div>
+<div class="obar"><i style="width:${Math.min(100, est ? used / est * 100 : 0).toFixed(1)}%"></i></div>
+<div class="onote">저장소 공개 → 무료 · 비공개라면 Pro 한도 3,000분 · 약 ${fm(est / 60)}시간</div>${live ? `<div class="olive">${live}</div>` : ''}`);
+  h += sec('정해진 시각', 'Cloudflare 예약 4/5개 사용', `<table class="rt"><tr><th>시각</th><th class="w">하는 일</th><th>회당</th><th>한 달</th></tr>${sched.map(x => `<tr><td>${x[0]}</td><td class="w">${x[1]}${x[2] ? `<span class="off">${x[2]}</span>` : ''}${x[5] ? `<small>${esc(x[5])}</small>` : ''}</td><td>${x[4] ? pm(x[3]) + '분' : '–'}</td><td class="${x[2] && x[2] !== '꺼짐' ? 'gs' : ''}">${x[4] ? fm(x[3] * x[4]) + '분' : '0분'}</td></tr>`).join('')}<tr class="sum"><td>소계</td><td></td><td></td><td>${fm(sS)}분</td></tr></table>
+<div class="onote" style="margin-top:8px">'꺼짐'은 켰을 때 기준으로 소계에 넣고, '준비 중'은 뺐어요</div>`);
+  const t3 = rows => `<table class="rt"><tr><th>하는 일</th><th>한 달 횟수</th><th>회당</th><th>한 달</th></tr>${rows.map(x => `<tr><td class="w">${x[0]}</td><td>${fm(x[1])}회</td><td>${pm(x[2])}분</td><td>${fm(x[1] * x[2])}분</td></tr>`).join('')}<tr class="sum"><td>소계</td><td></td><td></td><td>${fm(rows.reduce((a, x) => a + x[1] * x[2], 0))}분</td></tr></table>`;
+  const basis = D.wDays >= 3 ? `최근 ${Math.round(D.wDays)}일 실행으로 추정` : '실행 기록 3일치가 쌓일 때까지 가정치';
+  h += sec('고칠 때마다', basis, t3(ev));
+  const lf = D.lastFull, pd = D.pend;
+  const lfs = lf ? (() => { const t = new Date(lf.t + 9 * 3600e3); return `마지막 화면 배포 <b>${t.getUTCMonth() + 1}.${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}</b> ${lf.c === 'success' ? '✅ 성공' : '⚠️ 실패'} · ${lf.min}분`; })() : '';
+  h += sec('요청할 때만', basis, t3(rq) + `<div class="onote" style="margin-top:8px">${lfs}${pd ? `${lfs ? '<br>' : ''}화면 배포가 있어야 반영되는 변경 <b>${pd.n}${pd.more ? '+' : ''}/5</b>` : ''}</div>${pd && pd.n ? `<ol class="opl">${pd.list.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}`);
+  return h;
+}
 function render(s) {
   S = s;
   const nd = s.nd || {}, jr = s.jr || {}, jw = jr.web || {}, u = jr.users || null;
   const y = window.scrollY;
   $('#app').innerHTML = `
-<div class="top2"><div class="utab"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on nd' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on jr' : ''}"><img src="logo-jr.png" alt="">매일자람</button></div>
+<div class="top2"><div class="utab"><button data-k="tab" data-v="nd" class="${ST.tab === 'nd' ? 'on nd' : ''}"><img src="logo-nd.png" alt="">옆집얼마</button><button data-k="tab" data-v="jr" class="${ST.tab === 'jr' ? 'on jr' : ''}"><img src="logo-jr.png" alt="">매일자람</button><button data-k="tab" data-v="ops" class="${ST.tab === 'ops' ? 'on op' : ''}">실행·예약</button></div>
 <div class="tb"><button class="rf ic" id="th" aria-label="화면 모드 바꾸기">${TH_I[THEME]}</button><button class="rf ic" id="rf" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div></div>
-<div id="pg">${ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
-<button class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button></div>`;
+<div id="pg">${ST.tab === 'ops' ? opsView() : ST.tab === 'nd' ? ndView(nd) : jrView(jr)}
+<button class="save"${ST.tab === 'ops' ? ' style="display:none"' : ''} id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>이미지 저장 · 두 사이트 리포트</button></div>`;
   window.scrollTo(0, y);
   document.querySelectorAll('#app .rfs').forEach(e => e.scrollLeft = e.scrollWidth);   // 검색 유입 누적: 오늘 쪽부터
-  $('#rf').onclick = () => load(true);
+  $('#rf').onclick = () => ST.tab === 'ops' ? loadRuns(true) : load(true);
+  if (ST.tab === 'ops' && !RUNS && !RUNS_ING) loadRuns(false);
   $('#th').onclick = () => { setTheme(THEME === 'dark' ? 'light' : 'dark', true); $('#th').innerHTML = TH_I[THEME]; };
   document.querySelectorAll('#app [data-sel]').forEach(b => b.onchange = () => { ST[b.dataset.sel] = b.value; TIP = { nd: -1, jr: -1 }; keep(); render(S); });
   $('#save').onclick = saveImage;
