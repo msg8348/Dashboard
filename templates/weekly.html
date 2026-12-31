@@ -71,7 +71,7 @@
   .rgb{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:10px;align-items:start}.rgb .sec{padding:10px 11px 8px}
   .br{display:flex;align-items:center;gap:6px;padding:2.5px 0;font-size:12px}.br .n{flex:none;width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:var(--ink-2)}.rgb .sec:first-child .br .n{width:50px}
   .br .tr{flex:1;height:11px;position:relative;min-width:20px}.br .z{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#cfd5de}.br .b{position:absolute;top:0;bottom:0;border-radius:3px}.br .v{width:38px;text-align:right;flex:none;font-weight:800}
-  .br.me{background:rgba(28,35,64,.08);border-radius:6px;margin:0 -5px;padding:2.5px 5px}.br.me .n{color:var(--ink);font-weight:900}html.dk .br.me{background:rgba(255,255,255,.1)}html.dk .br .z{background:#3a4456}
+  .br.me{background:#e6f2ec;border-radius:7px;margin:1px -5px;padding:2.5px 5px}.br.me .n{color:#2f6f58;font-weight:900}.br.me .v{font-weight:900}html.dk .br.me{background:#1d3a30}html.dk .br.me .n,html.dk .br.me .v{color:#9fd8c0!important}html.dk .br .z{background:#3a4456}
   @media(max-width:400px){.br{font-size:11px}.br .n{width:56px}.rgb .sec:first-child .br .n{width:44px}.br .v{width:33px}.hero>b{font-size:38px}.rgb{gap:7px}.rgb .sec{padding:9px 8px 7px}}
   .foot{text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding-top:10px}.foot{display:none!important}.foot.cap{display:block!important}   /* 사이트 주소·출처 줄: 화면엔 숨기고 이미지에만 · 범례는 화면에도 (12.30) */
   .empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:40px 0}
@@ -162,8 +162,8 @@ async function render() {
     const up = rows.filter(x => x[1] > 0).length, dn = rows.filter(x => x[1] < 0).length;
     const bars = (list, me) => { const mx = Math.max(...list.map(x => Math.abs(x[1])), 0.01);
       return list.map(([n, x]) => { const t = Math.abs(x) / mx, m = n === me;
-        const c = m ? 'var(--ink)' : x > 0 ? (t < .34 ? '#f0a08f' : t < .67 ? '#e8674f' : '#c8381f') : x < 0 ? (t < .34 ? '#8fa8ea' : t < .67 ? '#4f78e0' : '#2449b8') : '#c9ced6';
-        return `<div class="br${m ? ' me' : ''}"><span class="n">${esc(n)}</span><span class="tr"><i class="z"></i><i class="b" style="${x > 0 ? 'left' : 'right'}:50%;width:${(t * 50).toFixed(1)}%;background:${c}"></i></span><b class="v" style="color:${m ? 'var(--ink)' : x > 0 ? '#e0472c' : x < 0 ? '#2754d6' : 'var(--ink-2)'}">${sg(x)}</b></div>`; }).join(''); };
+        const c = m ? '#5f9a86' : x > 0 ? (t < .34 ? '#f0a08f' : t < .67 ? '#e8674f' : '#c8381f') : x < 0 ? (t < .34 ? '#8fa8ea' : t < .67 ? '#4f78e0' : '#2449b8') : '#c9ced6';
+        return `<div class="br${m ? ' me' : ''}"><span class="n">${esc(n)}</span><span class="tr"><i class="z"></i><i class="b" style="${x > 0 ? 'left' : 'right'}:50%;width:${(t * 50).toFixed(1)}%;background:${c}"></i></span><b class="v" style="color:${m ? '#2f6f58' : x > 0 ? '#e0472c' : x < 0 ? '#2754d6' : 'var(--ink-2)'}">${sg(x)}</b></div>`; }).join(''); };
     card.innerHTML = `<div class="rkb rgh"><div class="rgt"><div class="rg">${esc(W.s)}</div><div><div class="tt">주간 아파트 ${KN[W.k]}가격 변동률</div><div class="st">${tdate(d.t)} 기준 · 전주 대비 %</div></div></div>${brand}</div>`
       + `<div class="hero"><b style="color:${vc}">${v == null ? '-' : sg(v) + '%'}</b><div>전국 시도 ${sd.length}곳 중 <b>${rk}위</b><br><span class="nw">${esc(W.s)}<span class="ncap"> 시군구 ${rows.length}곳</span> ·</span> <span class="nw">상승 <b>${up}</b> · 하락 <b>${dn}</b> · 보합 <b>${rows.length - up - dn}</b></span></div></div>`
       + `<div class="rgb"><div class="sec"><div class="lbl">전국 순위</div>${bars(sd, W.s)}</div><div class="sec"><div class="lbl">${esc(W.s)} ${rows.length}개 시군구</div>${bars(rows.slice().sort((a, b) => b[1] - a[1]))}</div></div>` + foot;
