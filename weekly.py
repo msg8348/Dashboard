@@ -169,7 +169,7 @@ def _summarize(series, year):
         if len(ts) < 2:
             return None, None, None
         now, prev = d[ts[-1]], d[ts[-2]]
-        base = [t for t in ts if t[:4] < str(year)]
+        base = [t for t in ts if t[:4] < ts[-1][:4]]   # 올해 = 자료 기준 주의 해 (1.1: 새해 첫날 '올해 0.0%' 고침)
         ytd = (now / d[base[-1]] - 1) * 100 if base else None
         return ts[-1], (now / prev - 1) * 100, ytd
     nat, sido, sub, flat = {}, {}, defaultdict(list), []
@@ -268,6 +268,13 @@ def build(site, store, now=None):
             json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
     elif not KEY:
         print("📈 REB_API_KEY 없음 — 주간변동률은 저장본 또는 준비 중")
+    if (st or {}).get("hist"):   # 저장본 지수로 다시 셈 (계산 방식이 바뀌어도 바로 반영 · 1.1)
+        try:
+            re_ = {k: _summarize(h, now.year) for k, h in st["hist"].items() if h}
+            if all(v.get("sido") for v in re_.values()):
+                st["data"] = re_
+        except Exception as e:
+            print(f"⚠️ 주간변동률 다시 셈 실패: {str(e)[:200]}")
     data = (st or {}).get("data") or {}
     with open(os.path.join(site, "weekly.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
