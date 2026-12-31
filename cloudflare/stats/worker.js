@@ -213,7 +213,7 @@ async function appDl(env, now) {   // { days: {날짜: {nd, jr}}, err }
   return v;
 }
 // ---------- 카페 자동 업로드 설정 (오늘의 공유 '카페 공유' 화면에서 저장 · 나중에 업로드 예약 작업이 읽음) ----------
-const CAFE_DEF = { on: false, am: { on: true, t: '09:10' }, pm: { on: false, t: '17:10' }, gap: 3, cafes: [] };
+const CAFE_DEF = { on: false, am: { on: true, t: '09:10' }, pm: { on: false, t: '17:10' }, gap: 2, cafes: [] };
 async function cafeCfg(req, env) {
   const o = req.headers.get('Origin') || '', cors = PIN_ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type, x-tok', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
   const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
@@ -222,14 +222,18 @@ async function cafeCfg(req, env) {
   if (!(await sessOk(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
   await env.HITS.prepare('CREATE TABLE IF NOT EXISTS cafe_cfg (id INTEGER PRIMARY KEY, v TEXT NOT NULL)').run();
   const row = await env.HITS.prepare('SELECT v FROM cafe_cfg WHERE id = 1').first();
-  const cur = row ? { ...CAFE_DEF, ...JSON.parse(row.v) } : CAFE_DEF;
+  let cur = row ? { ...CAFE_DEF, ...JSON.parse(row.v) } : CAFE_DEF;
+  if (row && !cur.g2) {   // 12.31: 카페 사이 2분을 새로 넣으면서 처음 한 번 2분으로 맞춤 (그 뒤엔 고른 값 그대로)
+    cur = { ...cur, gap: 2, g2: 1 };
+    await env.HITS.prepare('UPDATE cafe_cfg SET v = ?1 WHERE id = 1').bind(JSON.stringify(cur)).run();
+  }
   if (req.method === 'GET') return out(cur);
   if (req.method !== 'POST') return out({ error: 'bad' }, 405);
   const b = await req.json().catch(() => ({}));
   const tm = (x, d) => (x && typeof x === 'object') ? { on: !!x.on, t: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) ? x.t : d.t } : d;
   const cafes = Array.isArray(b.cafes) ? b.cafes.filter(c => c && /^\d{1,12}$/.test(c.c) && /^\d{1,8}$/.test(c.m)).slice(0, 30)   // 올릴 카페 목록: 이름 · 카페 번호 · 게시판 번호 · 링크 꼬리표 · 자동 업로드 대상 · 지역(여러 개)
     .map(c => ({ n: String(c.n || '').slice(0, 30), c: String(c.c), m: String(c.m), f: String(c.f || 'cafe').replace(/[^\w-]/g, '').slice(0, 30) || 'cafe', a: !!c.a, s: (Array.isArray(c.s) ? c.s : c.s ? [c.s] : []).map(x => String(x).replace(/[^a-z]/g, '').slice(0, 12)).filter(Boolean).slice(0, 20) , g: (Array.isArray(c.g) ? c.g : []).map(x => String(x).replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 10)).filter(Boolean).slice(0, 5) })) : (cur.cafes || []);
-  const v = { on: !!b.on, am: tm(b.am, cur.am), pm: tm(b.pm, cur.pm), gap: [0, 1, 3, 5, 10].includes(+b.gap) ? +b.gap : cur.gap, cafes };
+  const v = { on: !!b.on, am: tm(b.am, cur.am), pm: tm(b.pm, cur.pm), gap: [0, 1, 2, 3, 5, 10].includes(+b.gap) ? +b.gap : cur.gap, cafes, g2: 1 };
   await env.HITS.prepare('INSERT INTO cafe_cfg (id, v) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET v = ?1').bind(JSON.stringify(v)).run();
   return out(v);
 }
