@@ -672,7 +672,7 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const box = document.createElement('div');
     box.innerHTML = `<div class="ndm-dim" hidden></div><aside class="ndm" aria-hidden="true" aria-label="메뉴"><div class="ndm-top"><b>메뉴</b><span class="ndm-tb"><a class="ndm-set" href="${ROOT}settings.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></a><button class="ndm-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><div class="ndm-acc" hidden></div>`
       + `<div class="ndm-list">${ITEMS.map(([h, ic, l]) => `<a class="ndm-it${h === 'index.html' || h === 'map.html' ? ' w' : ''}" href="${ROOT}${h === '__card' ? cardHref() : h}"${h === '__card' ? ' data-card="1"' : ''}><span class="ndm-ic">${ic}</span><span class="l">${l}</span><em>›</em></a>`).join('')}</div>`
-      + (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? '' : `<div class="ndm-st"><a class="st" href="https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219" target="_blank" rel="noopener" aria-label="App Store에서 옆집얼마 받기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z"/></svg><span><small>Download on the</small><b>App Store</b></span></a><span class="st off" aria-label="Google Play 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 2.3c-.2.2-.3.6-.3 1v17.4c0 .4.1.8.3 1l9.7-9.7z"/><path fill="#fbbc04" d="M16.5 15.2 13.3 12l3.2-3.2 3.8 2.2c1.1.6 1.1 1.6 0 2.2z"/><path fill="#ea4335" d="M16.5 15.2 13.3 12l-9.7 9.7c.4.4 1 .4 1.7 0z"/><path fill="#4285f4" d="M16.5 8.8 5.3 2.3c-.7-.4-1.3-.4-1.7 0l9.7 9.7z"/></svg><span><small>출시 준비 중</small><b>Google Play</b></span></span></div>`)   // 앱 받기 (웹에서만 · 12.24)
+      + (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? '' : `<div class="ndm-st"><a class="st" href="https://apps.apple.com/kr/app/%EC%98%86%EC%A7%91%EC%96%BC%EB%A7%88/id6846661219" target="_blank" rel="noopener" aria-label="App Store에서 옆집얼마 받기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z"/></svg><span><small>Download on the</small><b>App Store</b></span></a><a class="st" href="https://play.google.com/apps/testing/com.nextdoorprice.app" data-gp target="_blank" rel="noopener" aria-label="Google Play 테스트 버전 받기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 2.3c-.2.2-.3.6-.3 1v17.4c0 .4.1.8.3 1l9.7-9.7z"/><path fill="#fbbc04" d="M16.5 15.2 13.3 12l3.2-3.2 3.8 2.2c1.1.6 1.1 1.6 0 2.2z"/><path fill="#ea4335" d="M16.5 15.2 13.3 12l-9.7 9.7c.4.4 1 .4 1.7 0z"/><path fill="#4285f4" d="M16.5 8.8 5.3 2.3c-.7-.4-1.3-.4-1.7 0l9.7 9.7z"/></svg><span><small>테스트 버전 받기</small><b>Google Play</b></span></a></div>`)   // 앱 받기 (웹에서만 · 12.24)
       + `<div class="ndm-foot"><a href="${ROOT}privacy.html">개인정보처리방침</a><a href="${ROOT}terms.html">이용안내·저작권</a><a href="${ROOT}contact.html">문의하기</a><span>contact@nextdoorprice.com</span></div></aside>`;
     document.body.appendChild(box);
     box.addEventListener('click', e => { const a = e.target.closest('[data-card]'); if (a) a.href = ROOT + cardHref(); });
@@ -1272,4 +1272,34 @@ html.srch-on .topbar>.ptl,html.srch-on .topbar>.brand,html.srch-on .topbar>.tcru
     const a = e.target && e.target.closest && e.target.closest('a[download]');
     if (a && !skip() && e.isTrusted && take(a)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+})();
+
+// ---- 구글 플레이 '테스트 버전 받기' (비공개 테스트 · 12.31): 누르면 2단계 안내창 — ① 테스터 그룹 가입 ② 테스트 참여·설치
+(function () {
+  const D = document, GRP = 'https://groups.google.com/g/nextdoorprice_early', TST = 'https://play.google.com/apps/testing/com.nextdoorprice.app';
+  let el = null;
+  const close = () => { if (el) { el.remove(); el = null; } };
+  const open = () => {
+    close();
+    if (!D.getElementById('ndgp-css')) {
+      const st = D.createElement('style'); st.id = 'ndgp-css';
+      st.textContent = '.ndgp{position:fixed;inset:0;z-index:2000;background:rgba(15,22,40,.45);display:flex;align-items:flex-end;justify-content:center}'
+        + '.ndgp .sh{background:#fff;border-radius:22px 22px 0 0;padding:12px 20px calc(26px + env(safe-area-inset-bottom));width:100%;max-width:480px;box-sizing:border-box;color:#17202c;font-family:inherit}'
+        + '.ndgp .gb{width:44px;height:5px;background:#d9dee6;border-radius:3px;margin:0 auto 16px}.ndgp h3{margin:0 0 4px;font-size:19px;font-weight:800}.ndgp p{margin:0 0 16px;color:#6b7686;font-size:13.5px;line-height:1.5}'
+        + '.ndgp .sp{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #e3e7ee;border-radius:14px;margin-bottom:10px}.ndgp .n{width:28px;height:28px;border-radius:50%;background:#12a150;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}'
+        + '.ndgp .sp div{flex:1;min-width:0}.ndgp .sp b{display:block;font-size:15px}.ndgp .sp small{color:#6b7686;font-size:12.5px}'
+        + '.ndgp .bt{flex:none;background:#17202c;color:#fff;border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:800;text-decoration:none}.ndgp .bt.g{background:#12a150}.ndgp .f{font-size:12px;color:#8b95a1;margin-top:8px}'
+        + 'html.dk .ndgp .sh{background:#181f2c;color:#eef1f6}html.dk .ndgp .sp{border-color:#283141}html.dk .ndgp .bt{background:#eef1f6;color:#17202c}html.dk .ndgp .bt.g{background:#12a150;color:#fff}';
+      D.head.appendChild(st);
+    }
+    el = D.createElement('div'); el.className = 'ndgp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '안드로이드 테스트 버전 받기');
+    el.innerHTML = '<div class="sh"><div class="gb"></div><h3>안드로이드 테스트 버전 받기</h3><p>정식 출시 전 테스트 버전이에요. 두 단계만 하면 플레이 스토어에서 바로 받을 수 있어요.</p>'
+      + `<div class="sp"><span class="n">1</span><div><b>테스터 그룹 가입</b><small>구글 계정으로 '그룹 가입' 누르기</small></div><a class="bt" href="${GRP}" target="_blank" rel="noopener">가입하기</a></div>`
+      + `<div class="sp"><span class="n">2</span><div><b>테스트 참여 · 설치</b><small>'테스터 되기' → 플레이 스토어에서 설치</small></div><a class="bt g" href="${TST}" target="_blank" rel="noopener">참여하기</a></div>`
+      + '<div class="f">가입 후 반영까지 몇 분 걸릴 수 있어요 · 같은 구글 계정으로 해 주세요</div></div>';
+    el.addEventListener('click', e => { if (e.target === el) close(); });
+    D.body.appendChild(el);
+  };
+  D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-gp]'); if (!a) return; e.preventDefault(); e.stopPropagation(); open(); }, true);
+  D.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
