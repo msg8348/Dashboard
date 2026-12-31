@@ -400,13 +400,6 @@ function cardImg(s, d, r) {
     const box = $('rend');
     box.innerHTML = tCard(r, 0);
     const el = box.firstElementChild;
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const nmE = el.querySelector('.nm');   // 긴 단지명: 18px → 한 줄에 들어갈 때까지 줄이되 16px까지만 · 그래도 길면 끝을 '…' (사진 만들기는 말줄임을 못 그려서 직접) (12.31)
-    if (nmE) {
-      const over = () => { const rg = document.createRange(); rg.selectNodeContents(nmE); return rg.getBoundingClientRect().width + 10 > nmE.clientWidth; };   // 화면에선 딱 맞아도 사진에선 글자가 조금 더 넓게 그려져 끝 글자가 빠짐 → 10px 여유 (12.31)
-      let fz = 18; while (over() && fz > 16) { fz -= .5; nmE.style.fontSize = fz + 'px'; }
-      const t0 = nmE.textContent; let n = t0.length; while (n > 1 && over()) { n--; nmE.textContent = t0.slice(0, n).trimEnd() + '…'; }
-    }
     const f = await cardFile(el);
     box.innerHTML = '';
     return fit1mb(f);
