@@ -49,6 +49,8 @@ regions.PATH = os.path.join(STORE, "regions.json")
 IND_PATH = os.path.join(STORE, "indicators.json")
 HIST = os.environ.get("HIST_DIR", "hist")
 BUSAN = "26"
+PAR_FETCH = os.environ.get("FETCH_PAR", "1") == "1"   # 매매·분양권·전월세 동시 수집 (끄려면 FETCH_PAR=0)
+PAR_WORKERS = int(os.environ.get("FETCH_PAR_WORKERS", "8"))   # 동시 수집 때 출처당 동시 요청 수 (합 24)
 WORKERS = int(os.environ.get("FETCH_WORKERS", "12"))   # 동시 요청 수 (국토부 응답이 느린 날 대비해 8 → 12)
 BUDGET = {"sale": 45, "pre": 10, "rent": 30}   # 출처별 수집 시간 한도(분) — 매매 먼저, 합쳐 85분 (느린 날 5시간 넘겨 배포 못 하던 문제)
 APT_SIDOS = {"11", "12", "26", "27", "28", "30", "31", "36", "41", "43", "44", "47", "48", "50", "51", "52"}   # 단지 페이지를 연 시도 — 과거 매매 수집 완료(26.11.22)로 전 시도
@@ -123,7 +125,7 @@ def migrate_busan():
 
 
 # ---------------------------------------------------------------- 수집
-def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
+def update(src, dbs, sidos, today, max_calls=40000, minutes=70, workers=None):
     today_s = today.strftime("%Y%m%d")
     months = D.month_list(today, D.WINDOW_MONTHS)
     oldest = months[-1]
@@ -162,12 +164,13 @@ def update(src, dbs, sidos, today, max_calls=40000, minutes=70):
     started = time.time()
     fetched_sets = {k: set(db["fetched"]) for k, db in dbs.items()}
     stop, i = False, 0
-    with ThreadPoolExecutor(WORKERS) as ex:   # 여러 지역을 동시에 요청 (순서대로 처리)
+    W = workers or WORKERS
+    with ThreadPoolExecutor(W) as ex:   # 여러 지역을 동시에 요청 (순서대로 처리)
         while i < len(tasks) and not stop:
             if calls >= max_calls or time.time() - started > minutes * 60:
                 print(f"⏸️ 시간·호출 한도 — 남은 {len(tasks) - i}건은 다음 실행에서 이어 받음")
                 break
-            batch = tasks[i:i + WORKERS * 2]
+            batch = tasks[i:i + W * 2]
             i += len(batch)
             futs = [(t, cl, ex.submit(D.fetch_month, src, t[3], t[2], t[4], cl)) for t in batch for cl in [[]]]
             for (phase, key, code, name, ym), cl, fut in futs:
@@ -1019,7 +1022,14 @@ def main():
         ip_only(dbs["pre"], sidos, now)
     if D.MOLIT_API_KEY and not args.no_fetch:
         t0, todo, oks = time.time(), 0, 0
-        for src in D.SOURCES:   # 매매 → 분양권 → 전월세 순서, 전체 시간 한도 안에서만 (남은 건 다음 실행에서 이어 받음)
+        if PAR_FETCH:   # 매매·분양권·전월세를 동시에 (1.1~ · 차례로 받으면 34분 → 가장 긴 것 하나만큼) — 출처마다 저장소가 따로라 안전
+            with ThreadPoolExecutor(len(D.SOURCES)) as px:
+                futs = {src: px.submit(update, src, dbs[src], sidos, now, args.max_calls, min(BUDGET.get(src, 30), args.minutes), PAR_WORKERS) for src in D.SOURCES}
+                for src, fu in futs.items():
+                    n_left, n_ok = fu.result()
+                    todo += n_left; oks += n_ok
+            print(f"⏱ 국토부 수집 (동시) {time.time() - t0:.0f}초")
+        for src in ([] if PAR_FETCH else D.SOURCES):   # 매매 → 분양권 → 전월세 순서, 전체 시간 한도 안에서만 (남은 건 다음 실행에서 이어 받음)
             left = args.minutes - (time.time() - t0) / 60
             if left < 3:
                 print(f"⏸️ 수집 시간 한도({args.minutes:.0f}분) — {D.SOURCES[src][2]}는 다음 실행에서 받음")

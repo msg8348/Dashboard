@@ -18,7 +18,7 @@ src, man_path = sys.argv[1], sys.argv[2]
 bucket = os.environ.get("R2_BUCKET", "nextdoorprice-data")
 s3 = boto3.client("s3", endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
                   aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"], aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
-                  region_name="auto", config=Config(retries={"max_attempts": 5, "mode": "standard"}, max_pool_connections=32))
+                  region_name="auto", config=Config(retries={"max_attempts": 5, "mode": "standard"}, max_pool_connections=64))
 man = {}
 if os.path.exists(man_path):
     with open(man_path) as f:
@@ -33,6 +33,28 @@ for root, _, files in os.walk(src):
         h = hashlib.md5(data).hexdigest()
         if man.get(key) != h:
             todo.append((key, data, h))
+
+
+def why_changed(items, k=6):
+    """바뀐 파일이 아주 많을 때 몇 개만 R2 의 예전 내용과 비교해 어디가 바뀌었는지 찍음 (매일 단지 페이지가 거의 다 바뀌는 이유 찾기, 1.1).
+    공개 페이지 내용이라 로그에 남아도 됨 — 앞뒤 40자만."""
+    import difflib
+    pick = [x for x in items if x[0].startswith("pages/") and x[0].endswith(".html")]
+    for key, data, _ in pick[::max(1, len(pick) // k)][:k]:
+        try:
+            old = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode("utf-8", "replace")
+        except Exception as e:
+            print(f"  🔍 {key}: 예전 내용 없음 ({type(e).__name__})")
+            continue
+        new = data.decode("utf-8", "replace")
+        ops = [o for o in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if o[0] != "equal"]
+        print(f"  🔍 {key}: 바뀐 곳 {len(ops)}군데")
+        for tag, i1, i2, j1, j2 in ops[:4]:
+            print(f"     {tag}: …{old[max(0, i1 - 40):i2 + 20]!r} → …{new[max(0, j1 - 40):j2 + 20]!r}"[:400])
+
+
+if len(todo) > 3000 and os.environ.get("R2_WHY", "1") == "1":
+    why_changed(todo)
 
 
 def put(item):
@@ -53,7 +75,7 @@ def put(item):
 
 done, bad = 0, []
 for rnd in range(2):   # 1차에서 실패한 파일만 모아 한 번 더 (동시 요청 줄여서)
-    with ThreadPoolExecutor(24 if rnd == 0 else 4) as ex:
+    with ThreadPoolExecutor(48 if rnd == 0 else 4) as ex:   # 24 → 48 (1.1: 바뀐 파일 4.7만 개에 24분)
         for key, r in ex.map(put, todo):
             if isinstance(r, Exception):
                 bad.append((key, r))
