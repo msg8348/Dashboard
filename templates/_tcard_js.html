@@ -77,6 +77,13 @@ async function cardFile(el) {   // 카드 1장 → PNG 파일. 카드 테두리�
         });
         sc('.c1 .ty', 1.08, 1); sc('.c1 .nm', 1.08); sc('.c1 .tbadge', 1.08, 1); sc('.c2', 1.07);
         sc('.c3 .kl', 1.12); sc('.c4 .kl.ghost', 1.12); sc('.c3 .v', 1.12); sc('.c4 .spec', 1.12); sc('.c4 .dt', 1.07); c.querySelectorAll('.c5 .ft').forEach(e => { e.style.fontSize = '12.84px'; });   // 아래 줄: 화면만 13px 로 키움 (12.29) — 저장 이미지는 예전 그대로 12px×107%
+        const nm2 = c.querySelector('.c1 .nm');   // 긴 단지명: 한 줄에 들어갈 때까지 줄이되 화면 기준 16px(저장 크기의 16/18)까지만 · 그래도 길면 끝 '…' — 사진은 말줄임표를 못 그려 끝 글자가 빠지던 것 (12.31)
+        if (nm2) {
+          const f0 = parseFloat(W.getComputedStyle(nm2).fontSize), fmin = f0 * 16 / 18;
+          const over = () => { const rg = doc.createRange(); rg.selectNodeContents(nm2); return rg.getBoundingClientRect().width + 6 > nm2.clientWidth; };
+          let fz = f0; while (over() && fz > fmin) { fz = Math.max(fmin, fz - .5); nm2.style.fontSize = fz + 'px'; }
+          const t0 = nm2.textContent; let n = t0.length; while (n > 1 && over()) { n--; nm2.textContent = t0.slice(0, n).trimEnd() + '…'; }
+        }
         // 맨 아래: 전세가 줄 왼쪽 · 오른쪽에 옆집얼마 로고 + 바로 아래 주소 (하단 높이 최소)
         c.style.paddingBottom = '8px';
         const c5 = c.querySelector('.c5'), ls = c5.querySelector('.logo-slot');
