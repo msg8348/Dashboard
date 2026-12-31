@@ -73,6 +73,7 @@
   .br .tr{flex:1;height:11px;position:relative;min-width:20px}.br .z{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#cfd5de}.br .b{position:absolute;top:0;bottom:0;border-radius:3px}.br .v{width:38px;text-align:right;flex:none;font-weight:800}
   .br.me{background:#e6f2ec;border-radius:7px;margin:1px -5px;padding:2.5px 5px}.br.me .n{color:#2f6f58;font-weight:900}.br.me .v{font-weight:900}html.dk .br.me{background:#1d3a30}html.dk .br.me .n,html.dk .br.me .v{color:#9fd8c0!important}html.dk .br .z{background:#3a4456}
   @media(max-width:400px){.br{font-size:11px}.br .n{width:56px}.rgb .sec:first-child .br .n{width:44px}.br .v{width:33px}.hero>b{font-size:38px}.rgb{gap:7px}.rgb .sec{padding:9px 8px 7px}}
+  .ptab{display:inline-flex;background:#eef1f5;border-radius:10px;padding:3px;margin:0 0 12px}.ptab button{font:inherit;font-size:13.5px;font-weight:800;border:0;background:none;color:var(--muted);padding:5px 16px;border-radius:8px;cursor:pointer}.ptab button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}html.dk .ptab{background:#212a39}html.dk .ptab button.on{background:#3a4456}
   .foot{text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding-top:10px}.foot{display:none!important}.foot.cap{display:block!important}   /* 사이트 주소·출처 줄: 화면엔 숨기고 이미지에만 · 범례는 화면에도 (12.30) */
   .empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:40px 0}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -100,7 +101,7 @@
 </div>
 <script src="flt.js?v={{ today }}{{ AV }}"></script>
 <script>
-const W = { t: 'all', k: 's', s: '' };
+const W = { t: 'all', k: 's', s: '', p: 'w' };   // p: 지역별 탭 안 주간(w) · 올해(y) (1.1)
 try { Object.assign(W, JSON.parse(sessionStorage.getItem('ndp_weekly')) || {}); } catch (e) {}
 W.t = 'all';   // 들어오면 항상 전국 지도부터 (매매·전세·시도 선택은 기억)
 const FVN = (() => { try { const k = localStorage.getItem('ndp_region_fav'); return { '11': '서울', '26': '부산', '27': '대구', '28': '인천', '29': '광주', '30': '대전', '31': '울산', '36': '세종', '41': '경기', '43': '충북', '44': '충남', '46': '전남', '12': '광주', '47': '경북', '48': '경남', '50': '제주', '51': '강원', '52': '전북' }[k] || ''; } catch (e) { return ''; } })();
@@ -157,17 +158,19 @@ async function render() {
       + `<div class="legend">하락${[-.35, -.15, -.04, 0, .04, .15, .4].map(v => `<i style="background:${col(v)[0]}"></i>`).join('')}상승</div>` + foot + `</div></div>`;
     fitMap();
   } else if (W.t === 'map') {   // 지역별 (1.1): 지역명 제목 · 큰 변동률 · 왼쪽 전국 시도 순위 막대 · 오른쪽 시군구 막대
-    const rows = d.sub[W.s] || [], v = d.sido[W.s], vc = v > 0 ? '#e0472c' : v < 0 ? '#2754d6' : 'var(--ink-2)';
-    const sd = Object.entries(d.sido).sort((a, b) => b[1] - a[1]), rk = sd.filter(x => x[1] > v).length + 1;   // 같은 값은 같은 순위
+    const yy = W.p === 'y' && d.sidoy, SD = yy ? d.sidoy : d.sido, rows = (yy ? (d.suby || {})[W.s] : d.sub[W.s]) || [], v = SD[W.s], vc = v > 0 ? '#e0472c' : v < 0 ? '#2754d6' : 'var(--ink-2)';
+    const sd = Object.entries(SD).sort((a, b) => b[1] - a[1]), rk = v == null ? 0 : sd.filter(x => x[1] > v).length + 1;   // 같은 값은 같은 순위
     const up = rows.filter(x => x[1] > 0).length, dn = rows.filter(x => x[1] < 0).length;
     const bars = (list, me) => { const mx = Math.max(...list.map(x => Math.abs(x[1])), 0.01);
       return list.map(([n, x]) => { const t = Math.abs(x) / mx, m = n === me;
         const c = m ? '#5f9a86' : x > 0 ? (t < .34 ? '#f0a08f' : t < .67 ? '#e8674f' : '#c8381f') : x < 0 ? (t < .34 ? '#8fa8ea' : t < .67 ? '#4f78e0' : '#2449b8') : '#c9ced6';
         return `<div class="br${m ? ' me' : ''}"><span class="n">${esc(n)}</span><span class="tr"><i class="z"></i><i class="b" style="${x > 0 ? 'left' : 'right'}:50%;width:${(t * 50).toFixed(1)}%;background:${c}"></i></span><b class="v" style="color:${m ? '#2f6f58' : x > 0 ? '#e0472c' : x < 0 ? '#2754d6' : 'var(--ink-2)'}">${sg(x)}</b></div>`; }).join(''); };
-    card.innerHTML = `<div class="rkb rgh"><div class="rgt"><div class="rg">${esc(W.s)}</div><div><div class="tt">주간 아파트 ${KN[W.k]}가격 변동률</div><div class="st">${tdate(d.t)} 기준 · 전주 대비 %</div></div></div>${brand}</div>`
-      + `<div class="hero"><b style="color:${vc}">${v == null ? '-' : sg(v) + '%'}</b><div>전국 시도 ${sd.length}곳 중 <b>${rk}위</b><br><span class="nw">${esc(W.s)}<span class="ncap"> 시군구 ${rows.length}곳</span> ·</span> <span class="nw">상승 <b>${up}</b> · 하락 <b>${dn}</b> · 보합 <b>${rows.length - up - dn}</b></span></div></div>`
+    card.innerHTML = `<div class="rkb rgh"><div class="rgt"><div class="rg">${esc(W.s)}</div><div><div class="tt">${yy ? `올해 아파트 ${KN[W.k]}가격 누적 변동률` : `주간 아파트 ${KN[W.k]}가격 변동률`}</div><div class="st">${tdate(d.t)} 기준 · ${yy ? (d.yb ? tdate(d.yb) + ' 대비' : '작년 말 대비') : '전주 대비'} %</div></div></div>${brand}</div>`
+      + (d.sidoy ? `<div class="ptab" data-html2canvas-ignore><button type="button" data-p="w"${yy ? '' : ' class="on"'}>주간</button><button type="button" data-p="y"${yy ? ' class="on"' : ''}>올해</button></div>` : '')
+      + `<div class="hero"><b style="color:${vc}">${v == null ? '-' : sg(v) + '%'}</b><div>${rk ? `전국 시도 ${sd.length}곳 중 <b>${rk}위</b>` : '올해 누적 자료 없음'}<br><span class="nw">${esc(W.s)}<span class="ncap"> 시군구 ${rows.length}곳</span> ·</span> <span class="nw">상승 <b>${up}</b> · 하락 <b>${dn}</b> · 보합 <b>${rows.length - up - dn}</b></span></div></div>`
       + `<div class="rgb"><div class="sec"><div class="lbl">전국 순위</div>${bars(sd, W.s)}</div><div class="sec"><div class="lbl">${esc(W.s)} ${rows.length}개 시군구</div>${bars(rows.slice().sort((a, b) => b[1] - a[1]))}</div></div>` + foot;
     card.querySelector('.rkb').appendChild(rb);   // 지역 버튼: 카드 제목 오른쪽 빈자리
+    card.querySelectorAll('.ptab button').forEach(b => { b.onclick = () => { W.p = b.dataset.p; render(); }; });
   } else if (W.t === 'stk') {
     const R = '#e0472c', B = '#2754d6';
     const blk = (t, rows, c) => {

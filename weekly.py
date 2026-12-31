@@ -163,6 +163,12 @@ def _streak(d):
     return sgn, n, n == len(ch)
 
 
+def _ybase(series, last):
+    """올해 누적의 기준 주 (작년 마지막 주 · 'YYYYWW')"""
+    ws = {t for d in series.values() for t in d if t[:4] < str(last)[:4]}
+    return max(ws) if ws else ""
+
+
 def _summarize(series, year):
     def chg(d):
         ts = sorted(d)
@@ -173,6 +179,7 @@ def _summarize(series, year):
         ytd = (now / d[base[-1]] - 1) * 100 if base else None
         return ts[-1], (now / prev - 1) * 100, ytd
     nat, sido, sub, flat = {}, {}, defaultdict(list), []
+    sidoy, suby, base_t = {}, defaultdict(list), ""   # 올해 누적 (지역별 탭 '올해' · 1.1)
     last = ""
     rows = []
     for full, d in series.items():
@@ -199,6 +206,8 @@ def _summarize(series, year):
         sd = rest[0]
         if len(rest) == 1:
             sido[sd] = w
+            if y is not None:
+                sidoy[sd] = y
             continue
         if re.search(r"(권|지역)$", name) or name in parents:   # 권역 묶음·상위 시는 빼고 맨 아래 시군구만
             continue
@@ -213,14 +222,16 @@ def _summarize(series, year):
             lab = f"{sd} {name}"                   # 부산 강서구
         else:
             lab = name[:-1] if name.endswith("시") and len(name) > 2 else name   # 광명 · 익산 · 군은 그대로
-        sub[sd].append([lab.replace(f"{sd} ", ""), w])   # 지도 칸 이름 (경기: 수원 영통구 · 광명)
+        sub[sd].append([lab.replace(f"{sd} ", ""), w])
+        if y is not None:
+            suby[sd].append([lab.replace(f"{sd} ", ""), y])   # 지도 칸 이름 (경기: 수원 영통구 · 광명)
         lab = f"{sd} {lab}" if sd in ("서울", "경기") else lab   # 순위·연속 목록: 서울 구·경기 시만 앞에 '서울'·'경기' (다른 도는 그대로 · 지도 칸 이름도 그대로 · 12.31)
         flat.append([lab, w, y])
         if sk[0]:
             stk.append([lab, sk[0] * sk[1], w, 1 if sk[2] else 0, y])   # [이름, ±연속 주 수, 이번 주, 저장 기간 끝까지(=그 이상), 올해 누적]
     flat.sort(key=lambda x: -x[1])
     ytd = sorted([f for f in flat if f[2] is not None], key=lambda x: -x[2])
-    return {"t": last, "nat": nat, "sido": sido, "sub": dict(sub),
+    return {"t": last, "nat": nat, "sido": sido, "sub": dict(sub), "sidoy": sidoy, "suby": dict(suby), "yb": _ybase(series, last),
             "up": [f[:2] for f in flat[:10]], "dn": [f[:2] for f in flat[::-1][:10]], "ytd": [[f[0], f[2]] for f in ytd[:6]],
             "su": sorted([x for x in stk if x[1] > 0], key=lambda x: (-x[1], -x[2]))[:10],
             "sd": sorted([x for x in stk if x[1] < 0], key=lambda x: (x[1], x[2]))[:10]}
