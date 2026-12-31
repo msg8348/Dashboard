@@ -102,7 +102,7 @@ def _series(tid, year):
     return out
 
 
-HW = 156   # '연속' 탭: 지난 3년(156주) 주간 지수를 저장본에 쌓아 몇 주째 오르는지·내리는지 셈 (12.31)
+HW = 260   # '연속' 탭: 지난 5년(260주 · 12.31 3년→5년) 주간 지수를 저장본에 쌓아 몇 주째 오르는지·내리는지 셈 (12.31)
 
 
 def _wk(d):
@@ -149,15 +149,15 @@ def _backfill(tid, hist, miss, budget):
 
 
 def _streak(d):
-    """주별 지수 → (방향 +1/-1/0, 연속 주 수, 저장 기간 끝까지 이어졌는지). 보합(소수 둘째 자리 0.00)은 끊지 않고 이어서 셈."""
+    """주별 지수 → (방향 +1/-1/0, 연속 주 수, 저장 기간 끝까지 이어졌는지). 보합(소수 둘째 자리 0.00)이면 끊김 (12.31 사용자) — 이번 주가 보합이면 순위에서 빠짐."""
     ts = sorted(d)
     ch = [round((d[b] / d[a] - 1) * 100, 2) for a, b in zip(ts, ts[1:]) if d[a]]
-    sgn = next((1 if c > 0 else -1 for c in reversed(ch) if c != 0), 0)
-    if not sgn:
+    if not ch or ch[-1] == 0:
         return 0, 0, False
+    sgn = 1 if ch[-1] > 0 else -1
     n = 0
     for c in reversed(ch):
-        if c * sgn < 0:
+        if c * sgn <= 0:
             break
         n += 1
     return sgn, n, n == len(ch)
@@ -235,6 +235,8 @@ def build(site, store, now=None):
             st = json.load(f)
     fresh = st and st.get("fetched") == now.strftime("%Y%m%d") and st.get("v") == 2
     hist, miss, hdone = (st or {}).get("hist") or {}, (st or {}).get("miss") or {}, (st or {}).get("hdone") or {}
+    if (st or {}).get("hw") != HW:   # 저장 기간을 늘렸으면 지난 주 채우기를 다시 이어 받음
+        hdone = {}
     if KEY and (not fresh or not all(hdone.get(k) for k in ("s", "j"))):   # 오늘 받았어도 지난 주 채우기가 덜 끝났으면 이어 받음
         try:
             tabs = _find_tables()
@@ -252,7 +254,7 @@ def build(site, store, now=None):
                 print(f"📈 주간 {k}: 지난 주 {n}개 더 받음 · 저장 {len(keep)}주{' (다 채움)' if done else ' (다음 실행에 이어서)'}")
                 data[k] = _summarize(h, now.year)
             if any(v.get("sido") for v in data.values()):
-                st = {"v": 2, "fetched": now.strftime("%Y%m%d"), "data": data, "diag": DIAG, "hist": hist, "miss": miss, "hdone": hdone}
+                st = {"v": 2, "fetched": now.strftime("%Y%m%d"), "data": data, "diag": DIAG, "hist": hist, "miss": miss, "hdone": hdone, "hw": HW}
                 print("📈 주간변동률: " + ", ".join(f"{k} {v.get('t')}" for k, v in data.items()))
             else:
                 st = dict(st or {}, diag=DIAG)

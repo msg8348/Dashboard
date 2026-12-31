@@ -161,7 +161,7 @@ async function render() {
     const R = '#e0472c', B = '#2754d6';
     const blk = (t, rows, c) => {
       return `<div class="sec"><span class="chip" style="background:${c}">${t}</span><div class="hdr"><span>지역</span><span>연속</span><span>이번 주</span><span>올해</span></div>` + (rows.length ? rows.map(([n, w, v, cap, y], i) => `<div class="r"><span class="k"${i < 3 ? ` style="background:${c};color:#fff"` : ''}>${i + 1}</span><b class="n">${esc(n)}</b><b class="w" style="color:${c}">${Math.abs(w)}주${cap ? '<i>+</i>' : ''}</b><b class="v" style="color:${c}">${sg(v)}</b><b class="y" style="color:${y == null ? 'var(--muted)' : y > 0 ? R : y < 0 ? B : 'var(--ink-2)'}">${y == null ? '-' : (y > 0 ? '+' : '') + y.toFixed(1) + '%'}</b></div>`).join('') : '<div class="empty" style="padding:14px 0">없어요</div>') + '</div>'; };
-    card.innerHTML = `<div class="rkb"><div><div class="tt">몇 주째 오르는 곳 · 내리는 곳</div><div class="st">${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 · 보합(0.00%)은 이어서 셈</div></div>${brand}</div>`
+    card.innerHTML = `<div class="rkb"><div><div class="tt">몇 주째 오르는 곳 · 내리는 곳</div><div class="st">${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 · 보합(0.00%)이면 끊김</div></div>${brand}</div>`
       + `<div class="stk">${blk('연속 상승 Top 10', d.su || [], R)}${blk('연속 하락 Top 10', d.sd || [], B)}</div>` + foot;
   } else {
     const R = '#e0472c', B = '#2754d6', ytd = (d.ytd || []).slice(0, 6);   // 오른·내린 곳: 남색 타이틀 + 1~3위 시상대 + 4~10위 목록 + 연초 누적 카드 (12.30)
