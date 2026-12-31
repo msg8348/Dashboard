@@ -935,6 +935,7 @@ def redirect(old, new):
 
 
 PROBE_CODES = ["11680", "41135", "26350", "11650"]   # 강남구 · 성남 분당구 · 해운대구 · 서초구
+PROBE_MIN = int(os.environ.get("PROBE_MIN", "10"))   # 네 곳 합쳐 이만큼 늘어야 전체 수집 (공휴일 다음 날 몇 건만 들어온 날은 쉼 · 보통 날 25~75건 · 12.31)
 
 
 TODO_FILE = os.path.join(STORE, "fetch_todo.json")
@@ -952,6 +953,7 @@ def probe(dbs, sidos, today):
         pass
     names = {c: n for sd in sidos for c, n in sd["codes"].items()}
     months = D.month_list(today, 2)
+    up = 0
     for code in PROBE_CODES:
         if code not in names:
             continue
@@ -964,9 +966,12 @@ def probe(dbs, sidos, today):
                 return True
             have = sum(1 for t in dbs["sale"].get(key, {}).get("trades", []) if t.get("c") == code and t["dt"][:6] == ym)
             if len(fresh) != have:
-                print(f"🔔 새 공개 확인: {names[code]} {ym} {have}→{len(fresh)}건 — 전체 수집 시작")
-                return True
-    print("💤 아직 새로 공개된 거래 없음 — 이번 실행은 건너뜀")
+                print(f"🔎 {names[code]} {ym} {have}→{len(fresh)}건")
+            up += max(0, len(fresh) - have)
+    if up >= PROBE_MIN:
+        print(f"🔔 새 공개 확인: 확인 지역 4곳 +{up}건 (기준 {PROBE_MIN}건) — 전체 수집 시작")
+        return True
+    print(f"💤 새 공개 {up}건 — 기준 {PROBE_MIN}건 미만이라 이번 실행은 건너뜀" if up else "💤 아직 새로 공개된 거래 없음 — 이번 실행은 건너뜀")
     return False
 
 
