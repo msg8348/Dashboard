@@ -61,8 +61,10 @@
   html.dk .yg>div{background:#212a39;border-color:#283141}
   @media(max-width:520px){.yg{grid-template-columns:repeat(3,minmax(0,1fr))}.rkb .tt{font-size:19px}}
   /* 연속 탭: 몇 주째 오르는·내리는 곳 Top 10 — 연속 · 이번 주 · 올해 누적 (12.31) */
-  .stk .sec{margin-bottom:10px}.stk .sec:last-child{margin-bottom:0}.stk .hdr{display:flex;font-size:11px;font-weight:700;color:var(--muted);padding:0 0 4px 27px}.stk .hdr span:first-child{flex:1}.stk .hdr span:nth-child(2){width:40px;text-align:right}.stk .hdr span:nth-child(3){width:50px;text-align:right}.stk .hdr span:last-child{width:52px;text-align:right}
-  .stk .r{font-size:14.5px;padding:7px 0}.stk .r .n{flex:1;width:auto;min-width:0}.stk .r .w{width:40px;text-align:right;font-weight:900;flex:none}.stk .r .v{width:46px;font-weight:700;font-size:13px}.stk .r .y{width:52px;text-align:right;font-weight:700;font-size:13px;flex:none}
+  .stk .sec{margin-bottom:10px}.stk .sec:last-child{margin-bottom:0}.stk .hdr{display:flex;font-size:10.5px;font-weight:700;color:var(--muted);padding:0 0 3px 25px}.stk .hdr span:first-child{flex:1}.stk .hdr span:nth-child(2){width:50px;text-align:right}.stk .hdr span:nth-child(3){width:46px;text-align:right}.stk .hdr span:last-child{width:50px;text-align:right}
+  .stk .r{font-size:13px;padding:2px 0}.stk .r .n{flex:1;width:auto;min-width:0}.stk .r .w{width:50px;text-align:right;font-weight:900;flex:none;white-space:nowrap}.stk .r .w i{font-style:normal;font-size:11px;margin-left:1px}.stk .r .v{width:46px;font-weight:700;font-size:12px}.stk .r .y{width:50px;text-align:right;font-weight:700;font-size:12px;flex:none}
+  /* 연속 탭 한 화면에 (12.31): 줄 간격·글자 줄임 · '154주+' 한 줄 */
+  .stk .sec{padding:7px 11px 4px!important;margin-bottom:7px}.stk .chip{font-size:12px!important;padding:3px 9px!important}.stk .r .k{width:17px!important;height:17px!important;font-size:10px!important}.card:has(.stk) .rkb:not(.cap){padding-bottom:7px;margin-bottom:8px}.card:has(.stk) .rkb:not(.cap) .tt{font-size:18px}.card:has(.stk) .rkb:not(.cap) .st{font-size:11.5px}
   .foot{text-align:center;font-size:11px;color:#a3abb7;letter-spacing:.6px;padding-top:10px}.foot{display:none!important}.foot.cap{display:block!important}   /* 사이트 주소·출처 줄: 화면엔 숨기고 이미지에만 · 범례는 화면에도 (12.30) */
   .empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:40px 0}
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -158,7 +160,7 @@ async function render() {
   } else if (W.t === 'stk') {
     const R = '#e0472c', B = '#2754d6';
     const blk = (t, rows, c) => {
-      return `<div class="sec"><span class="chip" style="background:${c}">${t}</span><div class="hdr"><span>지역</span><span>연속</span><span>이번 주</span><span>올해</span></div>` + (rows.length ? rows.map(([n, w, v, cap, y], i) => `<div class="r"><span class="k"${i < 3 ? ` style="background:${c};color:#fff"` : ''}>${i + 1}</span><b class="n">${esc(n)}</b><b class="w" style="color:${c}">${Math.abs(w)}주${cap ? '+' : ''}</b><b class="v" style="color:${c}">${sg(v)}</b><b class="y" style="color:${y == null ? 'var(--muted)' : y > 0 ? R : y < 0 ? B : 'var(--ink-2)'}">${y == null ? '-' : (y > 0 ? '+' : '') + y.toFixed(1) + '%'}</b></div>`).join('') : '<div class="empty" style="padding:14px 0">없어요</div>') + '</div>'; };
+      return `<div class="sec"><span class="chip" style="background:${c}">${t}</span><div class="hdr"><span>지역</span><span>연속</span><span>이번 주</span><span>올해</span></div>` + (rows.length ? rows.map(([n, w, v, cap, y], i) => `<div class="r"><span class="k"${i < 3 ? ` style="background:${c};color:#fff"` : ''}>${i + 1}</span><b class="n">${esc(n)}</b><b class="w" style="color:${c}">${Math.abs(w)}주${cap ? '<i>+</i>' : ''}</b><b class="v" style="color:${c}">${sg(v)}</b><b class="y" style="color:${y == null ? 'var(--muted)' : y > 0 ? R : y < 0 ? B : 'var(--ink-2)'}">${y == null ? '-' : (y > 0 ? '+' : '') + y.toFixed(1) + '%'}</b></div>`).join('') : '<div class="empty" style="padding:14px 0">없어요</div>') + '</div>'; };
     card.innerHTML = `<div class="rkb"><div><div class="tt">몇 주째 오르는 곳 · 내리는 곳</div><div class="st">${tdate(d.t)} 기준 · 아파트 ${KN[W.k]}가격 · 보합(0.00%)은 이어서 셈</div></div>${brand}</div>`
       + `<div class="stk">${blk('연속 상승 Top 10', d.su || [], R)}${blk('연속 하락 Top 10', d.sd || [], B)}</div>` + foot;
   } else {
