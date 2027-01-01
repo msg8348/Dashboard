@@ -1093,15 +1093,14 @@ async function wvDraw(s) {
   $('post').innerHTML = `<div class="cf2">${esc(n0)} · 주간변동률</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · 한국부동산원 주간 아파트 동향</div>
     ${P.map(([t]) => `<img class="mji" data-cid="wv${t}" alt="주간변동률 사진">`).join('')}
-    <p>안녕하세요, 우리 동네 부동산 흐름을 쉽고 친절하게 알려 드리는 옆집얼마예요.<br>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
+    <p>안녕하세요, 우리 동네 부동산 흐름을 쉽고 친절하게 알려 드리는 옆집얼마예요.</p>
+    <div class="gap"><br></div>
+    <p>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
     <div class="gap"><br></div>
     <p>${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</p>
-    ${up.length ? `<p>많이 오른 곳: ${li(up, 'rd')}</p>` : ''}${dn.length ? `<p>많이 내린 곳: ${li(dn, 'bl')}</p>` : ''}
+    ${up.length || dn.length ? '<div class="gap"><br></div>' : ''}${up.length ? `<p>많이 오른 곳: ${li(up, 'rd')}</p>` : ''}${dn.length ? `<p>많이 내린 곳: ${li(dn, 'bl')}</p>` : ''}
     <div class="gap"><br></div>
-    <p>${P.map(([, , c], i) => { const j = c.indexOf(' '); return `${c.slice(0, j)} 사진 ${i + 1} · ${esc(c.slice(j + 1))}`; }).join('<br>')}</p>
-    <div class="gap"><br></div>
-    <div class="end">지역별 주간 변동률은 매주 옆집얼마에서 볼 수 있어요.</div>
-    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 옆집얼마 주간변동률 보기</a>`;
+    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = false;
   cupState();
   $('post').oninput = null;
