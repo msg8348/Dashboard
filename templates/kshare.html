@@ -1172,7 +1172,7 @@ async function hiDraw(s) {   // 최고가: 올해 · 매매(분양권 포함)/�
   const top = rs.slice(0, 10).map(([m, [, kind, , mo, p, , , a]]) => `<br>· ${esc(tnm(m[1]))}${a ? ` ${Math.round(a / 0.75 / 3.3058)}평` : ''} <span class="${jn ? 'hl' : 'rd'}">${eokS(p)}</span>${kind === 1 ? ' <span class="pre">분양권</span>' : ''} (${esc([m[2], m[3]].filter(Boolean).join(' '))} · ${mo}월)`).join('');
   rankPost(s, { id: 'hi', cf: `${n0} · 최고가 · ${jn ? '전세' : '매매'} · ${tl || '전체'}`,
     T: `${n0} ${tl ? tl + ' ' : ''}${jn ? '전세 ' : ''}TOP ${rs.length} · ${nms.join(', ')}`, mt: `옆집얼마 · ${yl} ${jn ? '전세' : '매매·분양권'} 최고가`,
-    imgs: rs.length > 10 ? ['최고가_1-10위', '최고가_11-20위'] : ['최고가'], get: () => hiImgs(s, k, t),
+    imgs: ['최고가'], get: () => hiImgs(s, k, t),
     intro: `${yl} ${esc(n0)} ${tl ? tl + '에서' : '아파트 중'} 가장 비싸게 ${jn ? '전세 계약된' : '거래된'} 아파트를 정리했어요.`,
     top: `🏆 ${jn ? '전세 ' : ''}최고가 TOP 10${top}`, href: `${SITE}/hi.html${fromQ()}&s=${s}&t=${t}&k=${k}`, lk: `▶ ${n0} 최고가 보기` });
 }
@@ -1188,7 +1188,7 @@ async function popDraw(s) {   // 인기: 많이 산 단지 (지난달 · 올해)
   const top = rs.slice(0, 10).map(([k, n]) => { const m = M(k); return `<br>· ${esc(tnm(m[0]))}${m[5] ? ' <span class="pre">분양권</span>' : ''} <b>${n}건</b> (${esc([m[1], m[4] ? (+m[4]).toLocaleString() + '세대' : ''].filter(Boolean).join(' · '))})`; }).join('');
   rankPost(s, { id: 'pp', cf: `${n0} · 인기 · ${pl}`,
     T: `${n0} ${pl} 많이 산 TOP ${rs.length} · ${nms.join(', ')}`, mt: `옆집얼마 · ${per ? `${dl(per[2])}~${dl(per[3])} 계약` : pl + ' 계약'}`,
-    imgs: rs.length > 10 ? ['인기단지_1-10위', '인기단지_11-20위'] : ['인기단지'], get: () => popImgs(s, pp),
+    imgs: ['인기단지'], get: () => popImgs(s, pp),
     intro: `${pl} ${esc(n0)}에서 거래가 가장 많았던 아파트를 정리했어요.`,
     top: `🔥 많이 산 TOP 10${top}`, href: `${SITE}/pop.html${fromQ()}&s=${s}&p=${pp}`, lk: `▶ ${n0} 인기단지 보기` });
 }

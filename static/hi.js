@@ -151,7 +151,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
         const id = 'hi' + Date.now(); el.dataset.cap = id;
         const [t1, t2] = capTitle();
         const n = el.querySelectorAll('.h-list .r').length;
-        const parts = n > 10 ? [[0, 10], [10, 20]] : [[0, n]];   // 10위씩 나눠서
+        const parts = n > 10 && !cafe ? [[0, 10], [10, 20]] : [[0, n]];   // 카페 글: 20위까지 한 장으로 길게 (1.2)   // 10위씩 나눠서
         const files = [];
         for (const [from, to] of parts) {
           const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 520, scrollX: 0, scrollY: -window.scrollY,
