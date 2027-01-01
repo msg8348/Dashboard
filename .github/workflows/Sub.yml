@@ -15,6 +15,10 @@ on:
         description: '청약도 새로 만들기 (끄면 주간변동률만)'
         type: boolean
         default: true
+      force:
+        description: '주간변동률 오늘 이미 받았어도 다시 받기'
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # data 브랜치(주간변동률 저장본·청약 캐시) 저장
@@ -77,6 +81,7 @@ jobs:
           STORE_DIR: store
           WEEKLY_BF_SEC: ${{ inputs.bf_sec || '600' }}
           SUB_SKIP: ${{ github.event.inputs.sub == 'false' && '1' || '' }}
+          WEEKLY_FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
           PYTHONUNBUFFERED: '1'
         run: |
           python tools/sub_fast.py
