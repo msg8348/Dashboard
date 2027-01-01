@@ -932,6 +932,8 @@ def price_ranks(apts, now, pre_rows=None):
     return out
 
 
+TODAY_NEW = {}   # 지도 '오늘' 버튼 (1.1): 단지 주소 → 그날(마지막 공개일) 새로 공개된 매매 [[계약일, 금액, 층, 면적], …] — geo/today.json
+TODAY_D = ['']
 GEO = []   # 내 주변·지도 단지(앱): [이름, 위도, 경도, 주소, 위치, 입주연도, 세대수, 최근 거래 [계약일, 금액, 층, 면적], 종류('s' 매매 · 'b' 분양권), 최근 1개월 신고가(1), 평형, 지도 요약(geo_sum)]
 SCHOOL_APTS = {}   # 학군: {시도폴더: {배정 초등학교: [[단지, 주소, 세대수], ...]}} (통학구역)
 BLDG = {}   # 마지막으로 만든 시도의 건축물대장 캐시·법정동 이름 함수 (national.py 카드 평형용)
@@ -1075,6 +1077,10 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     if not hist:
         return set(), [], [], {}, {}
     apts = collect(hist, sdb["sale"]["trades"], sdb["rent"]["trades"], oldest_ym, load_hist(hist_dir, sd["key"], "rent"))
+    _td = now.strftime("%Y%m%d"); TODAY_D[0] = _td; _tn = defaultdict(list)   # 그날 새로 공개된 매매 (지도 '오늘' 버튼)
+    for t in sdb["sale"]["trades"]:
+        if t.get("seen") == _td and t.get("s"):
+            _tn[t["s"]].append([int(t["dt"]), t["p"], _fl(t["f"]), round(float(t["a"]), 2)])
     idx = kapt_index(sd["sido"])
     alias = merge_split(apts, ckey, idx)
     alias.update(merge_orphans(apts, ckey, store))
@@ -1378,6 +1384,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
             gs["sd"] = sd["short"]
             GEO.append([dn, round(float(gc["y"]), 5), round(float(gc["x"]), 5), f"{sdir}/{APT_DIR}/{k}.html", " ".join(x for x in (gu.split()[-1] if gu else "", a["u"]) if x),
                         year or 0, info.get("hh") or 0, [t0[0], t0[1], t0[2], int(t0[4])], "b" if len(t0) > 6 and t0[6] else "s", gs.get("h", 0), gpy, gs])   # [11] 지도 요약 (geo_sum)
+            if k in _tn:
+                TODAY_NEW[f"{sdir}/{APT_DIR}/{k}.html"] = sorted(_tn[k], key=lambda x: -x[0])
         PAGE_MF[f"{sdir}/{k}"] = info.get("mf") or 0
         _pc = pcache.get(k) or {}
         _sc = (_pc.get("as") or [None])[0] or _pc.get("sc")

@@ -1678,6 +1678,9 @@ def main():
             with open(os.path.join(SITE, "geo", f"{c}.json"), "w", encoding="utf-8") as f:
                 json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
         print(f"📍 내 주변 단지 좌표 {len(CX.GEO):,}곳 · {len(cells)}칸")
+        with open(os.path.join(SITE, "geo", "today.json"), "w", encoding="utf-8") as f:   # 지도 '오늘' 버튼: 그날 새로 공개된 매매 단지 (1.1)
+            json.dump({"d": CX.TODAY_D[0], "a": CX.TODAY_NEW}, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"⚡ 지도 오늘 공개 단지 {len(CX.TODAY_NEW):,}곳 ({CX.TODAY_D[0]})")
         # 동네 고르기: 시·도 → 구·군 → 동 목록(geo/rg/idx.json)과 구·군마다 단지 파일(geo/rg/{시도폴더}-{번호}.json)
         sname = {h["href"].split("/")[0]: ("전남광주" if h["short"] == "광주전남" else h["short"]) for h in home}
         tree = defaultdict(lambda: defaultdict(list))
