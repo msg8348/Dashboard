@@ -247,8 +247,8 @@ document.getElementById('save').onclick = async () => {
     const where = S.s === 'all' ? '전국' : sel.options[sel.selectedIndex].text + (S.g && S.t === 'buy' ? ' ' + S.g : '');
     const kind = S.t === 'buy' ? '많이 산 단지' : '실시간 검색 순위';
     const two = document.querySelectorAll('#list .fl').length > 7;   // 11위~ 있으면 1~10위 · 11~20위 두 장
-    const shot = part => html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true, onclone: doc => {
-      const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px';   // 넓게 찍어 글자·카드가 상대적으로 작게
+    const shot = part => html2canvas(document.getElementById('cap'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, onclone: doc => {
+      const c = doc.getElementById('cap'); c.style.padding = '18px 16px 8px'; c.style.width = '480px'; c.style.background = '#fff'; c.querySelectorAll('.flc').forEach(x => { x.style.border = '0'; x.style.borderRadius = '0'; });   // 흰 배경 · 목록 테두리 없음 (1.1)   // 넓게 찍어 글자·카드가 상대적으로 작게
       { const fl = [...c.querySelectorAll('#list .fl')];   // 4~10위 = 앞 7줄
         if (!part) fl.slice(7).forEach(x => x.remove());
         else { c.querySelectorAll('#list .hero, #list .cards').forEach(x => x.remove()); fl.slice(0, 7).forEach(x => x.remove()); } }
@@ -260,10 +260,10 @@ document.getElementById('save').onclick = async () => {
       doc.head.insertAdjacentHTML('beforeend', '<style>#cap .cd .n,#cap .fl .n{font-size:15.5px}</style>');   // 이미지: 2위~ 단지명 2px 크게
       c.querySelectorAll('.note').forEach(x => { x.textContent = x.textContent.replace(/ · 계약 후 30일.*$/, ''); });   // 이미지엔 집계 중 안내 빼고 기간만
       const br = doc.querySelector('.brand'), logo = br ? br.outerHTML : '';   // 오른쪽에 옆집얼마 로고 (부제 포함, 작게)
-      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 16px"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0">${esc(where)} ${esc(per)} ${kind}${two ? (part ? ' 11~20위' : ' 1~10위') : ''}</div>${logo}</div>`);
+      c.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-18px -16px 24px;padding:16px 18px;background:#1c2340"><div style="font-size:20px;font-weight:900;letter-spacing:-.4px;min-width:0;color:#fff">${esc(where)} ${esc(per)} ${kind}${two ? (part ? ' 11~20위' : ' 1~10위') : ''}</div>${logo}</div>`);
       const lg = c.querySelector('.brand');
       if (lg) { lg.style.flex = 'none'; lg.style.gap = '7px'; const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
-        if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
+        if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '13px'; if (sm) { sm.style.fontSize = '6.5px'; sm.style.marginTop = '2px'; } const _lt = lg => { lg.querySelectorAll('[fill="#2c3563"]').forEach(e => e.setAttribute('fill', '#f2f4f8')); lg.querySelectorAll('[stroke="#2c3563"]').forEach(e => e.setAttribute('stroke', '#f2f4f8')); lg.querySelectorAll('[fill="#fff"]').forEach(e => e.setAttribute('fill', '#1c2340')); const i = lg.querySelector('.brand-tx b i'), m = lg.querySelector('.brand-tx b em'), s = lg.querySelector('.brand-tx small'); if (i) i.style.color = '#f2f4f8'; if (m) m.style.color = '#6fb398'; if (s) s.style.color = '#c3cad6'; };   // 남색 띠 위 밝은 로고 (1.1) _lt(lg); }
       c.insertAdjacentHTML('beforeend', '<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:4px 0 0">nextdoorprice.com</div>');   // 다른 이미지와 같은 주소 줄
     } });
     const fs = [];
