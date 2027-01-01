@@ -724,6 +724,7 @@ LS.set('ccafe2', {});   // 들어올 때는 카페 '전체' (지역마다 고른
 const RP = s => (s === 'seoul' || s === 'gyeonggi') && !(CF.g || []).length ? `[${nm(s)}] ` : '';   // 제목 앞 [서울]·[경기] — 서울·경기를 같이 올리는 카페에서 구분 (세부 지역 카페는 안 붙임) (12.28)
 const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 한 건짜리 글 제목
 const fromQ = () => '?from=' + encodeURIComponent(CF.from || 'cafe');
+const moreL = s => `<a class="cl" href="${esc(`${SITE}/major.html${fromQ()}&s=${s}`)}">▶ ${esc(nm(s))} 최근 주요거래 보기</a><a class="cl" href="${esc(`${SITE}/${s}/${fromQ()}&v=card`)}">▶ ${esc(nm(s))} 최근 카드실거래 보기</a>`;   // 글 끝 추가 링크 (변동률 · 최고가 · 인기 · 1.2)
 const href = (s, r) => r.h ? `${SITE}/${s}/${r.h}${fromQ()}` : `${SITE}/${s}/${fromQ()}`;
 const lnk = (s, r, t) => `<a href="${esc(href(s, r))}">${esc(t || r.n)}</a>`;
 const HL = x => `<span class="hl">${x}</span>`;
@@ -1101,7 +1102,7 @@ async function wvDraw(s) {
     <div class="bd">${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</div>
     ${up.length ? `<div class="gap"><br></div><div class="bd">📈 많이 오른 곳${li(up, 'rd')}</div>` : ''}${dn.length ? `<div class="gap"><br></div><div class="bd">📉 많이 내린 곳${li(dn, 'bl')}</div>` : ''}
     <div class="gap"><br></div>
-    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음 · 글자는 다른 글과 같은 .bd (1.2)
+    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>${moreL(s)}`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음 · 글자는 다른 글과 같은 .bd (1.2)
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = false;
   cupState();
   $('post').oninput = null;
