@@ -267,13 +267,13 @@
     <div class="box au" id="au">
       <div class="ar"><div class="t"><b>자동 업로드</b><small id="aus">불러오는 중…</small></div><button type="button" class="sw" id="aon" aria-label="자동 업로드 켜기"></button></div>
       <div class="two">
-        <div class="slot" id="sam"><span class="l">올리는 시각</span><b class="v" id="aamt">07:30</b></div>
+        <div class="slot" id="sam"><span class="l">올리는 시각</span><b class="v" id="aamt">07:30 · 월 20:00</b></div>
         <div class="slot"><span class="l">카페 사이</span><select id="agap"><option value="0">동시에</option><option value="1">1분</option><option value="2">2분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select></div>
       </div>
       <div class="ar"><div class="t"><b>주간변동률 글</b><small id="awvs">일요일 20:00 · 켜 둔 카페에 카페 사이 간격으로</small></div><button type="button" class="sw" id="awv" aria-label="주간변동률 자동 업로드 켜기"></button></div>
       <div id="acl"></div>
       <div class="ar aops"><div class="t"><b>결과 알림</b><small id="aopss">끝나면 몇 곳 올렸는지 · 실패 · 네이버 로그인 풀림을 휴대폰으로</small></div><button type="button" class="opb" id="aopb">이 기기로 받기</button></div>
-      <p class="ano">화~토 07:30 일간 · 월요일 주간 (제목 앞 [지난주요약]) · 일요일은 20:00 주간변동률 글 (아래 '주간변동률 글'을 켠 때만 · 사진 ① 지역별 ② 전국 지도, 서울·경기는 ③ Top 10 ④ 연속까지) — 주요거래 글만, 켜 둔 카페에 차례로 올려요. 오늘 이미 올린 카페·지역은 건너뛰고, 그날 실거래 공개가 늦으면 공개될 때까지 기다렸다 올려요.</p>
+      <p class="ano">화~토 07:30 일간 · 월요일 20:00 주간 (제목 앞 [지난주요약]) · 일요일은 20:00 주간변동률 글 (아래 '주간변동률 글'을 켠 때만 · 사진 ① 지역별 ② 전국 지도, 서울·경기는 ③ Top 10 ④ 연속까지) — 주요거래 글만, 켜 둔 카페에 차례로 올려요. 오늘 이미 올린 카페·지역은 건너뛰고, 그날 실거래 공개가 늦으면 공개될 때까지 기다렸다 올려요.</p>
     </div>
     <div class="box nv" id="nvb">
       <div class="ar"><div class="t"><b>네이버 연결</b><small id="nvs">확인 중…</small></div><button type="button" class="nvc" id="nvc" disabled>연결하기</button></div>
@@ -1429,9 +1429,9 @@ function auDraw() {
   $('agap').value = String(AU.gap); $('awv').classList.toggle('on', !!AU.wv); $('awvs').textContent = AU.wv ? '켜짐 · 일요일 20:00 · 위 카페 목록에서 켠 카페에' : '꺼짐 · 일요일 20:00 (켜면 위에서 켠 카페에 올라가요)';
   const cs = cafesOf(), nOn = cs.filter(c => c.a).length;   // 카페별 켜기·끄기 (c.a) — 맨 위 버튼은 일괄 (12.28)
   $('acl').innerHTML = cs.length ? cs.map((c, i) => `<div class="cf"><div class="t"><div class="cn">${rgChip(c)}<span>${esc(c.n || '카페 ' + c.c)}</span></div></div><button type="button" class="sw sm${c.a ? ' on' : ''}" data-au="${i}" aria-label="${esc(c.n || '카페')} 자동 업로드"></button></div>`).join('') : '<p class="ano">등록한 카페가 없어요 — 네이버 연결 탭에서 카페를 추가해요</p>';
-  const ts = '화~토 07:30';   // 올리는 시각은 Cloudflare 예약(07:30 KST)으로 고정 (12.28)
+  const ts = '화~토 07:30 · 월 20:00';   // 월요일 지난주요약은 저녁 20:00 (1.1)   // 올리는 시각은 Cloudflare 예약(07:30 KST)으로 고정 (12.28)
   $('aus').textContent = AU.on ? `켜짐 · ${ts} · 카페 ${nOn}/${cs.length}곳` : '꺼짐 · 버튼을 눌러야 올라가요';
-  const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · 07:30</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
+  const au = `<b>${dday(kst())}</b> · ${AU.on ? `<span style="color:var(--red);font-weight:800">자동 업로드 켜짐 · ${new Date(Date.now() + 9 * 3600e3).getUTCDay() === 1 ? '20:00' : '07:30'}</span>` : '자동 업로드 꺼짐'}`;   // 켜지면 빨간 글씨
   document.querySelector('#p3 > .sub').innerHTML = au; if (CAFE) $('dl').innerHTML = au;   // 카페 공유: 맨 위 제목 아래 줄 하나만
 }
 async function auLoad() {
