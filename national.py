@@ -788,16 +788,24 @@ def pop_build(sd, sdir, sdb, cinfo, l2_of, l2_name, houses=()):
                 rows.append((k, l2, dt, x[1] if len(x) > 1 else 0, x[4] if len(x) > 4 else 0))
     # 분양권 (최근 13개월 + 과거 수집분): 분양권 페이지(또는 입주 후 옮겨 간 매매 단지)로 묶음, 모집공고일 이전 거래는 옛 단지라 뺌
     hcache = {}
+    if not hasattr(pop_build, "nt"):   # 입주자모집공고문에서 읽은 총 세대수 (조합원 포함) — 분양권도 분양 세대 대신 전체 세대수 (1.2)
+        try:
+            with open(os.path.join(STORE, "notice.json"), encoding="utf-8") as f:
+                pop_build.nt = json.load(f)
+        except Exception:
+            pop_build.nt = {}
 
     def pre_row(t):
         hk = (t.get("c"), t["n"])
         if hk not in hcache:
             h = match_house(houses, sd, t)
-            hcache[hk] = int(re.sub(r"\D", "", (h or {}).get("pbl") or "")[:8] or 0)
-        if int(str(t["dt"])[:8] or 0) < hcache[hk]:
+            tot = int(((pop_build.nt.get(h["id"]) or {}).get("total") or 0)) if h else 0
+            hcache[hk] = (int(re.sub(r"\D", "", (h or {}).get("pbl") or "")[:8] or 0), tot if h and tot >= (h.get("total") or 0) else 0)
+        if int(str(t["dt"])[:8] or 0) < hcache[hk][0]:
             return
         l2 = l2n(t.get("c"), t.get("d"))
         hh, mv, extra = cinfo(dict(t, src="pre"))
+        hh = hcache[hk][1] or hh
         k = f"{sdir}/{extra['h']}.html" if extra.get("h") else f"{t['n']}|{l2}"
         if k not in meta:
             meta[k] = [t["n"], l2, t.get("u", ""), int(str(mv)[:4]) if mv else 0, hh or 0, 0 if k.startswith(f"{sdir}/apt/") else 1]
