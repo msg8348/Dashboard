@@ -36,6 +36,10 @@ on:
         description: '평형 전수조사 시도마다 시간 한도(초) · 비우면 기본 (예 3600 = 1시간)'
         type: string
         default: ''
+      notice_max:
+        description: '분양권 모집공고문(분양가·확장비·시스템 에어컨) 새로 읽는 수 — 비우면 40 (예 300 = 한 번에 몰아 읽기)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -84,6 +88,7 @@ jobs:
         env:
           SUP_ONLY: ${{ inputs.sup_only }}
           SUP_SEC: ${{ inputs.sup_sec }}
+          NOTICE_MAX: ${{ inputs.notice_max || '40' }}   # 모집공고문 읽는 수 (presale.py · 1.1 — 시스템 에어컨 몰아 채우기)
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
           KAKAO_API_KEY: ${{ secrets.KAKAO_API_KEY }}
           NAVER_MAP_ID: ${{ secrets.NAVER_MAP_ID }}   # 네이버 지도(웹) Client ID — 지도 메뉴 (nextdoorprice.com 에서만 동작)
