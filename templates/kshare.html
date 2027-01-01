@@ -1087,7 +1087,7 @@ async function wvDraw(s) {
   const P = wvPhotos(s, n0);
   P.forEach(([t, k], i) => IMGS.push({ id: 'wv' + t, f: () => wvImg(t, n0), name: `0${i + 1}_주간변동률_${k}` }));
   const up = sub.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), dn = sub.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]), z = sub.length - up.length - dn.length;
-  const li = (xs, c) => xs.slice(0, 3).map(x => `${esc(x[0])}(<span class="${c}">${sg(x[1])}%</span>)`).join(' · ');
+  const li = (xs, c) => xs.slice(0, 3).map(x => `<br>· ${esc(x[0])}(<span class="${c}">${sg(x[1])}%</span>)`).join('');   // 한 줄에 한 곳 · 가운뎃점 (1.1)
   const cnt = !sub.length ? '' : dn.length === sub.length ? `${sub.length}개 시군구가 모두 내렸어요.` : up.length === sub.length ? `${sub.length}개 시군구가 모두 올랐어요.` : `${sub.length}개 시군구 중 오른 곳 ${up.length} · 내린 곳 ${dn.length}${z ? ` · 보합 ${z}` : ''}곳이에요.`;
   const T = `[주간변동률] ${n0} 아파트 매매 ${sg(v)}% · 전국 ${rk}위`;
   $('post').innerHTML = `<div class="cf2">${esc(n0)} · 주간변동률</div>
@@ -1098,7 +1098,7 @@ async function wvDraw(s) {
     <p>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
     <div class="gap"><br></div>
     <p>${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</p>
-    ${up.length || dn.length ? '<div class="gap"><br></div>' : ''}${up.length ? `<p>많이 오른 곳: ${li(up, 'rd')}</p>` : ''}${dn.length ? `<p>많이 내린 곳: ${li(dn, 'bl')}</p>` : ''}
+    ${up.length ? `<div class="gap"><br></div><p>📈 많이 오른 곳${li(up, 'rd')}</p>` : ''}${dn.length ? `<div class="gap"><br></div><p>📉 많이 내린 곳${li(dn, 'bl')}</p>` : ''}
     <div class="gap"><br></div>
     <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = false;
