@@ -82,6 +82,10 @@ def _series(tid, year):
     d, latest = date.today(), None
     for _ in range(4):   # 이번 주 자료가 아직 없으면 한 주씩 앞으로
         rows = _rows_at(tid, wk(d))
+        if not rows and d.isocalendar()[1] == 53:   # 53주가 있는 해(2026): 한국부동산원이 마지막 주를 다음 해 1주로 적었을 수도 (1.2)
+            rows = _rows_at(tid, f"{d.isocalendar()[0] + 1}01")
+            if rows:
+                DIAG["w53"] = f"{wk(d)} 없음 → {d.isocalendar()[0] + 1}01 로 받음"
         if rows:
             latest = d
             put(rows)
