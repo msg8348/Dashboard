@@ -225,6 +225,12 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
         h = match_house(houses, sd, t)
         if h:
             xby[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), t["a"]])
+    tdb, _td = defaultdict(list), now.strftime("%Y%m%d")   # 그날 새로 공개된 분양권 (지도 '오늘' 버튼 · 1.1)
+    for t in sdb["pre"]["trades"]:
+        if t.get("seen") == _td:
+            h = match_house(houses, sd, t)
+            if h:
+                tdb[h["id"]].append([int(t["dt"]), t["p"], _fl(t["f"]), round(float(t["a"]), 2)])
     kidx = None
     ax = annex([h for h in houses if code_of(sd, h)], by, moved)   # 딸린 작은 단지(2단지 등) → 큰 단지 페이지에 합침
     kids, own_ty = defaultdict(list), {}   # own_ty: 합친 거래 → 원래 단지 타입 (타입은 자기 단지 안에서만 고름)
@@ -236,6 +242,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
             own_ty.setdefault(tuple(r), [t for t in hmap[bg].get("types", []) if len(t) >= 5])
         by[bg] = list(by.get(bg, [])) + list(by.pop(sm, []))
         xby[bg] += xby.pop(sm, [])
+        tdb[bg] += tdb.pop(sm, [])
         with open(os.path.join(out_dir, f"{sm}.html"), "w", encoding="utf-8") as f:   # 작은 단지 주소 → 합친 페이지
             f.write(f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={bg}.html">'
                     f'<link rel="canonical" href="{bg}.html"><script>location.replace("{bg}.html")</script>')
@@ -329,6 +336,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, hou
                             int(mv[:4]) if len(mv) >= 4 else 0, hh_all, [trades[0][0], trades[0][1], trades[0][2], trades[0][3]], "b",
                             (_gs := _cx.geo_sum([(int(t[0]), t[1], _ar(t[3])) for t in trades if _ar(t[3]) and len(t) < 7], [], now, _apy) or {}).get("h", 0),   # 같은 전용(84A·84B → 84)으로 묶어서
                             (lambda ty: int(round(ty[6] / 3.3, 1)) if ty and len(ty) > 6 and ty[6] else round(ty[4] / 0.75 / 3.3058) if ty else 0)(next((x for x in types if x[2] == trades[0][3] or (trades[0][3].replace(".", "", 1).isdigit() and abs(x[4] - float(trades[0][3])) < 0.006)), None)), dict(_gs, sd=sd["short"])])   # 평형: 공고 공급면적 · [11] 지도 요약 (같은 타입 1개월·3개월 평균, 최근 1개월 신고가)
+            if tdb.get(hid):
+                _cx.TODAY_NEW[f"{sdir}/{PRE_DIR}/{hid}.html"] = sorted(tdb[hid], key=lambda x: -x[0])
         # 주변 시세(반경 2km): 분양권 단지는 매매 단지 목록에 없어서 이 단지 분양권 거래(최근 1년 59·84 최고가)를 직접 넣음
         nearr, selfk = __import__("complex").near_at(sd["key"], pp.get("x"), pp.get("y")), f"../{PRE_DIR}/{hid}"   # near.js 링크: ../apt/ + ../pre/번호
         if pp.get("x"):
