@@ -1,6 +1,6 @@
 name: AutoPost
 # 카페 자동 업로드 — Cloudflare 예약(cron-worker.js)이 KST 07:30 에 이 실행을 요청 (GitHub 예약은 늦어서 안 씀)
-# 화~토 일간 · 월 주간 · 일요일 20:00 주간변동률 (1.1) · 주요거래 글만 · 켜 둔 카페에 '카페 사이' 간격으로 차례로 (templates/kshare.html 의 window.AUTO)
+# 화~토 07:30 일간 · 월 20:00 주간(지난주요약) · 일 20:00 주간변동률 (1.1) · 주요거래 글만 · 켜 둔 카페에 '카페 사이' 간격으로 차례로 (templates/kshare.html 의 window.AUTO)
 # 로그인: GitHub OIDC 토큰 → 현황 서버(/api/pin/gh)가 이 저장소 main 의 이 파일인지 확인하고 2시간짜리 토큰을 줌 (따로 넣을 비밀값 없음)
 on:
   workflow_dispatch:
