@@ -583,7 +583,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   SH.addEventListener('click', e => { if (drg) { e.stopPropagation(); e.preventDefault(); } }, true);   // 끈 뒤 손 뗄 때 버튼 눌림 방지
 
   // ---- 지도
-  const ZC = 15, ZD = 13, ZG = 10;   // 15↑ 단지 · 13~14 동 · 10~12 구·군 · 그 아래는 확대 안내
+  const ZC = 14, ZD = 13, ZG = 10;   // 14↑ 단지 (1.2 — 한 단계 더 멀리서도) · 13 동 · 10~12 구·군 · 그 아래는 확대 안내
   let M = null, Z = 16, OV = [], meMk = null, HOLD = 0;   // HOLD: 처음 열 때 내 위치를 기다리는 동안 다른 동네 단지를 받지 않음
   const CELLS = new Map();
   const cell = k => CELLS.get(k) || (CELLS.set(k, Promise.race([fetch(`geo/${k}.json?v=${TODAY}`).then(r => r.ok ? r.json() : Promise.reject()), new Promise((_, no) => setTimeout(no, 8000))]).catch(() => { CELLS.delete(k); return []; })), CELLS.get(k));   // 8초 넘게 안 오거나 실패한 칸은 다음에 다시 받기 (12.27)
