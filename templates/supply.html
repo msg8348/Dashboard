@@ -105,10 +105,10 @@ function inPane(D) {
   const tot = y => (M[y] || [0, 0])[0] + (M[y] || [0, 0])[1];
   $('k1').innerHTML = kpi([[`${String(cy).slice(2)}년 입주`, n(tot(cy)), '세대'], [`${String(cy + 1).slice(2)}년 입주 예정`, n(tot(cy + 1)), '세대', tot(cy + 1) > need && need ? 'up' : ''],
     ['적정 수요', need ? n(need) : '-', '세대']]);
-  const W = 340, H = 190, L = 30, B = 20, mx = nice(Math.max(need * 1.15, ...yrs.map(tot), 10)), bw = (W - L - 4) / yrs.length;
+  const W = 340, H = 190, L = 30, B = 20, pk = Math.max(need * 1.15, ...yrs.map(tot), 10), st = (x => { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= x); })(pk / 2.5), mx = Math.ceil(pk / st) * st, bw = (W - L - 4) / yrs.length;
   const yy = v => H - B - (H - B - 8) * v / mx;
   let s = '';
-  [0, mx / 2, mx].forEach(v => s += `<line x1="${L}" x2="${W}" y1="${yy(v)}" y2="${yy(v)}" stroke="#eef1f4"/><text x="${L - 4}" y="${yy(v) + 3}" font-size="9" fill="#8a94a3" text-anchor="end">${v ? man(v) : 0}</text>`);
+  for (let v = 0; v <= mx + 1e-6; v += st) s += (`<line x1="${L}" x2="${W}" y1="${yy(v)}" y2="${yy(v)}" stroke="#e9edf2"/><text x="${L - 4}" y="${yy(v) + 3}" font-size="9" fill="#8a94a3" text-anchor="end">${v ? man(v) : 0}</text>`);
   const step = yrs.length > 12 ? 3 : yrs.length > 7 ? 2 : 1;
   yrs.forEach((y, i) => {
     const [a, b] = M[y] || [0, 0], x = L + 2 + i * bw, w = Math.max(2, bw - 3);
@@ -188,24 +188,33 @@ $('save').onclick = async () => {
   try {
     await loadH2C();
     const d = new Date(), td = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    const un = S.t === 'un', sd = $('sido').selectedOptions[0].text, ttl = `${sd}${S.g ? ' ' + S.g : ''} ${un ? '미분양' : '입주물량'}`;
+    const un = S.t === 'un', sd = $('sido').selectedOptions[0].text, rg = `${sd}${S.g ? ' ' + S.g : ''}`, t2 = un ? '미분양 월별 추이' : '연도별 입주물량', ttl = `${rg} ${un ? '미분양' : '입주물량'}`;
     const pane = $(un ? 'pun' : 'pin'), br = document.querySelector('.topbar .brand');
     const cap = document.createElement('div'); cap.id = 'cap';
-    cap.style.cssText = `position:absolute;left:-9999px;top:0;width:${Math.min(460, pane.clientWidth + 32)}px;padding:18px 16px 10px;background:#eef1f4;box-sizing:border-box`;
-    cap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px"><div style="font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(ttl)}</div>${br ? br.outerHTML : ''}</div>`;
+    cap.style.cssText = `position:absolute;left:-9999px;top:0;width:${Math.min(460, pane.clientWidth + 32)}px;padding:18px 16px 10px;background:#fff;box-sizing:border-box`;
+    cap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-18px -16px 14px;padding:16px 18px;background:#1c2340"><div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden;min-width:0;color:#fff;font-weight:900"><span style="font-size:30px;letter-spacing:-.6px;line-height:1.1">${esc(rg)}</span><span style="font-size:18px;overflow:hidden;text-overflow:ellipsis">${t2}</span></div>${br ? br.outerHTML : ''}</div>`;
     const cl = pane.cloneNode(true); cl.hidden = false; cl.removeAttribute('id'); cap.appendChild(cl);
     cl.querySelectorAll('.more').forEach(x => x.remove());
     cl.querySelectorAll('a, a b').forEach(x => { x.style.textDecoration = 'none'; });   // 단지 링크 밑줄 (이미지에선 취소선처럼 보임)
     cl.querySelectorAll('a.pl i').forEach(x => x.remove());
     cl.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-    cl.querySelectorAll('.card').forEach(x => { x.style.marginBottom = '8px'; });
+    cl.querySelectorAll('.card').forEach(x => { Object.assign(x.style, { marginBottom: '0', border: '0', borderRadius: '0', padding: '4px 2px 14px', boxShadow: 'none' }); }); [...cl.querySelectorAll('.card')].filter(x => !x.hidden).slice(1).forEach(x => { x.style.borderTop = '1px solid #e9edf2'; x.style.paddingTop = '14px'; });   // 흰 배경 · 테두리 없음 · 영역 사이 여백 줄임 (1.1)
+    cl.querySelectorAll('td').forEach(x => { x.style.paddingTop = '6px'; x.style.paddingBottom = '6px'; }); cl.querySelectorAll('th').forEach(x => { x.style.paddingTop = '4px'; x.style.paddingBottom = '5px'; });   // 줄 간격 줄임
+    const H2 = { '연도별 입주물량': '', '입주 예정 단지': '예정 단지', '미분양 추이': '', '구·군별 미분양': '구·군별', '시도별 미분양': '시도별' };   // 제목줄과 겹치는 말 빼기 (1.1)
+    cl.querySelectorAll('.sec-t h2').forEach(x => { const t = H2[x.textContent.trim()]; if (t != null) x.textContent = t; });
     const lg = cap.querySelector('.brand');
     if (lg) { lg.classList.remove('brand-off'); lg.style.display = 'inline-flex'; lg.style.flex = 'none'; lg.style.gap = '7px';
       const ic = lg.querySelector('.brand-ic'), bb = lg.querySelector('.brand-tx b'), sm = lg.querySelector('.brand-tx small');
-      if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '14.5px'; if (sm) { sm.style.fontSize = '7.5px'; sm.style.marginTop = '2px'; } }
+      if (ic) { ic.style.width = '30px'; ic.style.height = '22px'; } if (bb) bb.style.fontSize = '13px'; if (sm) { sm.style.fontSize = '6.5px'; sm.style.marginTop = '2px'; } const _lt = lg => { lg.querySelectorAll('[fill="#2c3563"]').forEach(e => e.setAttribute('fill', '#f2f4f8')); lg.querySelectorAll('[stroke="#2c3563"]').forEach(e => e.setAttribute('stroke', '#f2f4f8')); lg.querySelectorAll('[fill="#fff"]').forEach(e => e.setAttribute('fill', '#1c2340')); const i = lg.querySelector('.brand-tx b i'), m = lg.querySelector('.brand-tx b em'), s = lg.querySelector('.brand-tx small'); if (i) i.style.color = '#f2f4f8'; if (m) m.style.color = '#6fb398'; if (s) s.style.color = '#c3cad6'; }; _lt(lg); }
     cap.insertAdjacentHTML('beforeend', `<div style="text-align:center;font-size:9.5px;color:#8a94a3;font-weight:500;line-height:1;margin:2px 0 0">nextdoorprice.com · ${td}</div>`);
     document.querySelector('.wrap').appendChild(cap);
-    let cv; try { cv = await html2canvas(cap, { scale: 2, backgroundColor: '#eef1f4', useCORS: true, scrollX: 0, scrollY: 0 }); } finally { cap.remove(); }
+    cl.querySelectorAll('.card').forEach(cd => { const h = cd.querySelector('.sec-t h2'), sv = cd.querySelector('svg[viewBox]'); if (!h || h.textContent || !sv) return;   // 첫 칸: 단위(세대·아파트 / 호·매월)를 그래프 맨 위 눈금 줄 오른쪽으로 (1.1)
+      const u = (cd.querySelector('.sec-t small') || {}).textContent || ''; cd.querySelector('.sec-t').remove(); if (!u) return;
+      const tk = [...sv.querySelectorAll('text[text-anchor="end"]')].filter(t => t.getAttribute('fill') === '#8a94a3').sort((p, q) => p.getAttribute('y') - q.getAttribute('y'))[0]; if (!tk) return;
+      const vw = sv.viewBox.baseVal.width, y = +tk.getAttribute('y'), NS = 'http://www.w3.org/2000/svg';
+      const tx = document.createElementNS(NS, 'text'); Object.entries({ x: vw - 2, y, 'font-size': 9.5, 'font-weight': 700, fill: '#8a94a3', 'text-anchor': 'end' }).forEach(([k, v]) => tx.setAttribute(k, v)); tx.textContent = u; sv.appendChild(tx);
+      const bb = tx.getBBox(), rc = document.createElementNS(NS, 'rect'); Object.entries({ x: bb.x - 4, y: bb.y - 1, width: bb.width + 6, height: bb.height + 2, fill: '#fff' }).forEach(([k, v]) => rc.setAttribute(k, v)); sv.insertBefore(rc, tx); });
+    let cv; try { cv = await html2canvas(cap, { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollX: 0, scrollY: 0 }); } finally { cap.remove(); }
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], `${ttl.replace(/\s+/g, '_')}_${td}.png`, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
