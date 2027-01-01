@@ -931,10 +931,11 @@ async function cafeDraw() {
 // ---------- 청약 글: 청약단지 메뉴(sub/{시도}.json)에서 1곳 골라 · 제목 [청약정보] 단지명 · 본문 = 소개 → 브리핑 사진 → 일정 → 분양가 → 주변 시세 → 입지 → 바로가기 ----------
 const SUBS = {};
 const subLoad = s => SUBS[s] = SUBS[s] || fetch(`/sub/${s}.json?v=${V}`).then(r => r.ok ? r.json() : { h: [] }).then(j => j.h || []).catch(() => []);
-const HELLO = '안녕하세요, 우리 동네 아파트 실거래를 알려 드리는 옆집얼마입니다.';   // 주요거래 · 청약 글 첫 줄 (12.24)
+function HELLO() { return '안녕하세요, 우리 동네 부동산 흐름을 쉽고 친절하게 알려 드리는 옆집얼마예요.'; }   // 모든 카페 글 첫 줄 인사 (주요거래 일간·주간 · 청약 · 주간변동률 · 1.2) — 함수라 어디서 불러도 됨
+function HI() { return `<div class="bd">${HELLO()}</div><div class="gap"><br></div>`; }
 function INTRO(d, when, rn) {   // 주요거래 글 · 개별실거래 묶은 글 첫 문단 (같은 말로 통일 · 끝에 구독·좋아요 부탁, 12.27)
   const gc = Object.entries(d.all.reduce((o, r) => (o[r.gu] = (o[r.gu] || 0) + 1, o), {})).filter(x => x[0]).map(([g, n]) => [g, n]).sort((a, b) => b[1] - a[1]), g1 = gc.filter(x => x[1] === (gc[0] || [])[1]).slice(0, 3), topG = gc.length > 1 && g1.length < 3 ? ` 가장 많이 거래된 ${g1.every(x => /구$/.test(x[0])) ? '구는' : '곳은'} ${g1.map(x => esc(x[0])).join('·')}로 ${g1.length > 1 ? '각각 ' : ''}${g1[0][1]}건입니다.` : '';
-  return `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다. 구독과 좋아요 한 번씩 부탁드립니다🙏🏻</div>`;
+  return HI() + `<div class="bd">${when} 새로 공개된 ${esc(rn)} 아파트 매매 실거래는 ${d.n.toLocaleString()}건${d.all.some(r => r.up) ? `, 이 중 신고가는 ${d.all.filter(r => r.up).length}건` : ''}입니다.${topG} 주요거래 하나씩 살펴보겠습니다. 구독과 좋아요 한 번씩 부탁드립니다🙏🏻</div>`;
 }
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
 const mdW = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${'일월화수목금토'[t.getUTCDay()]})`; };
@@ -1035,7 +1036,7 @@ async function subDraw(s) {
   const T = (pick.t && pick.t[h.id]) || RP(s) + subTitle(h);
   $('post').innerHTML = `<div class="cf2">${esc(nm(s))} · 청약정보</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · ${dday(today)}${pick.t && pick.t[h.id] ? ' · 제목 직접 고침' : ''}</div>
-    <div class="bd">오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
+    ${HI()}<div class="bd">오늘은 신규 청약을 진행하는 ${esc(josa(h.n, '을', '를'))} 알아보겠습니다.</div><div class="bd sp">${intro}</div>
     <img class="mji" id="cbr" alt="${esc(h.n)} 청약 브리핑">
     ${sch ? `<div class="no">@. 청약 일정</div><div class="sv">${sch}</div>` : ''}
     ${rows.length ? `<div class="no">@. 타입별 분양가 <span class="ft">최고가 · 확장비 포함</span></div><div class="sv">${DOT([...rows, extra])}</div>` : ''}
@@ -1093,14 +1094,14 @@ async function wvDraw(s) {
   $('post').innerHTML = `<div class="cf2">${esc(n0)} · 주간변동률</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · 한국부동산원 주간 아파트 동향</div>
     ${P.map(([t]) => `<img class="mji" data-cid="wv${t}" alt="주간변동률 사진">`).join('')}
-    <p>안녕하세요, 우리 동네 부동산 흐름을 쉽고 친절하게 알려 드리는 옆집얼마예요.</p>
+    <div class="bd">${HELLO()}</div>
     <div class="gap"><br></div>
-    <p>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
+    <div class="bd">이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</div>
     <div class="gap"><br></div>
-    <p>${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</p>
-    ${up.length ? `<div class="gap"><br></div><p>📈 많이 오른 곳${li(up, 'rd')}</p>` : ''}${dn.length ? `<div class="gap"><br></div><p>📉 많이 내린 곳${li(dn, 'bl')}</p>` : ''}
+    <div class="bd">${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</div>
+    ${up.length ? `<div class="gap"><br></div><div class="bd">📈 많이 오른 곳${li(up, 'rd')}</div>` : ''}${dn.length ? `<div class="gap"><br></div><div class="bd">📉 많이 내린 곳${li(dn, 'bl')}</div>` : ''}
     <div class="gap"><br></div>
-    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음
+    <a class="cl" href="${esc(SITE + '/weekly.html' + fromQ())}">▶ 주간변동률 보기</a>`;   // 글 모양 (1.1 사용자 확정): 인사 · 소개 · 요약 두 줄 · 많이 오른/내린 곳 · 링크 — 사진 설명 줄 없음 · 글자는 다른 글과 같은 .bd (1.2)
   $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = false;
   cupState();
   $('post').oninput = null;
