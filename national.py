@@ -1080,6 +1080,17 @@ def main():
                     if t.get("seen") == td:
                         t["seen"] = "0"
                 (db.get("highs3_by") or {}).pop(td, None)
+    if hol_next:   # 공휴일 다음 날: 보류한 거래는 단지 페이지·시세에도 넣지 않음 → 다음 수집일에 모든 화면에 신규로 (저장본엔 그대로 두고 저장할 때 되돌림 · 1.2)
+        nh = 0
+        for src in dbs:
+            for db in dbs[src].values():
+                held = [t for t in db["trades"] if t.get("seen") == "0"]
+                if held:
+                    db["trades"] = [t for t in db["trades"] if t.get("seen") != "0"]
+                    db["_held"] = held
+                    nh += len(held)
+        if nh:
+            print(f"🗓️ 공휴일 다음 날 — 보류 거래 {nh:,}건은 화면에 안 넣음 (다음 수집일에 신규로)")
 
     # 오늘 새로 공개된 거래가 아직 없으면(국토부 공개 전 새벽 등) 마지막으로 신규 거래가 잡힌 날 기준으로 표시
     fallback = False
@@ -1834,6 +1845,8 @@ def main():
                     strip = lambda h: {k: v for k, v in h.items() if v > hh.get(k, 0)}
                     db["highs3"] = strip(db.get("highs3") or {})
                     db["highs3_by"] = {d: strip(h) for d, h in (db.get("highs3_by") or {}).items()}
+                if db.get("_held"):
+                    db["trades"] += db.pop("_held")
                 save_db(src, sd["key"], db)
     print(f"✅ site/ 생성 완료 ({len(home)}개 시도)")
     if theme.UI_REC:   # 화면 빠른 배포(UI.yml)용: 페이지마다 템플릿·넘긴 값 — tools/ui_fast.py save 가 사이트 파일과 짝지어 R2(비공개)에 묶어 둠
