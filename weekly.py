@@ -269,7 +269,7 @@ def build(site, store, now=None):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             st = json.load(f)
-    fresh = st and st.get("fetched") == now.strftime("%Y%m%d") and st.get("v") == 2
+    fresh = st and st.get("fetched") == now.strftime("%Y%m%d") and st.get("v") == 2 and os.environ.get("WEEKLY_FORCE") != "1"   # 강제: 오늘 받았어도 다시 (Sub.yml force · 1.2)
     hist, miss, hdone = (st or {}).get("hist") or {}, (st or {}).get("miss") or {}, (st or {}).get("hdone") or {}
     if (st or {}).get("hw") != HW:   # 저장 기간을 늘렸으면 지난 주 채우기를 다시 이어 받음
         hdone = {}
