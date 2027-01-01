@@ -63,6 +63,7 @@
   .cap .tag{font-size:12px;font-weight:800;color:#fff;background:var(--navy);display:inline-block;padding:4px 10px;border-radius:8px;margin-bottom:8px}
   .cap h2{font-size:21px;font-weight:900;margin:2px 2px 3px}.cap .s{font-size:12.5px;color:var(--ink-2);font-weight:700;margin:0 2px 12px}
   .cap .pg{font-size:12px;font-weight:800;color:var(--navy);background:#fff;border:1px solid #d6dbe2;border-radius:999px;padding:4px 10px;margin-top:30px}
+  .cap{background:#fff;padding:0 16px 14px}.cap .hb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -16px 16px;padding:11px 16px;background:#1c2340}.cap .hb h2{color:#fff;font-size:19px;margin:0 0 2px;white-space:nowrap}.cap .hb .s{color:#c3cad6;font-size:11px;margin:0;white-space:nowrap}.cap .box{border:0;border-radius:0;padding:0 2px;margin-bottom:0}.cap .box .sr{padding:7px 0}   /* 저장 이미지: 흰 바탕 · 남색 머리띠 · 줄간격 좁게 (1.1) */
   .cap .sr{cursor:default}.cap .ft{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;margin:8px 4px 0}.cap .ft b{color:var(--navy);font-weight:800}
   .save-sheet{position:fixed;inset:0;background:rgba(15,20,28,.72);z-index:50;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px}
   .save-sheet[hidden]{display:none}
@@ -240,10 +241,14 @@ async function saveImgs(list, D, MX) {
   try {
     for (let p = 0; p < n; p++) {
       const part = list.slice(p * 10, p * 10 + 10);
-      $('cap').innerHTML = `<div class="ct"><div><span class="tag">학군 · 특목고 진학 순위</span><h2>${esc(where)} 중학교 ${kn(S.k)} 진학률</h2><div class="s">학교알리미 졸업생 진로 · ${D.my}년 공시 · ${p * 10 + 1}~${p * 10 + part.length}위</div></div><span class="pg">${p + 1}/${n}</span></div>`
+      $('cap').innerHTML = `<div class="hb"><div><h2>${esc(where)} 중학교 ${kn(S.k)} 진학률</h2><div class="s">학교알리미 졸업생 진로 · ${D.my}년 공시 · ${p * 10 + 1}~${p * 10 + part.length}위${n > 1 ? ` (${p + 1}/${n})` : ''}</div></div></div>`
         + `<div class="box"><div class="bh"><b>${S.by === 'rate' ? '진학률 순' : '진학 인원 순'}</b><div class="lg" style="margin:0">${lg}</div></div>${part.map((x, i) => midRow(x, p * 10 + i, MX, true)).join('')}</div>`
         + `<div class="ft"><span>비율 = 진학자 ÷ 졸업생</span><b>nextdoorprice.com</b></div>`;
-      const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#eef1f4', useCORS: true });
+      const br = document.querySelector('.topbar .brand'), hb = $('cap').querySelector('.hb');   // 흰 로고 (다른 저장 이미지와 같은 색)
+      if (br && hb) { const lg = br.cloneNode(true); lg.removeAttribute('href'); Object.assign(lg.style, { flex: 'none', gap: '6px' }); const ic = lg.querySelector('.brand-ic'); if (ic) Object.assign(ic.style, { width: '33px', height: '24px' }); const lb = lg.querySelector('.brand-tx b'), ls = lg.querySelector('.brand-tx small'); if (lb) lb.style.fontSize = '14.5px'; if (ls) { ls.style.fontSize = '7px'; ls.style.marginTop = '2px'; }
+        lg.querySelectorAll('[fill="#2c3563"]').forEach(e => e.setAttribute('fill', '#f2f4f8')); lg.querySelectorAll('[stroke="#2c3563"]').forEach(e => e.setAttribute('stroke', '#f2f4f8')); lg.querySelectorAll('[fill="#fff"]').forEach(e => e.setAttribute('fill', '#1c2340'));
+        const bi = lg.querySelector('.brand-tx b i'), bm = lg.querySelector('.brand-tx b em'), bs = lg.querySelector('.brand-tx small'); if (bi) bi.style.color = '#f2f4f8'; if (bm) bm.style.color = '#6fb398'; if (bs) bs.style.color = '#c3cad6'; hb.appendChild(lg); }
+      const cv = await html2canvas($('cap'), { scale: 2, backgroundColor: '#ffffff', useCORS: true });
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       files.push(new File([blob], `학군_${where}_${p + 1}.png`, { type: 'image/png' }));
     }

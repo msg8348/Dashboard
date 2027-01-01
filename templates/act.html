@@ -200,8 +200,8 @@ async function makeImage() {
           c.querySelectorAll('.anote').forEach(x => { x.style.textAlign = 'left'; });
           const lgd = doc.createElement('div'); const av = c.querySelector('.ar .av'); const w = av ? doc.defaultView.getComputedStyle(av).width : '56px';
           lgd.style.cssText = 'display:flex;justify-content:flex-end;gap:6px;font-size:11.5px;font-weight:700;color:#4a5566;line-height:1.4;padding:0 0 2px';
-          const two = ['1', '2'].includes(A.t); let pw = 0; if (two) c.querySelectorAll('.ar .av').forEach(x => { const r = doc.createRange(); r.selectNodeContents(x.firstChild); pw = Math.max(pw, r.getBoundingClientRect().width); });   // 시도별·시군구: 범례를 퍼센트 길이만큼 넓은 색 막대로 (1.1)
-          if (two && pw) lgd.innerHTML = [['#f0a35e', '3개월'], ['#1f9b85', '1년']].map(([cl, t]) => `<span style="width:${w};white-space:nowrap"><i style="display:inline-block;width:${Math.ceil(pw)}px;border-radius:5px;background:${cl};color:#fff;font-style:normal;font-size:11px;font-weight:800;text-align:center;line-height:18px">${t}</i></span>`).join(''); else
+          const two = ['1', '2'].includes(A.t); let pw = 0; c.querySelectorAll('.ar .av').forEach(x => { const r = doc.createRange(); r.selectNodeContents(x.firstChild); pw = Math.max(pw, r.getBoundingClientRect().width); });   // 범례를 퍼센트 길이만큼 넓은 색 막대로 (1.1 시도별·시군구 · 단지별도)
+          if (pw) lgd.innerHTML = [['#f0a35e', '3개월'], ['#1f9b85', '1년']].map(([cl, t]) => `<span style="width:${w};white-space:nowrap;text-align:${two ? 'left' : 'right'}"><i style="display:inline-block;width:${Math.ceil(pw)}px;border-radius:5px;background:${cl};color:#fff;font-style:normal;font-size:11px;font-weight:800;text-align:center;line-height:18px">${t}</i></span>`).join(''); else
           lgd.innerHTML = [['#f0a35e', '3개월'], ['#1f9b85', '1년']].map(([cl, t]) => `<span style="width:${w};text-align:${['1', '2'].includes(A.t) ? 'left' : 'right'};white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${cl};margin-right:4px;vertical-align:0"></i>${t}</span>`).join('');
           c.prepend(lgd);
         }
