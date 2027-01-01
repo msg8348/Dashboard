@@ -167,7 +167,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               c.querySelectorAll('.h-list .bd').forEach(h => {   // 이 장에 그 가격대 줄이 없으면 머리글도 숨김 · 앞 장에서 이어지면 '이어서'
                 const ix = rows.map((r, i) => r.dataset.b === h.dataset.b ? i : -1).filter(i => i >= 0);
                 if (!ix.some(i => i >= from && i < to)) h.style.display = 'none';
-                else if (ix[0] < from) h.querySelector('em').textContent += ' · 앞 장에서 이어서';
+                else if (ix[0] < from) { if (cafe) h.style.display = 'none'; else h.querySelector('em').textContent += ' · 앞 장에서 이어서'; }   // 카페 글: 앞 장과 이어지는 가격대 머리글은 빼고 바로 이어서 (1.2)
               });
               const cap = c.querySelector('.h-cap');
               cap.style.display = cafe && from ? 'none' : 'block';
