@@ -47,7 +47,7 @@ jobs:
           main = "cron-worker.js"
           compatibility_date = "2024-09-23"
           [triggers]
-          crons = ["0 20 * * MON-FRI", "0 22 * * MON-FRI", "0 2 * * MON-FRI", "30 22 * * SUN-FRI"]   # 11:00 = 월~금 청약 전용 배포 (Sub.yml · 12.31~) · 화면+평형 예약은 12.31 에 뺌   # 숫자 1-5 는 Cloudflare 에서 일~목(1=일요일) → 이름으로 (12.28)
+          crons = ["0 20 * * MON-FRI", "0 22 * * MON-FRI", "0 2 * * MON-FRI", "30 22 * * SUN-FRI", "0 11 * * SUN"]   # 11:00 = 월~금 청약 전용 배포 (Sub.yml · 12.31~) · 화면+평형 예약은 12.31 에 뺌   # 숫자 1-5 는 Cloudflare 에서 일~목(1=일요일) → 이름으로 (12.28)
           TOML
           $WRANGLER deploy -c wrangler.cron.toml
       - name: 확인
