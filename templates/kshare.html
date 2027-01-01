@@ -1093,7 +1093,7 @@ async function wvDraw(s) {
   $('post').innerHTML = `<div class="cf2">${esc(n0)} · 주간변동률</div>
     <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(T)}</textarea><div class="mt">옆집얼마 · 한국부동산원 주간 아파트 동향</div>
     ${P.map(([t]) => `<img class="mji" data-cid="wv${t}" alt="주간변동률 사진">`).join('')}
-    <p>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
+    <p>안녕하세요, 우리 동네 부동산 흐름을 쉽고 친절하게 알려 드리는 옆집얼마예요.<br>이번 주 한국부동산원 주간 아파트 매매가격 동향 정리했어요.</p>
     <div class="gap"><br></div>
     <p>${esc(josa(n0, '은', '는'))} <b>${sg(v)}%</b>로 전국 시도 ${sd.length}곳 중 <b>${rk}위</b>예요.${cnt ? `<br>${cnt}` : ''}</p>
     ${up.length ? `<p>많이 오른 곳: ${li(up, 'rd')}</p>` : ''}${dn.length ? `<p>많이 내린 곳: ${li(dn, 'bl')}</p>` : ''}
