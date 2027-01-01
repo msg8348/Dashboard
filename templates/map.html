@@ -60,6 +60,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   .rb{position:absolute;right:12px;top:56px;z-index:5;display:flex;flex-direction:column;gap:8px}
   .rb button{width:42px;height:42px;border:0;border-radius:13px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14);display:grid;place-items:center;color:var(--navy);cursor:pointer}
   .rb button svg{width:19px;height:19px}
+  .rb #bT{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 10px/1 inherit;font-family:inherit}.rb #bT svg{width:18px;height:18px}.rb #bT path{fill:#f5a524;stroke:#d98a0b}.rb #bT.on{background:#1c2340;color:#fff}.rb #bT.on path{fill:#fff;stroke:#fff}   /* 오늘 공개 단지만 (1.1) */
   .hint{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:5;background:rgba(23,28,59,.86);color:#fff;font-size:13px;font-weight:700;border-radius:16px;padding:7px 14px;white-space:nowrap;pointer-events:none}
   .fail{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#eef1f4;color:var(--ink-2);font-size:14.5px;line-height:1.6}
   .fail b{font-size:17px;color:var(--ink)}
@@ -167,7 +168,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
 <div id="mw">
   <div id="map"></div>
   <div class="fl" id="fl"></div>
-  <div class="rb"><button type="button" id="bL" aria-label="목록 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" id="bM" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12h3.5M18 12h3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button></div>
+  <div class="rb"><button type="button" id="bL" aria-label="목록 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" id="bM" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12h3.5M18 12h3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button><button type="button" id="bT" hidden aria-pressed="false" aria-label="오늘 새로 공개된 실거래 단지만 보기"><svg viewBox="0 0 24 24" stroke-width="1.2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>오늘</button></div>
   <div class="hint" id="hint" hidden></div>
   <div class="fail" id="fail" hidden><b>지도를 불러오지 못했어요</b><span>잠시 후 다시 열어 주세요.<br>그동안은 목록으로 볼 수 있어요.</span><a href="nearby.html">목록으로 보기</a></div>
 </div>
@@ -188,7 +189,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   const dL = d => { const s = String(d); return `${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
   const X = g => V(g, F);   // 지도 요약: a 대표 평형 · y 평 · s 매매[평균, 건수, 기간] · j 전세 · w 월세[보증금, 월세, 건수, 기간] · h 1개월 신고가 · q 5년 분기 평균(0.1억) · t 평형들 · sd 시도
   const pyOf = (g, x = X(g)) => x.y || g[10] || (g[8] === 'b' ? 0 : Math.round(g[7][3] / 0.75 / 3.3058));   // 평형: 단지 페이지와 같은 값
-  const pyL = g => { const p = pyOf(g); return p ? p + '평' : g[7][3]; };
+  const pyL = g => { if (TDO && mode() === 0) { const d = tdT(g); if (d) return tdPy(d); } const p = pyOf(g); return p ? p + '평' : g[7][3]; };
   const hiOf = g => !!X(g).h;   // 마커에 보이는 평형이 최근 1개월 안 신고가일 때만 → 빨간 마커·스티커
   const setTop = () => document.documentElement.style.setProperty('--top', Math.round($('tb').getBoundingClientRect().bottom) + 'px');
   setTop(); addEventListener('resize', setTop); setTimeout(setTop, 300); setTimeout(setTop, 1200);
@@ -243,19 +244,27 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   const fOn = () => F.t || F.b || yOn() || F.p[0] > 0 || F.p[1] < PS.length - 1 || F.a || F.h;
   const mode = () => F.b ? 0 : F.t;
   function priceOf(g, x = X(g), t = mode()) {   // 지금 거래유형의 마커 금액 (월세는 보증금) — 없으면 null
+    if (TDO && t === 0 && g[8] !== 'b') { const d = tdT(g); if (d) return d[1]; }   // 오늘 버튼: 오늘 공개된 그 거래 금액
     if (g[8] === 'b') return t ? null : x.s ? x.s[0] : g[7][0] >= d1y ? g[7][1] : null;
     if (t === 1) return x.j ? x.j[0] : null;
     if (t === 2) return x.w ? x.w[0] : null;
     return x.s ? x.s[0] : !x.v && g[7][0] >= d1y ? g[7][1] : null;
   }
+  // 오늘 버튼 (1.1): 그날(마지막 공개일) 새로 공개된 매매가 있는 단지만 · 마커 금액·평형은 그 거래 (평형 필터 안의 거래 우선)
+  let TDO = false, TDN = {};
+  const tdT = g => { const L = TDN[g[3]]; if (!L) return null; const py = t => Math.round(t[3] / 0.75 / 3.3058); return (yOn() && L.find(t => inY(F, py(t)))) || L[0]; };
+  const tdPy = t => Math.round(t[3] / 0.75 / 3.3058) + '평';
+  fetch(`geo/today.json?v=${TODAY}`).then(r => r.ok ? r.json() : null).then(d => { if (!d || !d.a) return; TDN = d.a; const b = $('bT'); if (b && Object.keys(TDN).length) { b.hidden = false; b.title = `${+d.d.slice(4, 6)}.${+d.d.slice(6)} 공개`; } }).catch(() => {});
   const priceL = g => { const v = priceOf(g), x = X(g); if (mode() === 2 && x.w) return dep(v) + '/' + x.w[1]; return eok1(v); };
   const pL = i => i >= PS.length - 1 ? '40억+' : PS[i] ? eok1(PS[i]) : '0';
   function okF(g, f) {
+    if (TDO && (g[8] === 'b' || !TDN[g[3]])) return false;
+    if (TDO && yOnF(f) && !TDN[g[3]].some(t => inY(f, Math.round(t[3] / 0.75 / 3.3058)))) return false;   // 오늘 공개 거래 중 평형 범위 안이 있어야
     if (f.b && g[8] !== 'b') return false;
     const x = V(g, f), v = priceOf(g, x, f.b ? 0 : f.t); if (v == null) return false;
     if (f.p[0] > 0 && v < PS[f.p[0]]) return false;
     if (f.p[1] < PS.length - 1 && v > PS[f.p[1]]) return false;
-    if (yOnF(f) && !inY(f, pyOf(g, x))) return false;
+    if (!TDO && yOnF(f) && !inY(f, pyOf(g, x))) return false;
     if (f.a) { const A = AO[f.a]; if (!g[5]) return false; const age = YEAR - g[5]; if (age < A[1] || age > A[2]) return false; }
     if (f.h && (g[6] || 0) < HO[f.h][1]) return false;
     return true;
@@ -688,6 +697,7 @@ try { const C = window.Capacitor; if (!(C && C.isNativePlatform && C.isNativePla
   }
   function release() { if (HOLD) { HOLD = 0; refresh(); } }
   $('bM').onclick = () => M && locate(true, true);
+  $('bT').onclick = () => { TDO = !TDO; const b = $('bT'); b.classList.toggle('on', TDO); b.setAttribute('aria-pressed', String(TDO)); if (M) render(); count(); };
   MF.pull(); addEventListener('ndpauth', () => { MF.sent = null; MF.pull(); if (!$('fs').hidden) fsDraw(); });   // 로그인·로그아웃하면 계정 필터 다시
   addEventListener('ndpfav', () => { const b = $('cFav'); if (b && pick) b.classList.toggle('on', NDPFav.has(pick[3])); });
 
