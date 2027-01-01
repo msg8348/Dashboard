@@ -865,6 +865,17 @@ async function naver(req, env, url) {
     return nvPage(`네이버 연결됐어요${nick ? ` (${nick})` : ''}`, true);
   }
   if (!(await nvSess(env, req.headers.get('x-tok')))) return out({ error: 'key' }, 401);
+  if (url.pathname === '/naver/run' && req.method === 'POST') {   // 최고가·인기 '모든 카페에 올리기' (1.2) → 예약 Worker(서비스 연결 CRON · GitHub 실행 키를 가진 쪽)가 AutoPost.yml 실행
+    if (!env.CRON) return out({ error: '서버 연결 준비 전 (알림 서버 다시 배포 필요)' }, 503);
+    const b = await req.json().catch(() => ({})), job = typeof b.job === 'string' && /^(hi:[sj]:(84|59|74|0)|pop:(lm|ty))$/.test(b.job) ? b.job : '';
+    if (!job) return out({ error: 'bad' }, 400);
+    const last = +(await env.SUBS.get('ops:run') || 0);
+    if (Date.now() - last < 60e3) return out({ error: 'busy' }, 429);   // 두 번 눌림 방지 (1분)
+    await env.SUBS.put('ops:run', String(Date.now()));
+    const r = await env.CRON.fetch('https://cron/run', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tok': req.headers.get('x-tok') || '' }, body: JSON.stringify({ job }) });
+    const j = await r.json().catch(() => ({}));
+    return out(r.ok && j.ok ? { ok: true } : { error: j.error || '실행 요청 실패' }, r.ok ? 200 : 502);
+  }
   if (url.pathname === '/naver/ops/dev' && req.method === 'POST') {   // 자동 업로드 결과 알림 받을 기기 (운영자 휴대폰 · 최대 3대) (12.28)
     const b = await req.json().catch(() => ({})), devs = JSON.parse(await env.SUBS.get('ops:devs') || '[]');
     let rec = null, id = '';

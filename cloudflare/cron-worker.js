@@ -23,11 +23,28 @@ export default {
       : { fetch: "true", probe: "true" };
     ctx.waitUntil(dispatch(env, inputs));
   },
-  // 주소로 접속해도 아무것도 실행하지 않음 (누구나 실행시키지 못하게)
-  async fetch() {
-    return new Response("ok");
+  // 주소로 접속해도 아무것도 실행하지 않음 — 단 POST /run 은 카페 공유 화면 '모든 카페에 올리기' (최고가·인기 · 1.2):
+  //   workers.dev 주소는 꺼 둠(Cron.yml workers_dev = false) → 알림 서버(nextdoorprice-push)의 서비스 연결로만 들어옴
+  //   운영자 로그인 토큰(x-tok)을 같은 D1 의 비밀번호 로그인 세션(auth_sess)으로 다시 확인한 뒤 AutoPost.yml 을 job 과 함께 실행
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method !== "POST" || url.pathname !== "/run") return new Response("ok");
+    const out = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { "content-type": "application/json" } });
+    const b = await req.json().catch(() => ({}));
+    const job = typeof b.job === "string" && /^(hi:[sj]:(84|59|74|0)|pop:(lm|ty))$/.test(b.job) ? b.job : "";
+    if (!job) return out({ error: "bad" }, 400);
+    const tok = req.headers.get("x-tok") || "";
+    if (!(await sessOk(env, tok))) return out({ error: "key" }, 401);
+    const r = await dispatch(env, { job }, "AutoPost.yml");
+    return r.ok ? out({ ok: true }) : out({ error: "GitHub 실행 요청 실패 (" + r.status + ")" }, 502);
   },
 };
+
+async function sessOk(env, tok) {   // 알림 서버 nvSess 와 같은 확인
+  if (!env.HITS || !/^[\w-]{30,80}$/.test(tok || "")) return false;
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("s|" + tok)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  try { const r = await env.HITS.prepare("SELECT exp FROM auth_sess WHERE h = ?1").bind(h).first(); return !!(r && r.exp > Date.now()); } catch (e) { return false; }
+}
 
 function dispatch(env, inputs, wf = "Dashboard.yml") {
   return fetch(`https://api.github.com/repos/msg8348/Dashboard/actions/workflows/${wf}/dispatches`, {

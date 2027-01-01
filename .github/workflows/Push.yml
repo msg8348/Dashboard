@@ -44,6 +44,19 @@ jobs:
           [ -n "$id" ] || { echo "D1 을 만들지 못했습니다 (토큰에 D1 권한 필요)"; exit 1; }
           sed -i "s/__D1_ID__/$id/" wrangler.toml
           echo "D1: $id"
+      - name: 예약 Worker 연결 (카페 '모든 카페에 올리기' · 1.2)
+        run: |
+          A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          names=$(curl -sS -H "$H" "$A" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log((JSON.parse(s).result||[]).map(x=>x.id).join("\n"))}catch(e){}})')
+          hit=""
+          for n in $names; do
+            c=$(curl -sS -H "$H" "$A/$n/schedules" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(((j.result||{}).schedules||[]).map(x=>x.cron).join(","))}catch(e){console.log("")}})')
+            case ",$c," in *",0 20 * * 1-5,"*|*",0 20 * * MON-FRI,"*) hit="$hit $n";; esac
+          done
+          set -- $hit
+          if [ "$#" = 1 ]; then sed -i "s/__CRON__/$1/" wrangler.toml; echo "→ 연결"
+          else node -e 'const f="wrangler.toml",fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/\[\[services\]\][^[]*/,""))'; echo "예약 Worker 를 못 찾음 ($#개) — 연결 없이 배포"; fi
       - name: 배포
         run: $WRANGLER deploy
       - name: 카카오 로그인 키 (GitHub Secrets → Worker secret, 없으면 건너뜀)

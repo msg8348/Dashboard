@@ -42,10 +42,17 @@ jobs:
       - name: 배포 (05:00 · 07:00 예약 · 07:30 카페 자동 업로드 · 평일 11:00 청약 전용 배포)
         working-directory: cloudflare
         run: |
+          d1=$($WRANGLER d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>x.name==="nextdoorprice-hits");process.stdout.write(n?n.uuid:"")})')
+          [ -n "$d1" ] || { echo "D1 을 찾지 못함"; exit 1; }
           cat > wrangler.cron.toml <<TOML
           name = "${{ steps.find.outputs.name }}"
           main = "cron-worker.js"
           compatibility_date = "2024-09-23"
+          workers_dev = false   # 주소로는 못 부름 — '모든 카페에 올리기'(POST /run)는 알림 서버 서비스 연결로만 (1.2)
+          [[d1_databases]]
+          binding = "HITS"
+          database_name = "nextdoorprice-hits"
+          database_id = "$d1"
           [triggers]
           crons = ["0 20 * * MON-FRI", "0 22 * * MON-FRI", "0 2,11 * * *", "30 22 * * SUN-FRI"]   # 11:00 = 월~금 청약 전용 배포 (Sub.yml · 12.31~) · 화면+평형 예약은 12.31 에 뺌   # 숫자 1-5 는 Cloudflare 에서 일~목(1=일요일) → 이름으로 (12.28)
           TOML
