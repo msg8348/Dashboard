@@ -63,6 +63,12 @@ def dbpath(src, key):
 
 HH_ALL = {}   # 시도별 역대 최고가 (저장 전에 기준값에서 다시 뺌)
 HH_ALL_R = {}   # 시도별 역대 전세 최고가 (같은 방식)
+# 공휴일 (대체공휴일 포함) — 그 다음 날은 국토부 새 공개가 적어 수집하지 않음 (일·월처럼) · 매년 12월에 다음 해 추가 (docs/TODO.md)
+HOLIDAYS = {
+    "20270101", "20270206", "20270207", "20270208", "20270209", "20270301", "20270505", "20270513", "20270606",
+    "20270815", "20270816", "20270914", "20270915", "20270916", "20271003", "20271004", "20271009", "20271011",
+    "20271225", "20271227",
+}
 HOLD_MIN = int(os.environ.get("HOLD_MIN", "300"))   # 전국 신규 매매가 이보다 적은 날(공휴일 다음날 등)은 신규로 치지 않고 다음 수집일 신규와 합침 — 평일은 1,000건 이상 (12.25)
 PENDING_DAYS = {"20261122", "20261220"}   # 신규에서 빼고 다음 평일 수집 때 다시 넣을 공개일 (11.22·12.20 일요일 수동 배포분)
 
@@ -1000,6 +1006,14 @@ def main():
     if not args.no_fetch and datetime.now(D.KST).weekday() in (6, 0):   # 일·월(KST)은 국토부 새 공개가 거의 없음 → 수집하면 그날이 '신규 공개일'로 잡혀 홈이 1~2건으로 바뀜. 수동 배포라도 화면만
         args.no_fetch = True
         print("🗓️ 일·월요일은 실거래를 수집하지 않음 — 저장된 데이터로 화면만 만듦")
+    hol_next = (datetime.now(D.KST) - timedelta(days=1)).strftime("%Y%m%d") in HOLIDAYS   # 어제가 공휴일 (1.2)
+    if hol_next and not args.no_fetch:
+        if args.probe or args.skip_if_done:   # 예약 실행: 아무것도 바꾸지 않고 끝 (그날 공개분은 다음 수집일 신규로 같이 잡힘)
+            print("🗓️ 어제가 공휴일이라 오늘은 실거래를 수집하지 않음 — 화면은 전 수집일 그대로")
+            open("SKIP_DEPLOY", "w").close()
+            return
+        args.no_fetch = True
+        print("🗓️ 어제가 공휴일이라 실거래를 수집하지 않음 — 저장된 데이터로 화면만 만듦")
     if not args.no_fetch:   # 아침 수집 실행은 빨리 끝나게: 건축물대장 공급면적(카드 평형) 조회는 화면만 다시 만드는 실행(오후 예약·수동 배포)에서만
         os.environ.setdefault("BLDG_SUP_MAX", "0")
     now = datetime.now(D.KST)
@@ -1058,8 +1072,8 @@ def main():
         print("⚠️ MOLIT_API_KEY 가 없어 저장된 데이터로만 만듭니다.")
     td = now.strftime("%Y%m%d")
     n_new = sum(1 for db in dbs["sale"].values() for t in db["trades"] if t.get("seen") == td)
-    if 0 < n_new < HOLD_MIN:   # 아주 일부만 공개된 날: 단지 페이지·시세엔 넣고, 리스트·카드·주요거래·알림은 전날 그대로 → 다음 수집일 신규에 합침
-        print(f"⏳ 오늘 신규 매매 {n_new}건 (< {HOLD_MIN}) — 오늘 신규로 치지 않고 다음 수집일 신규와 합침")
+    if n_new and (n_new < HOLD_MIN or hol_next):   # 아주 일부만 공개된 날 · 공휴일 다음 날: 단지 페이지·시세엔 넣고, 리스트·카드·주요거래·알림은 전 수집일 그대로
+        print(f"⏳ 오늘 신규 매매 {n_new}건 ({'어제 공휴일' if hol_next else f'< {HOLD_MIN}'}) — 오늘 신규로 치지 않음 (화면은 전 수집일 기준)")
         for src in dbs:
             for db in dbs[src].values():
                 for t in db["trades"]:
