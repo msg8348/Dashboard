@@ -145,9 +145,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
       const sc = document.createElement('script'); sc.src = '/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
     });
     const shBtn = $('.h-sh button');
-    shBtn.onclick = async () => {
-      const label = shBtn.innerHTML; shBtn.disabled = true; shBtn.textContent = '준비 중…';
-      try {
+    const capFiles = async cafe => {   // cafe: 카페 공유 글용 — 둘째 장(11~20위)은 머리띠 없이 · 첫 장은 아래 주소 줄 없이 이어지게 (1.2)
         await loadH2C();
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         const id = 'hi' + Date.now(); el.dataset.cap = id;
@@ -172,7 +170,7 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
                 else if (ix[0] < from) h.querySelector('em').textContent += ' · 앞 장에서 이어서';
               });
               const cap = c.querySelector('.h-cap');
-              cap.style.display = 'block';
+              cap.style.display = cafe && from ? 'none' : 'block';
               const br = doc.querySelector('.topbar .brand');   // 맨 위 옆집얼마 로고
               Object.assign(cap.style, { background: '#1c2340', margin: '-16px -18px 14px', padding: '16px 18px 14px' });   // 남색 머리띠 (1.1)
               cap.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="flex:1;min-width:0"><div style="line-height:1.3;font-size:21.5px;font-weight:900;color:#fff">${esc(t1)}${parts.length > 1 ? ` <span style="font-size:15.5px;color:#aab3c5;font-weight:700">${from + 1}~${to}위</span>` : ''}</div><div style="font-size:14.5px;font-weight:700;color:#fff;opacity:.75;margin-top:4px">${esc(t2)}</div></div><div class="cap-logo" style="flex:none;line-height:0"></div></div>`;
@@ -180,13 +178,20 @@ html.dk .hiw .h-kt>button[data-k=s]{color:#8fa9f5 !important}html.dk .hiw .h-kt>
               if (br) { const lg = br.cloneNode(true); lg.style.gap = '5.6px'; Object.assign(lg.querySelector('.brand-ic').style, { width: '30px', height: '22px' }); lg.querySelector('.brand-tx b').style.fontSize = '13px'; const sm = lg.querySelector('.brand-tx small'); if (sm) { sm.style.fontSize = '6.5px'; sm.style.marginTop = '2px'; } _lt(lg); cap.querySelector('.cap-logo').appendChild(lg); }
               const mk = doc.createElement('div'); mk.textContent = 'nextdoorprice.com';
               Object.assign(mk.style, { textAlign: 'center', fontSize: '11.5px', color: '#a3abb7', letterSpacing: '.6px', padding: '4px 0 2px' });
-              c.appendChild(mk);
+              if (!cafe || to >= n || parts.length < 2) c.appendChild(mk);
               // 저장 이미지 글자 +1.5px (로고 제외 · 12.29)
               const fz = doc.createElement('style'); fz.textContent = `.hiw .nm b{font-size:16.5px}.hiw .nm small{font-size:13.5px}.hiw .pt{font-size:12.5px;line-height:1;display:inline-flex;align-items:center;height:20px;padding:0 7px 1px}.hiw .pr b{font-size:17.5px}.hiw .pr small{font-size:13px}.hiw .rk{font-size:14px;width:26px;height:26px}.hiw .note{display:none}.hiw .pr .ty{font-style:normal}.hiw .bd{line-height:17px;padding:2.8px 11px 5.2px}.hiw .bd span{font-size:14.5px}.hiw .bd em{font-size:13px}`; doc.head.appendChild(fz);
             } });
           const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
           files.push(new File([blob], `${t1.replace(/\s+/g, '_')}_${S.y === 'r1' ? '최근1년' : S.y}${S.m ? '_' + S.m + '월' : ''}${parts.length > 1 ? `_${from + 1}-${to}위` : ''}.png`, { type: 'image/png' }));
         }
+        return files;
+    };
+    el.capFiles = capFiles;   // 카페 공유 화면이 숨은 창으로 불러 씀
+    shBtn.onclick = async () => {
+      const label = shBtn.innerHTML; shBtn.disabled = true; shBtn.textContent = '준비 중…';
+      try {
+        const files = await capFiles(0);
         if (typeof shareFiles === 'function') { window.EVK = 'hi'; shareFiles(files); }   // 지역 페이지: 공용 공유(미리보기 포함)
         else if (ndEv('hi'), navigator.canShare && navigator.canShare({ files })) await navigator.share({ files }).catch(() => {});
         else files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });

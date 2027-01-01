@@ -13,6 +13,10 @@ on:
         description: '주간변동률 글 (일요일 20:00 글을 지금 · 연습과 같이 쓰면 확인만)'
         type: boolean
         default: false
+      job:
+        description: '최고가 · 인기 글 (카페 공유 화면 버튼이 요청 · 예 hi:s:84 · pop:lm) — 비우면 평소 글'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -52,4 +56,5 @@ jobs:
           SHARE_PATH: ${{ secrets.SHARE_PATH }}
           DRY: ${{ inputs.dry && '1' || '0' }}
           WV: ${{ inputs.wv && '1' || '0' }}
+          JOB: ${{ inputs.job }}
         run: node tools/autopost.js

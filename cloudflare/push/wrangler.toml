@@ -18,5 +18,10 @@ database_id = "__D1_ID__"
 binding = "SITE"
 bucket_name = "nextdoorprice-data"
 
+# 예약 Worker (GitHub 실행 키) — 카페 공유 '모든 카페에 올리기' (1.2) · 이름은 Push.yml 이 05:00 예약이 걸린 Worker 를 찾아 채움 (못 찾으면 이 묶음을 뺌)
+[[services]]
+binding = "CRON"
+service = "__CRON__"
+
 [triggers]
 crons = ["*/5 * * * *"]

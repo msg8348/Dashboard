@@ -198,10 +198,10 @@
   /* 카페 공유 위쪽: 회색 바탕 고르기 (고른 칸 검정) · 설정 카드 (지역·종류·기간·카페) · 넓은 올리기 */
   .sub2.sg{background:#e2e6ec;border-radius:11px;padding:3px;gap:3px}.sub2.sg button{border:0;background:none;border-radius:8px;padding:8px 0;color:var(--ink-2)}.sub2.sg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
   .cset{background:#fff;border-radius:16px;padding:4px 14px;margin-top:10px}.cset .kv{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f0f2f5;min-width:0}.cset .kv:first-child{border-top:0}.cset .kv>i{flex:none;width:30px;line-height:1;align-self:center;font-style:normal;font-size:12.5px;font-weight:700;color:var(--muted)}
-  .cset .kv:has(> #cper[hidden]){display:none}.cset .kv:has(> #cper[hidden])+.kv{border-top:1px solid #f0f2f5}
+  .cset .kv:has(> #cper[hidden]),.cset .kv:has(> .sg[hidden]){display:none}#chk button.on[data-k="s"]{background:#2754d6}#chk button.on[data-k="j"]{background:#067647}.cset .kv:has(> #cper[hidden])+.kv{border-top:1px solid #f0f2f5}
   .cset .tabs{flex:1;min-width:0;margin:0;padding:0}.cset .sub2,.cset #cmode,.cset #cper{flex:1;margin:0}.cset .sub2.sg button{font-size:13px;padding:7px 0}
   .cset select{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-weight:800;background:#fff;color:var(--ink)}
-  .go.cupb{display:block;width:100%;margin-top:10px;background:#03c75a;color:#fff;border:0;border-radius:12px;height:46px;padding:0;font:inherit;font-size:15px;font-weight:900}.go.cupb:disabled{opacity:.45}
+  .go.cupb[hidden]{display:none}.go.cupb{display:block;width:100%;margin-top:10px;background:#03c75a;color:#fff;border:0;border-radius:12px;height:46px;padding:0;font:inherit;font-size:15px;font-weight:900}.go.cupb:disabled{opacity:.45}
   .cupr{font-size:13px;line-height:1.6;margin-top:6px;color:var(--ink-2)}.cupr a{color:#03a14b;font-weight:800}.cupr .er{color:var(--red)}
   .clr{font:inherit;font-size:12px;font-weight:800;color:var(--muted);background:#f2f4f7;border:0;border-radius:7px;padding:3px 9px;margin-left:8px;cursor:pointer}
   #csp{margin:2px 0 10px}
@@ -249,12 +249,15 @@
     <div id="cpv" hidden>
       <div class="cset">
         <div class="kv"><i>지역</i><div class="tabs" id="ctabs"></div></div>
-        <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별실거래</button><button type="button" data-m="list">주요거래<span class="qm" id="cqm" role="button" aria-label="주요거래 카드 고르는 기준">?</span></button><button type="button" data-m="sub">청약</button><button type="button" data-m="wv">주간변동률</button></div></div>
+        <div class="kv"><i>종류</i><div class="sub2 sg" id="cmode"><button type="button" data-m="two">개별</button><button type="button" data-m="list">주요<span class="qm" id="cqm" role="button" aria-label="주요거래 카드 고르는 기준">?</span></button><button type="button" data-m="sub">청약</button><button type="button" data-m="wv">변동률</button><button type="button" data-m="hi">최고가</button><button type="button" data-m="pop">인기</button></div></div>
         <div class="qinfo" id="cqi" hidden><button type="button" class="qx" aria-label="닫기" onclick="this.parentNode.hidden=true">✕</button><b>주요거래 글 카드 고르는 기준</b> <span class="ft">(금액 높은 순)</span><ul><li><b>84타입</b> 상위 4건</li><li><b>59타입</b> 상위 4건</li><li><b>그 밖의 타입</b> 상위 2건</li><li>여기에 안 든 <b>신고가</b>는 84·59·그 밖에서 1건씩 더 (서울·경기·부산·대구는 5억 이상만)</li></ul>→ 최대 13장, 전체를 금액 높은 순으로 놓아요.<br>글 끝 <b>구별 거래</b>: 5억 이상 · 구마다 최대 5단지 (같은 단지는 가장 비싼 1건) · 거래 많은 구부터</div>
         <div class="kv"><i>기간</i><div class="sub2 sg" id="cper" hidden><button type="button" data-w="0">일간 (오늘)</button><button type="button" data-w="1">주간 (화~토)</button></div></div>
+        <div class="kv"><i>거래</i><div class="sub2 sg" id="chk" hidden><button type="button" data-k="s">매매</button><button type="button" data-k="j">전세</button></div></div>
+        <div class="kv"><i>타입</i><div class="sub2 sg" id="cht" hidden><button type="button" data-t="84">84</button><button type="button" data-t="59">59</button><button type="button" data-t="74">74</button><button type="button" data-t="0">전체</button></div></div>
+        <div class="kv"><i>기간</i><div class="sub2 sg" id="cpp" hidden><button type="button" data-p="lm">지난달</button><button type="button" data-p="ty">올해</button></div></div>
         <div class="kv"><i>카페</i><select id="ccafe" aria-label="올릴 카페"></select></div>
       </div>
-      <button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button>
+      <div class="gos"><button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button><button type="button" class="go cupb" id="cupa" hidden disabled>모든 카페 올리기</button></div>
       <div class="cupr" id="cupr"></div>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
@@ -719,7 +722,7 @@ let CS = SIDOS.some(x => x[1] === 'busan') ? 'busan' : ST.s;   // 지역 — 들
 const SITE = 'https://nextdoorprice.com';
 const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? (m ? `${e}억 ${m.toLocaleString()}만` : `${e}억`) : `${m.toLocaleString()}만`; };
 const tnm = n => n.replace(/\(([^)]*)\)/g, (m, x) => /\d/.test(x) && /동/.test(x) ? '' : m).trim();   // 제목용: 한양8(81동한개동) → 한양8
-const CF = { m: 'list', w: null, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
+const CF = { hk: LS.get('chk', 's'), ht: +LS.get('cht', 84), pp: LS.get('cpp', 'lm'), m: 'list', w: null, from: LS.get('cfrom', 'cafe'), more: 30, sp: LS.get('csp', false) };   // sp: 여러 건을 고르면 한 글로 묶을지 · 건마다 따로 글로 올릴지   // 글 종류 · 주간 여부 · 링크 꼬리표
 LS.set('ccafe2', {});   // 들어올 때는 카페 '전체' (지역마다 고른 카페 기억은 이번 방문 안에서만) (12.28)
 const RP = s => (s === 'seoul' || s === 'gyeonggi') && !(CF.g || []).length ? `[${nm(s)}] ` : '';   // 제목 앞 [서울]·[경기] — 서울·경기를 같이 올리는 카페에서 구분 (세부 지역 카페는 안 붙임) (12.28)
 const oneT = r => `${tnm(r.n)}${r.py ? ` ${r.py}평` : ''} ${wonT(r.p)}${r.up ? ' 신고가' : ''}`;   // 한 건짜리 글 제목
@@ -840,10 +843,13 @@ async function cafeDraw() {
   [...$('cmode').children].forEach(b => b.classList.toggle('on', b.dataset.m === CF.m));
   [...$('cper').children].forEach(b => b.classList.toggle('on', +b.dataset.w === +CF.w));
   $('cper').hidden = CF.m !== 'list'; $('cpk').hidden = CF.m === 'list'; $('cfrom').value = CF.from;
+  $('chk').hidden = $('cht').hidden = CF.m !== 'hi'; $('cpp').hidden = CF.m !== 'pop';   // 최고가: 매매·전세 · 타입 / 인기: 지난달·올해 (1.2)
+  [...$('chk').children].forEach(b => b.classList.toggle('on', b.dataset.k === CF.hk)); [...$('cht').children].forEach(b => b.classList.toggle('on', +b.dataset.t === +CF.ht)); [...$('cpp').children].forEach(b => b.classList.toggle('on', b.dataset.p === CF.pp));
   $('post').innerHTML = '<div class="empty">불러오는 중…</div>';
   $('cclr').hidden = $('csp').hidden = true; $('ccti').hidden = $('cbody').hidden = false; CF.spn = 0; if (!$('cup').dataset.busy) nvSel(); cupState();
   if (CF.m === 'sub') return subDraw(s);
   if (CF.m === 'wv') { $('cpk').hidden = $('cper').hidden = true; return wvDraw(s); }
+  if (CF.m === 'hi' || CF.m === 'pop') { $('cpk').hidden = true; return CF.m === 'hi' ? hiDraw(s) : popDraw(s); }
   $('cpk').querySelector('h3 span').textContent = '올릴 거래 고르기 · 고른 순서대로 글이 써져요';
   const g = CF.g || [], rn = nm(s) + (g.length ? ' ' + g.join('·') : '');
   const d0 = subD(await load(s), g); DATA_D[s] = d0.d;
@@ -1109,6 +1115,83 @@ async function wvDraw(s) {
   $('post').onclick = e => { if (e.target.closest('a')) e.preventDefault(); };
   for (const it of IMGS) it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
 }
+// ---------- 최고가 · 인기 글 (1.2 · 수동만): 사이트 최고가(hi.html) · 인기단지(pop.html) 와 같은 순위 — 사진은 그 화면 이미지저장 (카페용: 11~20위 장은 머리띠 없이) ----------
+const JC = {}, getJ = u => JC[u] || (JC[u] = fetch(u).then(r => { if (!r.ok) throw new Error('자료 없음'); return r.json(); }).catch(e => { delete JC[u]; throw e; }));
+const eokS = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? e + '억' + (m ? ' ' + m.toLocaleString() : '') : m.toLocaleString() + '만'; };
+async function frFiles(src, wd, ready, run) {   // 숨은 창에 사이트 화면을 열어 그 화면의 이미지저장을 그대로
+  const wt = ms => new Promise(r => setTimeout(r, ms)), fr = document.createElement('iframe');
+  fr.style.cssText = `position:fixed;left:-12000px;top:0;width:${wd}px;height:1400px;border:0`;
+  document.body.appendChild(fr);
+  try {
+    await new Promise((ok, no) => { fr.onload = ok; fr.onerror = no; fr.src = src; });
+    const w = fr.contentWindow; let x = null;
+    for (let i = 0; i < 200 && !(x = ready(w)); i++) await wt(100);
+    if (!x) throw new Error('사진 준비 못 함');
+    await wt(600); if (w.document.fonts) await w.document.fonts.ready;
+    return await run(x, w);
+  } finally { fr.remove(); }
+}
+const FRI = {};
+const frImgs = (k, src, ready, run) => FRI[k] || (FRI[k] = frFiles(src, 520, ready, run).catch(e => { delete FRI[k]; throw e; }));
+const hiImgs = (s, k, t) => frImgs(`hi:${s}:${k}:${t}`, `/hi.html?s=${s}&t=${t}&k=${k}&v=${V}`, w => { const el = w.document.getElementById('hi'); return el && el.capFiles && el.querySelector('.h-list .r') ? el : null; }, el => el.capFiles(1));
+const popImgs = (s, p) => frImgs(`pop:${s}:${p}`, `/pop.html?s=${s}&p=${p}&v=${V}`, w => w.popFiles && w.document.querySelector('#list .fl, #list .hero') ? w : null, w => w.popFiles(1));
+function rankPost(s, o) {   // 공통 글 모양: 인사 · 소개 · TOP 10 · 링크 (주간변동률 글과 같은 .bd)
+  IMGS.length = 0;
+  o.imgs.forEach((nmI, i) => IMGS.push({ id: o.id + i, f: () => o.get().then(fs => fs[i] || fs[0]), name: `0${i + 1}_${nmI}` }));
+  $('post').innerHTML = `<div class="cf2">${esc(o.cf)}</div>
+    <textarea class="ti" id="cti" rows="2" placeholder="제목">${esc(o.T)}</textarea><div class="mt">${esc(o.mt)}</div>
+    ${IMGS.map(x => `<img class="mji" data-cid="${x.id}" alt="순위 사진">`).join('')}
+    <div class="bd">${HELLO()}</div>
+    <div class="gap"><br></div>
+    <div class="bd">${o.intro}</div>
+    <div class="gap"><br></div>
+    <div class="bd">${o.top}</div>
+    <div class="gap"><br></div>
+    <a class="cl" href="${esc(o.href)}">${esc(o.lk)}</a>${moreL(s)}`;
+  $('csave').textContent = `사진 저장 (${IMGS.length}장)`; $('csave').disabled = false;
+  cupState();
+  $('post').oninput = null;
+  $('post').onclick = e => { if (e.target.closest('a')) e.preventDefault(); };
+  for (const it of IMGS) it.f().then(f => { const im = document.querySelector(`#post img[data-cid="${CSS.escape(it.id)}"]`); if (im && CS === s) im.src = URL.createObjectURL(f); }, () => {});
+}
+const noRank = (s, t) => { IMGS.length = 0; $('post').innerHTML = `<div class="empty">${esc(t)}</div>`; $('csave').disabled = true; cupState(); };
+async function hiDraw(s) {   // 최고가: 올해 · 매매(분양권 포함)/전세 · 타입 — 단지마다 가장 비싼 한 건 (hi.js 와 같은 방식)
+  IMGS.length = 0;
+  const k = CF.hk, t = +CF.ht, jn = k === 'j', n0 = nm(s);
+  let y = '', rs = [];
+  try {
+    const ix = await getJ(`/hi/${s}.json?v=${V}`); y = ix.y[ix.y.length - 1] || '';
+    if (y) { const d = await getJ(`/hi/${s}/${y}.json?v=${V}`), best = new Map();
+      for (const r of d.t) { const [mi, kind, ty, , p] = r; if (jn !== (kind === 2) || (t && ty !== t)) continue; const m = d.m[mi], key = m[0] + ':' + kind; if (!best.has(key) || p > best.get(key)[1][4]) best.set(key, [m, r]); }
+      rs = [...best.values()].sort((a, b) => b[1][4] - a[1][4]).slice(0, 20); }
+  } catch (e) {}
+  if (s !== CS || CF.m !== 'hi') return;
+  if (!rs.length) return noRank(s, `${n0} ${jn ? '전세 ' : ''}최고가 자료가 없어요`);
+  const yl = y === kst().slice(0, 4) ? '올해' : `${y}년`, tl = t ? `${t}타입` : '';
+  const nms = [...new Set(rs.map(x => tnm(x[0][1])))].slice(0, 3);
+  const top = rs.slice(0, 10).map(([m, [, kind, , mo, p, , , a]]) => `<br>· ${esc(tnm(m[1]))}${a ? ` ${Math.round(a / 0.75 / 3.3058)}평` : ''} <span class="${jn ? 'hl' : 'rd'}">${eokS(p)}</span>${kind === 1 ? ' <span class="pre">분양권</span>' : ''} (${esc([m[2], m[3]].filter(Boolean).join(' '))} · ${mo}월)`).join('');
+  rankPost(s, { id: 'hi', cf: `${n0} · 최고가 · ${jn ? '전세' : '매매'} · ${tl || '전체'}`,
+    T: `${n0} ${tl ? tl + ' ' : ''}${jn ? '전세 ' : ''}TOP ${rs.length} · ${nms.join(', ')}`, mt: `옆집얼마 · ${yl} ${jn ? '전세' : '매매·분양권'} 최고가`,
+    imgs: rs.length > 10 ? ['최고가_1-10위', '최고가_11-20위'] : ['최고가'], get: () => hiImgs(s, k, t),
+    intro: `${yl} ${esc(n0)} ${tl ? tl + '에서' : '아파트 중'} 가장 비싸게 ${jn ? '전세 계약된' : '거래된'} 아파트를 정리했어요.`,
+    top: `🏆 ${jn ? '전세 ' : ''}최고가 TOP 10${top}`, href: `${SITE}/hi.html${fromQ()}&s=${s}&t=${t}&k=${k}`, lk: `▶ ${n0} 최고가 보기` });
+}
+async function popDraw(s) {   // 인기: 많이 산 단지 (지난달 · 올해) — 사이트 인기단지와 같은 순위
+  IMGS.length = 0;
+  const pp = CF.pp, n0 = nm(s);
+  let d = null; try { d = await getJ(`/pop/${s}.json?v=${V}`); } catch (e) {}
+  if (s !== CS || CF.m !== 'pop') return;
+  const rs = d ? ((d.r[pp] || {})[''] || []).slice(0, 20) : [], per = d ? (d.p || []).find(x => x[0] === pp) : null;
+  if (!rs.length) return noRank(s, `${n0} ${pp === 'lm' ? '지난달' : '올해'} 거래 자료가 없어요`);
+  const pl = pp === 'lm' ? '지난달' : '올해', dl = x => `${+x.slice(4, 6)}.${+x.slice(6)}`, M = k => d.m[k] || [k, '', '', 0, 0, 0];
+  const nms = [...new Set(rs.map(([k]) => tnm(M(k)[0])))].slice(0, 2);
+  const top = rs.slice(0, 10).map(([k, n]) => { const m = M(k); return `<br>· ${esc(tnm(m[0]))}${m[5] ? ' <span class="pre">분양권</span>' : ''} <b>${n}건</b> (${esc([m[1], m[4] ? (+m[4]).toLocaleString() + '세대' : ''].filter(Boolean).join(' · '))})`; }).join('');
+  rankPost(s, { id: 'pp', cf: `${n0} · 인기 · ${pl}`,
+    T: `${n0} ${pl} 많이 산 TOP ${rs.length} · ${nms.join(', ')}`, mt: `옆집얼마 · ${per ? `${dl(per[2])}~${dl(per[3])} 계약` : pl + ' 계약'}`,
+    imgs: rs.length > 10 ? ['인기단지_1-10위', '인기단지_11-20위'] : ['인기단지'], get: () => popImgs(s, pp),
+    intro: `${pl} ${esc(n0)}에서 거래가 가장 많았던 아파트를 정리했어요.`,
+    top: `🔥 많이 산 TOP 10${top}`, href: `${SITE}/pop.html${fromQ()}&s=${s}&p=${pp}`, lk: `▶ ${n0} 인기단지 보기` });
+}
 function attTop() {   // 첨부로 보내는 사진(주요거래 · 청약 브리핑)은 실제 카페 글에서 맨 앞에 나옴 → 미리보기도 제목 바로 아래로 (사진 번호 순서도 맞춰 앞으로) (12.23)
   const mt = $('post').querySelector('.mt'); if (!mt) return; let at = mt;
   for (const [id, k] of [['cbr', 'brief'], ['cmj', 'mj']]) {
@@ -1179,6 +1262,9 @@ $('cmode').onclick = e => { if (e.target.closest('.qm')) { e.stopPropagation(); 
   const b = e.target.closest('button'); if (!b) return; CF.m = b.dataset.m; LS.set('cmode', CF.m); cafeDraw(); };
 $('cclr').onclick = async () => { const s = CS, d = await load(s), v = cafeOf(s, d); v.ids = []; v.t = ''; cafeSave(s, d, v); CF.more = 30; cafeDraw(); };   // 고른 거래 비우기
 $('csp').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.sp = !!+b.dataset.sp; LS.set('csp', CF.sp); const y = scrollY; cafeDraw().then(() => scrollTo(0, y)); };
+$('chk').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.hk = b.dataset.k; LS.set('chk', CF.hk); cafeDraw(); };
+$('cht').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.ht = +b.dataset.t; LS.set('cht', CF.ht); cafeDraw(); };
+$('cpp').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.pp = b.dataset.p; LS.set('cpp', CF.pp); cafeDraw(); };
 $('cper').onclick = e => { const b = e.target.closest('button'); if (!b) return; CF.w = !!+b.dataset.w; cafeDraw(); };
 $('cfrom').onchange = () => { CF.from = $('cfrom').value.trim().replace(/[^\w-]/g, '') || 'cafe'; LS.set('cfrom', CF.from); cafeDraw(); };
 $('cpick').onclick = async e => {
@@ -1263,10 +1349,12 @@ function stDraw() {   // 게시 현황: 서버 글 기록(naver_post)으로 오�
 }
 function cupState() {
   const b = $('cup'); if (!b || b.dataset.busy) return;
+  const rk = CF.m === 'hi' || CF.m === 'pop', ba = $('cupa');   // 최고가 · 인기: [올리기 (고른 카페)] [모든 카페 올리기 (서버)] 두 버튼 (1.2)
+  if (ba && !ba.dataset.busy) { ba.hidden = !rk; const n = cafesOf().filter(c => rgOf(c).length).length; ba.disabled = !(NV && NV.on && n && IMGS.length); ba.textContent = `모든 카페 올리기 · ${n}곳`; }
   const ok = NV && NV.on && selCafes().length && IMGS.length, k = selCafes().length;
   b.disabled = !ok;
   b.textContent = !NV || NV.err || !NV.key ? '카페에 올리기 · 네이버 연결 후' : !NV.on ? '네이버 연결 후 사용 (게시 현황 탭)' : !cafesOf().length ? '카페 등록 후 사용 (게시 현황 탭)'
-    : !k ? '이 지역 카페 없음 (게시 현황 탭에서 등록)' : CF.spn ? `${k > 1 ? `카페 ${k}곳에` : '이 카페에'} 개별 올리기 (글 ${CF.spn}개${k > 1 ? '씩' : ''})` : k > 1 ? `카페 ${k}곳에 올리기` : '이 카페에 올리기';
+    : !k ? '이 지역 카페 없음 (게시 현황 탭에서 등록)' : rk ? '올리기' : CF.spn ? `${k > 1 ? `카페 ${k}곳에` : '이 카페에'} 개별 올리기 (글 ${CF.spn}개${k > 1 ? '씩' : ''})` : k > 1 ? `카페 ${k}곳에 올리기` : '이 카페에 올리기';
 }
 $('nvc').onclick = async () => {
   if (NV && NV.on) { if (!confirm('네이버 연결을 끊을까요? 다시 연결하기 전까지 카페에 못 올려요.')) return; await fetch(NVA + '/naver/off', { method: 'POST', headers: nvHd() }).catch(() => {}); return nvLoad(); }
@@ -1313,13 +1401,26 @@ $('nvr').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
   const rg = SIDOS.map(x => x[1]).filter(x => NVR.has(x)); NVF = rg.length ? 'cafe-' + rg.join('-') : ''; f.value = NVF; };
 const asFile = async it => { const f0 = await it.f(), f = (f0 && f0.orig) || f0; return new File([f], it.name + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type || 'image/png' }); };
 async function nvPost(c, subject, content, files, att) {   // att: 첨부로 보낼 사진 번호 (안 주면 주요거래 · 청약 브리핑 · 한 장뿐인 글)
-  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content); fd.append('f', (c.f || '') + '@' + CS);   // 꼬리표@지역 — 한 줄에 지역 여럿인 카페도 지역마다 올렸는지 (자동 업로드 중복 방지)
+  const fd = new FormData(); fd.append('club', c.c); fd.append('menu', c.m); fd.append('subject', subject); fd.append('content', content); fd.append('f', (c.f || '') + '@' + CS + (CF.m === 'hi' || CF.m === 'pop' ? '-' + CF.m : ''));   // 꼬리표@지역 — 한 줄에 지역 여럿인 카페도 지역마다 올렸는지 (자동 업로드 중복 방지)
   files.forEach(f => fd.append('image', f, f.name));
-  fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래|_브리핑|주간변동률/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
+  fd.append('attach', (att || files.map((f, i) => files.length === 1 || /주요거래|_브리핑|주간변동률|최고가|인기단지/.test(f.name) ? i : -1).filter(i => i >= 0)).join(','));   // 사진이 한 장뿐인 글(개별실거래 1건)도 첨부 — 첨부는 글 맨 앞이라 순서도 같음 · 주요거래 큰 사진도 첨부 (주소로 넣은 사진은 네이버가 420 으로 줄여 흐림)
   const r = await fetch(NVA + '/naver/post', { method: 'POST', headers: nvHd(), body: fd }), j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) throw new Error(j.error === 'login' ? '네이버 로그인이 풀렸어요 — 게시 현황 탭에서 다시 연결해 주세요' : j.error || '올리기 실패');
   return j.url;
 }
+async function runJob() {   // 최고가 · 인기: 버튼 한 번 → 서버(AutoPost.yml)가 등록된 카페마다 그 카페 지역 글을 '카페 사이' 간격으로 — 화면을 꺼도 됨 (1.2)
+  const job = CF.m === 'hi' ? `hi:${CF.hk}:${CF.ht}` : `pop:${CF.pp}`, n = cafesOf().filter(c => rgOf(c).length).length, gap = Math.max(0, +((AU && AU.gap) || 0));
+  const lab = CF.m === 'hi' ? `최고가 (${CF.hk === 'j' ? '전세' : '매매'} · ${+CF.ht ? CF.ht + '타입' : '전체'})` : `인기 (${CF.pp === 'lm' ? '지난달' : '올해'})`;
+  if (!confirm(`등록된 카페 ${n}곳에 ${lab} 글을 올릴까요?\n카페마다 그 카페 지역 글 · 카페 사이 ${gap ? gap + '분' : '쉬지 않고'}\n서버가 올리니 이 화면을 꺼도 돼요. 끝나면 결과 알림이 와요.`)) return;
+  const b = $('cupa'), out = $('cupr'); b.dataset.busy = 1; b.disabled = true; b.textContent = '서버에 요청 중…'; out.innerHTML = '';
+  try {
+    const r = await fetch(NVA + '/naver/run', { method: 'POST', headers: { ...nvHd(), 'content-type': 'application/json' }, body: JSON.stringify({ job }) }), j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error === 'busy' ? '이미 올리는 중이에요 — 끝난 뒤 다시' : j.error || '요청 실패');
+    out.innerHTML = `✓ 서버에 맡겼어요 — 1~2분 뒤 시작해 카페 ${n}곳에 차례로 올려요 (결과는 알림 · 게시 현황)`;
+  } catch (e) { out.innerHTML = `<span class="er">✕ ${esc(e.message)}</span>`; }
+  finally { delete b.dataset.busy; cupState(); }
+}
+$('cupa').onclick = () => runJob();
 $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 모두)에 차례로 — 카페마다 그 카페 꼬리표로 글을 다시 만들어 올림 · 카페 사이는 자동 업로드 설정의 간격
   const cs = selCafes(), b = $('cup'), out = $('cupr'), f0 = CF.from; if (!cs.length) return;
   const n = CF.spn || 1, gap = Math.max(0, +((AU && AU.gap) || 0)) * 60e3;
@@ -1355,41 +1456,44 @@ $('cup').onclick = async () => {   // 고른 카페(전체면 이 지역 카페 
 //  켜 둔 카페(c.a) × 그 카페 지역마다 주요거래 글 하나 — 화~토 일간(그날 공개분이 있어야) · 월 주간 · 일요일 쉼 · 오늘 이미 올린 카페·지역은 건너뜀 · 글 사이 '카페 사이' 간격
 //  check: true → 올리지 않고 할 일·준비 상태만 돌려줌 (그날 공개 전이면 ready: false → 기다렸다 다시)
 window.AUTO = async (o = {}) => {
-  const wait = ms => new Promise(r => setTimeout(r, ms)), today = kst(), wd = new Date(Date.now() + 9 * 3600e3).getUTCDay(), wv = !!o.wv || wd === 0, wk = !wv && wd === 1;   // 일요일 = 주간변동률 글 (1.1 · 20:00)
+  const job = typeof o.job === 'string' && /^(hi:[sj]:(84|59|74|0)|pop:(lm|ty))$/.test(o.job) ? o.job : '';   // 최고가 · 인기 (버튼으로 요청한 실행 · 켜기·끄기·요일과 상관없이 등록된 모든 카페) (1.2)
+  const wait = ms => new Promise(r => setTimeout(r, ms)), today = kst(), wd = new Date(Date.now() + 9 * 3600e3).getUTCDay(), wv = !job && (!!o.wv || wd === 0), wk = !job && !wv && wd === 1;   // 일요일 = 주간변동률 글 (1.1 · 20:00)
   await Promise.all([auLoad(), nvLoad()]);
   if (!AU || !NV || NV.err) return { err: '설정·연결 상태를 못 불러옴' };
-  if (wv ? !AU.wv && !o.dry : !AU.on && !o.dry) return { skip: wv ? '주간변동률 자동 업로드 꺼짐' : '자동 업로드 꺼짐' };   // 연습(dry)은 켜기·끄기와 상관없이 모든 카페
+  if (!job && (wv ? !AU.wv && !o.dry : !AU.on && !o.dry)) return { skip: wv ? '주간변동률 자동 업로드 꺼짐' : '자동 업로드 꺼짐' };   // 연습(dry)은 켜기·끄기와 상관없이 모든 카페
   if (!NV.on) return { err: '네이버 로그인 풀림 — 게시 현황 탭에서 다시 연결' };
   const kd = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
   const posted = (NV.posts || []).filter(p => p.url && kd(p.t) === today);
   const jobs = [];
-  cafesOf().forEach((c, i) => { if (c.a || o.dry) SIDOS.forEach(([, x]) => { if (rgOf(c).includes(x)) jobs.push({ i, c, x }); }); });
-  const noRg = cafesOf().filter(c => (c.a || o.dry) && !rgOf(c).length).length;
-  for (const j of jobs) j.done = posted.some(p => String(p.club) === String(j.c.c) && String(p.menu) === String(j.c.m) && p.f === `${j.c.f || ''}@${j.x}`);
+  cafesOf().forEach((c, i) => { if (c.a || o.dry || job) SIDOS.forEach(([, x]) => { if (rgOf(c).includes(x)) jobs.push({ i, c, x }); }); });
+  const noRg = cafesOf().filter(c => (c.a || o.dry || job) && !rgOf(c).length).length;
+  for (const j of jobs) j.done = !job && posted.some(p => String(p.club) === String(j.c.c) && String(p.menu) === String(j.c.m) && p.f === `${j.c.f || ''}@${j.x}`);
   const todo = jobs.filter(j => !j.done);
-  if (!wk && !wv && todo.length) {   // 일간: 그날 공개분이 올라왔는지 (실거래 배포가 늦으면 기다림)
+  if (!wk && !wv && !job && todo.length) {   // 일간: 그날 공개분이 올라왔는지 (실거래 배포가 늦으면 기다림)
     const ds = await Promise.all([...new Set(todo.map(j => j.x))].map(x => load(x).then(d => d.d)));
     if (ds.some(d => d !== today)) { if (o.check) return { ready: false, jobs: jobs.length, todo: todo.length }; for (const x of Object.keys(DATA)) delete DATA[x]; return { ready: false }; }
   }
   const res = jobs.filter(j => j.done).map(j => ({ i: j.i, x: j.x, r: '이미 올림' }));
-  if (o.check) return { ready: true, wk, wv, jobs: jobs.length, todo: todo.length, noRg };
+  if (o.check) return { ready: true, wk, wv, job, jobs: jobs.length, todo: todo.length, noRg };
   const gap = Math.max(0, +AU.gap || 0) * 60e3, f0 = CF.from, cs0 = CS;
-  const m0 = CF.m; CF.m = wv ? 'wv' : 'list'; CF.w = wk; let n = 0;
+  const m0 = CF.m, o0 = [CF.hk, CF.ht, CF.pp]; CF.m = job ? job.split(':')[0] : wv ? 'wv' : 'list'; CF.w = wk; let n = 0;
+  if (job) { const q = job.split(':'); if (q[0] === 'hi') { CF.hk = q[1]; CF.ht = +q[2]; } else CF.pp = q[1]; }
   try {
     for (const j of todo) {
       if (n && gap && !o.dry) await wait(gap);
       j.l = nm(j.x) + (gOf(j.c).length ? '·' + gOf(j.c).join('·') : '');   // 결과 알림용 지역 이름 (충남·천안)
       CS = j.x; CF.from = j.c.f; CF.lock = 1; CF.g = gOf(j.c); nvSel(); CF.from = j.c.f; CF.g = gOf(j.c);
       await cafeDraw();
-      if (!IMGS.length) { res.push({ i: j.i, x: j.x, r: wv ? '주간변동률 자료 없음' : '신규 거래 없음' }); continue; }
+      if (job) for (let w = 0; w < 300 && IMGS.length && !$('cti'); w++) await wait(100);   // 최고가·인기: 자료를 불러 글을 다 그릴 때까지
+      if (!IMGS.length) { res.push({ i: j.i, x: j.x, r: job ? '자료 없음' : wv ? '주간변동률 자료 없음' : '신규 거래 없음' }); continue; }
       const subj = (($('cti') || {}).value || '').trim();
       if (o.dry) { const fs = await Promise.all(IMGS.slice().map(asFile)); res.push({ i: j.i, x: j.x, r: `연습 (안 올림) · 사진 ${fs.filter(f => f.size > 5e3).length}/${fs.length}장`, t: subj }); n++; continue; }
       try { await nvPost(j.c, subj, bodyHTML(true), await Promise.all(IMGS.slice().map(asFile))); res.push({ i: j.i, x: j.x, r: '올림', ok: 1 }); }
       catch (e) { res.push({ i: j.i, x: j.x, l: j.l, r: '실패: ' + e.message }); if (/로그인/.test(e.message)) break; }
       n++;
     }
-  } finally { CF.from = f0; CF.lock = 0; CS = cs0; CF.m = m0; }
-  return { ready: true, wk, wv, noRg, res };
+  } finally { CF.from = f0; CF.lock = 0; CS = cs0; CF.m = m0; [CF.hk, CF.ht, CF.pp] = o0; }
+  return { ready: true, wk, wv, job, noRg, res };
 };
 // ---------- 카페 자동 업로드 설정: 현황 서버(D1)에 저장 — 켜기·끄기 · 올리는 시각(하루 한 번) · 카페 사이 간격 ----------
 // 자동 업로드 결과 알림: 이 기기(앱 · 알림 허용한 브라우저)를 알림 서버에 운영자 기기로 (최대 3대) (12.28)
