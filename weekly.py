@@ -65,7 +65,7 @@ def _rows_at(tid, wk):
     return [r for r in rows if str(r.get("WRTTIME_IDTFR_ID") or "") == wk]
 
 
-def _series(tid, year):
+def _series(tid, year, last=""):
     """{지역 전체이름: {시점: 지수}} — 최신 주 · 그 전 주 · 작년 마지막 주 세 시점만 받음.
     (전체 17만 줄을 쪽마다 받으면 한국부동산원 서버가 끊겨서, 시점을 지정해 필요한 주만)"""
     from datetime import date, timedelta
@@ -80,6 +80,36 @@ def _series(tid, year):
             out[str(r.get("CLS_FULLNM") or r.get("CLS_NM") or "")][str(r.get("WRTTIME_IDTFR_ID"))] = v
     wk = lambda d: f"{d.isocalendar()[0]}{d.isocalendar()[1]:02d}"
     d, latest = date.today(), None
+    if last:   # 저장된 마지막 주의 다음 번호부터 차례로 (2027: 한국부동산원이 12.28 주를 202701 로 적어 ISO 주 번호와 한 주씩 어긋남 · 1.2)
+        nxt, got, prev = last, None, None
+        for _ in range(3):
+            y, w = int(nxt[:4]), int(nxt[4:])
+            cand = [f"{y}{w + 1:02d}"] + ([f"{y + 1}01"] if w >= 52 else [])
+            hit = None
+            for c in cand:
+                rows = _rows_at(tid, c)
+                if rows:
+                    hit = c
+                    put(rows)
+                    break
+            if not hit:
+                break
+            prev, got, nxt = got, hit, hit
+        if got:
+            put(_rows_at(tid, prev or last))
+            latest_id = got
+        else:
+            put(_rows_at(tid, last))
+            latest_id = last
+        dec_rows = None
+        for c in ([f"{year - 1}53", f"{year - 1}52"] if latest_id[:4] == str(year) else []):   # 작년 마지막 주 (연초 대비)
+            dec_rows = _rows_at(tid, c)
+            if dec_rows:
+                put(dec_rows)
+                break
+        if got or out:
+            DIAG["series"] = {"latest": latest_id, "regions": len(out), "by": "next-id"}
+            return out
     for _ in range(4):   # 이번 주 자료가 아직 없으면 한 주씩 앞으로
         rows = _rows_at(tid, wk(d))
         if not rows and d.isocalendar()[1] == 53:   # 53주가 있는 해(2026): 한국부동산원이 마지막 주를 다음 해 1주로 적었을 수도 (1.2)
@@ -279,7 +309,8 @@ def build(site, store, now=None):
             data = {}
             for k, tid in tabs.items():
                 h = hist.setdefault(k, {})
-                for full, d in _series(tid, now.year).items():
+                last = max((w for dd in h.values() for w in dd), default="")
+                for full, d in _series(tid, now.year, last).items():
                     h.setdefault(full, {}).update(d)
                 n, done = _backfill(tid, h, miss.setdefault(k, []), int(os.environ.get("WEEKLY_BF_SEC", "240")))
                 hdone[k] = done
