@@ -841,6 +841,41 @@ PAGE_MF = {}   # 단지 페이지 최고층수 {"시도/단지번호": 층} — 
 PAGE_INFO = {}   # 단지 페이지 세대수·입주 {"시도/단지번호": (세대수, 'YYYYMM' 또는 'YYYY')} — 실거래 카드도 같은 값 (K-apt 지번 기준)
 CODE_DN = {}   # {단지번호: 단지 페이지 이름} — Dashboard.PAGE_NAME 으로 넘김
 PAGE_DN = {}   # 단지 페이지 이름 {"시도/단지번호": 화면 이름} — 최고가·인기단지·거래활발도 목록도 같은 이름으로 (12.29 대연SKVIEWHills → 대연SK뷰힐스)
+# 단지 페이지 그리기를 여러 프로세스로 (1.2): 계산은 그대로 한 곳에서 · 그리기(tpl.render)+쓰기만 fork 자식들이 나눠 함
+# (자식은 부모 메모리를 그대로 물려받아 ctx 를 넘기지 않음 · 결과는 파일뿐 · 실패하면 한 곳에서 다시)
+_RJ, _RT, _RSEC = [], None, [0.0]
+
+
+def _rw(i):
+    p, c = _RJ[i]
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(_RT.render(c))
+    return 0
+
+
+def _rflush():
+    global _RJ
+    if not _RJ:
+        return
+    import time as _t
+    t0 = _t.time()
+    n = min(int(os.environ.get("RENDER_PROCS", "0") or 0) or (os.cpu_count() or 1), 8)
+    done = False
+    if n > 1 and len(_RJ) >= 200:
+        try:
+            import multiprocessing as mp
+            with mp.get_context("fork").Pool(n) as pool:
+                pool.map_async(_rw, range(len(_RJ)), chunksize=64).get(timeout=1200)   # 멈추면 20분 뒤 한 곳에서
+            done = True
+        except Exception as e:
+            print(f"⚠️ 단지 페이지 나눠 그리기 실패 → 한 곳에서: {str(e)[:120]}")
+    if not done:
+        for i in range(len(_RJ)):
+            _rw(i)
+    _RJ = []
+    _RSEC[0] += _t.time() - t0
+
+
 FAV_SUM = {}   # 관심단지 목록 요약 {"시도": {"apt/단지번호": [최근 매매일, 금액, 분양권(1), 3개월 건수, 추세 %, 1년 건수, 최근 전세일, 보증금]}} (12.29)
 
 
@@ -1200,6 +1235,8 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
     bldg.save(bpath, bcache)
     BLDG.update(cache=bcache, name=bname)
     tpl = env.get_template("apt.html")
+    global _RT
+    _RT = tpl
     out_dir = os.path.join(site, sdir, APT_DIR)
     os.makedirs(out_dir, exist_ok=True)
     l2_name = {l["key"]: l["name"] for l in sd["l2"]}
@@ -1416,12 +1453,14 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
             ctx["data"] = None
             ctx["data_url"] = f"{os.environ.get('R2_PUBLIC', 'https://data.nextdoorprice.com')}/{sdir}/{APT_DIR}/{k}.json?v={ctx['today']}"
-        with open(os.path.join(out_dir, f"{k}.html"), "w", encoding="utf-8") as f:
-            f.write(tpl.render(ctx))
+        _RJ.append((os.path.join(out_dir, f"{k}.html"), ctx))   # 그리기는 모아서 나눠 (_rflush)
+        if len(_RJ) >= 2000:
+            _rflush()
         done.add(k)
         als = search_alias(dn, a["n"], a["u"], krows, bool(a.get("mem")))   # 검색 별칭 (국토부·K-apt·동 이름+이름)
         search.append([dn, f"{sd['short']} {gu} {a['u']}".strip(), f"{sdir}/{APT_DIR}/{k}.html", len(a["s"])] + ([als] if als else []))
         urls.append(ctx["page_url"])
+    _rflush()
     # 주변 시세 (단지분석 탭): 시군구별 최근 1년 59·84타입 단지별 최고가 Top 5 → {시도}/near/{시군구코드}.json (apt/ 는 R2 로 가므로 밖에 둠)
     d1y, near = int(f"{now.year - 1}{now:%m%d}"), {}
     for k in done:
@@ -1449,7 +1488,7 @@ def build(sd, sdir, sdb, hist_dir, oldest_ym, now, env, site, l2slug, l2_of, cke
                 f.write(f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={to}.html">'
                         f'<link rel="canonical" href="{to}.html"><script>location.replace("{to}.html")</script>')
             done.add(k)
-    print(f"🏢 {sd['short']}: 단지 페이지 {len(done):,}개 (K-apt 정보 연결 포함)")
+    print(f"🏢 {sd['short']}: 단지 페이지 {len(done):,}개 (K-apt 정보 연결 포함) · 그리기 {_RSEC[0]:.0f}초 (누적)")
     al = {k: (to, apts[to]["n"]) for k, to in alias.items() if to in apts}
     al.update({to: (to, apts[to]["n"]) for k, to in alias.items() if to in apts})   # 대표 단지도 합친 이름으로
     return done, search, urls, moved, al

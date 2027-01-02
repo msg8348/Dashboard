@@ -99,6 +99,7 @@ jobs:
           AMEN_MAX: '300'   # 학원·음식점·마트 개수 새로 찾는 수 — 시도당, 실행마다
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           REB_API_KEY: ${{ secrets.REB_API_KEY }}
+          WEEKLY_NOFETCH: '1'   # 주간변동률은 Sub.yml(평일 11:00)이 받음 — 전체 배포는 저장본으로 화면만 (1.2 · 약 2분 줄임)
           STORE_DIR: store
           HIST_DIR: hist
           PYTHONUNBUFFERED: '1'   # 로그 시각을 실제 시각으로 (느린 단계 찾기)

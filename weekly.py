@@ -303,7 +303,7 @@ def build(site, store, now=None):
     hist, miss, hdone = (st or {}).get("hist") or {}, (st or {}).get("miss") or {}, (st or {}).get("hdone") or {}
     if (st or {}).get("hw") != HW:   # 저장 기간을 늘렸으면 지난 주 채우기를 다시 이어 받음
         hdone = {}
-    if KEY and (not fresh or not all(hdone.get(k) for k in ("s", "j"))):   # 오늘 받았어도 지난 주 채우기가 덜 끝났으면 이어 받음
+    if KEY and os.environ.get("WEEKLY_NOFETCH") != "1" and (not fresh or not all(hdone.get(k) for k in ("s", "j"))):   # 오늘 받았어도 지난 주 채우기가 덜 끝났으면 이어 받음
         try:
             tabs = _find_tables()
             data = {}
