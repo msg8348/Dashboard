@@ -1173,6 +1173,8 @@ def main():
     search = []
     pre_dup = []   # 검색에서 뺀 분양권 (이름, 단지 페이지 이름, 위치, 위치)
     moved_paths = {}
+    import prof
+    prof.start()   # 지역별 페이지 만들기 — 어느 계산이 오래 걸리는지 표본으로 (1.2 · 결과 안 바뀜)
     for sd in sidos:
         key = sd["key"]
         sdb = {src: dbs[src][key] for src in D.SOURCES}
@@ -1527,6 +1529,7 @@ def main():
                      "mj": [{"n": c["n"], "p": c["p"], "href": f"{sdir}/{c['h']}.html" if c.get("h") else f"{sdir}/index.html"}   # 위젯 '오늘 주요거래' (신고가 제외 가격순)
                             for c in sorted((c for c in sale_ctx["cards"] if c["k"] in ("sale", "pre") and not c.get("up")), key=lambda c: -c["p"])[:8]]})
         print(f"🧾 {sd['short']}: 신규 매매 {sale_ctx['cnt']} · 신고가 {sale_ctx['high_cnt']} · 페이지 {1 + len(chips)}개")
+    prof.stop("⏱ 지역별 페이지 만들기 — 오래 걸린 곳")
 
     # 홈 막대그래프: 최근 30일 날짜별 '신규 공개 매매' 건수 (홈 숫자와 같은 기준 = 그날 새로 공개된 매매+분양권)
     # 날마다 store/home_daily.json 에 {날짜: {"_": 전국, 시도코드: 건수}} 로 쌓는다 (지역 즐겨찾기 시 그 시도 그래프).
