@@ -122,11 +122,11 @@ let lastDk = document.documentElement.classList.contains('dk');
 window.addEventListener('ndptheme', () => { const k = document.documentElement.classList.contains('dk'); if (k !== lastDk) { lastDk = k; render(); } });
 const sg = v => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '' : '') + v.toFixed(2);
 const tile = (n, v, c, r, sp) => { const [bg, fg] = col(v); return `<div class="tile" style="background:${bg};color:${fg}${c != null ? `;grid-column:${c + 1}${sp ? ` / span ${sp}` : ''};grid-row:${r + 1}` : ''}"><b>${esc(n)}</b><span>${sg(v)}</span></div>`; };
-const tdate = t => {   // 시점 'YYYYWW'(ISO 주) → 그 주 월요일 '26.11.16'
+const tdate = t => {   // 시점 'YYYYWW' → 그 주 월요일 '26.11.16' — 한국부동산원 주 번호: 1월 1일이 든 주가 1주 (2027: 202701 = 26.12.28 · ISO 와 다름 · 1.2)
   t = String(t || ''); let m = t.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (m) return `${m[1].slice(2)}.${m[2]}.${m[3]}`;
   m = t.match(/^(\d{4})(\d{2})$/); if (!m) return t;
-  const jan4 = new Date(Date.UTC(+m[1], 0, 4)), mon = new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * 864e5 + (+m[2] - 1) * 7 * 864e5);
+  const jan1 = new Date(Date.UTC(+m[1], 0, 1)), mon = new Date(jan1.getTime() - ((jan1.getUTCDay() + 6) % 7) * 864e5 + (+m[2] - 1) * 7 * 864e5);
   return `${String(mon.getUTCFullYear()).slice(2)}.${String(mon.getUTCMonth() + 1).padStart(2, '0')}.${String(mon.getUTCDate()).padStart(2, '0')}`;
 };
 let D = null;
