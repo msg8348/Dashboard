@@ -212,6 +212,7 @@
   .post .oh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:15.5px}.post .oh b{font-weight:900}.post .oi{flex:none;font-size:12px;font-weight:800;color:#fff;background:var(--ink);border-radius:6px;padding:2px 7px}
   .post .ob2{display:flex;gap:6px;margin-top:8px}.post .ob2 button{flex:1;font:inherit;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 0;cursor:pointer}
   /* 댓글 인사말 (1.2): 계절·평일/주말 추천 · ✕ 직접 쓰기 · 댓글 복사 */
+  .gos .go.cmgo{flex:0 0 76px;background:#fff;color:#03a94d;border:1.5px solid #03c75a}   /* 댓글 인사말로 이동 (1.2) */
   .cmb{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:8px}.cmb .hd{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}.cmb .hd small{font-weight:700;color:var(--muted);font-size:12px}
   .cta{position:relative;margin-top:8px}.cta textarea{display:block;width:100%;box-sizing:border-box;border:0;background:#f5f6f8;border-radius:10px;padding:10px 34px 10px 11px;font:inherit;font-size:14.5px;line-height:1.55;color:var(--ink);resize:none}.cta .x{position:absolute;right:7px;top:8px;width:22px;height:22px;border-radius:50%;border:0;background:#d5d9df;color:#fff;font-size:11px;font-weight:800;padding:0;cursor:pointer}
   .cmbt{display:flex;gap:6px;margin-top:8px}.cmbt button{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:10px;padding:10px 0;background:#f1f3f6;color:var(--ink-2);cursor:pointer}.cmbt .g{background:#03c75a;color:#fff}
@@ -261,12 +262,12 @@
         <div class="kv"><i>기간</i><div class="sub2 sg" id="cpp" hidden><button type="button" data-p="lm">지난달</button><button type="button" data-p="ty">올해</button></div></div>
         <div class="kv"><i>카페</i><select id="ccafe" aria-label="올릴 카페"></select></div>
       </div>
-      <div class="gos"><button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button><button type="button" class="go cupb" id="cupa" hidden disabled>모든 카페 올리기</button></div>
+      <div class="gos"><button type="button" class="go cupb cmgo" id="cmgo">댓글</button><button type="button" class="go cupb" id="cup" disabled>카페에 올리기</button><button type="button" class="go cupb" id="cupa" hidden disabled>모든 카페 올리기</button></div>
       <div class="cupr" id="cupr"></div>
       <div class="box" id="cpk"><h3><span>올릴 거래 고르기 · 고른 순서대로 글이 써져요</span><span class="cnt"><span id="ccnt"></span><button type="button" class="clr" id="cclr" hidden>비우기</button></span></h3><div class="sub2" id="csp" hidden><button type="button" data-sp="0">한 글로 묶기</button><button type="button" data-sp="1">개별 글로</button></div><div id="cpick"></div></div>
       <div class="post" id="post"><div class="empty">불러오는 중…</div></div>
       <div class="cbt"><button type="button" id="ccti">제목 복사</button><button type="button" id="cbody">본문 복사</button><button type="button" id="csave">사진 저장</button></div>
-      <div class="cmb"><div class="hd">💬 댓글 인사말 <small id="cms"></small></div><div class="cta"><textarea id="cmt" rows="2" placeholder="인사말을 직접 써 주세요 (내일은 새 추천)"></textarea><button type="button" class="x" id="cmx" aria-label="지우기">✕</button></div><div class="cmbt"><button type="button" id="cmn">↻ 다른 추천</button><button type="button" class="g" id="cmc">댓글 복사</button></div></div>
+      <div class="cmb" id="cmb"><div class="hd">💬 댓글 인사말 <small id="cms"></small></div><div class="cta"><textarea id="cmt" rows="2" placeholder="인사말을 직접 써 주세요 (내일은 새 추천)"></textarea><button type="button" class="x" id="cmx" aria-label="지우기">✕</button></div><div class="cmbt"><button type="button" id="cmn">↻ 다른 추천</button><button type="button" class="g" id="cmc">댓글 복사</button></div></div>
       <label class="cfl">링크 꼬리표 <input id="cfrom" maxlength="30" autocomplete="off" spellcheck="false"><small>카페마다 다르게 (예: cafe-busan) → 현황에서 어느 카페로 들어왔는지 보여요</small></label>
       <p class="note">제목·코멘트는 눌러서 고칠 수 있어요 (코멘트를 비우면 글에 안 들어가요).<br>본문 복사 → 카페 글쓰기에 붙여 넣고, [사진 N] 자리에 저장한 사진을 같은 번호 순서로 넣으면 돼요.</p>
     </div>
@@ -1281,6 +1282,7 @@ function cmtDraw() {
 $('cmx').onclick = () => { LS.set('cmt', { ...LS.get('cmt', {}), d: kst(), t: '' }); cmtDraw(); $('cmt').focus(); };
 $('cmt').oninput = () => { LS.set('cmt', { ...LS.get('cmt', {}), d: kst(), t: $('cmt').value }); $('cms').textContent = '직접 쓴 글 · 오늘만'; $('cmn').textContent = '↻ 추천 받기'; };
 $('cmn').onclick = () => { const st = LS.get('cmt', {}); LS.set('cmt', { d: kst(), s: typeof st.t === 'string' ? (st.s || 0) : (st.s || 0) + 1, t: null }); cmtDraw(); };
+$('cmgo').onclick = () => { $('cmb').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 $('cmc').onclick = e => copy('', $('cmt').value.trim(), e.currentTarget);
 cmtDraw();
 $('ccti').onclick = e => copy('', $('cti') ? $('cti').value.trim() : '', e.currentTarget);
